@@ -1,4 +1,3 @@
-
 # NEON VOID · 霓虹虚空
 
 NEON VOID 是一款运行在浏览器中的 3D 霓虹科幻太空狗斗游戏。玩家驾驶战机在封闭空域中迎战逐波增强的敌机，并通过武器、技能、掉落物和升级卡片延长生存时间。
@@ -37,13 +36,13 @@ npm install
 | `npm run lint:complexity` | 输出复杂度、嵌套深度和长函数报告 |
 | `npm test` | 运行 Vitest 单元测试 |
 | `npm run test:watch` | 监听文件变化并重复运行单元测试 |
-| `npm run test:e2e` | 运行 Playwright 浏览器烟雾测试 |
+| `npm run test:e2e` | 运行 Playwright 浏览器冒烟测试 |
 | `npm run test:e2e:ui` | 使用 Playwright 界面调试浏览器测试 |
 | `npm run test:e2e:soak` | 运行 30 秒浏览器稳定性测试 |
 | `npm run build` | 构建生产版本，输出到 `dist/` |
 | `npm run preview` | 本地预览生产构建 |
 | `npm run check` | 运行 ESLint、单元测试和生产构建 |
-| `npm run check:all` | 运行基础检查和浏览器烟雾测试 |
+| `npm run check:all` | 运行基础检查和浏览器冒烟测试 |
 | `npm run deploy` | 构建并部署到 Cloudflare Pages |
 
 Wrangler 已作为开发依赖固定在锁文件中。执行 `npm run deploy` 前仍需完成 Cloudflare 登录和项目授权。
@@ -128,7 +127,7 @@ Wrangler 已作为开发依赖固定在锁文件中。执行 `npm run deploy` �
 
 Vitest 覆盖数学工具、输入、升级、得分、波次、首领规则、掉落、碰撞、导弹转向、运行参数、游戏状态和性能统计。Playwright 会启动真实 Chromium，验证自动测试入口、控制台异常、对象池容量和测试截图。
 
-30 秒稳定性测试通过 `npm run test:e2e:soak` 单独运行，默认 CI 只运行较短的浏览器烟雾测试。
+30 秒稳定性测试通过 `npm run test:e2e:soak` 单独运行，默认 CI 只运行较短的浏览器冒烟测试。
 
 ## 进一步阅读
 
