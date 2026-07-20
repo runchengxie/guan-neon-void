@@ -9,6 +9,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run",
+    "test:watch": "vitest",
+    "check": "npm run test && npm run build",
     "deploy": "vite build && wrangler pages deploy dist --project-name guan-neon-void --branch main"
   },
   "dependencies": {

@@ -10,32 +10,46 @@ export class Input {
     this.wheel = 0;
     this.onLockChange = null;
 
-    window.addEventListener('keydown', (e) => {
-      if (['Space', 'KeyE', 'KeyR', 'Tab'].includes(e.code)) e.preventDefault();
-      if (!this.keys.has(e.code)) this.justKeys.add(e.code);
-      this.keys.add(e.code);
-    });
-    window.addEventListener('keyup', (e) => this.keys.delete(e.code));
-    window.addEventListener('blur', () => { this.keys.clear(); this.buttons.clear(); });
+    this.handlers = {
+      keydown: (event) => {
+        if (['Space', 'KeyE', 'KeyR', 'Tab'].includes(event.code)) event.preventDefault();
+        if (!this.keys.has(event.code)) this.justKeys.add(event.code);
+        this.keys.add(event.code);
+      },
+      keyup: (event) => this.keys.delete(event.code),
+      blur: () => this.reset(),
+      mousemove: (event) => {
+        if (!this.locked) return;
+        this.dx += event.movementX;
+        this.dy += event.movementY;
+      },
+      mousedown: (event) => {
+        if (!this.locked) return;
+        if (!this.buttons.has(event.button)) this.justButtons.add(event.button);
+        this.buttons.add(event.button);
+      },
+      mouseup: (event) => this.buttons.delete(event.button),
+      wheel: (event) => {
+        if (this.locked) this.wheel += Math.sign(event.deltaY);
+      },
+      contextmenu: (event) => {
+        if (this.locked) event.preventDefault();
+      },
+      pointerlockchange: () => {
+        if (!this.locked) this.reset();
+        if (this.onLockChange) this.onLockChange(this.locked);
+      },
+    };
 
-    document.addEventListener('mousemove', (e) => {
-      if (this.locked) {
-        this.dx += e.movementX;
-        this.dy += e.movementY;
-      }
-    });
-    document.addEventListener('mousedown', (e) => {
-      if (!this.locked) return;
-      if (!this.buttons.has(e.button)) this.justButtons.add(e.button);
-      this.buttons.add(e.button);
-    });
-    document.addEventListener('mouseup', (e) => this.buttons.delete(e.button));
-    document.addEventListener('wheel', (e) => { this.wheel += Math.sign(e.deltaY); }, { passive: true });
-    document.addEventListener('contextmenu', (e) => e.preventDefault());
-
-    document.addEventListener('pointerlockchange', () => {
-      if (this.onLockChange) this.onLockChange(this.locked);
-    });
+    window.addEventListener('keydown', this.handlers.keydown);
+    window.addEventListener('keyup', this.handlers.keyup);
+    window.addEventListener('blur', this.handlers.blur);
+    document.addEventListener('mousemove', this.handlers.mousemove);
+    document.addEventListener('mousedown', this.handlers.mousedown);
+    document.addEventListener('mouseup', this.handlers.mouseup);
+    document.addEventListener('wheel', this.handlers.wheel, { passive: true });
+    document.addEventListener('contextmenu', this.handlers.contextmenu);
+    document.addEventListener('pointerlockchange', this.handlers.pointerlockchange);
   }
 
   get locked() {
@@ -43,10 +57,22 @@ export class Input {
   }
 
   lock() {
-    if (!this.locked) {
-      const p = this.dom.requestPointerLock({ unadjustedMovement: true });
-      // some browsers return a promise which may reject (e.g. headless) - ignore
-      if (p && p.catch) p.catch(() => { try { this.dom.requestPointerLock(); } catch (_) { /* ignore */ } });
+    if (this.locked) return;
+
+    const fallback = () => {
+      try {
+        const result = this.dom.requestPointerLock();
+        result?.catch?.(() => {});
+      } catch {
+        // Pointer lock is unavailable in this browser or environment.
+      }
+    };
+
+    try {
+      const result = this.dom.requestPointerLock({ unadjustedMovement: true });
+      result?.catch?.(fallback);
+    } catch {
+      fallback();
     }
   }
 
@@ -56,23 +82,47 @@ export class Input {
 
   down(code) { return this.keys.has(code); }
   pressed(code) { return this.justKeys.has(code); }
-  btn(b) { return this.buttons.has(b); }
-  btnPressed(b) { return this.justButtons.has(b); }
+  btn(button) { return this.buttons.has(button); }
+  btnPressed(button) { return this.justButtons.has(button); }
 
   consumeMouse() {
-    const r = { dx: this.dx, dy: this.dy };
+    const movement = { dx: this.dx, dy: this.dy };
     this.dx = 0;
     this.dy = 0;
-    return r;
+    return movement;
   }
 
   consumeWheel() {
-    const w = this.wheel;
+    const wheel = this.wheel;
     this.wheel = 0;
-    return w;
+    return wheel;
   }
 
-  // call at the very end of each frame
+  reset() {
+    this.keys.clear();
+    this.justKeys.clear();
+    this.buttons.clear();
+    this.justButtons.clear();
+    this.dx = 0;
+    this.dy = 0;
+    this.wheel = 0;
+  }
+
+  destroy() {
+    window.removeEventListener('keydown', this.handlers.keydown);
+    window.removeEventListener('keyup', this.handlers.keyup);
+    window.removeEventListener('blur', this.handlers.blur);
+    document.removeEventListener('mousemove', this.handlers.mousemove);
+    document.removeEventListener('mousedown', this.handlers.mousedown);
+    document.removeEventListener('mouseup', this.handlers.mouseup);
+    document.removeEventListener('wheel', this.handlers.wheel);
+    document.removeEventListener('contextmenu', this.handlers.contextmenu);
+    document.removeEventListener('pointerlockchange', this.handlers.pointerlockchange);
+    this.reset();
+    this.onLockChange = null;
+  }
+
+  // Call at the end of each rendered frame.
   endFrame() {
     this.justKeys.clear();
     this.justButtons.clear();

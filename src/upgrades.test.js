@@ -1,0 +1,118 @@
+import { describe, expect, it } from 'vitest';
+import { applyUpgrade, rollUpgrades, UPGRADES } from './upgrades.js';
+
+function makePlayer() {
+  return {
+    upStacks: {},
+    dmgMul: 1,
+    fireRateMul: 1,
+    maxShield: 100,
+    shield: 50,
+    maxHp: 100,
+    hp: 50,
+    speedMul: 1,
+    energyRegenMul: 1,
+    maxMissiles: 8,
+    missiles: 2,
+    laserCostMul: 1,
+    dashCdMax: 2.8,
+    novaCdMax: 18,
+    killHeal: 0,
+    flareCdMax: 7,
+    assistCos: 0.982,
+  };
+}
+
+function upgrade(id) {
+  return UPGRADES.find((item) => item.id === id);
+}
+
+describe('UPGRADES', () => {
+  it('uses unique ids and positive stack limits', () => {
+    const ids = UPGRADES.map((item) => item.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const item of UPGRADES) {
+      expect(item.max).toBeGreaterThan(0);
+      expect(Number.isInteger(item.max)).toBe(true);
+    }
+  });
+});
+
+describe('rollUpgrades', () => {
+  it('returns unique available upgrades without mutating the definitions', () => {
+    const player = makePlayer();
+    const before = UPGRADES.map((item) => item.id);
+    const picks = rollUpgrades(player, 3, () => 0.25);
+
+    expect(picks).toHaveLength(3);
+    expect(new Set(picks.map((item) => item.id)).size).toBe(3);
+    expect(UPGRADES.map((item) => item.id)).toEqual(before);
+  });
+
+  it('excludes upgrades that reached their stack limit', () => {
+    const player = makePlayer();
+    player.upStacks.dmg = upgrade('dmg').max;
+    player.upStacks.rof = upgrade('rof').max;
+
+    const picks = rollUpgrades(player, UPGRADES.length, () => 0);
+    expect(picks.map((item) => item.id)).not.toContain('dmg');
+    expect(picks.map((item) => item.id)).not.toContain('rof');
+  });
+
+  it('handles empty and invalid counts', () => {
+    const player = makePlayer();
+    expect(rollUpgrades(player, 0, () => 0)).toEqual([]);
+    expect(rollUpgrades(player, -3, () => 0)).toEqual([]);
+    expect(rollUpgrades(player, Number.NaN, () => 0)).toEqual([]);
+  });
+});
+
+describe('applyUpgrade', () => {
+  it('applies every upgrade effect', () => {
+    const cases = [
+      ['dmg', (player) => expect(player.dmgMul).toBeCloseTo(1.15)],
+      ['rof', (player) => expect(player.fireRateMul).toBeCloseTo(1.14)],
+      ['shield', (player) => {
+        expect(player.maxShield).toBe(130);
+        expect(player.shield).toBe(130);
+      }],
+      ['hull', (player) => {
+        expect(player.maxHp).toBe(125);
+        expect(player.hp).toBe(125);
+      }],
+      ['engine', (player) => {
+        expect(player.speedMul).toBeCloseTo(1.1);
+        expect(player.energyRegenMul).toBeCloseTo(1.25);
+      }],
+      ['missile', (player) => {
+        expect(player.maxMissiles).toBe(16);
+        expect(player.missiles).toBe(16);
+      }],
+      ['laser', (player) => expect(player.laserCostMul).toBeCloseTo(0.75)],
+      ['dash', (player) => expect(player.dashCdMax).toBeCloseTo(2.1)],
+      ['nova', (player) => expect(player.novaCdMax).toBeCloseTo(12.6)],
+      ['vamp', (player) => expect(player.killHeal).toBe(4)],
+      ['flare', (player) => expect(player.flareCdMax).toBeCloseTo(4.9)],
+      ['aim', (player) => expect(player.assistCos).toBeCloseTo(0.9757)],
+    ];
+
+    for (const [id, assertEffect] of cases) {
+      const player = makePlayer();
+      const item = upgrade(id);
+      expect(applyUpgrade(player, item)).toBe(true);
+      expect(player.upStacks[id]).toBe(1);
+      assertEffect(player);
+    }
+  });
+
+  it('does not apply an upgrade beyond its stack limit', () => {
+    const player = makePlayer();
+    const item = upgrade('shield');
+    player.upStacks.shield = item.max;
+
+    expect(applyUpgrade(player, item)).toBe(false);
+    expect(player.maxShield).toBe(100);
+    expect(player.shield).toBe(50);
+    expect(player.upStacks.shield).toBe(item.max);
+  });
+});
