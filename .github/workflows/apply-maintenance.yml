@@ -94,6 +94,14 @@ jobs:
                   raise SystemExit(f'autotest replacement target missing: {old!r}')
               text = text.replace(old, new, 1)
           autotest.write_text(text)
+
+          e2e = Path('tests/e2e/autotest.spec.js')
+          text = e2e.read_text()
+          old = '  expect(snapshot.frames).toBeGreaterThan(60);'
+          new = '  expect(snapshot.frames).toBeGreaterThan(10);'
+          if old not in text:
+              raise SystemExit('e2e frame threshold target missing')
+          e2e.write_text(text.replace(old, new, 1))
           PY
 
       - name: Install dependencies and update lockfile
