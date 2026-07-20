@@ -1,7 +1,8 @@
 import * as THREE from 'three';
-import { clamp, TMP, neon } from './utils.js';
+import { clamp, TMP, neon, makeGlowTexture } from './utils.js';
 import { createMissileMesh } from './ships.js';
-import { makeGlowTexture } from './utils.js';
+import { raySphereHit, segmentSphereHit } from './collision.js';
+import { turnDirectionToward } from './homing.js';
 
 const MAX_BULLETS = 640;
 const MAX_MISSILES = 36;
@@ -97,7 +98,10 @@ export class Projectiles {
 
   /* ---------------- bullets ---------------- */
   spawnBullet({ pos, dir, speed = 300, dmg = 6, radius = 1.8, life = 2.4, color = 0x00f6ff, colorIntensity = 2.4, isPlayer = true, scale = 1 }) {
-    if (this.n >= MAX_BULLETS) return;
+    if (this.n >= MAX_BULLETS) {
+      this.ctx.metrics?.recordPoolMiss('bullets');
+      return false;
+    }
     const i = this.n++;
     this.bPos[i * 3] = pos.x; this.bPos[i * 3 + 1] = pos.y; this.bPos[i * 3 + 2] = pos.z;
     this.bVel[i * 3] = dir.x * speed; this.bVel[i * 3 + 1] = dir.y * speed; this.bVel[i * 3 + 2] = dir.z * speed;
@@ -109,6 +113,7 @@ export class Projectiles {
     TMP.c1.setHex(color).multiplyScalar(colorIntensity);
     this.mesh.setColorAt(i, TMP.c1);
     this.mesh.instanceColor.needsUpdate = true;
+    return true;
   }
 
   killBullet(i) {
@@ -133,7 +138,10 @@ export class Projectiles {
   spawnMissile({ pos, dir, target = null, dmg = 42, hostile = false, speed = 90, maxSpeed = 230, turnRate = 3.4, life = 6 }) {
     let slot = null;
     for (const ms of this.missiles) if (!ms.active) { slot = ms; break; }
-    if (!slot) return false;
+    if (!slot) {
+      this.ctx.metrics?.recordPoolMiss('missiles');
+      return false;
+    }
     slot.active = true;
     slot.mesh.visible = true;
     slot.pos.copy(pos);
@@ -237,23 +245,13 @@ export class Projectiles {
     if (this.laserTick <= 0) {
       this.laserTick = 0.09;
       const dmg = dps * 0.09;
-      let closestT = Infinity;
-      let closestPoint = null;
-      const check = (center, radius) => {
-        // segment-sphere: project center onto ray
-        _v2.copy(center).sub(origin);
-        const t = clamp(_v2.dot(_v), 0, RANGE);
-        const distSq = _v2.addScaledVector(_v, -t).lengthSq();
-        const r = radius + 1.5;
-        if (distSq < r * r) {
-          if (t < closestT) {
-            closestT = t;
-            closestPoint = TMP.v4.copy(origin).addScaledVector(_v, t);
-          }
-          return true;
-        }
-        return false;
-      };
+      const check = (center, radius) => raySphereHit(
+        origin.x, origin.y, origin.z,
+        _v.x, _v.y, _v.z,
+        center.x, center.y, center.z,
+        radius + 1.5,
+        RANGE,
+      ) >= 0;
       for (const e of this.ctx.enemies.list) {
         if (!e.active) continue;
         if (check(e.pos, e.radius)) {
@@ -298,7 +296,7 @@ export class Projectiles {
 
   /* ---------------- update ---------------- */
   update(dt) {
-    const { enemies, env, player, fx, hud, audio } = this.ctx;
+    const { enemies, env, player, fx, hud } = this.ctx;
     const pp = player.pos;
 
     /* bullets (swept segment collision - fast bullets must not tunnel) */
@@ -310,16 +308,14 @@ export class Projectiles {
       const py = this.bPos[i * 3 + 1] += sy;
       const pz = this.bPos[i * 3 + 2] += sz;
       let dead = this.bLife[i] <= 0;
-      const segSq = sx * sx + sy * sy + sz * sz;
 
       // closest approach of the swept segment to a sphere center
-      const segHit = (cx, cy, cz, r) => {
-        const wx = cx - ox, wy = cy - oy, wz = cz - oz;
-        let t = segSq > 0 ? (wx * sx + wy * sy + wz * sz) / segSq : 0;
-        t = t < 0 ? 0 : t > 1 ? 1 : t;
-        const dx = wx - sx * t, dy = wy - sy * t, dz = wz - sz * t;
-        return dx * dx + dy * dy + dz * dz < r * r ? t : -1;
-      };
+      const segHit = (cx, cy, cz, radius) => segmentSphereHit(
+        ox, oy, oz,
+        sx, sy, sz,
+        cx, cy, cz,
+        radius,
+      );
 
       if (!dead) {
         const dxp = px - pp.x, dyp = py - pp.y, dzp = pz - pp.z;
@@ -423,11 +419,7 @@ export class Projectiles {
       /* steer with a hard turn-rate limit - hard maneuvers can out-turn it */
       if (aim) {
         _v.copy(aim).sub(ms.pos).normalize();
-        const ang = ms.dir.angleTo(_v);
-        if (ang > 1e-4) {
-          const t = Math.min(1, (ms.turnRate * dt) / ang);
-          ms.dir.lerp(_v, t).normalize();
-        }
+        turnDirectionToward(ms.dir, _v, ms.turnRate * dt);
       }
       ms.speed = Math.min(ms.maxSpeed, ms.speed + 260 * dt);
       ms.pos.addScaledVector(ms.dir, ms.speed * dt);

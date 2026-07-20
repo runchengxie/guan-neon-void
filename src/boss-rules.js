@@ -1,0 +1,54 @@
+
+export const BOSS_PATTERN_CYCLES = [
+  ['spiral', 'rest', 'volley', 'rest'],
+  ['shotgun', 'rest', 'missiles', 'rest'],
+  ['pulse', 'rest', 'brood', 'rest'],
+];
+
+export function bossHpScale(kind) {
+  if (kind === 2) return 1.25;
+  if (kind === 1) return 0.85;
+  return 1;
+}
+
+export function bossMovementProfile(kind, phase) {
+  return {
+    far: kind === 1 ? 220 : kind === 2 ? 330 : 280,
+    near: kind === 1 ? 140 : kind === 2 ? 240 : 190,
+    speed: (kind === 1 ? 17 : kind === 2 ? 8 : 11) + phase * 3,
+  };
+}
+
+export function advanceBossPattern(kind, currentIndex, phase, level) {
+  const cycle = BOSS_PATTERN_CYCLES[kind];
+  const index = (currentIndex + 1) % cycle.length;
+  const pattern = cycle[index];
+  const setup = bossPatternSetup(pattern, phase, level);
+  return { index, pattern, ...setup };
+}
+
+export function bossPatternSetup(pattern, phase, level) {
+  if (pattern === 'spiral') {
+    return { duration: 3.2 + phase * 0.4, volleyCount: 0, shotDelay: 0 };
+  }
+  if (pattern === 'volley') {
+    return { duration: 2.6, volleyCount: 4 + phase * 2 + (level - 1), shotDelay: 0.4 };
+  }
+  if (pattern === 'shotgun') {
+    return { duration: 3, volleyCount: 3 + phase, shotDelay: 0.35 };
+  }
+  if (pattern === 'missiles') {
+    return { duration: 2.8, volleyCount: 1 + phase, shotDelay: 0.3 };
+  }
+  if (pattern === 'pulse') {
+    return { duration: 3.2, volleyCount: phase >= 2 ? 3 : 2, shotDelay: 0.3 };
+  }
+  if (pattern === 'brood') {
+    return { duration: 1, volleyCount: 0, shotDelay: 0 };
+  }
+  return {
+    duration: Math.max(0.8, 2.2 - phase * 0.3 - (level - 1) * 0.25),
+    volleyCount: 0,
+    shotDelay: 0,
+  };
+}

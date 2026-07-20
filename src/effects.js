@@ -95,7 +95,10 @@ export class Effects {
   /* ---------- particles ---------- */
   emit({ pos, vel = null, spread = 10, count = 10, color = [1, 1, 1], life = 0.7, lifeJitter = 0.5, size = 3, sizeJitter = 0.5, drag = 1.5 }) {
     for (let k = 0; k < count; k++) {
-      if (this.n >= MAX_PARTICLES) return;
+      if (this.n >= MAX_PARTICLES) {
+        this.ctx.metrics?.recordPoolMiss('particles');
+        return;
+      }
       const i = this.n++;
       this.pos[i * 3] = pos.x;
       this.pos[i * 3 + 1] = pos.y;

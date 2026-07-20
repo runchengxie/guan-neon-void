@@ -13,20 +13,26 @@ NEON VOID 是一个基于 Three.js、Vite 和原生浏览器 API 的单页 3D �
 ```bash
 npm install
 npm run dev
+npm run lint
+npm run lint:complexity
 npm test
 npm run test:watch
+npm run test:e2e
 npm run build
 npm run check
+npm run check:all
 ```
 
-提交前至少运行 `npm run check`。涉及画面、输入、音频或玩法节奏的改动还需要完成 `docs/testing.md` 中的手工回归项目。
+提交前至少运行 `npm run check`。涉及画面、输入、音频、自动测试或玩法节奏的改动还需要运行 `npm run test:e2e`，并完成 `docs/testing.md` 中的手工回归项目。
 
 ## 代码组织
 
-- `src/main.js` 负责创建系统、连接依赖、绑定界面和驱动主循环
+- `src/main.js` 负责渲染初始化、系统装配、顶层事件和主循环
+- `src/game-session.js`、`src/hangar.js`、`src/upgrade-screen.js` 和 `src/autotest.js` 负责入口文件提取出的浏览器流程
+- `src/waves.js`、`src/boss-rules.js`、`src/drops.js`、`src/scoring.js`、`src/collision.js` 和 `src/homing.js` 保存可独立测试的规则
 - `src/player.js` 负责玩家状态、移动、武器和技能
-- `src/enemies.js` 负责波次、敌机、首领和掉落物
-- `src/projectiles.js` 负责子弹、导弹、热诱弹、激光和碰撞检测
+- `src/enemies.js` 负责敌机对象池、运行时行为和协调
+- `src/projectiles.js` 负责子弹、导弹、热诱弹、激光和运行时碰撞
 - `src/ships.js` 负责程序化模型、材质和资源缓存
 - `src/environment.js`、`src/effects.js`、`src/audio.js` 和 `src/hud.js` 分别负责场景、特效、声音和界面
 - `src/input.js`、`src/upgrades.js` 和 `src/utils.js` 应尽量保持小型、明确并便于单元测试

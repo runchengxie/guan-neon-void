@@ -13,13 +13,14 @@ import { EnemyManager } from './enemies.js';
 import { Player } from './player.js';
 import { HUD } from './hud.js';
 import { clamp } from './utils.js';
-import { rollUpgrades, applyUpgrade } from './upgrades.js';
-import { PLAYER_VARIANTS, SKINS } from './ships.js';
-import { VARIANT_STATS } from './player.js';
+import { AutotestController } from './autotest.js';
+import { GameSession } from './game-session.js';
+import { setupHangar } from './hangar.js';
+import { RuntimeMetrics } from './metrics.js';
+import { parseRuntimeOptions } from './runtime-options.js';
+import { createUpgradePresenter } from './upgrade-screen.js';
 
-const AUTOTEST = location.search.includes('autotest');
-// ?autotest&wave=10 -> the test bot starts right before that wave
-const AUTOWAVE = Number(new URLSearchParams(location.search).get('wave') || 0);
+const runtime = parseRuntimeOptions(location.search);
 
 /* ---------------- renderer ---------------- */
 const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
@@ -59,99 +60,12 @@ const ctx = {
   renderer, scene, camera, composer,
   time: 0, dt: 0,
 };
-
-const game = {
-  state: 'menu', // menu | playing | paused | dying | gameover
-  score: 0,
-  kills: 0,
-  combo: 0,
-  comboT: 0,
-  hi: Number(localStorage.getItem('neonvoid.hi') || 0),
-  dieT: 0,
-  pendingResume: false,
-  pendingUpgrade: false,
-
-  addScore(n) {
-    this.score += n;
-  },
-
-  registerKill(base, pos = null) {
-    this.combo++;
-    this.comboT = 4;
-    const mult = 1 + 0.25 * Math.min(this.combo - 1, 16);
-    const gained = Math.floor(base * mult);
-    this.score += gained;
-    this.kills++;
-    if (this.combo >= 2) ctx.hud.comboPop();
-    if (pos) ctx.hud.killPopup(pos, `+${gained}`);
-    ctx.player.onKill();
-  },
-
-  updateCombo(dt) {
-    if (this.comboT > 0) {
-      this.comboT -= dt;
-      if (this.comboT <= 0) this.combo = 0;
-    }
-  },
-
-  start() {
-    this.score = 0;
-    this.kills = 0;
-    this.combo = 0;
-    this.comboT = 0;
-    this.pendingUpgrade = false;
-    ctx.fx.reset();
-    ctx.proj.reset();
-    ctx.enemies.reset();
-    ctx.player.reset();
-    ctx.env.reset();
-    ctx.hud.setWave('-');
-    ctx.hud.hideBoss();
-    this.state = 'playing';
-    ctx.hud.showScreen('none');
-    ctx.enemies.startWaves();
-    ctx.audio.resume();
-    ctx.audio.startMusic();
-    ctx.audio.setIntensity(1);
-    ctx.hud.banner('作战开始', 'ENGAGE', 1.8);
-    if (!AUTOTEST) ctx.input.lock();
-  },
-
-  gameOver() {
-    if (this.state !== 'playing') return;
-    this.state = 'dying';
-    this.dieT = 1.7;
-    ctx.audio.setIntensity(1);
-  },
-
-  finishGameOver() {
-    this.state = 'gameover';
-    const score = Math.floor(this.score);
-    const isNewHi = score > this.hi;
-    if (isNewHi) {
-      this.hi = score;
-      localStorage.setItem('neonvoid.hi', String(score));
-    }
-    ctx.input.unlock();
-    ctx.hud.showGameOver(score, ctx.enemies.wave, this.kills, isNewHi);
-    ctx.audio.stopMusic();
-  },
-
-  toMenu() {
-    this.state = 'menu';
-    ctx.input.unlock();
-    ctx.audio.stopMusic();
-    ctx.audio.laserStop();
-    ctx.hud.showScreen('menu');
-    ctx.hud.setWarning(false);
-    // reset world for the menu showcase
-    ctx.fx.reset();
-    ctx.proj.reset();
-    ctx.enemies.reset();
-    ctx.player.reset();
-    updateMenuHi();
-  },
-};
+ctx.metrics = new RuntimeMetrics({ enabled: runtime.metrics });
+const game = new GameSession(ctx, {
+  storage: localStorage,
+  autoTest: runtime.autotest,
+  onMenuHighScore: updateMenuHi,
+});
 ctx.game = game;
 
 /* ---------------- systems ---------------- */
@@ -175,62 +89,7 @@ function updateMenuHi() {
 updateMenuHi();
 
 /* ---------------- hangar: ship & skin selection ---------------- */
-const hangarCfg = (() => {
-  try { return JSON.parse(localStorage.getItem('neonvoid.cfg') || '{}'); }
-  catch { return {}; }
-})();
-{
-  // URL overrides, e.g. ?ship=phantom&skin=violet
-  const q = new URLSearchParams(location.search);
-  if (q.get('ship')) hangarCfg.ship = q.get('ship');
-  if (q.get('skin')) hangarCfg.skin = q.get('skin');
-}
-if (!PLAYER_VARIANTS.some((v) => v.id === hangarCfg.ship)) hangarCfg.ship = 'interceptor';
-if (!SKINS.some((s) => s.id === hangarCfg.skin)) hangarCfg.skin = 'cyan';
-
-function applyHangar() {
-  const skin = SKINS.find((s) => s.id === hangarCfg.skin);
-  ctx.player.configure(hangarCfg.ship, skin.hex);
-  localStorage.setItem('neonvoid.cfg', JSON.stringify(hangarCfg));
-
-  const v = PLAYER_VARIANTS.find((x) => x.id === hangarCfg.ship);
-  const st = VARIANT_STATS[v.id];
-  $('ship-desc').textContent =
-    `${v.desc} · 结构 ${st.hp} · 护盾 ${st.shield} · 速度 ${Math.round(st.speed * 100)}% · 火力 ${Math.round(st.dmg * 100)}%`;
-  for (const b of document.querySelectorAll('.ship-btn')) {
-    b.classList.toggle('active', b.dataset.id === hangarCfg.ship);
-  }
-  for (const b of document.querySelectorAll('.skin-btn')) {
-    b.classList.toggle('active', b.dataset.id === hangarCfg.skin);
-  }
-}
-
-for (const v of PLAYER_VARIANTS) {
-  const b = document.createElement('button');
-  b.className = 'ship-btn';
-  b.dataset.id = v.id;
-  b.textContent = v.name;
-  b.addEventListener('click', () => {
-    hangarCfg.ship = v.id;
-    ctx.audio.tone({ type: 'square', f0: 620, f1: 880, dur: 0.06, vol: 0.06 });
-    applyHangar();
-  });
-  $('ship-sel').appendChild(b);
-}
-for (const s of SKINS) {
-  const b = document.createElement('button');
-  b.className = 'skin-btn';
-  b.dataset.id = s.id;
-  b.title = s.name;
-  b.style.setProperty('--sw', `#${s.hex.toString(16).padStart(6, '0')}`);
-  b.addEventListener('click', () => {
-    hangarCfg.skin = s.id;
-    ctx.audio.tone({ type: 'square', f0: 760, f1: 990, dur: 0.06, vol: 0.06 });
-    applyHangar();
-  });
-  $('skin-sel').appendChild(b);
-}
-applyHangar();
+setupHangar(ctx, { storage: localStorage, search: location.search });
 
 $('btn-start').addEventListener('click', () => { ctx.audio.resume(); game.start(); });
 $('btn-retry').addEventListener('click', () => { ctx.audio.resume(); game.start(); });
@@ -242,7 +101,7 @@ $('btn-resume').addEventListener('click', () => {
 });
 
 ctx.input.onLockChange = (locked) => {
-  if (!locked && game.state === 'playing' && !AUTOTEST) {
+  if (!locked && game.state === 'playing' && !runtime.autotest) {
     game.state = 'paused';
     ctx.audio.laserStop();
     ctx.hud.showScreen('pause');
@@ -254,41 +113,7 @@ ctx.input.onLockChange = (locked) => {
 };
 
 /* ---------------- upgrade picks ---------------- */
-function showUpgrades() {
-  const picks = rollUpgrades(ctx.player, 3);
-  if (picks.length === 0) return;
-  if (AUTOTEST) {
-    applyUpgrade(ctx.player, picks[0]);
-    console.log(`[autotest] upgrade: ${picks[0].id}`);
-    return;
-  }
-  game.state = 'upgrade';
-  ctx.audio.laserStop();
-  ctx.audio.upgradeShow();
-  ctx.input.unlock();
-  const wrap = ctx.hud.el.upgradeCards;
-  wrap.innerHTML = '';
-  for (const up of picks) {
-    const stack = ctx.player.upStacks[up.id] || 0;
-    const card = document.createElement('div');
-    card.className = 'up-card';
-    card.innerHTML = `<span class="up-icon">${up.icon}</span>` +
-      `<div class="up-name">${up.name}</div>` +
-      `<div class="up-desc">${up.desc}</div>` +
-      `<div class="up-stack">${stack > 0 ? `已装备 ${stack}/${up.max}` : `可叠加 ${up.max} 层`}</div>`;
-    card.addEventListener('click', () => {
-      if (game.state !== 'upgrade') return;
-      applyUpgrade(ctx.player, up);
-      ctx.audio.upgradeSelect();
-      ctx.hud.toast(`${up.name} 已装备`, 0x00f6ff);
-      game.state = 'playing';
-      ctx.hud.showScreen('none');
-      ctx.input.lock();
-    });
-    wrap.appendChild(card);
-  }
-  ctx.hud.showScreen('upgrade');
-}
+const showUpgrades = createUpgradePresenter(ctx, game, { autoTest: runtime.autotest });
 
 window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyM') {
@@ -303,47 +128,11 @@ window.addEventListener('keydown', (e) => {
 });
 
 /* ---------------- autotest hooks (headless smoke test) ---------------- */
-let autoT = 0;
-const _av = new THREE.Vector3();
-function autotestTick(dt) {
-  autoT += dt;
-  if (game.state === 'menu' && autoT > 0.5) {
-    game.start();
-    if (AUTOWAVE > 1) {
-      ctx.enemies.wave = AUTOWAVE - 1;
-      ctx.enemies.stateT = 0.5;
-    }
-    console.log('[autotest] started');
-  }
-  if (game.state === 'playing') {
-    // closed-loop bot: steer toward the nearest enemy and hold fire
-    ctx.input.buttons.add(0);
-    const e = ctx.enemies.nearestTo(ctx.player.pos, 2000);
-    if (e) {
-      _av.copy(e.pos).applyMatrix4(camera.matrixWorldInverse);
-      const yawErr = Math.atan2(_av.x, -_av.z);
-      const pitchErr = Math.atan2(_av.y, -_av.z);
-      ctx.input.dx += clamp(yawErr, -1, 1) * 55;
-      ctx.input.dy += clamp(-pitchErr, -1, 1) * 55;
-      const d = e.pos.distanceTo(ctx.player.pos);
-      if (d > 120) ctx.input.keys.add('KeyW'); else ctx.input.keys.delete('KeyW');
-    }
-    // pop flares whenever a hostile missile is inbound
-    if (ctx.player.flareCd <= 0 && ctx.proj.nearestHostileMissile(ctx.player.pos, 350)) {
-      ctx.input.justKeys.add('KeyC');
-      console.log('[autotest] flare deployed');
-    }
-  }
-  if (Math.floor(autoT * 10) % 20 === 0 && Math.floor(autoT * 10) !== lastLog) {
-    lastLog = Math.floor(autoT * 10);
-    console.log(`[autotest] t=${autoT.toFixed(1)} state=${game.state} wave=${ctx.enemies.wave} alive=${ctx.enemies.aliveCount()} bullets=${ctx.proj.n} particles=${ctx.fx.n} score=${Math.floor(game.score)} kills=${game.kills} hp=${Math.floor(ctx.player.hp)}`);
-  }
-}
-let lastLog = -1;
-if (AUTOTEST) {
-  // pointer lock is unavailable headless: route mouse deltas straight in
-  Object.defineProperty(ctx.input, 'locked', { get: () => true });
-}
+const autotest = new AutotestController(ctx, game, {
+  enabled: runtime.autotest,
+  startWave: runtime.autoWave,
+  globalObject: window,
+});
 
 /* ---------------- main loop ---------------- */
 let lastT = performance.now();
@@ -355,7 +144,7 @@ renderer.setAnimationLoop(() => {
   lastT = now;
   ctx.time += rdt;
 
-  if (AUTOTEST) autotestTick(rdt);
+  autotest.tick(rdt);
 
   const state = game.state;
 
@@ -407,6 +196,7 @@ renderer.setAnimationLoop(() => {
     }
   }
 
+  ctx.metrics.frame(rdt, ctx);
   composer.render();
   ctx.input.endFrame();
 });
