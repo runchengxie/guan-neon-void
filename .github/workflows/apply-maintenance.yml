@@ -43,7 +43,18 @@ jobs:
         run: npm install
 
       - name: Run ESLint
-        run: npm run lint
+        shell: bash
+        run: |
+          set -o pipefail
+          npm run lint 2>&1 | tee lint.log
+
+      - name: Upload lint diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bootstrap-lint-log
+          path: lint.log
+          retention-days: 1
 
       - name: Run unit tests
         run: npm test
@@ -60,7 +71,7 @@ jobs:
       - name: Commit verified changes
         shell: bash
         run: |
-          rm -rf .github/bootstrap .github/workflows/apply-maintenance.yml
+          rm -rf .github/bootstrap .github/workflows/apply-maintenance.yml lint.log
           git config user.name github-actions[bot]
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
           git add -A
