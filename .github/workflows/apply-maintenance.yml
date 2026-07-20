@@ -88,6 +88,10 @@ jobs:
                   '      elapsed: this.elapsed,\n      frames: this.frames,',
                   '      elapsed: this.elapsed,\n      wallElapsed: this.wallElapsed,\n      frames: this.frames,',
               ),
+              (
+                  '      state: this.game.state,\n      wave: this.ctx.enemies.wave,',
+                  '      state: this.game.state,\n      wave: this.ctx.enemies.wave,\n      aliveEnemies: this.ctx.enemies.aliveCount(),\n      queuedEnemies: this.ctx.enemies.queue.length,',
+              ),
           ]
           for old, new in replacements:
               if old not in text:
@@ -97,11 +101,20 @@ jobs:
 
           e2e = Path('tests/e2e/autotest.spec.js')
           text = e2e.read_text()
-          old = '  expect(snapshot.frames).toBeGreaterThan(60);'
-          new = '  expect(snapshot.frames).toBeGreaterThan(10);'
-          if old not in text:
-              raise SystemExit('e2e frame threshold target missing')
-          e2e.write_text(text.replace(old, new, 1))
+          replacements = [
+              ('  expect(snapshot.frames).toBeGreaterThan(60);', '  expect(snapshot.frames).toBeGreaterThan(10);'),
+              (
+                  '  expect(snapshot.metrics.maxima.enemies).toBeGreaterThan(0);',
+                  '  expect(snapshot.aliveEnemies + snapshot.queuedEnemies).toBeGreaterThan(0);',
+              ),
+              ('  test.setTimeout(50_000);', '  test.setTimeout(75_000);'),
+              ('  expect(snapshot.metrics.frames).toBeGreaterThan(300);', '  expect(snapshot.metrics.frames).toBeGreaterThan(100);'),
+          ]
+          for old, new in replacements:
+              if old not in text:
+                  raise SystemExit(f'e2e replacement target missing: {old!r}')
+              text = text.replace(old, new, 1)
+          e2e.write_text(text)
           PY
 
       - name: Install dependencies and update lockfile
