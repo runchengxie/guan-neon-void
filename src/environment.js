@@ -318,7 +318,7 @@ export class Environment {
     const arr = dp.array;
     const B = this.dustBox, H = B / 2;
     for (let i = 0; i < this.dustN; i++) {
-      let x = arr[i * 3] - pp.x, y = arr[i * 3 + 1] - pp.y, z = arr[i * 3 + 2] - pp.z;
+      const x = arr[i * 3] - pp.x, y = arr[i * 3 + 1] - pp.y, z = arr[i * 3 + 2] - pp.z;
       if (x > H) arr[i * 3] -= B; else if (x < -H) arr[i * 3] += B;
       if (y > H) arr[i * 3 + 1] -= B; else if (y < -H) arr[i * 3 + 1] += B;
       if (z > H) arr[i * 3 + 2] -= B; else if (z < -H) arr[i * 3 + 2] += B;

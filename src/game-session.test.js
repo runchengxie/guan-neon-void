@@ -1,0 +1,73 @@
+
+import { describe, expect, it, vi } from 'vitest';
+import { GameSession } from './game-session.js';
+
+function createFixture() {
+  const calls = [];
+  const method = (name) => vi.fn((...args) => calls.push([name, ...args]));
+  const storage = {
+    values: new Map([['neonvoid.hi', '250']]),
+    getItem(key) { return this.values.get(key) ?? null; },
+    setItem(key, value) { this.values.set(key, value); },
+  };
+  const ctx = {
+    fx: { reset: method('fx.reset') },
+    proj: { reset: method('proj.reset') },
+    enemies: { reset: method('enemies.reset'), startWaves: method('enemies.startWaves'), wave: 4 },
+    player: { reset: method('player.reset'), onKill: method('player.onKill') },
+    env: { reset: method('env.reset') },
+    hud: {
+      setWave: method('hud.setWave'),
+      hideBoss: method('hud.hideBoss'),
+      showScreen: method('hud.showScreen'),
+      banner: method('hud.banner'),
+      comboPop: method('hud.comboPop'),
+      killPopup: method('hud.killPopup'),
+      showGameOver: method('hud.showGameOver'),
+      setWarning: method('hud.setWarning'),
+    },
+    audio: {
+      resume: method('audio.resume'),
+      startMusic: method('audio.startMusic'),
+      stopMusic: method('audio.stopMusic'),
+      setIntensity: method('audio.setIntensity'),
+      laserStop: method('audio.laserStop'),
+    },
+    input: { lock: method('input.lock'), unlock: method('input.unlock') },
+  };
+  return { ctx, storage, calls };
+}
+
+describe('GameSession', () => {
+  it('starts a clean run and locks input outside autotest mode', () => {
+    const { ctx, storage } = createFixture();
+    const game = new GameSession(ctx, { storage });
+    game.score = 500;
+    game.start();
+    expect(game.state).toBe('playing');
+    expect(game.score).toBe(0);
+    expect(ctx.enemies.startWaves).toHaveBeenCalledOnce();
+    expect(ctx.input.lock).toHaveBeenCalledOnce();
+  });
+
+  it('applies combo scoring and player kill effects', () => {
+    const { ctx, storage } = createFixture();
+    const game = new GameSession(ctx, { storage });
+    game.registerKill(100);
+    game.registerKill(100, { x: 1 });
+    expect(game.score).toBe(225);
+    expect(game.kills).toBe(2);
+    expect(ctx.hud.comboPop).toHaveBeenCalledOnce();
+    expect(ctx.player.onKill).toHaveBeenCalledTimes(2);
+  });
+
+  it('stores a new high score during game over', () => {
+    const { ctx, storage } = createFixture();
+    const game = new GameSession(ctx, { storage });
+    game.score = 400;
+    game.finishGameOver();
+    expect(game.hi).toBe(400);
+    expect(storage.getItem('neonvoid.hi')).toBe('400');
+    expect(ctx.hud.showGameOver).toHaveBeenCalledWith(400, 4, 0, true);
+  });
+});

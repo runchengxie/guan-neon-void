@@ -394,7 +394,7 @@ export class Player {
     }
   }
 
-  takeDamage(amt, src = 'bullet', srcPos = null) {
+  takeDamage(amt, _src = 'bullet', srcPos = null) {
     if (this.dead || this.iframes > 0) return;
     this.lastHit = this.ctx.time;
     const { fx, audio, hud } = this.ctx;

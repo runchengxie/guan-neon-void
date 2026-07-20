@@ -1,0 +1,14 @@
+
+export function parseRuntimeOptions(search) {
+  const query = new URLSearchParams(search);
+  const requestedWave = Number(query.get('wave') || 0);
+  const autoWave = Number.isFinite(requestedWave) && requestedWave > 0
+    ? Math.floor(requestedWave)
+    : 0;
+  const autotest = query.has('autotest');
+  return {
+    autotest,
+    autoWave,
+    metrics: autotest || query.has('metrics'),
+  };
+}

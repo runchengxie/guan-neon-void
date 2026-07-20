@@ -1,6 +1,9 @@
 import * as THREE from 'three';
-import { rand, randInt, clamp, TMP, UP } from './utils.js';
+import { rand, clamp, TMP, UP } from './utils.js';
 import { createShip, createBoss, createPowerup, SHIP_COLORS, POWERUP_DEFS, getAssets, BOSS_KINDS } from './ships.js';
+import { advanceBossPattern, bossHpScale, bossMovementProfile } from './boss-rules.js';
+import { chooseBossSustainDrop, choosePowerupType, enemyDropChance } from './drops.js';
+import { createWavePlan, getAimSpread, getAttackCaps } from './waves.js';
 
 const _v = new THREE.Vector3();
 const _v2 = new THREE.Vector3();
@@ -107,45 +110,25 @@ export class EnemyManager {
   beginWave() {
     this.wave++;
     this.ctx.hud.setWave(this.wave);
-    const w = this.wave;
-    // enemy aim spread shrinks as waves progress (rookie gunners early on)
-    this.aimSpread = Math.max(0.02, 0.115 - w * 0.008);
+    const plan = createWavePlan(this.wave);
+    this.aimSpread = getAimSpread(this.wave);
+    this.queue = plan.queue;
+    this.spawnT = plan.spawnDelay;
 
-    if (w % 5 === 0) {
-      const level = Math.ceil(w / 5);
-      this.spawnBoss(level);
-      this.queue = ['scout', 'scout'];
-      this.spawnT = 4;
-      this.ctx.hud.banner('⚠ 旗舰来袭 ⚠', BOSS_KINDS[(level - 1) % BOSS_KINDS.length].name, 2.8);
+    if (plan.kind === 'boss') {
+      this.spawnBoss(plan.bossLevel);
+      this.ctx.hud.banner(
+        '⚠ 旗舰来袭 ⚠',
+        BOSS_KINDS[(plan.bossLevel - 1) % BOSS_KINDS.length].name,
+        2.8,
+      );
       this.ctx.audio.bossAlarm();
       this.ctx.audio.setIntensity(2);
-    } else if (w === 1) {
-      this.queue = ['scout', 'scout', 'scout'];
-      this.spawnT = 0.4;
+    } else if (plan.kind === 'opening') {
       this.ctx.hud.banner('第 1 波', '侦察编队 × 3', 2);
       this.ctx.audio.tone({ type: 'triangle', f0: 440, f1: 660, dur: 0.25, vol: 0.1 });
     } else {
-      let budget = 4 + w * 2.2;
-      this.queue = [];
-      const unlocked = ['scout'];
-      if (w >= 3) unlocked.push('kamikaze');
-      if (w >= 4) unlocked.push('gunship');
-      if (w >= 6) unlocked.push('heavy');
-      let guard = 60;
-      while (budget > 0 && guard-- > 0) {
-        const t = unlocked[randInt(0, unlocked.length - 1)];
-        const def = TYPES[t];
-        if (def.cost > budget + 1) continue;
-        this.queue.push(t);
-        budget -= def.cost;
-      }
-      // elites: guaranteed presence from wave 11 (missile threat - bring flares)
-      if (w > 10) {
-        this.queue.push('elite');
-        if (w >= 17) this.queue.push('elite');
-      }
-      this.spawnT = 0.4;
-      this.ctx.hud.banner(`第 ${w} 波`, `敌机编队 × ${this.queue.length}`, 2);
+      this.ctx.hud.banner(`第 ${this.wave} 波`, `敌机编队 × ${this.queue.length}`, 2);
       this.ctx.audio.tone({ type: 'triangle', f0: 440, f1: 660, dur: 0.25, vol: 0.1 });
     }
     this.state = 'active';
@@ -194,7 +177,10 @@ export class EnemyManager {
   spawnEnemy(type, nearPos = null) {
     let e = null;
     for (const cand of this.pools[type]) if (!cand.active) { e = cand; break; }
-    if (!e) return null;
+    if (!e) {
+      this.ctx.metrics?.recordPoolMiss(`enemy:${type}`);
+      return null;
+    }
     e.active = true;
     e.group.visible = true;
     e.hp = e.def.hp * (1 + this.wave * 0.03);
@@ -229,8 +215,7 @@ export class EnemyManager {
     b.level = level;
     b.group.visible = true;
     // hive is tankier, annihilator is fragile but aggressive
-    const hpK = kind === 2 ? 1.25 : kind === 1 ? 0.85 : 1;
-    b.maxHp = 850 * (1 + (level - 1) * 0.5) * hpK;
+    b.maxHp = 850 * (1 + (level - 1) * 0.5) * bossHpScale(kind);
     b.hp = b.maxHp;
     b.phase = 1;
     b.pattern = 'approach';
@@ -245,15 +230,22 @@ export class EnemyManager {
   }
 
   spawnPowerup(pos, forceType = null) {
-    const roll = Math.random();
-    const type = forceType || (roll < 0.28 ? 'H' : roll < 0.5 ? 'S' : roll < 0.75 ? 'M' : 'W');
-    let p = null;
-    for (const cand of this.powerups) if (!cand.active && cand.type === type) { p = cand; break; }
-    if (!p) return;
-    p.active = true;
-    p.group.visible = true;
-    p.pos.copy(pos).addScaledVector(_v.randomDirection(), rand(1, 5));
-    p.life = 24;
+    const type = forceType || choosePowerupType(Math.random());
+    let powerup = null;
+    for (const candidate of this.powerups) {
+      if (!candidate.active && candidate.type === type) {
+        powerup = candidate;
+        break;
+      }
+    }
+    if (!powerup) {
+      this.ctx.metrics?.recordPoolMiss(`powerup:${type}`);
+      return;
+    }
+    powerup.active = true;
+    powerup.group.visible = true;
+    powerup.pos.copy(pos).addScaledVector(_v.randomDirection(), rand(1, 5));
+    powerup.life = 24;
   }
 
   /* ------------------------------ damage / death ------------------------------ */
@@ -272,7 +264,7 @@ export class EnemyManager {
         this.ctx.fx.explode(e.pos, 0xff2040, 2.2);
         this.ctx.audio.explosion(0.8);
         // sustain drop so the fight is a war of attrition the player can win
-        this.spawnPowerup(e.pos, Math.random() < 0.5 ? 'H' : 'S');
+        this.spawnPowerup(e.pos, chooseBossSustainDrop(Math.random()));
       }
     }
     if (e.hp <= 0) this.kill(e, fromPlayer);
@@ -294,8 +286,7 @@ export class EnemyManager {
     this.ctx.audio.explosion(power > 1.4 ? 0.7 : 0.15);
     if (fromPlayer) {
       this.ctx.game.registerKill(e.score, e.pos);
-      const dropChance = e.type === 'elite' ? 0.65 : e.type === 'heavy' ? 0.55 : e.type === 'gunship' ? 0.3 : 0.13;
-      if (Math.random() < dropChance) this.spawnPowerup(e.pos);
+      if (Math.random() < enemyDropChance(e.type)) this.spawnPowerup(e.pos);
     }
   }
 
@@ -366,8 +357,7 @@ export class EnemyManager {
    * a manageable number of active threats and room to hunt instead of flee. */
   assignTokens() {
     const p = this.ctx.player;
-    const maxAtk = Math.min(2 + Math.floor(this.wave / 4), 5);
-    const maxDive = this.wave < 6 ? 1 : 2;
+    const { attackers: maxAtk, divers: maxDive } = getAttackCaps(this.wave);
     const cands = [];
     for (const e of this.list) {
       if (!e.active || e.isBoss) continue;
@@ -429,7 +419,7 @@ export class EnemyManager {
     }
   }
 
-  updateKamikaze(e, dt, time) {
+  updateKamikaze(e, dt) {
     const p = this.ctx.player;
     const d = e.pos.distanceTo(p.pos);
     if (e.canDive) {
@@ -591,9 +581,7 @@ export class EnemyManager {
     }
 
     // movement: annihilator hunts close & fast, hive lumbers at long range
-    const holdFar = b.kind === 1 ? 220 : b.kind === 2 ? 330 : 280;
-    const holdNear = b.kind === 1 ? 140 : b.kind === 2 ? 240 : 190;
-    const moveSpd = (b.kind === 1 ? 17 : b.kind === 2 ? 8 : 11) + b.phase * 3;
+    const { far: holdFar, near: holdNear, speed: moveSpd } = bossMovementProfile(b.kind, b.phase);
     const d = b.pos.distanceTo(p.pos);
     _v.copy(p.pos).sub(b.pos).normalize();
     const approach = d > holdFar ? 1 : d < holdNear ? -0.7 : 0;
@@ -756,38 +744,12 @@ export class EnemyManager {
 
     // pattern switching: rest windows between attacks are the punish opportunity
     if (b.patT <= 0) {
-      const cycles = [
-        ['spiral', 'rest', 'volley', 'rest'],
-        ['shotgun', 'rest', 'missiles', 'rest'],
-        ['pulse', 'rest', 'brood', 'rest'],
-      ];
-      const cycle = cycles[b.kind];
-      b.patIdx = (b.patIdx + 1) % cycle.length;
-      b.pattern = cycle[b.patIdx];
-      if (b.pattern === 'spiral') {
-        b.patT = 3.2 + b.phase * 0.4;
-      } else if (b.pattern === 'volley') {
-        b.patT = 2.6;
-        b.volleyN = 4 + b.phase * 2 + (b.level - 1);
-        b.shotT = 0.4;
-      } else if (b.pattern === 'shotgun') {
-        b.patT = 3.0;
-        b.volleyN = 3 + b.phase;
-        b.shotT = 0.35;
-      } else if (b.pattern === 'missiles') {
-        b.patT = 2.8;
-        b.volleyN = 1 + b.phase;
-        b.shotT = 0.3;
-      } else if (b.pattern === 'pulse') {
-        b.patT = 3.2;
-        b.volleyN = (b.phase >= 2 ? 3 : 2);
-        b.shotT = 0.3;
-      } else if (b.pattern === 'brood') {
-        b.patT = 1; // consumed immediately above
-      } else {
-        // rest: core exposed, no fire - shorter at high phase/level
-        b.patT = Math.max(0.8, 2.2 - b.phase * 0.3 - (b.level - 1) * 0.25);
-      }
+      const next = advanceBossPattern(b.kind, b.patIdx, b.phase, b.level);
+      b.patIdx = next.index;
+      b.pattern = next.pattern;
+      b.patT = next.duration;
+      b.volleyN = next.volleyCount;
+      b.shotT = next.shotDelay;
     }
   }
 
@@ -823,21 +785,24 @@ export class EnemyManager {
   /* ------------------------------ separation ------------------------------ */
   applySeparation(dt) {
     const n = this.list.length;
+    let checks = 0;
     for (let i = 0; i < n; i++) {
       const a = this.list[i];
       if (!a.active || a.isBoss) continue;
       for (let j = i + 1; j < n; j++) {
         const b = this.list[j];
         if (!b.active || b.isBoss) continue;
-        const rr = a.radius + b.radius + 5;
-        const dSq = a.pos.distanceToSquared(b.pos);
-        if (dSq < rr * rr && dSq > 0.01) {
+        checks++;
+        const radius = a.radius + b.radius + 5;
+        const distanceSq = a.pos.distanceToSquared(b.pos);
+        if (distanceSq < radius * radius && distanceSq > 0.01) {
           _v.copy(a.pos).sub(b.pos).normalize().multiplyScalar(26 * dt);
           a.vel.add(_v);
           b.vel.sub(_v);
         }
       }
     }
+    this.ctx.metrics?.recordSeparationChecks(checks);
   }
 
   /* ------------------------------ main update ------------------------------ */
@@ -857,7 +822,7 @@ export class EnemyManager {
       if (e.spawnT > 0) {
         e.spawnT -= dt;
         const s = clamp(1 - e.spawnT / 0.6, 0.05, 1);
-        e.group.scale.setScalar(e.isBoss ? s : s);
+        e.group.scale.setScalar(s);
         if (e.spawnT > 0.15) continue;
       } else if (e.group.scale.x !== 1) {
         e.group.scale.setScalar(1);
@@ -882,7 +847,7 @@ export class EnemyManager {
 
       switch (e.type) {
         case 'scout': this.updateScout(e, dt); break;
-        case 'kamikaze': this.updateKamikaze(e, dt, time); break;
+        case 'kamikaze': this.updateKamikaze(e, dt); break;
         case 'gunship': this.updateGunship(e, dt); break;
         case 'heavy': this.updateHeavy(e, dt); break;
         case 'elite': this.updateElite(e, dt); break;
