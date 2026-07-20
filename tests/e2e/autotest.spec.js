@@ -1,4 +1,3 @@
-
 import { expect, test } from '@playwright/test';
 
 async function attachScreenshot(page, testInfo, name) {
@@ -17,16 +16,22 @@ function watchBrowserErrors(page) {
   return errors;
 }
 
+async function waitForAutotestResult(page) {
+  await page.waitForFunction(() => {
+    const snapshot = globalThis.__NEON_VOID_TEST__?.snapshot();
+    return snapshot?.passed || snapshot?.failure;
+  }, null, { timeout: 25_000 });
+  return page.evaluate(() => globalThis.__NEON_VOID_TEST__.snapshot());
+}
+
 test('autotest reaches a stable running state', async ({ page }, testInfo) => {
   const browserErrors = watchBrowserErrors(page);
   await page.goto('/?autotest&metrics&wave=1');
-  await page.waitForFunction(() => globalThis.__NEON_VOID_TEST__?.snapshot().passed, null, {
-    timeout: 25_000,
-  });
-  const snapshot = await page.evaluate(() => globalThis.__NEON_VOID_TEST__.snapshot());
+  const snapshot = await waitForAutotestResult(page);
   await attachScreenshot(page, testInfo, 'autotest-running.png');
 
   expect(snapshot.failure).toBeNull();
+  expect(snapshot.passed).toBe(true);
   expect(snapshot.state).not.toBe('menu');
   expect(snapshot.wave).toBeGreaterThanOrEqual(1);
   expect(snapshot.frames).toBeGreaterThan(10);
@@ -39,9 +44,10 @@ test('@soak records a 30 second runtime baseline', async ({ page }, testInfo) =>
   test.setTimeout(75_000);
   const browserErrors = watchBrowserErrors(page);
   await page.goto('/?autotest&metrics&wave=10');
-  await page.waitForFunction(() => globalThis.__NEON_VOID_TEST__?.snapshot().passed, null, {
-    timeout: 25_000,
-  });
+  const initialSnapshot = await waitForAutotestResult(page);
+  expect(initialSnapshot.failure).toBeNull();
+  expect(initialSnapshot.passed).toBe(true);
+
   await page.waitForTimeout(30_000);
   const snapshot = await page.evaluate(() => globalThis.__NEON_VOID_TEST__.snapshot());
   await attachScreenshot(page, testInfo, 'autotest-soak.png');
