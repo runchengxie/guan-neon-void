@@ -32,7 +32,7 @@ jobs:
       - name: Run lint, unit tests and build
         run: npm run check
 
-      - name: Report existing complexity hotspots
+      - name: Complexity gate
         run: npm run lint:complexity
 
   browser:

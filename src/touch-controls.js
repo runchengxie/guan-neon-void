@@ -1,4 +1,4 @@
-import { steerDelta } from './control-mode.js';
+import { STEER_RATE, steerDelta } from './control-mode.js';
 
 /* Touch overlay: a virtual joystick steers the ship (fed into the same
  * Input mouse-delta path as pointer-lock aiming) and a button cluster maps
@@ -18,10 +18,12 @@ const TAP_BUTTONS = [
 ];
 
 export class TouchControls {
-  constructor(ctx, { documentRef = document, onPause = () => {} } = {}) {
+  // settings: live object owned by main.js ({ sensitivity, alwaysFire, ... })
+  constructor(ctx, { documentRef = document, onPause = () => {}, settings = null } = {}) {
     this.ctx = ctx;
     this.doc = documentRef;
     this.onPause = onPause;
+    this.settings = settings || { sensitivity: 1, alwaysFire: false };
     this.enabled = false;
     this.stickId = null;
     this.axisX = 0;
@@ -171,13 +173,16 @@ export class TouchControls {
     const playing = game.state === 'playing';
 
     if (playing && (this.axisX !== 0 || this.axisY !== 0)) {
-      input.dx += steerDelta(this.axisX, dt);
-      input.dy += steerDelta(this.axisY, dt);
+      const rate = STEER_RATE * this.settings.sensitivity;
+      input.dx += steerDelta(this.axisX, dt, rate);
+      input.dy += steerDelta(this.axisY, dt, rate);
     }
 
-    // auto-fire pulse/laser while a target sits in the crosshair cone;
+    // auto-fire pulse/laser while a target sits in the crosshair cone
+    // (or permanently with the always-fire setting);
     // missiles stay manual so ammo is never wasted
-    const wantFire = playing && !player.dead && !!player.target && player.weapon !== 'missile';
+    const wantFire = playing && !player.dead && player.weapon !== 'missile'
+      && (this.settings.alwaysFire || !!player.target);
     if (wantFire && !this.autoFiring) {
       this.autoFiring = true;
       input.justButtons.add(0);

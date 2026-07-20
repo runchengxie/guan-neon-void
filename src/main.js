@@ -3,6 +3,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { registerSW } from 'virtual:pwa-register';
 
 import { Input } from './input.js';
 import { AudioSys } from './audio.js';
@@ -21,12 +22,43 @@ import { parseRuntimeOptions } from './runtime-options.js';
 import { createUpgradePresenter } from './upgrade-screen.js';
 import { detectDefaultMode, loadControlMode, saveControlMode } from './control-mode.js';
 import { TouchControls } from './touch-controls.js';
+import { PLAYER_VARIANTS, SKINS } from './ships.js';
+import {
+  clampSensitivity,
+  defaultSettings,
+  detectDefaultQuality,
+  loadSettings,
+  qualityProfile,
+  saveSettings,
+} from './settings.js';
+import { addRunScore, loadMeta, newlyUnlocked, saveMeta } from './progression.js';
+import {
+  fetchLeaderboard,
+  loadPlayerName,
+  sanitizeScore,
+  savePlayerName,
+  submitScore,
+} from './leaderboard.js';
+
+registerSW({ immediate: true });
 
 const runtime = parseRuntimeOptions(location.search);
 
+/* ---------------- device profile, settings & meta progression ---------------- */
+const coarsePointer = window.matchMedia?.('(pointer: coarse)').matches ?? false;
+const finePointer = window.matchMedia?.('(pointer: fine)').matches ?? false;
+const settings = loadSettings(
+  localStorage,
+  defaultSettings(detectDefaultQuality({ coarsePointer })),
+);
+// first run migrates the legacy high score into the lifetime total
+let metaState = loadMeta(localStorage, {
+  legacyHighScore: Number(localStorage.getItem('neonvoid.hi') || 0),
+});
+saveMeta(localStorage, metaState);
+
 /* ---------------- renderer ---------------- */
 const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.domElement.className = 'game';
@@ -38,17 +70,34 @@ scene.fog = new THREE.FogExp2(0x050614, 0.00055);
 
 const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 9000);
 
-/* bloom pipeline (MSAA render target keeps neon lines crisp) */
-const rt = new THREE.WebGLRenderTarget(window.innerWidth, window.innerHeight, {
-  type: THREE.HalfFloatType,
-  samples: 4,
-});
-const composer = new EffectComposer(renderer, rt);
-composer.addPass(new RenderPass(scene, camera));
+/* bloom pipeline (MSAA render target keeps neon lines crisp on high quality;
+ * low quality drops MSAA and bloom and caps the pixel ratio) */
+const renderPass = new RenderPass(scene, camera);
 const bloom = new UnrealBloomPass(
   new THREE.Vector2(window.innerWidth, window.innerHeight), 1.25, 0.6, 0.5);
-composer.addPass(bloom);
-composer.addPass(new OutputPass());
+const outputPass = new OutputPass();
+let composer = null;
+let composerSamples = -1;
+
+function buildComposer(samples) {
+  composer?.dispose();
+  const rt = new THREE.WebGLRenderTarget(window.innerWidth, window.innerHeight, {
+    type: THREE.HalfFloatType,
+    samples,
+  });
+  composer = new EffectComposer(renderer, rt);
+  composer.addPass(renderPass);
+  composer.addPass(bloom);
+  composer.addPass(outputPass);
+  composerSamples = samples;
+}
+
+{
+  const profile = qualityProfile(settings.quality);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, profile.pixelRatioCap));
+  bloom.enabled = profile.bloomEnabled;
+  buildComposer(profile.msaaSamples);
+}
 
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
@@ -64,17 +113,28 @@ const ctx = {
 };
 ctx.metrics = new RuntimeMetrics({ enabled: runtime.metrics });
 let controlMode = loadControlMode(localStorage, detectDefaultMode({
-  coarsePointer: window.matchMedia?.('(pointer: coarse)').matches ?? false,
-  finePointer: window.matchMedia?.('(pointer: fine)').matches ?? false,
+  coarsePointer,
+  finePointer,
   hasTouch: (navigator.maxTouchPoints ?? 0) > 0,
 }));
 const game = new GameSession(ctx, {
   storage: localStorage,
   autoTest: runtime.autotest,
   onMenuHighScore: updateMenuHi,
+  onGameOver: handleGameOver,
   shouldLockPointer: () => controlMode === 'desktop',
 });
 ctx.game = game;
+
+function setQuality(quality) {
+  const profile = qualityProfile(quality);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, profile.pixelRatioCap));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  bloom.enabled = profile.bloomEnabled;
+  if (composerSamples !== profile.msaaSamples) buildComposer(profile.msaaSamples);
+  composer.setSize(window.innerWidth, window.innerHeight);
+  ctx.composer = composer;
+}
 
 /* ---------------- systems ---------------- */
 ctx.input = new Input(renderer.domElement);
@@ -91,13 +151,20 @@ ctx.enemies.reset();
 const $ = (id) => document.getElementById(id);
 
 function updateMenuHi() {
-  $('menu-hi').textContent = game.hi > 0 ? `最高纪录 ${game.hi}` : '';
+  const parts = [];
+  if (game.hi > 0) parts.push(`最高纪录 ${game.hi}`);
+  if (metaState.totalScore > 0) parts.push(`累计得分 ${metaState.totalScore.toLocaleString('zh-CN')}`);
+  $('menu-hi').textContent = parts.join(' · ');
   $('ui-hi').textContent = String(game.hi);
 }
 updateMenuHi();
 
-/* ---------------- hangar: ship & skin selection ---------------- */
-setupHangar(ctx, { storage: localStorage, search: location.search });
+/* ---------------- hangar: ship & skin selection with meta unlocks ---------------- */
+const hangar = setupHangar(ctx, {
+  storage: localStorage,
+  search: location.search,
+  getTotalScore: () => metaState.totalScore,
+});
 
 $('btn-start').addEventListener('click', () => { ctx.audio.resume(); game.start(); });
 $('btn-retry').addEventListener('click', () => { ctx.audio.resume(); game.start(); });
@@ -134,8 +201,162 @@ ctx.input.onLockChange = (locked) => {
   }
 };
 
+/* ---------------- meta progression: accumulate score, surface unlocks ---------------- */
+function unlockDisplayName({ kind, id }) {
+  const list = kind === 'ship' ? PLAYER_VARIANTS : SKINS;
+  const item = list.find((entry) => entry.id === id);
+  if (!item) return '';
+  return kind === 'ship' ? `机体「${item.name}」` : `涂装「${item.name}」`;
+}
+
+function handleGameOver(score) {
+  const before = metaState.totalScore;
+  metaState = addRunScore(metaState, score);
+  saveMeta(localStorage, metaState);
+  hangar.refresh();
+  $('go-total').textContent = metaState.totalScore.toLocaleString('zh-CN');
+  const names = newlyUnlocked(before, metaState.totalScore)
+    .map(unlockDisplayName)
+    .filter(Boolean);
+  $('go-unlocks').textContent = names.length > 0 ? `★ 新解锁:${names.join('、')} ★` : '';
+  $('go-unlocks').classList.toggle('hidden', names.length === 0);
+  resetUploadUi(score);
+}
+
+/* ---------------- leaderboard: score upload on the game-over screen ---------------- */
+let uploadBusy = false;
+let uploadScore = 0;
+
+function resetUploadUi(score) {
+  uploadScore = sanitizeScore(score) ?? 0;
+  uploadBusy = false;
+  const status = $('upload-status');
+  status.textContent = uploadScore > 0 ? '' : '得分为 0,本局无法上传';
+  status.className = 'dim';
+  $('upload-name').value = loadPlayerName(localStorage);
+  $('btn-upload').disabled = uploadScore <= 0;
+  $('btn-upload').textContent = '上传成绩';
+}
+
+async function uploadRunScore() {
+  if (uploadBusy || uploadScore <= 0) return;
+  const status = $('upload-status');
+  const name = $('upload-name').value.trim();
+  if (!name) {
+    status.textContent = '请先输入昵称';
+    status.className = 'err';
+    return;
+  }
+  uploadBusy = true;
+  $('btn-upload').disabled = true;
+  status.textContent = '上传中…';
+  status.className = 'dim';
+  try {
+    savePlayerName(localStorage, name);
+    const { rank, total } = await submitScore({ name, score: uploadScore });
+    status.textContent = rank
+      ? `上传成功 · 当前第 ${rank} 名${total ? ` / 共 ${total} 条` : ''}`
+      : '上传成功';
+    status.className = 'ok';
+    $('btn-upload').textContent = '已上传';
+  } catch {
+    // network or API failure: report it and let the player retry
+    status.textContent = '上传失败,请检查网络后重试';
+    status.className = 'err';
+    uploadBusy = false;
+    $('btn-upload').disabled = false;
+  }
+}
+$('btn-upload').addEventListener('click', uploadRunScore);
+
+/* ---------------- leaderboard: top-20 screen from the menu ---------------- */
+function openLeaderboard() {
+  ctx.hud.showScreen('leaderboard');
+  const status = $('lb-status');
+  const list = $('lb-list');
+  status.textContent = '正在加载…';
+  list.innerHTML = '';
+  fetchLeaderboard({ limit: 20 })
+    .then((entries) => {
+      if (ctx.hud.current !== 'leaderboard') return;
+      if (entries.length === 0) {
+        status.textContent = '暂无成绩,快来抢占头名!';
+        return;
+      }
+      status.textContent = '';
+      for (const [i, entry] of entries.entries()) {
+        const li = document.createElement('li');
+        const rank = document.createElement('span');
+        rank.className = 'lb-rank';
+        rank.textContent = String(i + 1);
+        const name = document.createElement('span');
+        name.className = 'lb-name';
+        name.textContent = entry.name;
+        const score = document.createElement('span');
+        score.className = 'lb-score';
+        score.textContent = entry.score.toLocaleString('zh-CN');
+        li.append(rank, name, score);
+        list.appendChild(li);
+      }
+    })
+    .catch(() => {
+      if (ctx.hud.current !== 'leaderboard') return;
+      status.textContent = '排行榜加载失败,请稍后再试';
+    });
+}
+$('btn-leaderboard').addEventListener('click', openLeaderboard);
+$('btn-lb-back').addEventListener('click', () => ctx.hud.showScreen('menu'));
+
+/* ---------------- settings screen (menu & pause) ---------------- */
+let settingsReturn = 'menu';
+
+function syncSettingsUi() {
+  $('set-sens').value = String(settings.sensitivity);
+  $('set-sens-val').textContent = `${Number(settings.sensitivity.toFixed(2))}x`;
+  const fire = $('set-fire');
+  fire.textContent = settings.alwaysFire ? '开' : '关';
+  fire.classList.toggle('on', settings.alwaysFire);
+  for (const button of document.querySelectorAll('.seg-btn')) {
+    button.classList.toggle('active', button.dataset.quality === settings.quality);
+  }
+}
+
+function openSettings(from) {
+  settingsReturn = from;
+  syncSettingsUi();
+  ctx.hud.showScreen('settings');
+}
+
+$('btn-settings').addEventListener('click', () => openSettings('menu'));
+$('btn-settings-pause').addEventListener('click', () => openSettings('pause'));
+$('btn-settings-back').addEventListener('click', () => ctx.hud.showScreen(settingsReturn));
+
+$('set-sens').addEventListener('input', () => {
+  settings.sensitivity = clampSensitivity($('set-sens').value);
+  saveSettings(localStorage, settings);
+  $('set-sens-val').textContent = `${Number(settings.sensitivity.toFixed(2))}x`;
+});
+
+$('set-fire').addEventListener('click', () => {
+  settings.alwaysFire = !settings.alwaysFire;
+  ctx.audio.tone({ type: 'square', f0: 620, f1: 880, dur: 0.06, vol: 0.06 });
+  saveSettings(localStorage, settings);
+  syncSettingsUi();
+});
+
+for (const button of document.querySelectorAll('.seg-btn')) {
+  button.addEventListener('click', () => {
+    if (settings.quality === button.dataset.quality) return;
+    settings.quality = button.dataset.quality;
+    ctx.audio.tone({ type: 'square', f0: 620, f1: 880, dur: 0.06, vol: 0.06 });
+    setQuality(settings.quality);
+    saveSettings(localStorage, settings);
+    syncSettingsUi();
+  });
+}
+
 /* ---------------- control mode: desktop keyboard/mouse vs touch overlay ---------------- */
-const touch = new TouchControls(ctx, { onPause: pauseGame });
+const touch = new TouchControls(ctx, { onPause: pauseGame, settings });
 
 function applyControlMode(mode) {
   controlMode = mode;
@@ -165,12 +386,15 @@ $('wpn-laser').addEventListener('click', () => ctx.player.setWeapon('laser'));
 const showUpgrades = createUpgradePresenter(ctx, game, { autoTest: runtime.autotest });
 
 window.addEventListener('keydown', (e) => {
+  if (e.target instanceof HTMLInputElement) return; // typing a nickname
   if (e.code === 'KeyM') {
     ctx.audio.ensure();
     const muted = ctx.audio.toggleMute();
     if (game.state !== 'menu') ctx.hud.toast(muted ? '静音' : '声音开启', 0x88ccff);
   }
-  if (e.code === 'Enter' && (game.state === 'menu' || game.state === 'gameover')) {
+  if (e.code === 'Enter'
+    && (game.state === 'menu' || game.state === 'gameover')
+    && (ctx.hud.current === 'menu' || ctx.hud.current === 'gameover')) {
     ctx.audio.resume();
     game.start();
   }

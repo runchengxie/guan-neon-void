@@ -30,9 +30,12 @@ export function saveControlMode(storage, mode) {
   }
 }
 
+// Baseline steer rate; the touch sensitivity setting scales it 0.5x..2x.
+export const STEER_RATE = 900;
+
 // Joystick deflection (-1..1) to a mouse-equivalent pixel delta for this frame.
 // Quadratic response keeps small deflections precise for fine aiming while
 // full deflection turns fast. Scaled by dt so turn rate is frame-rate independent.
-export function steerDelta(axis, dt, rate = 900) {
+export function steerDelta(axis, dt, rate = STEER_RATE) {
   return axis * Math.abs(axis) * rate * dt;
 }

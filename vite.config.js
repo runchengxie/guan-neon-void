@@ -1,9 +1,38 @@
 import { defineConfig } from 'vite';
+import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig({
   base: './',
   server: { open: false, allowedHosts: ['.ngrok.app'] },
   preview: { allowedHosts: ['.ngrok.app'] },
+  plugins: [
+    VitePWA({
+      registerType: 'autoUpdate',
+      includeAssets: ['icons/icon.svg', 'icons/apple-touch-icon.png'],
+      manifest: {
+        name: 'NEON VOID · 霓虹虚空',
+        short_name: 'NEON VOID',
+        description: '3D 霓虹科幻太空狗斗游戏,支持触屏操作与离线游玩',
+        lang: 'zh-CN',
+        display: 'fullscreen',
+        orientation: 'landscape',
+        start_url: './',
+        scope: './',
+        background_color: '#020308',
+        theme_color: '#020309',
+        icons: [
+          { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' },
+          { src: 'icons/maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ],
+      },
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,svg,png,webmanifest}'],
+        // the three.js chunk exceeds the 2 MiB workbox default
+        maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
+      },
+    }),
+  ],
   build: {
     target: 'es2020',
     chunkSizeWarningLimit: 1200,

@@ -1,0 +1,107 @@
+import { describe, expect, it } from 'vitest';
+import {
+  SETTINGS_KEY,
+  SENSITIVITY_MIN,
+  SENSITIVITY_MAX,
+  clampSensitivity,
+  defaultSettings,
+  detectDefaultQuality,
+  loadSettings,
+  normalizeSettings,
+  qualityProfile,
+  saveSettings,
+} from './settings.js';
+
+function createStorage(initial = {}) {
+  const values = new Map(Object.entries(initial));
+  return {
+    getItem: (key) => (values.has(key) ? values.get(key) : null),
+    setItem: (key, value) => values.set(key, String(value)),
+    values,
+  };
+}
+
+describe('detectDefaultQuality', () => {
+  it('defaults coarse-pointer (touch) devices to low quality', () => {
+    expect(detectDefaultQuality({ coarsePointer: true })).toBe('low');
+  });
+
+  it('defaults desktop to high quality', () => {
+    expect(detectDefaultQuality({ coarsePointer: false })).toBe('high');
+    expect(detectDefaultQuality()).toBe('high');
+  });
+});
+
+describe('defaultSettings', () => {
+  it('produces 1x sensitivity, always-fire off and the given quality', () => {
+    expect(defaultSettings('low')).toEqual({ sensitivity: 1, alwaysFire: false, quality: 'low' });
+  });
+
+  it('falls back to high for unknown quality values', () => {
+    expect(defaultSettings('ultra').quality).toBe('high');
+  });
+});
+
+describe('clampSensitivity', () => {
+  it('clamps into the 0.5x..2x range', () => {
+    expect(clampSensitivity(0.1)).toBe(SENSITIVITY_MIN);
+    expect(clampSensitivity(9)).toBe(SENSITIVITY_MAX);
+    expect(clampSensitivity(1.25)).toBe(1.25);
+  });
+
+  it('returns the default for non-numeric input', () => {
+    expect(clampSensitivity('abc')).toBe(1);
+    expect(clampSensitivity(NaN)).toBe(1);
+    expect(clampSensitivity(undefined)).toBe(1);
+  });
+});
+
+describe('normalizeSettings', () => {
+  it('coerces partial and malformed objects', () => {
+    expect(normalizeSettings({ sensitivity: '1.5', alwaysFire: 1, quality: 'low' }))
+      .toEqual({ sensitivity: 1.5, alwaysFire: true, quality: 'low' });
+    expect(normalizeSettings(null)).toEqual(defaultSettings());
+    expect(normalizeSettings({ quality: 'ultra' }).quality).toBe('high');
+  });
+
+  it('respects provided defaults for missing fields', () => {
+    const defaults = defaultSettings('low');
+    expect(normalizeSettings({}, defaults)).toEqual(defaults);
+  });
+});
+
+describe('loadSettings / saveSettings', () => {
+  it('round-trips through storage', () => {
+    const storage = createStorage();
+    saveSettings(storage, { sensitivity: 1.8, alwaysFire: true, quality: 'low' });
+    expect(loadSettings(storage)).toEqual({ sensitivity: 1.8, alwaysFire: true, quality: 'low' });
+  });
+
+  it('normalizes while saving', () => {
+    const storage = createStorage();
+    saveSettings(storage, { sensitivity: 99, quality: 'nope' });
+    expect(JSON.parse(storage.values.get(SETTINGS_KEY)))
+      .toEqual({ sensitivity: 2, alwaysFire: false, quality: 'high' });
+  });
+
+  it('returns defaults when storage is empty, corrupted or throwing', () => {
+    expect(loadSettings(createStorage(), defaultSettings('low'))).toEqual(defaultSettings('low'));
+    expect(loadSettings(createStorage({ [SETTINGS_KEY]: '{oops' }))).toEqual(defaultSettings());
+    const broken = {
+      getItem() { throw new Error('denied'); },
+      setItem() { throw new Error('denied'); },
+    };
+    expect(loadSettings(broken)).toEqual(defaultSettings());
+    expect(() => saveSettings(broken, defaultSettings())).not.toThrow();
+  });
+});
+
+describe('qualityProfile', () => {
+  it('low quality caps pixel ratio, drops MSAA and disables bloom', () => {
+    expect(qualityProfile('low')).toEqual({ pixelRatioCap: 1, msaaSamples: 0, bloomEnabled: false });
+  });
+
+  it('high quality keeps the original render pipeline', () => {
+    expect(qualityProfile('high')).toEqual({ pixelRatioCap: 1.5, msaaSamples: 4, bloomEnabled: true });
+  });
+});

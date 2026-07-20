@@ -566,21 +566,30 @@ export class EnemyManager {
 
   /* ------------------------------ boss AI ------------------------------ */
   updateBoss(b, dt, time) {
-    const p = this.ctx.player;
-    const ud = b.group.userData;
-
     if (b.dying) {
-      b.dieT -= dt;
-      if (Math.random() < dt * 14) {
-        _v.copy(b.pos).addScaledVector(_v2.randomDirection(), rand(4, 18));
-        this.ctx.fx.explode(_v, Math.random() < 0.5 ? 0xff2040 : 0xffa030, rand(0.6, 1.2));
-        this.ctx.audio.explosion(0.2);
-      }
-      if (b.dieT <= 0) this.bossDeath(b);
+      this.updateBossDeathThroes(b, dt);
       return;
     }
+    this.updateBossMovement(b, dt);
+    this.updateBossVisuals(b, dt, time);
+    this.updateBossContact(b, dt);
+    if (this.ctx.player.dead) return;
+    this.updateBossPatterns(b, dt);
+  }
 
-    // movement: annihilator hunts close & fast, hive lumbers at long range
+  updateBossDeathThroes(b, dt) {
+    b.dieT -= dt;
+    if (Math.random() < dt * 14) {
+      _v.copy(b.pos).addScaledVector(_v2.randomDirection(), rand(4, 18));
+      this.ctx.fx.explode(_v, Math.random() < 0.5 ? 0xff2040 : 0xffa030, rand(0.6, 1.2));
+      this.ctx.audio.explosion(0.2);
+    }
+    if (b.dieT <= 0) this.bossDeath(b);
+  }
+
+  // movement: annihilator hunts close & fast, hive lumbers at long range
+  updateBossMovement(b, dt) {
+    const p = this.ctx.player;
     const { far: holdFar, near: holdNear, speed: moveSpd } = bossMovementProfile(b.kind, b.phase);
     const d = b.pos.distanceTo(p.pos);
     _v.copy(p.pos).sub(b.pos).normalize();
@@ -590,8 +599,11 @@ export class EnemyManager {
     b.vel.lerp(_v, 1 - Math.exp(-1.2 * dt));
     b.pos.addScaledVector(b.vel, dt);
     this.faceDir(b, _v.copy(p.pos).sub(b.pos).normalize(), 2, dt);
+  }
 
-    // animated parts (generic per-kind spinner list)
+  // animated parts (generic per-kind spinner list) + phase-3 core flicker
+  updateBossVisuals(b, dt, time) {
+    const ud = b.group.userData;
     for (const s of ud.spinners) {
       s.obj.rotation[s.axis] += dt * s.speed * (1 + b.phase * 0.4);
     }
@@ -601,19 +613,20 @@ export class EnemyManager {
     if (b.phase === 3) {
       ud.coreLineMat.color.copy(ud.coreBase).multiplyScalar(1 + 0.5 * Math.sin(time * 12));
     }
+  }
 
-    // contact damage
+  updateBossContact(b, dt) {
+    const p = this.ctx.player;
     b.contactCd -= dt;
-    if (!p.dead && b.contactCd <= 0 && d < b.radius + 4) {
+    if (!p.dead && b.contactCd <= 0 && b.pos.distanceTo(p.pos) < b.radius + 4) {
       b.contactCd = 1;
       p.takeDamage(30, 'collision', b.pos);
       _v.copy(p.pos).sub(b.pos).normalize();
       p.vel.addScaledVector(_v, 90);
     }
+  }
 
-    if (p.dead) return;
-
-    /* attack patterns */
+  updateBossPatterns(b, dt) {
     b.patT -= dt;
     const forward = _v3.set(0, 0, -1).applyQuaternion(b.quat);
     const right = TMP.v4.crossVectors(forward, UP).normalize();
@@ -622,125 +635,19 @@ export class EnemyManager {
     // difficulty ramps with boss level so the first encounter is a fair fight
     const lvlK = 1 + (b.level - 1) * 0.22;
 
-    /* --- kind 0 DREADNOUGHT: spiral barrage + aimed volley --- */
+    /* kind 0 DREADNOUGHT: spiral barrage + aimed volley (both in phase 3) */
     if (b.pattern === 'spiral' || (b.kind === 0 && b.phase === 3 && b.pattern === 'volley')) {
-      b.shotT -= dt;
-      const rate = (b.phase === 3 ? 0.08 : 0.115) / lvlK;
-      if (b.shotT <= 0) {
-        b.shotT = rate;
-        b.spiralA += 0.46;
-        const arms = b.phase >= 2 ? 3 : 2;
-        for (let k = 0; k < arms; k++) {
-          const a = b.spiralA + (k / arms) * Math.PI * 2;
-          _v.copy(right).multiplyScalar(Math.cos(a))
-            .addScaledVector(up2, Math.sin(a))
-            .addScaledVector(forward, 0.5).normalize();
-          _v2.copy(b.pos).addScaledVector(_v, 16);
-          this.ctx.proj.spawnBullet({
-            pos: _v2, dir: _v, speed: 62 + b.phase * 9 + (b.level - 1) * 8, dmg: 6,
-            color: 0xff2040, isPlayer: false, scale: 1.3, life: 5, colorIntensity: 2.2,
-          });
-        }
-      }
+      this.bossSpiral(b, dt, forward, right, up2, lvlK);
     }
+    if (b.pattern === 'volley') this.bossVolley(b, dt);
+    /* kind 1 ANNIHILATOR: shotgun cones + homing missile salvos */
+    if (b.pattern === 'shotgun') this.bossShotgun(b, dt);
+    if (b.pattern === 'missiles') this.bossMissiles(b, dt, forward, right, up2);
+    /* kind 2 HIVE TYRANT: radial pulse + drone broods */
+    if (b.pattern === 'pulse') this.bossPulse(b, dt);
+    if (b.pattern === 'brood') this.bossBrood(b);
 
-    if (b.pattern === 'volley') {
-      b.shotT -= dt;
-      if (b.shotT <= 0 && b.volleyN > 0) {
-        b.shotT = 0.18;
-        b.volleyN--;
-        this.aimAtPlayer(_v, b, 150, 0.9);
-        _v.x += rand(-0.05, 0.05); _v.y += rand(-0.05, 0.05); _v.z += rand(-0.05, 0.05);
-        _v.normalize();
-        _v2.copy(b.pos).addScaledVector(_v, 17);
-        this.ctx.proj.spawnBullet({
-          pos: _v2, dir: _v, speed: 150 + (b.level - 1) * 10, dmg: 9,
-          color: 0xffa030, isPlayer: false, scale: 1.4, life: 6, colorIntensity: 2.2,
-        });
-        this.ctx.audio.enemyShoot();
-      }
-    }
-
-    /* --- kind 1 ANNIHILATOR: shotgun cones + homing missile salvos --- */
-    if (b.pattern === 'shotgun') {
-      b.shotT -= dt;
-      if (b.shotT <= 0 && b.volleyN > 0) {
-        b.shotT = 0.55;
-        b.volleyN--;
-        this.aimAtPlayer(_v, b, 130, 0.85);
-        for (let i = 0; i < 8 + b.phase * 2; i++) {
-          _bv.copy(_v);
-          _bv.x += rand(-0.15, 0.15); _bv.y += rand(-0.15, 0.15); _bv.z += rand(-0.15, 0.15);
-          _bv.normalize();
-          _v2.copy(b.pos).addScaledVector(_bv, 15);
-          this.ctx.proj.spawnBullet({
-            pos: _v2, dir: _bv, speed: rand(105, 135) + (b.level - 1) * 8, dmg: 7,
-            color: 0xff6020, isPlayer: false, scale: 1.25, life: 4.5, colorIntensity: 2.2,
-          });
-        }
-        this.ctx.audio.enemyShoot();
-      }
-    }
-
-    if (b.pattern === 'missiles') {
-      b.shotT -= dt;
-      if (b.shotT <= 0 && b.volleyN > 0) {
-        b.shotT = 0.7;
-        b.volleyN--;
-        _v.copy(right).multiplyScalar(rand(-1, 1)).addScaledVector(up2, rand(0.3, 1)).addScaledVector(forward, 0.6).normalize();
-        _v2.copy(b.pos).addScaledVector(_v, 16);
-        this.ctx.proj.spawnMissile({
-          pos: _v2, dir: _v, hostile: true, dmg: 22,
-          speed: 70, maxSpeed: 150 + b.level * 8, turnRate: 2.0, life: 8,
-        });
-        this.ctx.audio.missile();
-      }
-    }
-
-    /* --- kind 2 HIVE TYRANT: radial pulse + drone broods --- */
-    if (b.pattern === 'pulse') {
-      b.shotT -= dt;
-      if (b.shotT <= 0 && b.volleyN > 0) {
-        b.shotT = 1.0;
-        b.volleyN--;
-        const N = 14 + b.phase * 2;
-        for (let i = 0; i < N; i++) {
-          _v.randomDirection();
-          // bias the sphere burst toward the player hemisphere
-          this.aimAtPlayer(_bv, b, 100, 0.5);
-          _v.addScaledVector(_bv, 0.7).normalize();
-          _v2.copy(b.pos).addScaledVector(_v, b.radius + 2);
-          this.ctx.proj.spawnBullet({
-            pos: _v2, dir: _v, speed: 70 + (b.level - 1) * 8, dmg: 7,
-            color: 0xff20a0, isPlayer: false, scale: 1.3, life: 6, colorIntensity: 2.2,
-          });
-        }
-        this.ctx.fx.ring(b.pos, 0xff20a0, 4, b.radius * 2.4, 0.5);
-        this.ctx.audio.enemyShoot();
-      }
-    }
-
-    if (b.pattern === 'brood') {
-      // one-shot summon then rest
-      let n = 0;
-      for (let i = 0; i < 1 + Math.min(b.phase, 2); i++) if (this.spawnEnemy('kamikaze', b.pos)) n++;
-      if (this.spawnEnemy('scout', b.pos)) n++;
-      if (b.phase >= 3 && this.spawnEnemy('gunship', b.pos)) n++;
-      if (n > 0) this.ctx.hud.banner('母巢孵化', `× ${n}`, 1.2);
-      b.pattern = 'rest';
-      b.patT = Math.max(1.0, 2.4 - b.phase * 0.3);
-    }
-
-    // secondary summons for non-hive bosses (phase 2+)
-    if (b.kind !== 2 && b.phase >= 2) {
-      b.summonT -= dt;
-      if (b.summonT <= 0) {
-        b.summonT = 16;
-        let n = 0;
-        for (let i = 0; i < 2; i++) if (this.spawnEnemy('scout', b.pos)) n++;
-        if (n > 0) this.ctx.hud.banner('侦察机增援', '', 1.2);
-      }
-    }
+    this.updateBossSummons(b, dt);
 
     // pattern switching: rest windows between attacks are the punish opportunity
     if (b.patT <= 0) {
@@ -751,6 +658,118 @@ export class EnemyManager {
       b.volleyN = next.volleyCount;
       b.shotT = next.shotDelay;
     }
+  }
+
+  bossSpiral(b, dt, forward, right, up2, lvlK) {
+    b.shotT -= dt;
+    const rate = (b.phase === 3 ? 0.08 : 0.115) / lvlK;
+    if (b.shotT > 0) return;
+    b.shotT = rate;
+    b.spiralA += 0.46;
+    const arms = b.phase >= 2 ? 3 : 2;
+    for (let k = 0; k < arms; k++) {
+      const a = b.spiralA + (k / arms) * Math.PI * 2;
+      _v.copy(right).multiplyScalar(Math.cos(a))
+        .addScaledVector(up2, Math.sin(a))
+        .addScaledVector(forward, 0.5).normalize();
+      _v2.copy(b.pos).addScaledVector(_v, 16);
+      this.ctx.proj.spawnBullet({
+        pos: _v2, dir: _v, speed: 62 + b.phase * 9 + (b.level - 1) * 8, dmg: 6,
+        color: 0xff2040, isPlayer: false, scale: 1.3, life: 5, colorIntensity: 2.2,
+      });
+    }
+  }
+
+  bossVolley(b, dt) {
+    b.shotT -= dt;
+    if (b.shotT > 0 || b.volleyN <= 0) return;
+    b.shotT = 0.18;
+    b.volleyN--;
+    this.aimAtPlayer(_v, b, 150, 0.9);
+    _v.x += rand(-0.05, 0.05); _v.y += rand(-0.05, 0.05); _v.z += rand(-0.05, 0.05);
+    _v.normalize();
+    _v2.copy(b.pos).addScaledVector(_v, 17);
+    this.ctx.proj.spawnBullet({
+      pos: _v2, dir: _v, speed: 150 + (b.level - 1) * 10, dmg: 9,
+      color: 0xffa030, isPlayer: false, scale: 1.4, life: 6, colorIntensity: 2.2,
+    });
+    this.ctx.audio.enemyShoot();
+  }
+
+  bossShotgun(b, dt) {
+    b.shotT -= dt;
+    if (b.shotT > 0 || b.volleyN <= 0) return;
+    b.shotT = 0.55;
+    b.volleyN--;
+    this.aimAtPlayer(_v, b, 130, 0.85);
+    for (let i = 0; i < 8 + b.phase * 2; i++) {
+      _bv.copy(_v);
+      _bv.x += rand(-0.15, 0.15); _bv.y += rand(-0.15, 0.15); _bv.z += rand(-0.15, 0.15);
+      _bv.normalize();
+      _v2.copy(b.pos).addScaledVector(_bv, 15);
+      this.ctx.proj.spawnBullet({
+        pos: _v2, dir: _bv, speed: rand(105, 135) + (b.level - 1) * 8, dmg: 7,
+        color: 0xff6020, isPlayer: false, scale: 1.25, life: 4.5, colorIntensity: 2.2,
+      });
+    }
+    this.ctx.audio.enemyShoot();
+  }
+
+  bossMissiles(b, dt, forward, right, up2) {
+    b.shotT -= dt;
+    if (b.shotT > 0 || b.volleyN <= 0) return;
+    b.shotT = 0.7;
+    b.volleyN--;
+    _v.copy(right).multiplyScalar(rand(-1, 1)).addScaledVector(up2, rand(0.3, 1)).addScaledVector(forward, 0.6).normalize();
+    _v2.copy(b.pos).addScaledVector(_v, 16);
+    this.ctx.proj.spawnMissile({
+      pos: _v2, dir: _v, hostile: true, dmg: 22,
+      speed: 70, maxSpeed: 150 + b.level * 8, turnRate: 2.0, life: 8,
+    });
+    this.ctx.audio.missile();
+  }
+
+  bossPulse(b, dt) {
+    b.shotT -= dt;
+    if (b.shotT > 0 || b.volleyN <= 0) return;
+    b.shotT = 1.0;
+    b.volleyN--;
+    const N = 14 + b.phase * 2;
+    for (let i = 0; i < N; i++) {
+      _v.randomDirection();
+      // bias the sphere burst toward the player hemisphere
+      this.aimAtPlayer(_bv, b, 100, 0.5);
+      _v.addScaledVector(_bv, 0.7).normalize();
+      _v2.copy(b.pos).addScaledVector(_v, b.radius + 2);
+      this.ctx.proj.spawnBullet({
+        pos: _v2, dir: _v, speed: 70 + (b.level - 1) * 8, dmg: 7,
+        color: 0xff20a0, isPlayer: false, scale: 1.3, life: 6, colorIntensity: 2.2,
+      });
+    }
+    this.ctx.fx.ring(b.pos, 0xff20a0, 4, b.radius * 2.4, 0.5);
+    this.ctx.audio.enemyShoot();
+  }
+
+  // one-shot summon then rest
+  bossBrood(b) {
+    let n = 0;
+    for (let i = 0; i < 1 + Math.min(b.phase, 2); i++) if (this.spawnEnemy('kamikaze', b.pos)) n++;
+    if (this.spawnEnemy('scout', b.pos)) n++;
+    if (b.phase >= 3 && this.spawnEnemy('gunship', b.pos)) n++;
+    if (n > 0) this.ctx.hud.banner('母巢孵化', `× ${n}`, 1.2);
+    b.pattern = 'rest';
+    b.patT = Math.max(1.0, 2.4 - b.phase * 0.3);
+  }
+
+  // secondary summons for non-hive bosses (phase 2+)
+  updateBossSummons(b, dt) {
+    if (b.kind === 2 || b.phase < 2) return;
+    b.summonT -= dt;
+    if (b.summonT > 0) return;
+    b.summonT = 16;
+    let n = 0;
+    for (let i = 0; i < 2; i++) if (this.spawnEnemy('scout', b.pos)) n++;
+    if (n > 0) this.ctx.hud.banner('侦察机增援', '', 1.2);
   }
 
   /* ------------------------------ powerups ------------------------------ */
@@ -818,77 +837,87 @@ export class EnemyManager {
 
     for (const e of this.list) {
       if (!e.active) continue;
-
-      if (e.spawnT > 0) {
-        e.spawnT -= dt;
-        const s = clamp(1 - e.spawnT / 0.6, 0.05, 1);
-        e.group.scale.setScalar(s);
-        if (e.spawnT > 0.15) continue;
-      } else if (e.group.scale.x !== 1) {
-        e.group.scale.setScalar(1);
-      }
-
-      if (e.flashT > 0) {
-        e.flashT = Math.max(0, e.flashT - dt * 5);
-        const k = 1 + e.flashT * 0.14;
-        if (!e.isBoss) e.group.scale.setScalar(k);
-      }
-
+      if (this.updateSpawnAndFlash(e, dt)) continue; // still materializing
       if (e.isBoss) {
         this.updateBoss(e, dt, time);
         continue;
       }
-
       if (p.dead) {
         // drift aimlessly after player death
         e.pos.addScaledVector(e.vel, dt);
         continue;
       }
-
-      switch (e.type) {
-        case 'scout': this.updateScout(e, dt); break;
-        case 'kamikaze': this.updateKamikaze(e, dt); break;
-        case 'gunship': this.updateGunship(e, dt); break;
-        case 'heavy': this.updateHeavy(e, dt); break;
-        case 'elite': this.updateElite(e, dt); break;
-      }
-      if (!e.active) continue; // may have detonated
-
-      e.pos.addScaledVector(e.vel, dt);
-
-      // engine trail
-      e.trailAcc = (e.trailAcc || 0) - dt;
-      if (e.trailAcc <= 0 && e.vel.lengthSq() > 120) {
-        e.trailAcc = 0.05;
-        _v.copy(e.vel).normalize();
-        _v2.copy(e.pos).addScaledVector(_v, -e.radius * 0.9);
-        _v.multiplyScalar(-10);
-        this.ctx.fx.trail(_v2, _v, TRAIL_COLORS[e.type], 1.7, 0.45);
-      }
-
-      // keep inside arena
-      if (e.pos.length() > 1150) {
-        _v.copy(e.pos).normalize();
-        e.vel.addScaledVector(_v, -30 * dt * 10);
-      }
-
-      // ship-vs-player collision
-      e.hitCd -= dt;
-      if (e.hitCd <= 0 && e.def.contactDmg > 0 && !p.dead) {
-        const d = e.pos.distanceTo(p.pos);
-        if (d < e.radius + 2.8) {
-          e.hitCd = 0.7;
-          p.takeDamage(e.def.contactDmg, 'collision', e.pos);
-          this.damage(e, 26, e.pos, true);
-          _v.copy(p.pos).sub(e.pos).normalize();
-          p.vel.addScaledVector(_v, 44);
-          if (e.active) e.vel.addScaledVector(_v, -30);
-        }
-      }
+      this.updateEnemy(e, dt);
     }
 
     this.applySeparation(dt);
     this.updatePowerups(dt, time);
+  }
+
+  // spawn scale-in + hit flash; returns true while the AI update should wait
+  updateSpawnAndFlash(e, dt) {
+    if (e.spawnT > 0) {
+      e.spawnT -= dt;
+      const s = clamp(1 - e.spawnT / 0.6, 0.05, 1);
+      e.group.scale.setScalar(s);
+      if (e.spawnT > 0.15) return true;
+    } else if (e.group.scale.x !== 1) {
+      e.group.scale.setScalar(1);
+    }
+
+    if (e.flashT > 0) {
+      e.flashT = Math.max(0, e.flashT - dt * 5);
+      const k = 1 + e.flashT * 0.14;
+      if (!e.isBoss) e.group.scale.setScalar(k);
+    }
+    return false;
+  }
+
+  updateEnemy(e, dt) {
+    switch (e.type) {
+      case 'scout': this.updateScout(e, dt); break;
+      case 'kamikaze': this.updateKamikaze(e, dt); break;
+      case 'gunship': this.updateGunship(e, dt); break;
+      case 'heavy': this.updateHeavy(e, dt); break;
+      case 'elite': this.updateElite(e, dt); break;
+    }
+    if (!e.active) return; // may have detonated
+
+    e.pos.addScaledVector(e.vel, dt);
+    this.updateEnemyTrail(e, dt);
+
+    // keep inside arena
+    if (e.pos.length() > 1150) {
+      _v.copy(e.pos).normalize();
+      e.vel.addScaledVector(_v, -30 * dt * 10);
+    }
+
+    this.updateEnemyContact(e, dt);
+  }
+
+  updateEnemyTrail(e, dt) {
+    e.trailAcc = (e.trailAcc || 0) - dt;
+    if (e.trailAcc <= 0 && e.vel.lengthSq() > 120) {
+      e.trailAcc = 0.05;
+      _v.copy(e.vel).normalize();
+      _v2.copy(e.pos).addScaledVector(_v, -e.radius * 0.9);
+      _v.multiplyScalar(-10);
+      this.ctx.fx.trail(_v2, _v, TRAIL_COLORS[e.type], 1.7, 0.45);
+    }
+  }
+
+  // ship-vs-player collision
+  updateEnemyContact(e, dt) {
+    const p = this.ctx.player;
+    e.hitCd -= dt;
+    if (e.hitCd > 0 || e.def.contactDmg <= 0 || p.dead) return;
+    if (e.pos.distanceTo(p.pos) >= e.radius + 2.8) return;
+    e.hitCd = 0.7;
+    p.takeDamage(e.def.contactDmg, 'collision', e.pos);
+    this.damage(e, 26, e.pos, true);
+    _v.copy(p.pos).sub(e.pos).normalize();
+    p.vel.addScaledVector(_v, 44);
+    if (e.active) e.vel.addScaledVector(_v, -30);
   }
 
   reset() {

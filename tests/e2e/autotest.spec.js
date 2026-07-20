@@ -1,5 +1,14 @@
 import { expect, test } from '@playwright/test';
 
+// Third-party endpoints (Cloudflare analytics beacon, shared leaderboard API)
+// must not make the smoke test depend on external network availability, so
+// stub every non-local request with an empty success response.
+test.beforeEach(async ({ page }) => {
+  await page.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, (route) => {
+    route.fulfill({ status: 200, contentType: 'application/javascript', body: '' });
+  });
+});
+
 async function attachScreenshot(page, testInfo, name) {
   await testInfo.attach(name, {
     body: await page.screenshot(),

@@ -22,6 +22,10 @@ export const SKINS = [
   { id: 'orange', name: '落日橙', hex: 0xffa030 },
   { id: 'violet', name: '幽能紫', hex: 0x9d4dff },
   { id: 'white', name: '极地白', hex: 0xeaffff },
+  // reward skins gated by lifetime score (src/progression.js)
+  { id: 'gold', name: '鎏金', hex: 0xffd042 },
+  { id: 'crimson', name: '绯红', hex: 0xff3860 },
+  { id: 'sakura', name: '樱瓣粉', hex: 0xff9ec6 },
 ];
 
 let glowTex = null;

@@ -13,7 +13,7 @@ export default defineConfig([
   js.configs.recommended,
   {
     name: 'project/javascript',
-    files: ['**/*.js'],
+    files: ['**/*.js', '**/*.mjs'],
     languageOptions: {
       ecmaVersion: 'latest',
       sourceType: 'module',

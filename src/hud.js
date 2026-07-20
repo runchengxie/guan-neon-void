@@ -28,6 +28,7 @@ export class HUD {
       toasts: $('toasts'), indicators: $('indicators'),
       dmgMarkers: $('dmg-markers'), popups: $('popups'),
       menu: $('menu'), pause: $('pause'), gameover: $('gameover'), upgrade: $('upgrade'),
+      settings: $('settings'), leaderboard: $('leaderboard'),
       upgradeCards: $('upgrade-cards'),
       goScore: $('go-score'), goWave: $('go-wave'), goKills: $('go-kills'), goHi: $('go-hi'),
       menuHi: $('menu-hi'),
@@ -38,6 +39,7 @@ export class HUD {
     this.bannerT = 0;
     this.hitT = 0;
     this.comboVisible = false;
+    this.current = 'menu';
 
     // offscreen indicator pool
     this.inds = [];
@@ -174,10 +176,13 @@ export class HUD {
 
   /* ---------------- screens ---------------- */
   showScreen(name) {
-    for (const s of ['menu', 'pause', 'gameover', 'upgrade']) {
+    for (const s of ['menu', 'pause', 'gameover', 'upgrade', 'settings', 'leaderboard']) {
       this.el[s].classList.toggle('hidden', s !== name);
     }
-    this.el.hud.classList.toggle('hidden', name === 'menu');
+    this.current = name;
+    // settings/leaderboard opened from the main menu keep the HUD hidden
+    const overMenu = (name === 'settings' || name === 'leaderboard') && this.ctx.game?.state === 'menu';
+    this.el.hud.classList.toggle('hidden', name === 'menu' || overMenu);
   }
 
   showGameOver(score, wave, kills, isNewHi) {
@@ -190,9 +195,19 @@ export class HUD {
 
   /* ---------------- per-frame ---------------- */
   update(dt) {
-    const { player, game, camera } = this.ctx;
+    const { player, game } = this.ctx;
+    this.tickTransients(dt);
+    this.updateStats(game, player);
+    this.updateBars(player);
+    this.updateWeaponsAndSkills(player);
+    this.updateMissileWarning(dt, player);
+    this.updateLockIndicators(player);
+    this.updateIndicators();
+    this.drawRadar();
+  }
 
-    // tick damage markers & popups
+  // damage markers, kill popups and the banner fade
+  tickTransients(dt) {
     for (const m of this.dmgMarks) {
       if (m.t > 0) {
         m.t -= dt;
@@ -205,7 +220,6 @@ export class HUD {
         if (p.t <= 0) p.el.style.display = 'none';
       }
     }
-
     if (this.bannerT > 0) {
       this.bannerT -= dt;
       if (this.bannerT <= 0) {
@@ -213,29 +227,32 @@ export class HUD {
         this.el.banner.classList.add('out');
       }
     }
+  }
 
+  updateStats(game, player) {
     this.setText('score', this.el.score, String(Math.floor(game.score)));
     this.setText('hi', this.el.hi, String(Math.max(game.hi, Math.floor(game.score))));
     this.setText('kills', this.el.kills, String(game.kills));
     this.setText('missiles', this.el.missiles, String(player.missiles));
     this.setText('power', this.el.power, String(player.power));
 
-    // combo
     const showCombo = game.combo >= 2 && game.comboT > 0;
     if (showCombo !== this.comboVisible) {
       this.comboVisible = showCombo;
       this.el.combo.classList.toggle('hidden', !showCombo);
     }
     if (showCombo) this.setText('combo', this.el.comboN, String(game.combo));
+  }
 
-    // bars
+  updateBars(player) {
     this.el.hpFill.style.transform = `scaleX(${clamp(player.hp / player.maxHp, 0, 1)})`;
     this.el.hpFill.classList.toggle('low', player.hp < 30);
     this.el.shieldFill.style.transform = `scaleX(${clamp(player.shield / player.maxShield, 0, 1)})`;
     this.el.energyFill.style.transform = `scaleX(${clamp(player.energy / player.maxEnergy, 0, 1)})`;
     this.el.lowhp.classList.toggle('hidden', !(player.hp < 30 && !player.dead));
+  }
 
-    // weapons
+  updateWeaponsAndSkills(player) {
     const w = player.weapon;
     if (this.last.weapon !== w) {
       this.last.weapon = w;
@@ -244,7 +261,6 @@ export class HUD {
       this.el.wpnLaser.classList.toggle('active', w === 'laser');
     }
 
-    // skill cooldowns
     const dashF = clamp(player.dashCd / player.dashCdMax, 0, 1);
     const novaF = clamp(player.novaCd / player.novaCdMax, 0, 1);
     const flareF = clamp(player.flareCd / player.flareCdMax, 0, 1);
@@ -254,8 +270,10 @@ export class HUD {
     this.el.skillDash.classList.toggle('oncd', dashF > 0);
     this.el.skillNova.classList.toggle('oncd', novaF > 0);
     this.el.skillFlare.classList.toggle('oncd', flareF > 0);
+  }
 
-    // incoming-missile warning: banner + beeper + edge arrow toward the threat
+  // incoming-missile warning: banner + beeper + edge arrow toward the threat
+  updateMissileWarning(dt, player) {
     const inc = this.ctx.proj.nearestHostileMissile(player.pos, 600);
     const incDist = inc ? Math.sqrt(inc.pos.distanceToSquared(player.pos)) : null;
     this.el.missileWarn.classList.toggle('hidden', !inc || player.dead);
@@ -267,8 +285,11 @@ export class HUD {
         this.damageFrom(inc.pos);
       }
     }
+  }
 
-    // lock box + intercept lead dot
+  // lock box + intercept lead dot
+  updateLockIndicators(player) {
+    const camera = this.ctx.camera;
     let lockShown = false;
     let leadShown = false;
     if (player.target && !player.dead) {
@@ -300,9 +321,6 @@ export class HUD {
       this.last.assist = player.assist;
       this.el.crosshair.classList.toggle('assist', player.assist);
     }
-
-    this.updateIndicators();
-    this.drawRadar();
   }
 
   updateIndicators() {

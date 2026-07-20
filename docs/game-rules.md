@@ -93,6 +93,47 @@
 - 击坠得分 = 基础分 × 连击倍率(向下取整);击落敌方导弹 +50 分
 - 最高纪录保存在 localStorage(`neonvoid.hi`)
 
+## 局外成长与解锁(`src/progression.js`)
+
+每局结束时(结算界面出现的瞬间),本局得分累加到累计得分,保存在 localStorage(`neonvoid.meta`)。首次运行该版本时,如果本地已有最高纪录 `neonvoid.hi`,会把它作为累计得分的初始值,避免老玩家已用过的机体被重新锁上。
+
+| 解锁内容 | 类型 | 累计得分门槛 |
+| --- | --- | --- |
+| 疾风 interceptor | 机体 | 0(初始解锁) |
+| 鎏金 gold | 涂装 | 15,000 |
+| 重锤 striker | 机体 | 30,000 |
+| 绯红 crimson | 涂装 | 60,000 |
+| 幻影 phantom | 机体 | 100,000 |
+| 樱瓣粉 sakura | 涂装 | 150,000 |
+
+原有 6 种涂装(离子青、霓虹粉、翡翠绿、落日橙、幽能紫、极地白)保持免费。未解锁项在机库中显示锁定态,点击会提示解锁门槛与当前差距;结算界面会提示本局新解锁的内容。如果本地配置或查询参数指向未解锁项,会自动回退到疾风/离子青。
+
+## 排行榜(`src/leaderboard.js`)
+
+共享排行榜 API 部署在 `https://guan-arcade-api.xiaowang01.workers.dev`,游戏标识为 `neon-void`:
+
+- `GET /api/leaderboard?game=neon-void&limit=20` 返回前 20 名(`{name, score, at}` 列表)
+- `POST /api/score` 上传 `{game, name, score}`,返回 `{ok, rank, total}`
+
+约束与行为:
+
+- 昵称去除首尾空白后最长 16 字符;成绩必须是 1 ~ 10^9 的整数,得分为 0 的对局不能上传
+- 上次使用的昵称保存在 localStorage(`neonvoid.name`),结算界面自动填充
+- 主菜单"排行榜"入口展示前 20 名;网络失败时界面提示错误并可重试,不影响游戏本身
+- API 返回的异常数据行(空昵称、非法分数)会在渲染前被过滤
+
+## 设置(`src/settings.js`)
+
+设置保存在 localStorage(`neonvoid.settings`),可从主菜单或暂停界面进入修改,立即生效:
+
+| 设置项 | 取值 | 默认 | 作用 |
+| --- | --- | --- | --- |
+| 触屏灵敏度 | 0.5x ~ 2x(步进 0.05) | 1x | 缩放虚拟摇杆的转向速率(`src/control-mode.js` 的 `steerDelta` 基准 900) |
+| 常驻开火 | 开 / 关 | 关 | 触屏模式下无锁定目标也持续开火(导弹仍需手动发射) |
+| 画质 | 高 / 低 | 触屏设备低、桌面高 | 低画质把 pixelRatio 限制到 min(devicePixelRatio, 1),关闭泛光(bloom)和 MSAA;高画质为 pixelRatio ≤ 1.5、4x MSAA、开启泛光 |
+
+画质默认值按 `(pointer: coarse)` 媒体查询自动检测。其余 localStorage 键:操作模式 `neonvoid.controls`,机体与涂装 `neonvoid.cfg`。
+
 ## 导弹与热诱弹(`src/projectiles.js`)
 
 敌方追踪导弹可被三种方式化解:热诱弹(240 距离内诱骗导引头)、急转/闪避甩脱(导弹转向率有限,精英弹 1.9、Boss 弹 2.0)、直接击落(+50 分)。导弹加速度 260/s²,命中伤害随偏差距离衰减(40% ~ 100%)。

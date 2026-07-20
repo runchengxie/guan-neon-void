@@ -3,6 +3,9 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#020309" />
+<link rel="icon" type="image/svg+xml" href="/icons/icon.svg" />
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
 <title>NEON VOID · 霓虹虚空</title>
 <link rel="stylesheet" href="/src/style.css" />
 </head>
@@ -73,8 +76,13 @@
     <div id="ship-desc" class="sel-desc"></div>
     <div class="sel-label">涂 装</div>
     <div id="skin-sel" class="sel-row"></div>
+    <div id="skin-desc" class="sel-desc"></div>
   </div>
   <button id="btn-start" class="neon-btn big">进入战场</button>
+  <div id="menu-links">
+    <button id="btn-settings" class="neon-btn ghost">设 置</button>
+    <button id="btn-leaderboard" class="neon-btn ghost">排行榜</button>
+  </div>
   <div id="mode-sel">
     <span class="mode-label">操作模式</span>
     <button class="mode-btn" data-mode="desktop">键鼠</button>
@@ -102,7 +110,39 @@
 <div id="pause" class="screen hidden">
   <h2>· 已暂停 ·</h2>
   <button id="btn-resume" class="neon-btn">继续作战</button>
+  <button id="btn-settings-pause" class="neon-btn ghost">设 置</button>
   <button id="btn-quit" class="neon-btn ghost">返回主菜单</button>
+</div>
+
+<div id="settings" class="screen hidden">
+  <h2 class="alt-title">· 设 置 ·</h2>
+  <div class="settings-body">
+    <div class="setting-row">
+      <label for="set-sens">触屏灵敏度</label>
+      <input id="set-sens" type="range" min="0.5" max="2" step="0.05" value="1" />
+      <b id="set-sens-val">1.0x</b>
+    </div>
+    <div class="setting-row">
+      <label>常驻开火(触屏)</label>
+      <button id="set-fire" class="toggle-btn" type="button">关</button>
+    </div>
+    <div class="setting-row">
+      <label>画质</label>
+      <div class="seg">
+        <button class="seg-btn" data-quality="high" type="button">高</button>
+        <button class="seg-btn" data-quality="low" type="button">低</button>
+      </div>
+    </div>
+    <div class="setting-note">常驻开火:触屏模式下无锁定目标也持续开火。低画质:降低渲染分辨率并关闭泛光与抗锯齿,适合手机与低性能设备。</div>
+  </div>
+  <button id="btn-settings-back" class="neon-btn">返 回</button>
+</div>
+
+<div id="leaderboard" class="screen hidden">
+  <h2 class="alt-title">· 排 行 榜 ·</h2>
+  <div id="lb-status" class="dim"></div>
+  <ol id="lb-list"></ol>
+  <button id="btn-lb-back" class="neon-btn">返回主菜单</button>
 </div>
 
 <div id="gameover" class="screen hidden">
@@ -111,7 +151,16 @@
     <div class="stat-row">最终得分 <b id="go-score">0</b></div>
     <div class="stat-row">抵达波次 <b id="go-wave">0</b></div>
     <div class="stat-row">击坠数量 <b id="go-kills">0</b></div>
+    <div class="stat-row dim">累计得分 <b id="go-total">0</b></div>
     <div id="go-hi" class="newhi hidden">★ 新纪录 ★</div>
+    <div id="go-unlocks" class="hidden"></div>
+  </div>
+  <div id="upload-box">
+    <div class="upload-row">
+      <input id="upload-name" maxlength="16" placeholder="输入昵称" autocomplete="off" />
+      <button id="btn-upload" class="neon-btn ghost" type="button">上传成绩</button>
+    </div>
+    <div id="upload-status" class="dim"></div>
   </div>
   <button id="btn-retry" class="neon-btn big">再次出击</button>
   <button id="btn-menu" class="neon-btn ghost">返回主菜单</button>
@@ -119,5 +168,6 @@
 
 <div id="scanlines"></div>
 <script type="module" src="/src/main.js"></script>
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "b110e8bb3cca4e6aabeccc68414f1c11"}'></script>
 </body>
 </html>

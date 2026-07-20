@@ -22,11 +22,12 @@
 | 模块 | 职责 |
 | --- | --- |
 | `game-session.js` | 游戏状态、得分、连击、开始、结算和菜单切换 |
-| `hangar.js` | 机体、涂装、查询参数和本地存储 |
+| `hangar.js` | 机体、涂装、解锁锁定态、查询参数和本地存储 |
 | `upgrade-screen.js` | 升级卡片渲染和选择流程 |
 | `autotest.js` | 自动驾驶、成功条件和浏览器测试快照 |
 | `runtime-options.js` | 调试查询参数解析 |
 | `metrics.js` | 帧时间、对象池和编队分离统计 |
+| `touch-controls.js` | 触屏摇杆、按钮簇和自动开火 |
 
 ## 规则层
 
@@ -38,6 +39,10 @@
 | `drops.js` | 掉落概率和掉落类型 |
 | `collision.js` | 线段与球体、射线与球体命中计算 |
 | `homing.js` | 导弹每帧最大转向量 |
+| `control-mode.js` | 操作模式检测、持久化和摇杆转向速率 |
+| `settings.js` | 设置项校验、持久化和画质档位参数 |
+| `progression.js` | 累计得分、机体与涂装解锁门槛 |
+| `leaderboard.js` | 排行榜昵称与分数校验、响应清洗和 API 封装 |
 
 `EnemyManager` 和 `Projectiles` 仍保存对象池与运行时更新，但数值决策和碰撞数学由规则层提供。
 

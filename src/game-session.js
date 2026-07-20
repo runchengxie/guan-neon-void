@@ -6,12 +6,14 @@ export class GameSession {
     storage = globalThis.localStorage,
     autoTest = false,
     onMenuHighScore = () => {},
+    onGameOver = () => {},
     shouldLockPointer = () => true,
   } = {}) {
     this.ctx = ctx;
     this.storage = storage;
     this.autoTest = autoTest;
     this.onMenuHighScore = onMenuHighScore;
+    this.onGameOver = onGameOver;
     this.shouldLockPointer = shouldLockPointer;
     this.state = 'menu';
     this.score = 0;
@@ -87,6 +89,7 @@ export class GameSession {
     this.ctx.input.unlock();
     this.ctx.hud.showGameOver(score, this.ctx.enemies.wave, this.kills, isNewHi);
     this.ctx.audio.stopMusic();
+    this.onGameOver(score);
   }
 
   toMenu() {

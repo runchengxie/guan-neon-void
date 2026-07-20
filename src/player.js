@@ -86,6 +86,7 @@ export class Player {
     this.flareCdMax = 7;
     this.fireT = 0;
     this.missileT = 0;
+    this.laserActive = false;
     this.lastHit = -10;
     this.boosting = false;
     this.dashKick = 0;
@@ -109,9 +110,26 @@ export class Player {
   /* ------------------------------ update ------------------------------ */
   update(dt, time) {
     if (this.dead) return;
-    const { input, proj, audio, fx, hud } = this.ctx;
+    this.updateRotation(dt);
+    this.updateThrottle(dt);
+    this.updateSkills(dt);
+    this.updateWeaponSwitching();
 
-    /* --- rotation from mouse --- */
+    /* aim: crosshair ray + intercept assist */
+    this.updateTarget();
+    this.computeAim();
+
+    this.updateFiring(dt);
+    this.updateRegen(dt, time);
+    this.updateEngineFx(dt, time);
+
+    /* low hp alarm */
+    this.ctx.audio.alarmTick(dt, this.hp < 30);
+  }
+
+  /* rotation from mouse + roll keys, plus cosmetic model bank */
+  updateRotation(dt) {
+    const input = this.ctx.input;
     const m = input.consumeMouse();
     this.smx = damp(this.smx, m.dx, 28, dt);
     this.smy = damp(this.smy, m.dy, 28, dt);
@@ -128,11 +146,12 @@ export class Player {
     _q.setFromEuler(_e);
     this.ship.quaternion.multiply(_q).normalize();
 
-    // cosmetic bank
     this.model.rotation.z = damp(this.model.rotation.z, clamp(-this.smx * 0.028, -0.85, 0.85), 10, dt);
     this.model.rotation.x = damp(this.model.rotation.x, clamp(this.smy * 0.01, -0.32, 0.32), 10, dt);
+  }
 
-    /* --- throttle / boost --- */
+  updateThrottle(dt) {
+    const input = this.ctx.input;
     let targetSpeed = 34;
     if (input.down('KeyW')) targetSpeed = 68;
     if (input.down('KeyS')) targetSpeed = -20;
@@ -142,14 +161,17 @@ export class Player {
       this.energy -= 18 * dt;
     }
     targetSpeed *= this.speedMul;
-    const fwd = this.forward;
-    _v2.copy(fwd).multiplyScalar(targetSpeed);
+    _v2.copy(this.forward).multiplyScalar(targetSpeed);
     const k = this.boosting ? 2.6 : 3.4;
     this.vel.lerp(_v2, 1 - Math.exp(-k * dt));
     this.pos.addScaledVector(this.vel, dt);
     this.speed = this.vel.length();
+  }
 
-    /* --- dash (directional: hold A/D/S to dodge sideways or brake-turn) --- */
+  updateSkills(dt) {
+    const { input, proj, audio, fx, hud } = this.ctx;
+
+    /* dash (directional: hold A/D/S to dodge sideways or brake-turn) */
     this.dashCd -= dt;
     this.dashKick = Math.max(0, this.dashKick - dt * 3);
     if (input.pressed('Space') && this.dashCd <= 0) {
@@ -166,7 +188,7 @@ export class Player {
       hud.skillFlash('dash');
     }
 
-    /* --- nova --- */
+    /* nova */
     this.novaCd -= dt;
     if (input.pressed('KeyR') && this.novaCd <= 0) {
       this.novaCd = this.novaCdMax;
@@ -176,7 +198,7 @@ export class Player {
       hud.skillFlash('nova');
     }
 
-    /* --- flares (missile countermeasure) --- */
+    /* flares (missile countermeasure) */
     this.flareCd -= dt;
     if (input.pressed('KeyC') && this.flareCd <= 0) {
       this.flareCd = this.flareCdMax;
@@ -184,24 +206,24 @@ export class Player {
       audio.flare();
       hud.skillFlash('flare');
     }
+  }
 
-    /* --- weapon switching --- */
+  updateWeaponSwitching() {
+    const input = this.ctx.input;
     if (input.pressed('Digit1')) this.setWeapon('pulse');
     if (input.pressed('Digit2')) this.setWeapon('missile');
     if (input.pressed('Digit3')) this.setWeapon('laser');
     if (input.pressed('KeyE')) this.cycleWeapon(1);
     const wheel = input.consumeWheel();
     if (wheel !== 0) this.cycleWeapon(wheel > 0 ? 1 : -1);
+  }
 
-    /* --- aim: crosshair ray + intercept assist --- */
-    this.updateTarget();
-    this.computeAim();
-
-    /* --- firing --- */
+  updateFiring(dt) {
+    const { input, proj } = this.ctx;
     this.fireT -= dt;
     this.missileT -= dt;
     const firing = input.btn(0);
-    const laserActive = firing && this.weapon === 'laser' && this.energy > 2;
+    this.laserActive = firing && this.weapon === 'laser' && this.energy > 2;
 
     if (firing && this.weapon === 'pulse' && this.fireT <= 0) {
       this.firePulse();
@@ -209,14 +231,15 @@ export class Player {
     if (((firing && this.weapon === 'missile') || input.btn(2)) && this.missileT <= 0) {
       this.fireMissile();
     }
-    if (laserActive) this.energy -= 24 * this.laserCostMul * dt;
-    _v2.copy(this.pos).addScaledVector(fwd, 2.6);
+    if (this.laserActive) this.energy -= 24 * this.laserCostMul * dt;
+    _v2.copy(this.pos).addScaledVector(this.forward, 2.6);
     _v3.copy(this.aimPoint).sub(_v2).normalize();
-    proj.laserFrame(laserActive, _v2, _v3, (38 + 9 * (this.power - 1)) * this.dmgMul, dt);
+    proj.laserFrame(this.laserActive, _v2, _v3, (38 + 9 * (this.power - 1)) * this.dmgMul, dt);
+  }
 
-    /* --- regen --- */
+  updateRegen(dt, time) {
     this.iframes -= dt;
-    if (!this.boosting && !laserActive) {
+    if (!this.boosting && !this.laserActive) {
       this.energy = clamp(this.energy + 16 * this.energyRegenMul * dt, 0, this.maxEnergy);
     } else {
       this.energy = clamp(this.energy, 0, this.maxEnergy);
@@ -224,8 +247,10 @@ export class Player {
     if (time - this.lastHit > 3.2) {
       this.shield = clamp(this.shield + 14 * dt, 0, this.maxShield);
     }
+  }
 
-    /* --- engine visuals + boost streaks --- */
+  /* engine glow scale, exhaust trails and boost speed streaks */
+  updateEngineFx(dt, time) {
     const throttle01 = clamp((this.speed - 10) / 130, 0.25, 1.1);
     for (const s of this.model.userData.engines) {
       s.scale.setScalar((1.1 + Math.sin(time * 31) * 0.12) * throttle01 * 1.35);
@@ -251,9 +276,6 @@ export class Player {
         this.ctx.fx.emit({ pos: _v2, vel: _v3, spread: 2, count: 1, color: [0.9, 2.2, 2.8], life: 0.28, size: 1.5, drag: 0.2 });
       }
     }
-
-    /* --- low hp alarm --- */
-    audio.alarmTick(dt, this.hp < 30);
   }
 
   /* pick the enemy closest to the crosshair inside a generous cone */

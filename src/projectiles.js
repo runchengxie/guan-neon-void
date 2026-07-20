@@ -296,10 +296,15 @@ export class Projectiles {
 
   /* ---------------- update ---------------- */
   update(dt) {
-    const { enemies, env, player, fx, hud } = this.ctx;
-    const pp = player.pos;
+    this.updateBullets(dt);
+    this.writeBulletInstances();
+    this.updateMissiles(dt);
+    this.updateFlares(dt);
+  }
 
-    /* bullets (swept segment collision - fast bullets must not tunnel) */
+  /* bullets (swept segment collision - fast bullets must not tunnel) */
+  updateBullets(dt) {
+    const pp = this.ctx.player.pos;
     for (let i = this.n - 1; i >= 0; i--) {
       this.bLife[i] -= dt;
       const ox = this.bPos[i * 3], oy = this.bPos[i * 3 + 1], oz = this.bPos[i * 3 + 2];
@@ -309,80 +314,86 @@ export class Projectiles {
       const pz = this.bPos[i * 3 + 2] += sz;
       let dead = this.bLife[i] <= 0;
 
-      // closest approach of the swept segment to a sphere center
-      const segHit = (cx, cy, cz, radius) => segmentSphereHit(
-        ox, oy, oz,
-        sx, sy, sz,
-        cx, cy, cz,
-        radius,
-      );
-
       if (!dead) {
         const dxp = px - pp.x, dyp = py - pp.y, dzp = pz - pp.z;
         const distPlayerSq = dxp * dxp + dyp * dyp + dzp * dzp;
         if (distPlayerSq > 1500 * 1500) dead = true;
-        else if (this.bIsPlayer[i]) {
-          // vs enemies
-          const r0 = this.bRadius[i];
-          for (const e of enemies.list) {
-            if (!e.active || e.spawnT > 0.25) continue;
-            const t = segHit(e.pos.x, e.pos.y, e.pos.z, r0 + e.radius);
-            if (t >= 0) {
-              _v.set(ox + sx * t, oy + sy * t, oz + sz * t);
-              enemies.damage(e, this.bDmg[i], _v, true);
-              fx.sparks(_v, 0x00f6ff, 4);
-              hud.hit();
-              dead = true;
-              break;
-            }
-          }
-          if (!dead) {
-            // hostile missiles can be shot down
-            for (const ms of this.missiles) {
-              if (!ms.active || !ms.hostile) continue;
-              const t = segHit(ms.pos.x, ms.pos.y, ms.pos.z, r0 + 2.2);
-              if (t >= 0) {
-                ms.active = false;
-                ms.mesh.visible = false;
-                fx.explode(ms.pos, 0xff5030, 0.7);
-                this.ctx.audio.explosion(0.1);
-                this.ctx.game.addScore(50);
-                hud.hit();
-                dead = true;
-                break;
-              }
-            }
-          }
-          if (!dead) {
-            for (const a of env.asteroids) {
-              if (!a.active) continue;
-              const c = a.group.position;
-              const t = segHit(c.x, c.y, c.z, r0 + a.radius);
-              if (t >= 0) {
-                _v.set(ox + sx * t, oy + sy * t, oz + sz * t);
-                env.damageAsteroid(a, this.bDmg[i], _v);
-                dead = true;
-                break;
-              }
-            }
-          }
-        } else {
-          // vs player
-          if (!player.dead) {
-            const t = segHit(pp.x, pp.y, pp.z, this.bRadius[i] + 2.5);
-            if (t >= 0) {
-              _v.set(ox - sx * 20, oy - sy * 20, oz - sz * 20); // approx shooter direction
-              player.takeDamage(this.bDmg[i], 'bullet', _v);
-              dead = true;
-            }
-          }
-        }
+        else if (this.bIsPlayer[i]) dead = this.collidePlayerBullet(i, ox, oy, oz, sx, sy, sz);
+        else dead = this.collideEnemyBullet(i, ox, oy, oz, sx, sy, sz);
       }
 
       if (dead) this.killBullet(i);
     }
+  }
 
-    // write instance matrices
+  // player bullet vs enemies, hostile missiles and asteroids; true = consumed
+  collidePlayerBullet(i, ox, oy, oz, sx, sy, sz) {
+    return this.bulletVsEnemies(i, ox, oy, oz, sx, sy, sz)
+      || this.bulletVsMissiles(i, ox, oy, oz, sx, sy, sz)
+      || this.bulletVsAsteroids(i, ox, oy, oz, sx, sy, sz);
+  }
+
+  bulletVsEnemies(i, ox, oy, oz, sx, sy, sz) {
+    const { enemies, fx, hud } = this.ctx;
+    const r0 = this.bRadius[i];
+    for (const e of enemies.list) {
+      if (!e.active || e.spawnT > 0.25) continue;
+      const t = segmentSphereHit(ox, oy, oz, sx, sy, sz, e.pos.x, e.pos.y, e.pos.z, r0 + e.radius);
+      if (t < 0) continue;
+      _v.set(ox + sx * t, oy + sy * t, oz + sz * t);
+      enemies.damage(e, this.bDmg[i], _v, true);
+      fx.sparks(_v, 0x00f6ff, 4);
+      hud.hit();
+      return true;
+    }
+    return false;
+  }
+
+  // hostile missiles can be shot down
+  bulletVsMissiles(i, ox, oy, oz, sx, sy, sz) {
+    const r0 = this.bRadius[i];
+    for (const ms of this.missiles) {
+      if (!ms.active || !ms.hostile) continue;
+      const t = segmentSphereHit(ox, oy, oz, sx, sy, sz, ms.pos.x, ms.pos.y, ms.pos.z, r0 + 2.2);
+      if (t < 0) continue;
+      ms.active = false;
+      ms.mesh.visible = false;
+      this.ctx.fx.explode(ms.pos, 0xff5030, 0.7);
+      this.ctx.audio.explosion(0.1);
+      this.ctx.game.addScore(50);
+      this.ctx.hud.hit();
+      return true;
+    }
+    return false;
+  }
+
+  bulletVsAsteroids(i, ox, oy, oz, sx, sy, sz) {
+    const env = this.ctx.env;
+    const r0 = this.bRadius[i];
+    for (const a of env.asteroids) {
+      if (!a.active) continue;
+      const c = a.group.position;
+      const t = segmentSphereHit(ox, oy, oz, sx, sy, sz, c.x, c.y, c.z, r0 + a.radius);
+      if (t < 0) continue;
+      _v.set(ox + sx * t, oy + sy * t, oz + sz * t);
+      env.damageAsteroid(a, this.bDmg[i], _v);
+      return true;
+    }
+    return false;
+  }
+
+  collideEnemyBullet(i, ox, oy, oz, sx, sy, sz) {
+    const player = this.ctx.player;
+    if (player.dead) return false;
+    const pp = player.pos;
+    const t = segmentSphereHit(ox, oy, oz, sx, sy, sz, pp.x, pp.y, pp.z, this.bRadius[i] + 2.5);
+    if (t < 0) return false;
+    _v.set(ox - sx * 20, oy - sy * 20, oz - sz * 20); // approx shooter direction
+    player.takeDamage(this.bDmg[i], 'bullet', _v);
+    return true;
+  }
+
+  writeBulletInstances() {
     for (let i = 0; i < this.n; i++) {
       _v.set(this.bVel[i * 3], this.bVel[i * 3 + 1], this.bVel[i * 3 + 2]).normalize();
       _q.setFromUnitVectors(Z_AXIS, _v);
@@ -394,29 +405,18 @@ export class Projectiles {
     }
     this.mesh.count = this.n;
     this.mesh.instanceMatrix.needsUpdate = true;
+  }
 
-    /* missiles */
+  updateMissiles(dt) {
+    const fx = this.ctx.fx;
     for (const ms of this.missiles) {
       if (!ms.active) continue;
       ms.life -= dt;
       ms.arm -= dt;
       if (ms.life <= 0) { this.explodeMissile(ms); continue; }
 
-      /* pick steering point */
-      let aim = null;
-      if (ms.hostile) {
-        // flares within range spoof the seeker head
-        if (ms.flareLock && (!ms.flareLock.active)) ms.flareLock = null;
-        if (!ms.flareLock) ms.flareLock = this.nearestFlare(ms.pos, 240);
-        if (ms.flareLock) aim = ms.flareLock.pos;
-        else if (!player.dead) aim = pp;
-      } else {
-        if (ms.target && (!ms.target.active)) ms.target = null;
-        if (!ms.target) ms.target = enemies.nearestTo(ms.pos, 700);
-        if (ms.target) aim = ms.target.pos;
-      }
-
       /* steer with a hard turn-rate limit - hard maneuvers can out-turn it */
+      const aim = this.missileAim(ms);
       if (aim) {
         _v.copy(aim).sub(ms.pos).normalize();
         turnDirectionToward(ms.dir, _v, ms.turnRate * dt);
@@ -431,29 +431,48 @@ export class Projectiles {
         ms.trailAcc = 0.016;
         fx.trail(ms.pos, _v.copy(ms.dir).multiplyScalar(-18), ms.hostile ? 0xff4030 : 0xffa030, 2.0, 0.5);
       }
-      // proximity fuse
-      if (ms.arm <= 0) {
-        if (ms.hostile) {
-          if (ms.flareLock && ms.pos.distanceTo(ms.flareLock.pos) < 7) {
-            ms.flareLock.active = false;
-            ms.flareLock.sprite.visible = false;
-            this.explodeMissile(ms);
-            continue;
-          }
-          if (!player.dead && ms.pos.distanceTo(pp) < 6.5) {
-            this.explodeMissile(ms);
-            continue;
-          }
-        } else {
-          for (const e of enemies.list) {
-            if (!e.active) continue;
-            if (ms.pos.distanceTo(e.pos) < e.radius + 6) { this.explodeMissile(ms); break; }
-          }
-        }
-      }
+      if (ms.arm <= 0) this.missileFuse(ms);
     }
+  }
 
-    /* flares */
+  /* pick the missile's steering point */
+  missileAim(ms) {
+    const { enemies, player } = this.ctx;
+    if (ms.hostile) {
+      // flares within range spoof the seeker head
+      if (ms.flareLock && (!ms.flareLock.active)) ms.flareLock = null;
+      if (!ms.flareLock) ms.flareLock = this.nearestFlare(ms.pos, 240);
+      if (ms.flareLock) return ms.flareLock.pos;
+      return player.dead ? null : player.pos;
+    }
+    if (ms.target && (!ms.target.active)) ms.target = null;
+    if (!ms.target) ms.target = enemies.nearestTo(ms.pos, 700);
+    return ms.target ? ms.target.pos : null;
+  }
+
+  /* proximity fuse */
+  missileFuse(ms) {
+    const { enemies, player } = this.ctx;
+    if (ms.hostile) {
+      if (ms.flareLock && ms.pos.distanceTo(ms.flareLock.pos) < 7) {
+        ms.flareLock.active = false;
+        ms.flareLock.sprite.visible = false;
+        this.explodeMissile(ms);
+        return;
+      }
+      if (!player.dead && ms.pos.distanceTo(player.pos) < 6.5) {
+        this.explodeMissile(ms);
+      }
+      return;
+    }
+    for (const e of enemies.list) {
+      if (!e.active) continue;
+      if (ms.pos.distanceTo(e.pos) < e.radius + 6) { this.explodeMissile(ms); break; }
+    }
+  }
+
+  updateFlares(dt) {
+    const fx = this.ctx.fx;
     for (const f of this.flares) {
       if (!f.active) continue;
       f.life -= dt;
