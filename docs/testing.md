@@ -81,7 +81,7 @@ npm run check:all
 
 `.github/workflows/ci.yml` 包含两个任务：
 
-- `verify` 运行 `npm ci` 和 `npm run check`
+- `verify` 运行 `npm ci` 和 `npm run check`，随后输出 `npm run lint:complexity` 的复杂度报告
 - `browser` 安装 Chromium 并运行 `npm run test:e2e`
 
 两个任务都使用 Node.js 22.12。浏览器任务单独运行，避免浏览器日志掩盖单元测试结果。
