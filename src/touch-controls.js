@@ -10,10 +10,11 @@ const HOLD_BUTTONS = [
   { act: 'missile', label: '导弹', code: { btn: 2 } },
 ];
 
+// cd: [current cooldown, max cooldown] fields on Player, drawn as a fill overlay
 const TAP_BUTTONS = [
-  { act: 'dash', label: '闪避', code: { key: 'Space' } },
-  { act: 'flare', label: '热诱', code: { key: 'KeyC' } },
-  { act: 'nova', label: '新星', code: { key: 'KeyR' } },
+  { act: 'dash', label: '闪避', code: { key: 'Space' }, cd: ['dashCd', 'dashCdMax'] },
+  { act: 'flare', label: '热诱', code: { key: 'KeyC' }, cd: ['flareCd', 'flareCdMax'] },
+  { act: 'nova', label: '新星', code: { key: 'KeyR' }, cd: ['novaCd', 'novaCdMax'] },
 ];
 
 export class TouchControls {
@@ -45,14 +46,28 @@ export class TouchControls {
 
     const cluster = doc.createElement('div');
     cluster.id = 'touch-buttons';
+    this.btns = {};
+    this.cds = [];
     for (const def of [...TAP_BUTTONS, ...HOLD_BUTTONS]) {
       const btn = doc.createElement('button');
       btn.type = 'button';
       btn.className = `touch-btn touch-${def.act}`;
-      btn.textContent = def.label;
+      if (def.cd) {
+        const fill = doc.createElement('div');
+        fill.className = 'touch-cd';
+        btn.appendChild(fill);
+        this.cds.push({ btn, fill, cur: def.cd[0], max: def.cd[1] });
+      }
+      const label = doc.createElement('span');
+      label.textContent = def.label;
+      btn.appendChild(label);
       this.bindButton(btn, def.code);
+      this.btns[def.act] = btn;
       cluster.appendChild(btn);
     }
+    this.missileCount = doc.createElement('i');
+    this.missileCount.className = 'touch-count';
+    this.btns.missile.appendChild(this.missileCount);
     root.appendChild(cluster);
 
     this.pauseBtn = doc.createElement('button');
@@ -170,6 +185,17 @@ export class TouchControls {
     } else if (!wantFire && this.autoFiring) {
       this.stopAutoFire();
     }
+
+    // cooldown fills + status badges (replaces the desktop skill bar)
+    for (const cd of this.cds) {
+      const frac = Math.min(Math.max(player[cd.cur] / player[cd.max], 0), 1);
+      cd.fill.style.height = `${frac * 100}%`;
+      cd.btn.classList.toggle('oncd', frac > 0);
+    }
+    const missiles = String(player.missiles);
+    if (this.missileCount.textContent !== missiles) this.missileCount.textContent = missiles;
+    this.btns.missile.classList.toggle('oncd', player.missiles <= 0);
+    this.btns.boost.classList.toggle('oncd', player.energy <= 3);
   }
 
   destroy() {
