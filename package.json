@@ -17,7 +17,7 @@
     "test:e2e:soak": "playwright test --grep @soak",
     "check": "npm run lint && npm run test && npm run build",
     "check:all": "npm run check && npm run test:e2e",
-    "deploy": "npm run build && wrangler pages deploy dist --project-name guan-neon-void --branch main",
+    "deploy": "npm run build && wrangler pages deploy dist --project-name neonvoid --branch main",
     "prepare": "husky"
   },
   "dependencies": {
