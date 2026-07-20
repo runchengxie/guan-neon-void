@@ -32,6 +32,9 @@ jobs:
       - name: Run lint, unit tests and build
         run: npm run check
 
+      - name: Report existing complexity hotspots
+        run: npm run lint:complexity
+
   browser:
     runs-on: ubuntu-latest
     timeout-minutes: 20
