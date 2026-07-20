@@ -4,13 +4,18 @@ on:
   push:
     branches:
       - chore/quality-architecture
+  pull_request:
+    branches:
+      - main
 
 permissions:
   contents: write
 
 jobs:
   apply:
-    if: github.actor != 'github-actions[bot]' && contains(github.event.head_commit.message, '[bootstrap]')
+    if: >-
+      github.actor != 'github-actions[bot]' &&
+      (github.event_name == 'pull_request' || contains(github.event.head_commit.message, '[bootstrap]'))
     runs-on: ubuntu-latest
     timeout-minutes: 35
 
