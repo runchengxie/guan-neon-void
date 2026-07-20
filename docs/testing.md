@@ -1,4 +1,3 @@
-
 # 测试说明
 
 ## 测试层级
@@ -48,19 +47,19 @@ npm run check:all
 
 ## 浏览器测试
 
-`tests/e2e/autotest.spec.js` 使用 Playwright 启动 Vite 开发服务器和 Chromium。烟雾测试会打开：
+`tests/e2e/autotest.spec.js` 使用 Playwright 启动 Vite 开发服务器和 Chromium。冒烟测试会打开：
 
 ```text
 /?autotest&metrics&wave=1
 ```
 
-测试会等待 `window.__NEON_VOID_TEST__.snapshot()` 报告成功，并检查：
+测试会等待 `window.__NEON_VOID_TEST__.snapshot()` 报告成功或明确失败，并检查：
 
 - 游戏已经离开主菜单
 - 波次已经开始
 - 页面异常和控制台错误为空
 - 子弹、导弹、粒子、敌机和掉落物对象池没有耗尽
-- 自动测试期间确实出现敌机
+- 自动测试期间已经生成或排队生成敌机
 - 测试截图可以保存到 Playwright 报告
 
 失败时保留追踪、视频和截图。CI 会上传 `playwright-report`，保留 14 天。
@@ -83,7 +82,7 @@ npm run check:all
 `.github/workflows/ci.yml` 包含两个任务：
 
 - `verify` 运行 `npm ci` 和 `npm run check`
-- `browser` 安装 Chromium并运行 `npm run test:e2e`
+- `browser` 安装 Chromium 并运行 `npm run test:e2e`
 
 两个任务都使用 Node.js 22.12。浏览器任务单独运行，避免浏览器日志掩盖单元测试结果。
 
