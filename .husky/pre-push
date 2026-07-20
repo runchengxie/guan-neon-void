@@ -1,0 +1,6 @@
+echo "[pre-push] ESLint + Vitest"
+npm run lint && npm run test || exit 1
+
+echo "[pre-push] complexity report (non-blocking)"
+npm run lint:complexity
+exit 0

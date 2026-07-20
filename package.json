@@ -17,7 +17,8 @@
     "test:e2e:soak": "playwright test --grep @soak",
     "check": "npm run lint && npm run test && npm run build",
     "check:all": "npm run check && npm run test:e2e",
-    "deploy": "npm run build && wrangler pages deploy dist --project-name guan-neon-void --branch main"
+    "deploy": "npm run build && wrangler pages deploy dist --project-name guan-neon-void --branch main",
+    "prepare": "husky"
   },
   "dependencies": {
     "three": "^0.185.1"
@@ -27,6 +28,7 @@
     "@playwright/test": "^1.61.1",
     "eslint": "^10.7.0",
     "globals": "^17.7.0",
+    "husky": "^9.1.7",
     "vite": "^8.1.3",
     "vitest": "^4.1.10",
     "wrangler": "^4.112.0"
