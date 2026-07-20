@@ -1,0 +1,382 @@
+import * as THREE from 'three';
+import { rand, randInt, TMP, makeGlowTexture, neon } from './utils.js';
+
+export const ARENA_R = 1200;
+
+// Starfield dome, drifting dust (speed cue), nebula billboards, destructible
+// wireframe asteroids and the arena boundary sphere.
+export class Environment {
+  constructor(ctx) {
+    this.ctx = ctx;
+    const scene = ctx.scene;
+
+    /* ---- far starfield (40% concentrated in a tilted galaxy band) ---- */
+    {
+      const N = 3400;
+      const pos = new Float32Array(N * 3);
+      const col = new Float32Array(N * 3);
+      const palette = [
+        new THREE.Color(0xffffff), new THREE.Color(0xaaddff),
+        new THREE.Color(0xffc8e8), new THREE.Color(0x88aaff),
+        new THREE.Color(0x7fffd4),
+      ];
+      const bandNormal = new THREE.Vector3(0.35, 1, 0.2).normalize();
+      const tmp = new THREE.Vector3();
+      for (let i = 0; i < N; i++) {
+        const r = rand(3400, 4300);
+        const inBand = i < N * 0.4;
+        tmp.randomDirection();
+        if (inBand) {
+          // squash toward the band plane for a milky-way streak
+          const d = tmp.dot(bandNormal);
+          tmp.addScaledVector(bandNormal, -d * rand(0.82, 0.96)).normalize();
+        }
+        pos[i * 3] = tmp.x * r;
+        pos[i * 3 + 1] = tmp.y * r;
+        pos[i * 3 + 2] = tmp.z * r;
+        const c = palette[randInt(0, palette.length - 1)].clone()
+          .multiplyScalar(inBand ? rand(0.25, 0.75) : rand(0.35, 1.05));
+        col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      this.stars = new THREE.Points(geo, new THREE.PointsMaterial({
+        size: 2.4, sizeAttenuation: false, vertexColors: true,
+        fog: false, transparent: true, opacity: 0.95, depthWrite: false,
+      }));
+      this.stars.frustumCulled = false;
+      scene.add(this.stars);
+    }
+
+    /* ---- holographic gas giant + rings ---- */
+    {
+      const planet = new THREE.Group();
+      const R = 760;
+      // lat/long neon graticule
+      const verts = [];
+      const ringPt = (rr, a, y) => [Math.cos(a) * rr, y, Math.sin(a) * rr];
+      for (let lat = 1; lat < 10; lat++) {
+        const phi = (lat / 10) * Math.PI;
+        const y = Math.cos(phi) * R;
+        const rr = Math.sin(phi) * R;
+        const SEG = 56;
+        for (let s = 0; s < SEG; s++) {
+          const a0 = (s / SEG) * Math.PI * 2, a1 = ((s + 1) / SEG) * Math.PI * 2;
+          verts.push(...ringPt(rr, a0, y), ...ringPt(rr, a1, y));
+        }
+      }
+      for (let lon = 0; lon < 12; lon++) {
+        const a = (lon / 12) * Math.PI * 2;
+        const SEG = 40;
+        for (let s = 0; s < SEG; s++) {
+          const p0 = (s / SEG) * Math.PI, p1 = ((s + 1) / SEG) * Math.PI;
+          verts.push(
+            Math.sin(p0) * Math.cos(a) * R, Math.cos(p0) * R, Math.sin(p0) * Math.sin(a) * R,
+            Math.sin(p1) * Math.cos(a) * R, Math.cos(p1) * R, Math.sin(p1) * Math.sin(a) * R,
+          );
+        }
+      }
+      const gridGeo = new THREE.BufferGeometry();
+      gridGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(verts), 3));
+      const grid = new THREE.LineSegments(gridGeo, new THREE.LineBasicMaterial({
+        color: 0x0e4a66, transparent: true, opacity: 0.55, fog: false,
+      }));
+      // dark occluder sphere so the far side of the graticule is hidden
+      const body = new THREE.Mesh(
+        new THREE.SphereGeometry(R * 0.995, 32, 20),
+        new THREE.MeshBasicMaterial({ color: 0x030612, fog: false }),
+      );
+      // atmosphere glow
+      const atmo = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: makeGlowTexture(), color: neon(0x1a86b8, 0.55),
+        blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false,
+      }));
+      atmo.scale.setScalar(R * 3.1);
+      // planetary rings
+      const ringGroup = new THREE.Group();
+      for (const [rr, hex, op] of [[R * 1.45, 0x00c8e8, 0.5], [R * 1.62, 0xd050ff, 0.4], [R * 1.78, 0x00c8e8, 0.25]]) {
+        const rverts = [];
+        const SEG = 96;
+        for (let s = 0; s < SEG; s++) {
+          const a0 = (s / SEG) * Math.PI * 2, a1 = ((s + 1) / SEG) * Math.PI * 2;
+          rverts.push(Math.cos(a0) * rr, 0, Math.sin(a0) * rr, Math.cos(a1) * rr, 0, Math.sin(a1) * rr);
+        }
+        const rgeo = new THREE.BufferGeometry();
+        rgeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(rverts), 3));
+        ringGroup.add(new THREE.LineSegments(rgeo, new THREE.LineBasicMaterial({
+          color: hex, transparent: true, opacity: op, fog: false,
+        })));
+      }
+      ringGroup.rotation.set(0.42, 0, 0.18);
+      planet.add(body, grid, atmo, ringGroup);
+      planet.position.set(-2300, 750, -3100);
+      planet.rotation.z = 0.2;
+      scene.add(planet);
+      this.planet = planet;
+      this.planetGrid = grid;
+    }
+
+    /* ---- distant sun with halo ---- */
+    {
+      const sun = new THREE.Group();
+      const core = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: makeGlowTexture(), color: neon(0xfff2d0, 2.6),
+        blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false,
+      }));
+      core.scale.setScalar(520);
+      const halo = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: makeGlowTexture(), color: neon(0xff9a50, 0.5),
+        blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false,
+      }));
+      halo.scale.setScalar(1600);
+      sun.add(core, halo);
+      sun.position.set(2900, 1100, 2100);
+      scene.add(sun);
+    }
+
+    /* ---- near dust (parallax / speed feel) ---- */
+    {
+      const N = 900;
+      this.dustN = N;
+      this.dustBox = 460;
+      const pos = new Float32Array(N * 3);
+      for (let i = 0; i < N * 3; i++) pos[i] = rand(-this.dustBox / 2, this.dustBox / 2);
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
+      this.dust = new THREE.Points(geo, new THREE.PointsMaterial({
+        size: 1.35, sizeAttenuation: true, color: 0x77bbee,
+        fog: false, transparent: true, opacity: 0.5, depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      }));
+      this.dust.frustumCulled = false;
+      scene.add(this.dust);
+    }
+
+    /* ---- nebula billboards ---- */
+    {
+      const colors = [
+        ['#5a1a86', '#2a0a50'], ['#0e5a72', '#083048'], ['#7a1660', '#3a0a30'],
+      ];
+      for (let i = 0; i < 10; i++) {
+        const [c1, c2] = colors[i % 3];
+        const tex = this.makeNebulaTexture(c1, c2);
+        const mat = new THREE.SpriteMaterial({
+          map: tex, transparent: true, opacity: rand(0.2, 0.34),
+          blending: THREE.AdditiveBlending, depthWrite: false, fog: false,
+        });
+        const spr = new THREE.Sprite(mat);
+        const r = rand(2600, 3400);
+        const u = rand(-0.75, 0.75);
+        const ph = Math.random() * Math.PI * 2;
+        const rxy = Math.sqrt(1 - u * u);
+        spr.position.set(rxy * Math.cos(ph) * r, u * r, rxy * Math.sin(ph) * r);
+        spr.scale.setScalar(rand(2400, 3800));
+        scene.add(spr);
+      }
+    }
+
+    /* ---- floating neon shards (ambient decoration) ---- */
+    {
+      this.shards = [];
+      const shardGeos = [
+        new THREE.EdgesGeometry(new THREE.OctahedronGeometry(1, 0)),
+        new THREE.EdgesGeometry(new THREE.TetrahedronGeometry(1.2)),
+      ];
+      const shardMats = [
+        new THREE.LineBasicMaterial({ color: neon(0x00e8ff, 1.2), toneMapped: false, transparent: true, opacity: 0.8 }),
+        new THREE.LineBasicMaterial({ color: neon(0xff40d0, 1.2), toneMapped: false, transparent: true, opacity: 0.8 }),
+        new THREE.LineBasicMaterial({ color: neon(0x9040ff, 1.2), toneMapped: false, transparent: true, opacity: 0.8 }),
+      ];
+      for (let i = 0; i < 16; i++) {
+        const line = new THREE.LineSegments(shardGeos[i % 2], shardMats[i % 3]);
+        line.position.randomDirection().multiplyScalar(rand(200, ARENA_R * 0.9));
+        line.scale.setScalar(rand(2, 6));
+        scene.add(line);
+        this.shards.push({
+          line,
+          rotAxis: new THREE.Vector3().randomDirection(),
+          rotSpeed: rand(0.2, 0.9),
+          bobPhase: rand(0, Math.PI * 2),
+        });
+      }
+    }
+
+    /* ---- arena boundary ---- */
+    {
+      const geo = new THREE.EdgesGeometry(new THREE.IcosahedronGeometry(ARENA_R, 2));
+      this.boundary = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({
+        color: 0x1a5f8a, transparent: true, opacity: 0.1, fog: false,
+      }));
+      scene.add(this.boundary);
+    }
+
+    /* ---- asteroids ---- */
+    this.asteroids = [];
+    {
+      this.astFillMat = new THREE.MeshBasicMaterial({
+        color: 0x04060c, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 1,
+      });
+      this.astLineMats = [
+        new THREE.LineBasicMaterial({ color: 0x3a6fd8 }),
+        new THREE.LineBasicMaterial({ color: 0x3ba8a0 }),
+        new THREE.LineBasicMaterial({ color: 0x6a55c8 }),
+      ];
+      const geoVariants = [];
+      for (let v = 0; v < 4; v++) {
+        const g = new THREE.IcosahedronGeometry(1, v % 2);
+        const p = g.attributes.position;
+        // displace radially for irregular rock silhouettes (weld by direction key
+        // so shared corners move together)
+        const seen = {};
+        for (let i = 0; i < p.count; i++) {
+          const key = `${p.getX(i).toFixed(3)},${p.getY(i).toFixed(3)},${p.getZ(i).toFixed(3)}`;
+          if (!(key in seen)) seen[key] = rand(0.72, 1.34);
+          const k = seen[key];
+          p.setXYZ(i, p.getX(i) * k, p.getY(i) * k, p.getZ(i) * k);
+        }
+        geoVariants.push({ fill: g, edge: new THREE.EdgesGeometry(g, 1) });
+      }
+      for (let i = 0; i < 26; i++) {
+        const v = geoVariants[i % 4];
+        const group = new THREE.Group();
+        group.add(new THREE.Mesh(v.fill, this.astFillMat), new THREE.LineSegments(v.edge, this.astLineMats[i % 3]));
+        const a = {
+          group,
+          scale: 1, radius: 1, hp: 1,
+          rotAxis: new THREE.Vector3().randomDirection(),
+          rotSpeed: rand(0.05, 0.5),
+          vel: new THREE.Vector3().randomDirection().multiplyScalar(rand(0.5, 2.5)),
+          active: false,
+          respawnT: 0,
+          hitCd: 0,
+        };
+        scene.add(group);
+        this.asteroids.push(a);
+        this.spawnAsteroid(a, true);
+      }
+    }
+  }
+
+  makeNebulaTexture(c1, c2) {
+    const s = 256;
+    const c = document.createElement('canvas');
+    c.width = c.height = s;
+    const g = c.getContext('2d');
+    for (let i = 0; i < 5; i++) {
+      const x = rand(s * 0.25, s * 0.75), y = rand(s * 0.25, s * 0.75), r = rand(s * 0.2, s * 0.45);
+      const grad = g.createRadialGradient(x, y, 0, x, y, r);
+      grad.addColorStop(0, i % 2 ? c1 : c2);
+      grad.addColorStop(1, 'rgba(0,0,0,0)');
+      g.globalAlpha = 0.55;
+      g.fillStyle = grad;
+      g.fillRect(0, 0, s, s);
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }
+
+  spawnAsteroid(a, initial = false) {
+    const p = this.ctx.player ? this.ctx.player.pos : TMP.v1.set(0, 0, 0);
+    let ok = false;
+    for (let tries = 0; tries < 12 && !ok; tries++) {
+      TMP.v2.randomDirection().multiplyScalar(rand(150, ARENA_R * 0.85));
+      if (TMP.v2.distanceTo(p) > 220) ok = true;
+    }
+    a.group.position.copy(TMP.v2);
+    a.scale = rand(5, 21);
+    a.group.scale.setScalar(a.scale);
+    a.radius = a.scale * 1.15;
+    a.hp = a.scale * 2.4;
+    a.active = true;
+    a.group.visible = true;
+    if (initial) a.respawnT = 0;
+  }
+
+  damageAsteroid(a, dmg, hitPos) {
+    if (!a.active) return;
+    a.hp -= dmg;
+    this.ctx.fx.sparks(hitPos || a.group.position, 0x88aaff, 4);
+    if (a.hp <= 0) {
+      a.active = false;
+      a.group.visible = false;
+      a.respawnT = rand(7, 14);
+      this.ctx.fx.explode(a.group.position, 0x6688dd, Math.min(1.6, a.scale / 10));
+      this.ctx.audio.explosion(a.scale > 13 ? 0.6 : 0.1);
+      this.ctx.game.addScore(25);
+      if (Math.random() < 0.16) this.ctx.enemies.spawnPowerup(a.group.position);
+    }
+  }
+
+  update(dt, time) {
+    const player = this.ctx.player;
+    const pp = player.pos;
+
+    /* dust wrap-around */
+    const dp = this.dust.geometry.attributes.position;
+    const arr = dp.array;
+    const B = this.dustBox, H = B / 2;
+    for (let i = 0; i < this.dustN; i++) {
+      let x = arr[i * 3] - pp.x, y = arr[i * 3 + 1] - pp.y, z = arr[i * 3 + 2] - pp.z;
+      if (x > H) arr[i * 3] -= B; else if (x < -H) arr[i * 3] += B;
+      if (y > H) arr[i * 3 + 1] -= B; else if (y < -H) arr[i * 3 + 1] += B;
+      if (z > H) arr[i * 3 + 2] -= B; else if (z < -H) arr[i * 3 + 2] += B;
+    }
+    dp.needsUpdate = true;
+
+    /* asteroids */
+    for (const a of this.asteroids) {
+      if (!a.active) {
+        a.respawnT -= dt;
+        if (a.respawnT <= 0) this.spawnAsteroid(a);
+        continue;
+      }
+      a.hitCd -= dt;
+      a.group.position.addScaledVector(a.vel, dt);
+      a.group.rotateOnAxis(a.rotAxis, a.rotSpeed * dt);
+      if (a.group.position.length() > ARENA_R) {
+        a.vel.reflect(TMP.v1.copy(a.group.position).normalize());
+      }
+      // player collision
+      if (!player.dead && a.hitCd <= 0) {
+        const d = a.group.position.distanceTo(pp);
+        if (d < a.radius + 2.6) {
+          a.hitCd = 0.8;
+          TMP.v1.copy(pp).sub(a.group.position).normalize();
+          player.vel.addScaledVector(TMP.v1, 46);
+          player.takeDamage(10, 'collision', a.group.position);
+          this.damageAsteroid(a, 26, pp);
+        }
+      }
+    }
+
+    /* boundary pulse + warning */
+    const distFromCenter = pp.length();
+    const near = distFromCenter > ARENA_R * 0.86;
+    this.boundary.material.opacity = near ? 0.12 + 0.28 * (0.5 + 0.5 * Math.sin(time * 6)) : 0.1;
+    this.ctx.hud.setWarning(distFromCenter > ARENA_R * 0.92 && !player.dead);
+    if (distFromCenter > ARENA_R) {
+      TMP.v1.copy(pp).normalize();
+      player.vel.addScaledVector(TMP.v1, -70 * dt * (distFromCenter - ARENA_R));
+      if (distFromCenter > ARENA_R * 1.15) {
+        pp.setLength(ARENA_R * 1.15);
+      }
+    }
+
+    /* slow starfield drift for life */
+    this.stars.rotation.y += dt * 0.0035;
+    this.planet.rotation.y += dt * 0.011;
+    this.planetGrid.material.opacity = 0.45 + 0.15 * Math.sin(time * 0.7);
+
+    /* shards */
+    for (const s of this.shards) {
+      s.line.rotateOnAxis(s.rotAxis, s.rotSpeed * dt);
+      s.line.position.y += Math.sin(time * 0.5 + s.bobPhase) * dt * 1.5;
+    }
+  }
+
+  reset() {
+    for (const a of this.asteroids) this.spawnAsteroid(a, true);
+  }
+}

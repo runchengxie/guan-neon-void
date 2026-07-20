@@ -1,0 +1,20 @@
+{
+  "name": "neon-void",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "NEON VOID - 3D neon sci-fi space dogfight game",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "three": "^0.185.1",
+    "vite": "^8.1.3"
+  },
+  "devDependencies": {
+    "vitest": "^4.1.10"
+  }
+}

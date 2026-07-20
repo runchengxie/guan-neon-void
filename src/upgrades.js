@@ -1,0 +1,29 @@
+// Roguelite upgrade cards offered every couple of waves.
+export const UPGRADES = [
+  { id: 'dmg',     icon: '✸', name: '超载弹头',   desc: '所有武器伤害 +15%',            max: 5, apply: (p) => { p.dmgMul *= 1.15; } },
+  { id: 'rof',     icon: '≡', name: '速射机构',   desc: '脉冲炮射速 +14%',              max: 4, apply: (p) => { p.fireRateMul *= 1.14; } },
+  { id: 'shield',  icon: '◈', name: '偏导护盾',   desc: '护盾上限 +30,立即充满',        max: 3, apply: (p) => { p.maxShield += 30; p.shield = p.maxShield; } },
+  { id: 'hull',    icon: '⬡', name: '纳米装甲',   desc: '结构上限 +25,完全修复',        max: 3, apply: (p) => { p.maxHp += 25; p.hp = p.maxHp; } },
+  { id: 'engine',  icon: '»', name: '矢量引擎',   desc: '飞行速度 +10%,能量回复 +25%',  max: 3, apply: (p) => { p.speedMul *= 1.1; p.energyRegenMul *= 1.25; } },
+  { id: 'missile', icon: '▲', name: '扩容弹舱',   desc: '导弹上限 +8,立即补满',         max: 2, apply: (p) => { p.maxMissiles += 8; p.missiles = p.maxMissiles; } },
+  { id: 'laser',   icon: '|', name: '聚焦透镜',   desc: '激光能耗 -25%',                max: 2, apply: (p) => { p.laserCostMul *= 0.75; } },
+  { id: 'dash',    icon: '⟫', name: '相位推进器', desc: '闪避冲刺冷却 -25%',            max: 2, apply: (p) => { p.dashCdMax *= 0.75; } },
+  { id: 'nova',    icon: '✹', name: '新星电容',   desc: '新星爆弹冷却 -30%',            max: 2, apply: (p) => { p.novaCdMax *= 0.7; } },
+  { id: 'vamp',    icon: '✚', name: '汲能核心',   desc: '每次击坠恢复 4 点结构',        max: 2, apply: (p) => { p.killHeal += 4; } },
+  { id: 'flare',   icon: '❋', name: '诱饵工厂',   desc: '热诱弹冷却 -30%',              max: 2, apply: (p) => { p.flareCdMax *= 0.7; } },
+  { id: 'aim',     icon: '◎', name: '瞄准芯片',   desc: '辅助瞄准锥角 +35%',            max: 2, apply: (p) => { p.assistCos = 1 - (1 - p.assistCos) * 1.35; } },
+];
+
+export function rollUpgrades(player, n = 3) {
+  const pool = UPGRADES.filter((u) => (player.upStacks[u.id] || 0) < u.max);
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  return pool.slice(0, Math.min(n, pool.length));
+}
+
+export function applyUpgrade(player, up) {
+  player.upStacks[up.id] = (player.upStacks[up.id] || 0) + 1;
+  up.apply(player);
+}

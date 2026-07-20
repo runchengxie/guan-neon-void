@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>NEON VOID · 霓虹虚空</title>
+<link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+
+<div id="hud" class="hidden">
+  <div id="crosshair"><span class="ch-dot"></span><span class="ch-l ch-t"></span><span class="ch-l ch-b"></span><span class="ch-l ch-lf"></span><span class="ch-l ch-rt"></span></div>
+  <div id="lock-box" class="hidden"></div>
+  <div id="lead-dot" class="hidden"></div>
+  <div id="hitmarker"></div>
+
+  <div id="panel-tl" class="panel">
+    <div class="row">得分 <b id="ui-score">0</b></div>
+    <div class="row dim">最高 <b id="ui-hi">0</b></div>
+    <div class="row">波次 <b id="ui-wave">-</b></div>
+    <div class="row dim">击坠 <b id="ui-kills">0</b></div>
+  </div>
+
+  <div id="combo" class="hidden">×<b id="ui-combo">1</b> 连击</div>
+
+  <div id="boss-ui" class="hidden">
+    <div id="boss-name">DREADNOUGHT</div>
+    <div class="bar boss"><div id="boss-fill"></div></div>
+  </div>
+
+  <div id="banner" class="hidden"><div id="banner-main"></div><div id="banner-sub"></div></div>
+  <div id="warning" class="hidden">⚠ 偏离战区 · 立即返航 ⚠</div>
+  <div id="missile-warn" class="hidden">◤ 导弹来袭 · C 热诱弹 / 急转规避 ◥</div>
+
+  <canvas id="radar" width="180" height="180"></canvas>
+
+  <div id="panel-bc">
+    <div class="bar-block">
+      <div class="bar-row"><label>结构</label><div class="bar"><div id="hp-fill" class="fill hp"></div></div></div>
+      <div class="bar-row"><label>护盾</label><div class="bar"><div id="shield-fill" class="fill shield"></div></div></div>
+      <div class="bar-row"><label>能量</label><div class="bar"><div id="energy-fill" class="fill energy"></div></div></div>
+    </div>
+    <div id="weapons">
+      <div class="wpn" id="wpn-pulse"><i>1</i> 脉冲炮</div>
+      <div class="wpn" id="wpn-missile"><i>2</i> 导弹 <b id="ui-missiles">8</b></div>
+      <div class="wpn" id="wpn-laser"><i>3</i> 激光</div>
+      <div class="wpn pow">火力 LV<b id="ui-power">1</b></div>
+    </div>
+  </div>
+
+  <div id="panel-br">
+    <div class="skill" id="skill-dash"><div class="cd" id="dash-cd"></div><span>SPACE<br/>闪避</span></div>
+    <div class="skill" id="skill-flare"><div class="cd" id="flare-cd"></div><span>C<br/>热诱</span></div>
+    <div class="skill" id="skill-nova"><div class="cd" id="nova-cd"></div><span>R<br/>新星</span></div>
+  </div>
+
+  <div id="toasts"></div>
+  <div id="indicators"></div>
+  <div id="dmg-markers"></div>
+  <div id="popups"></div>
+  <div id="vignette"></div>
+  <div id="lowhp" class="hidden"></div>
+</div>
+
+<div id="menu" class="screen">
+  <div class="title-wrap">
+    <h1>NEON&nbsp;VOID</h1>
+    <div class="subtitle">霓 虹 虚 空 · 3D 太空狗斗</div>
+  </div>
+  <div id="hangar">
+    <div class="sel-label">机 体</div>
+    <div id="ship-sel" class="sel-row"></div>
+    <div id="ship-desc" class="sel-desc"></div>
+    <div class="sel-label">涂 装</div>
+    <div id="skin-sel" class="sel-row"></div>
+  </div>
+  <button id="btn-start" class="neon-btn big">进入战场</button>
+  <div class="controls">
+    <div><b>鼠标</b> 转向 · <b>左键</b> 开火 · <b>右键</b> 快速导弹</div>
+    <div><b>W/S</b> 油门 · <b>A/D</b> 横滚 · <b>Shift</b> 引擎过载推进</div>
+    <div><b>Space</b> 闪避冲刺 · <b>C</b> 热诱弹 · <b>R</b> 新星爆弹 · <b>E / 滚轮 / 1-3</b> 切换武器</div>
+    <div class="dim"><b>M</b> 静音 · <b>Esc</b> 暂停</div>
+  </div>
+  <div id="menu-hi" class="dim"></div>
+</div>
+
+<div id="upgrade" class="screen hidden">
+  <h2 class="up-title">· 系统升级 ·</h2>
+  <div class="up-sub">缴获敌方科技 · 选择一项强化</div>
+  <div id="upgrade-cards"></div>
+</div>
+
+<div id="pause" class="screen hidden">
+  <h2>· 已暂停 ·</h2>
+  <button id="btn-resume" class="neon-btn">继续作战</button>
+  <button id="btn-quit" class="neon-btn ghost">返回主菜单</button>
+</div>
+
+<div id="gameover" class="screen hidden">
+  <h2 id="go-title">舰 体 损 毁</h2>
+  <div class="stats">
+    <div class="stat-row">最终得分 <b id="go-score">0</b></div>
+    <div class="stat-row">抵达波次 <b id="go-wave">0</b></div>
+    <div class="stat-row">击坠数量 <b id="go-kills">0</b></div>
+    <div id="go-hi" class="newhi hidden">★ 新纪录 ★</div>
+  </div>
+  <button id="btn-retry" class="neon-btn big">再次出击</button>
+  <button id="btn-menu" class="neon-btn ghost">返回主菜单</button>
+</div>
+
+<div id="scanlines"></div>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
