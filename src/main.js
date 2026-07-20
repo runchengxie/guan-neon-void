@@ -140,7 +140,8 @@ let menuCamA = 0;
 
 renderer.setAnimationLoop(() => {
   const now = performance.now();
-  const rdt = clamp((now - lastT) / 1000, 0, 0.05);
+  const rawDt = (now - lastT) / 1000;
+  const rdt = clamp(rawDt, 0, 0.05);
   lastT = now;
   ctx.time += rdt;
 
@@ -196,7 +197,7 @@ renderer.setAnimationLoop(() => {
     }
   }
 
-  ctx.metrics.frame(rdt, ctx);
+  ctx.metrics.frame(rawDt, ctx);
   composer.render();
   ctx.input.endFrame();
 });
