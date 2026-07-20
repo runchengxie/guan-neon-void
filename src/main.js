@@ -19,6 +19,8 @@ import { setupHangar } from './hangar.js';
 import { RuntimeMetrics } from './metrics.js';
 import { parseRuntimeOptions } from './runtime-options.js';
 import { createUpgradePresenter } from './upgrade-screen.js';
+import { detectDefaultMode, loadControlMode, saveControlMode } from './control-mode.js';
+import { TouchControls } from './touch-controls.js';
 
 const runtime = parseRuntimeOptions(location.search);
 
@@ -61,10 +63,16 @@ const ctx = {
   time: 0, dt: 0,
 };
 ctx.metrics = new RuntimeMetrics({ enabled: runtime.metrics });
+let controlMode = loadControlMode(localStorage, detectDefaultMode({
+  coarsePointer: window.matchMedia?.('(pointer: coarse)').matches ?? false,
+  finePointer: window.matchMedia?.('(pointer: fine)').matches ?? false,
+  hasTouch: (navigator.maxTouchPoints ?? 0) > 0,
+}));
 const game = new GameSession(ctx, {
   storage: localStorage,
   autoTest: runtime.autotest,
   onMenuHighScore: updateMenuHi,
+  shouldLockPointer: () => controlMode === 'desktop',
 });
 ctx.game = game;
 
@@ -96,21 +104,62 @@ $('btn-retry').addEventListener('click', () => { ctx.audio.resume(); game.start(
 $('btn-menu').addEventListener('click', () => game.toMenu());
 $('btn-quit').addEventListener('click', () => game.toMenu());
 $('btn-resume').addEventListener('click', () => {
-  game.pendingResume = true;
-  ctx.input.lock();
+  if (controlMode === 'touch') {
+    resumeGame();
+  } else {
+    game.pendingResume = true;
+    ctx.input.lock();
+  }
 });
 
+function pauseGame() {
+  if (game.state !== 'playing') return;
+  game.state = 'paused';
+  ctx.audio.laserStop();
+  ctx.hud.showScreen('pause');
+}
+
+function resumeGame() {
+  if (game.state !== 'paused') return;
+  game.pendingResume = false;
+  game.state = 'playing';
+  ctx.hud.showScreen('none');
+}
+
 ctx.input.onLockChange = (locked) => {
-  if (!locked && game.state === 'playing' && !runtime.autotest) {
-    game.state = 'paused';
-    ctx.audio.laserStop();
-    ctx.hud.showScreen('pause');
+  if (!locked && game.state === 'playing' && !runtime.autotest && controlMode === 'desktop') {
+    pauseGame();
   } else if (locked && game.state === 'paused') {
-    game.pendingResume = false;
-    game.state = 'playing';
-    ctx.hud.showScreen('none');
+    resumeGame();
   }
 };
+
+/* ---------------- control mode: desktop keyboard/mouse vs touch overlay ---------------- */
+const touch = new TouchControls(ctx, { onPause: pauseGame });
+
+function applyControlMode(mode) {
+  controlMode = mode;
+  saveControlMode(localStorage, mode);
+  document.body.classList.toggle('touch-mode', mode === 'touch');
+  if (mode === 'touch') touch.enable();
+  else touch.disable();
+  for (const button of document.querySelectorAll('.mode-btn')) {
+    button.classList.toggle('active', button.dataset.mode === mode);
+  }
+}
+
+for (const button of document.querySelectorAll('.mode-btn')) {
+  button.addEventListener('click', () => {
+    ctx.audio.tone({ type: 'square', f0: 620, f1: 880, dur: 0.06, vol: 0.06 });
+    applyControlMode(button.dataset.mode);
+  });
+}
+applyControlMode(controlMode);
+
+/* touch mode: weapon chips in the HUD become tap targets */
+$('wpn-pulse').addEventListener('click', () => ctx.player.setWeapon('pulse'));
+$('wpn-missile').addEventListener('click', () => ctx.player.setWeapon('missile'));
+$('wpn-laser').addEventListener('click', () => ctx.player.setWeapon('laser'));
 
 /* ---------------- upgrade picks ---------------- */
 const showUpgrades = createUpgradePresenter(ctx, game, { autoTest: runtime.autotest });
@@ -146,6 +195,7 @@ renderer.setAnimationLoop(() => {
   ctx.time += rdt;
 
   autotest.tick(rdt);
+  touch.update(rdt);
 
   const state = game.state;
 

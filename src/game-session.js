@@ -6,11 +6,13 @@ export class GameSession {
     storage = globalThis.localStorage,
     autoTest = false,
     onMenuHighScore = () => {},
+    shouldLockPointer = () => true,
   } = {}) {
     this.ctx = ctx;
     this.storage = storage;
     this.autoTest = autoTest;
     this.onMenuHighScore = onMenuHighScore;
+    this.shouldLockPointer = shouldLockPointer;
     this.state = 'menu';
     this.score = 0;
     this.kills = 0;
@@ -64,7 +66,7 @@ export class GameSession {
     audio.startMusic();
     audio.setIntensity(1);
     hud.banner('作战开始', 'ENGAGE', 1.8);
-    if (!this.autoTest) input.lock();
+    if (!this.autoTest && this.shouldLockPointer()) input.lock();
   }
 
   gameOver() {

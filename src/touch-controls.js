@@ -1,0 +1,180 @@
+import { steerDelta } from './control-mode.js';
+
+/* Touch overlay: a virtual joystick steers the ship (fed into the same
+ * Input mouse-delta path as pointer-lock aiming) and a button cluster maps
+ * to the existing key/button codes, so Player logic stays input-agnostic.
+ * Firing is automatic while a target sits inside the crosshair cone. */
+
+const HOLD_BUTTONS = [
+  { act: 'boost', label: '推进', code: { key: 'ShiftLeft' } },
+  { act: 'missile', label: '导弹', code: { btn: 2 } },
+];
+
+const TAP_BUTTONS = [
+  { act: 'dash', label: '闪避', code: { key: 'Space' } },
+  { act: 'flare', label: '热诱', code: { key: 'KeyC' } },
+  { act: 'nova', label: '新星', code: { key: 'KeyR' } },
+];
+
+export class TouchControls {
+  constructor(ctx, { documentRef = document, onPause = () => {} } = {}) {
+    this.ctx = ctx;
+    this.doc = documentRef;
+    this.onPause = onPause;
+    this.enabled = false;
+    this.stickId = null;
+    this.axisX = 0;
+    this.axisY = 0;
+    this.autoFiring = false;
+    this.root = null;
+  }
+
+  build() {
+    if (this.root) return;
+    const doc = this.doc;
+    const root = doc.createElement('div');
+    root.id = 'touch-ui';
+    root.className = 'hidden';
+
+    this.stick = doc.createElement('div');
+    this.stick.id = 'touch-stick';
+    this.knob = doc.createElement('div');
+    this.knob.id = 'touch-knob';
+    this.stick.appendChild(this.knob);
+    root.appendChild(this.stick);
+
+    const cluster = doc.createElement('div');
+    cluster.id = 'touch-buttons';
+    for (const def of [...TAP_BUTTONS, ...HOLD_BUTTONS]) {
+      const btn = doc.createElement('button');
+      btn.type = 'button';
+      btn.className = `touch-btn touch-${def.act}`;
+      btn.textContent = def.label;
+      this.bindButton(btn, def.code);
+      cluster.appendChild(btn);
+    }
+    root.appendChild(cluster);
+
+    this.pauseBtn = doc.createElement('button');
+    this.pauseBtn.type = 'button';
+    this.pauseBtn.id = 'touch-pause';
+    this.pauseBtn.textContent = 'Ⅱ';
+    this.pauseBtn.addEventListener('pointerdown', (event) => {
+      event.preventDefault();
+      this.onPause();
+    });
+    root.appendChild(this.pauseBtn);
+
+    this.bindStick();
+    doc.body.appendChild(root);
+    this.root = root;
+  }
+
+  bindButton(btn, code) {
+    const input = this.ctx.input;
+    const press = (event) => {
+      event.preventDefault();
+      btn.setPointerCapture?.(event.pointerId);
+      btn.classList.add('held');
+      if (code.key !== undefined) {
+        if (!input.keys.has(code.key)) input.justKeys.add(code.key);
+        input.keys.add(code.key);
+      } else {
+        if (!input.buttons.has(code.btn)) input.justButtons.add(code.btn);
+        input.buttons.add(code.btn);
+      }
+    };
+    const release = () => {
+      btn.classList.remove('held');
+      if (code.key !== undefined) input.keys.delete(code.key);
+      else input.buttons.delete(code.btn);
+    };
+    btn.addEventListener('pointerdown', press);
+    btn.addEventListener('pointerup', release);
+    btn.addEventListener('pointercancel', release);
+  }
+
+  bindStick() {
+    const stick = this.stick;
+    const setAxes = (event) => {
+      const rect = stick.getBoundingClientRect();
+      const radius = rect.width / 2;
+      const dx = event.clientX - (rect.left + radius);
+      const dy = event.clientY - (rect.top + radius);
+      const len = Math.hypot(dx, dy);
+      const clampK = len > radius ? radius / len : 1;
+      this.axisX = (dx * clampK) / radius;
+      this.axisY = (dy * clampK) / radius;
+      this.knob.style.transform =
+        `translate(${this.axisX * radius * 0.55}px, ${this.axisY * radius * 0.55}px)`;
+    };
+    stick.addEventListener('pointerdown', (event) => {
+      event.preventDefault();
+      this.stickId = event.pointerId;
+      stick.setPointerCapture?.(event.pointerId);
+      setAxes(event);
+    });
+    stick.addEventListener('pointermove', (event) => {
+      if (event.pointerId === this.stickId) setAxes(event);
+    });
+    const releaseStick = (event) => {
+      if (event.pointerId !== this.stickId) return;
+      this.stickId = null;
+      this.axisX = 0;
+      this.axisY = 0;
+      this.knob.style.transform = 'translate(0px, 0px)';
+    };
+    stick.addEventListener('pointerup', releaseStick);
+    stick.addEventListener('pointercancel', releaseStick);
+  }
+
+  enable() {
+    this.build();
+    this.enabled = true;
+    this.root.classList.remove('hidden');
+  }
+
+  disable() {
+    this.enabled = false;
+    this.stickId = null;
+    this.axisX = 0;
+    this.axisY = 0;
+    this.stopAutoFire();
+    this.root?.classList.add('hidden');
+  }
+
+  stopAutoFire() {
+    if (!this.autoFiring) return;
+    this.autoFiring = false;
+    this.ctx.input.buttons.delete(0);
+  }
+
+  /* feed steering + auto-fire into Input; call once per frame before Player.update */
+  update(dt) {
+    if (!this.enabled) return;
+    const { input, game, player } = this.ctx;
+    const playing = game.state === 'playing';
+
+    if (playing && (this.axisX !== 0 || this.axisY !== 0)) {
+      input.dx += steerDelta(this.axisX, dt);
+      input.dy += steerDelta(this.axisY, dt);
+    }
+
+    // auto-fire pulse/laser while a target sits in the crosshair cone;
+    // missiles stay manual so ammo is never wasted
+    const wantFire = playing && !player.dead && !!player.target && player.weapon !== 'missile';
+    if (wantFire && !this.autoFiring) {
+      this.autoFiring = true;
+      input.justButtons.add(0);
+      input.buttons.add(0);
+    } else if (!wantFire && this.autoFiring) {
+      this.stopAutoFire();
+    }
+  }
+
+  destroy() {
+    this.disable();
+    this.root?.remove();
+    this.root = null;
+  }
+}
