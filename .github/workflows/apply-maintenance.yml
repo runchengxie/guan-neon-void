@@ -61,14 +61,8 @@ jobs:
               raise SystemExit('player lint replacement target missing')
           player.write_text(text.replace(old, new, 1))
 
-          Path('vitest.config.js').write_text("""import { defineConfig } from 'vitest/config';
-
-export default defineConfig({
-  test: {
-    include: ['src/**/*.test.js'],
-  },
-});
-""")
+          config = "import { defineConfig } from 'vitest/config';\n\nexport default defineConfig({\n  test: {\n    include: ['src/**/*.test.js'],\n  },\n});\n"
+          Path('vitest.config.js').write_text(config)
           PY
 
       - name: Install dependencies and update lockfile
