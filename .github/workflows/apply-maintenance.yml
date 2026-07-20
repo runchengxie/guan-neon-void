@@ -39,6 +39,29 @@ jobs:
             | gzip --decompress > .github/bootstrap/apply_maintenance.py
           python .github/bootstrap/apply_maintenance.py
 
+      - name: Normalize lint findings
+        shell: bash
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+
+          environment = Path('src/environment.js')
+          text = environment.read_text()
+          old = '      let x = arr[i * 3] - pp.x, y = arr[i * 3 + 1] - pp.y, z = arr[i * 3 + 2] - pp.z;'
+          new = '      const x = arr[i * 3] - pp.x, y = arr[i * 3 + 1] - pp.y, z = arr[i * 3 + 2] - pp.z;'
+          if old not in text:
+              raise SystemExit('environment lint replacement target missing')
+          environment.write_text(text.replace(old, new, 1))
+
+          player = Path('src/player.js')
+          text = player.read_text()
+          old = "  takeDamage(amt, src = 'bullet', srcPos = null) {"
+          new = "  takeDamage(amt, _src = 'bullet', srcPos = null) {"
+          if old not in text:
+              raise SystemExit('player lint replacement target missing')
+          player.write_text(text.replace(old, new, 1))
+          PY
+
       - name: Install dependencies and update lockfile
         run: npm install
 
