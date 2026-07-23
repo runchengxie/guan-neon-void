@@ -409,6 +409,20 @@ canvas.game { display: block; position: fixed; inset: 0; }
 #upload-status.ok { color: var(--gn); opacity: 1; text-shadow: 0 0 10px var(--gn); }
 #upload-status.err { color: var(--rd); opacity: 1; text-shadow: 0 0 10px var(--rd); }
 
+/* ---------------- wish pool (许愿池) feedback ---------------- */
+#wp-note { font-size: 14px; letter-spacing: 2px; min-height: 18px; }
+#wp-text {
+  pointer-events: auto; font-family: inherit; font-size: 15px; letter-spacing: 1px;
+  width: min(440px, 86vw); height: 110px; resize: none;
+  padding: 12px 14px; line-height: 1.7; color: #d8f6ff; text-align: left;
+  background: rgba(2, 14, 24, 0.72); border: 1px solid rgba(0, 246, 255, 0.35);
+  box-shadow: 0 0 18px rgba(0, 246, 255, 0.12), inset 0 0 24px rgba(0, 246, 255, 0.05);
+}
+#wp-text:focus { outline: none; border-color: var(--cy); box-shadow: 0 0 22px rgba(0, 246, 255, 0.35); }
+#wp-status { font-size: 14px; letter-spacing: 2px; min-height: 18px; }
+#wp-status.ok { color: var(--gn); opacity: 1; text-shadow: 0 0 10px var(--gn); }
+#wp-status.err { color: var(--rd); opacity: 1; text-shadow: 0 0 10px var(--rd); }
+
 .stats { font-size: 20px; line-height: 2.1; letter-spacing: 2px; }
 .stats b { color: var(--cy); margin-left: 14px; text-shadow: 0 0 10px var(--cy); }
 .newhi { color: var(--or); text-shadow: 0 0 14px var(--or); animation: warn-blink 0.7s step-end infinite; font-size: 24px; margin-top: 8px; }

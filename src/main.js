@@ -39,6 +39,7 @@ import {
   savePlayerName,
   submitScore,
 } from './leaderboard.js';
+import { sanitizeFeedback, submitFeedback } from './feedback.js';
 
 registerSW({ immediate: true });
 
@@ -307,6 +308,51 @@ function openLeaderboard() {
 $('btn-leaderboard').addEventListener('click', openLeaderboard);
 $('btn-lb-back').addEventListener('click', () => ctx.hud.showScreen('menu'));
 
+/* ---------------- wish pool: collect feedback from the menu ---------------- */
+let wishBusy = false;
+
+function openWishpool() {
+  ctx.hud.showScreen('wishpool');
+  const status = $('wp-status');
+  status.textContent = '';
+  status.className = 'dim';
+  $('btn-wp-submit').disabled = false;
+  $('btn-wp-submit').textContent = '投 入 虚 空';
+  $('wp-text').value = '';
+  $('wp-text').focus();
+}
+
+async function submitWish() {
+  if (wishBusy) return;
+  const status = $('wp-status');
+  const text = $('wp-text').value;
+  if (!sanitizeFeedback(text)) {
+    status.textContent = '说点什么再投吧';
+    status.className = 'err';
+    return;
+  }
+  wishBusy = true;
+  $('btn-wp-submit').disabled = true;
+  status.textContent = '投入中…';
+  status.className = 'dim';
+  try {
+    await submitFeedback({ text });
+    status.textContent = '已投入虚空 · 感谢你的声音';
+    status.className = 'ok';
+    $('btn-wp-submit').textContent = '已投入';
+    $('wp-text').value = '';
+  } catch {
+    // network or API failure: report it and let the player retry
+    status.textContent = '投入失败,请检查网络后重试';
+    status.className = 'err';
+    wishBusy = false;
+    $('btn-wp-submit').disabled = false;
+  }
+}
+$('btn-wishpool').addEventListener('click', openWishpool);
+$('btn-wp-back').addEventListener('click', () => ctx.hud.showScreen('menu'));
+$('btn-wp-submit').addEventListener('click', submitWish);
+
 /* ---------------- settings screen (menu & pause) ---------------- */
 let settingsReturn = 'menu';
 
@@ -393,7 +439,7 @@ $('wpn-laser').addEventListener('pointerup', selectWeapon('laser'));
 const showUpgrades = createUpgradePresenter(ctx, game, { autoTest: runtime.autotest });
 
 window.addEventListener('keydown', (e) => {
-  if (e.target instanceof HTMLInputElement) return; // typing a nickname
+  if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return; // typing a nickname or feedback
   if (e.code === 'KeyM') {
     ctx.audio.ensure();
     const muted = ctx.audio.toggleMute();

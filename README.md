@@ -9,6 +9,7 @@ NEON VOID 是一款运行在浏览器中的 3D 霓虹科幻太空狗斗游戏。
 - 3 款可选机体与 9 种霓虹涂装，选择结果保存在浏览器本地存储中
 - 局外成长系统：每局得分累计为"累计得分"，按阶梯解锁机体（重锤、幻影）和奖励涂装（鎏金、绯红、樱瓣粉）
 - 共享在线排行榜：游戏结束后可上传成绩查看名次，主菜单可查看前 20 名
+- 许愿池：主菜单可提交建议、吐槽或新点子，反馈发往同源的 `functions/api/feedback.js` 并写入绑定的 KV 命名空间
 - 设置面板（主菜单与暂停界面均可进入）：触屏灵敏度、常驻开火、画质高低切换，全部本地持久化
 - 波次生存玩法，每 5 波出现一次首领战
 - 5 类普通敌机，包括侦察机、自爆蜂、炮艇、重型舰和精英导弹艇
@@ -51,6 +52,27 @@ npm install
 | `npm run deploy` | 构建并部署到 Cloudflare Pages |
 
 Wrangler 已作为开发依赖固定在锁文件中。执行 `npm run deploy` 前仍需完成 Cloudflare 登录和项目授权。
+
+## 许愿池与后端函数
+
+许愿池把玩家反馈发往同源的 Cloudflare Pages Function（`functions/api/feedback.js`），由它写入一个 KV 命名空间。排行榜（`src/leaderboard.js`）走的是独立的外部 Worker `guan-arcade-api`，二者互不依赖。
+
+部署前需要一个 KV 命名空间并绑定到 `neonvoid` Pages 项目：
+
+```bash
+wrangler kv namespace create FEEDBACK_KV --binding FEEDBACK_KV
+```
+
+记下返回的 `id`，在 Cloudflare 仪表盘（Pages → neonvoid → 设置 → 函数 → KV 命名空间绑定）把它绑定为 `FEEDBACK_KV`。未绑定时空端会返回 `503`，前端提示"投入失败"，不会静默丢弃反馈。
+
+查看反馈有两种方式：
+
+- 命令行：`wrangler kv key list --binding FEEDBACK_KV`
+- 网页：部署后访问 `/feedback-admin.html`，输入查看口令即可看到列表（按时间倒序）。查看页由 `public/feedback-admin.html` 提供，数据来自同源 `GET /api/feedback`。
+
+`GET /api/feedback` 需要一个口令，通过 `FEEDBACK_VIEW_TOKEN` 环境变量/密钥配置到 Pages 项目（仪表盘 → 设置 → 函数 → 环境变量，或 `wrangler secret put FEEDBACK_VIEW_TOKEN`）。未配置时该接口返回 `401`，不会暴露反馈。注意这只是一个轻量门槛（口令随请求明文传输），用于挡住随意浏览，不是真正的访问控制。
+
+反馈内容仅包含游戏标识、文本、时间戳与连接 IP，不含昵称等可识别信息。
 
 ## 操作方式
 
@@ -117,6 +139,7 @@ Wrangler 已作为开发依赖固定在锁文件中。执行 `npm run deploy` �
 │   ├── settings.js          # 设置项定义、校验、持久化和画质档位
 │   ├── progression.js       # 累计得分与机体、涂装解锁规则
 │   ├── leaderboard.js       # 共享排行榜 API 封装与输入校验
+│   ├── feedback.js           # 许愿池反馈提交封装与输入校验
 │   ├── control-mode.js      # 操作模式检测与摇杆转向速率
 │   ├── touch-controls.js    # 触屏摇杆、按钮簇和自动开火
 │   ├── waves.js             # 波次预算、解锁和进攻名额规则
@@ -137,7 +160,9 @@ Wrangler 已作为开发依赖固定在锁文件中。执行 `npm run deploy` �
 │   ├── upgrades.js          # 升级定义、抽取和应用逻辑
 │   └── utils.js             # 数学、纹理和共享临时对象
 ├── public/icons/            # PWA 图标（由 scripts/generate-icons.mjs 生成）
+├── public/feedback-admin.html # 许愿池反馈查看页（需查看口令）
 ├── scripts/                 # 图标生成等维护脚本
+├── functions/api/           # Cloudflare Pages Functions（许愿池反馈写入与读取 KV）
 ├── tests/e2e/               # Playwright 浏览器测试
 ├── docs/                    # 架构、测试和维护说明
 ├── eslint.config.js

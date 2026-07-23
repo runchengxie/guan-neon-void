@@ -28,7 +28,7 @@ export class HUD {
       toasts: $('toasts'), indicators: $('indicators'),
       dmgMarkers: $('dmg-markers'), popups: $('popups'),
       menu: $('menu'), pause: $('pause'), gameover: $('gameover'), upgrade: $('upgrade'),
-      settings: $('settings'), leaderboard: $('leaderboard'),
+      settings: $('settings'), leaderboard: $('leaderboard'), wishpool: $('wishpool'),
       upgradeCards: $('upgrade-cards'),
       goScore: $('go-score'), goWave: $('go-wave'), goKills: $('go-kills'), goHi: $('go-hi'),
       menuHi: $('menu-hi'),
@@ -176,12 +176,12 @@ export class HUD {
 
   /* ---------------- screens ---------------- */
   showScreen(name) {
-    for (const s of ['menu', 'pause', 'gameover', 'upgrade', 'settings', 'leaderboard']) {
+    for (const s of ['menu', 'pause', 'gameover', 'upgrade', 'settings', 'leaderboard', 'wishpool']) {
       this.el[s].classList.toggle('hidden', s !== name);
     }
     this.current = name;
-    // settings/leaderboard opened from the main menu keep the HUD hidden
-    const overMenu = (name === 'settings' || name === 'leaderboard') && this.ctx.game?.state === 'menu';
+    // settings/leaderboard/wishpool opened from the main menu keep the HUD hidden
+    const overMenu = (name === 'settings' || name === 'leaderboard' || name === 'wishpool') && this.ctx.game?.state === 'menu';
     this.el.hud.classList.toggle('hidden', name === 'menu' || overMenu);
   }
 
