@@ -89,8 +89,10 @@ export class TouchControls {
 
   bindButton(btn, code) {
     const input = this.ctx.input;
+    const heldIds = new Set();
     const press = (event) => {
       event.preventDefault();
+      heldIds.add(event.pointerId);
       btn.setPointerCapture?.(event.pointerId);
       btn.classList.add('held');
       if (code.key !== undefined) {
@@ -101,7 +103,18 @@ export class TouchControls {
         input.buttons.add(code.btn);
       }
     };
-    const release = () => {
+    const release = (event) => {
+      const id = event && event.pointerId;
+      // ignore releases for pointers that never started on this button
+      if (id !== undefined && !heldIds.has(id)) return;
+      if (id !== undefined) {
+        heldIds.delete(id);
+        try { btn.releasePointerCapture?.(id); } catch { /* already released */ }
+      } else {
+        heldIds.clear();
+      }
+      // another finger may still be holding this button
+      if (heldIds.size > 0) return;
       btn.classList.remove('held');
       if (code.key !== undefined) input.keys.delete(code.key);
       else input.buttons.delete(code.btn);
@@ -140,6 +153,7 @@ export class TouchControls {
       this.axisX = 0;
       this.axisY = 0;
       this.knob.style.transform = 'translate(0px, 0px)';
+      try { stick.releasePointerCapture?.(event.pointerId); } catch { /* already released */ }
     };
     stick.addEventListener('pointerup', releaseStick);
     stick.addEventListener('pointercancel', releaseStick);

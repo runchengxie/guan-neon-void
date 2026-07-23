@@ -377,10 +377,17 @@ for (const button of document.querySelectorAll('.mode-btn')) {
 }
 applyControlMode(controlMode);
 
-/* touch mode: weapon chips in the HUD become tap targets */
-$('wpn-pulse').addEventListener('click', () => ctx.player.setWeapon('pulse'));
-$('wpn-missile').addEventListener('click', () => ctx.player.setWeapon('missile'));
-$('wpn-laser').addEventListener('click', () => ctx.player.setWeapon('laser'));
+/* touch mode: weapon chips in the HUD become tap targets.
+ * pointerup (not click) avoids the touch 300ms delay and the browser's
+ * default tap gestures (long-press select / double-tap zoom) that would
+ * otherwise swallow the joystick's pointer stream. */
+const selectWeapon = (weapon) => (event) => {
+  event.preventDefault();
+  ctx.player.setWeapon(weapon);
+};
+$('wpn-pulse').addEventListener('pointerup', selectWeapon('pulse'));
+$('wpn-missile').addEventListener('pointerup', selectWeapon('missile'));
+$('wpn-laser').addEventListener('pointerup', selectWeapon('laser'));
 
 /* ---------------- upgrade picks ---------------- */
 const showUpgrades = createUpgradePresenter(ctx, game, { autoTest: runtime.autotest });
