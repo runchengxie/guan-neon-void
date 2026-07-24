@@ -67,7 +67,7 @@ export class GameSession {
     audio.resume();
     audio.startMusic();
     audio.setIntensity(1);
-    hud.banner('作战开始', 'ENGAGE', 1.8);
+    hud.banner('作战开始', '交战', 1.8);
     if (!this.autoTest && this.shouldLockPointer()) input.lock();
   }
 

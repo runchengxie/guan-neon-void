@@ -219,7 +219,7 @@ function handleGameOver(score) {
   const names = newlyUnlocked(before, metaState.totalScore)
     .map(unlockDisplayName)
     .filter(Boolean);
-  $('go-unlocks').textContent = names.length > 0 ? `★ 新解锁:${names.join('、')} ★` : '';
+  $('go-unlocks').textContent = names.length > 0 ? `★ 新解锁：${names.join('、')} ★` : '';
   $('go-unlocks').classList.toggle('hidden', names.length === 0);
   resetUploadUi(score);
 }
@@ -232,7 +232,7 @@ function resetUploadUi(score) {
   uploadScore = sanitizeScore(score) ?? 0;
   uploadBusy = false;
   const status = $('upload-status');
-  status.textContent = uploadScore > 0 ? '' : '得分为 0,本局无法上传';
+  status.textContent = uploadScore > 0 ? '' : '得分为 0，本局无法上传';
   status.className = 'dim';
   $('upload-name').value = loadPlayerName(localStorage);
   $('btn-upload').disabled = uploadScore <= 0;
@@ -262,7 +262,7 @@ async function uploadRunScore() {
     $('btn-upload').textContent = '已上传';
   } catch {
     // network or API failure: report it and let the player retry
-    status.textContent = '上传失败,请检查网络后重试';
+    status.textContent = '上传失败，请检查网络后重试';
     status.className = 'err';
     uploadBusy = false;
     $('btn-upload').disabled = false;
@@ -281,7 +281,7 @@ function openLeaderboard() {
     .then((entries) => {
       if (ctx.hud.current !== 'leaderboard') return;
       if (entries.length === 0) {
-        status.textContent = '暂无成绩,快来抢占头名!';
+        status.textContent = '暂无成绩，快来抢占头名！';
         return;
       }
       status.textContent = '';
@@ -302,7 +302,7 @@ function openLeaderboard() {
     })
     .catch(() => {
       if (ctx.hud.current !== 'leaderboard') return;
-      status.textContent = '排行榜加载失败,请稍后再试';
+      status.textContent = '排行榜加载失败，请稍后再试';
     });
 }
 $('btn-leaderboard').addEventListener('click', openLeaderboard);
@@ -343,7 +343,7 @@ async function submitWish() {
     $('wp-text').value = '';
   } catch {
     // network or API failure: report it and let the player retry
-    status.textContent = '投入失败,请检查网络后重试';
+    status.textContent = '投入失败，请检查网络后重试';
     status.className = 'err';
     wishBusy = false;
     $('btn-wp-submit').disabled = false;

@@ -46,7 +46,7 @@ export function setupHangar(ctx, {
   const showLockHint = (el, threshold) => {
     const { remaining } = unlockProgress(threshold, getTotalScore());
     el.textContent =
-      `未解锁 · 需累计 ${fmt(threshold)} 分(当前 ${fmt(getTotalScore())},还差 ${fmt(remaining)})`;
+      `未解锁 · 需累计 ${fmt(threshold)} 分（当前 ${fmt(getTotalScore())}，还差 ${fmt(remaining)}）`;
   };
 
   const refresh = () => {

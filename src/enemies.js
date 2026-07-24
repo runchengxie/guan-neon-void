@@ -260,7 +260,7 @@ export class EnemyManager {
         e.phase = newPhase;
         e.patT = 2.0; // stunned pause after phase break
         e.pattern = 'rest';
-        this.ctx.hud.banner(newPhase === 2 ? '旗舰护盾过载' : '旗舰核心暴露', newPhase === 2 ? 'PHASE 2' : 'FINAL PHASE', 1.6);
+        this.ctx.hud.banner(newPhase === 2 ? '旗舰护盾过载' : '旗舰核心暴露', newPhase === 2 ? '第 2 阶段' : '最终阶段', 1.6);
         this.ctx.fx.explode(e.pos, 0xff2040, 2.2);
         this.ctx.audio.explosion(0.8);
         // sustain drop so the fight is a war of attrition the player can win
