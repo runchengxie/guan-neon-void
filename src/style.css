@@ -528,7 +528,7 @@ body.touch-mode #radar {
   #panel-tl { top: 10px; left: 10px; min-width: 0; font-size: 12px; padding: 8px 10px; }
   #radar { left: 10px; bottom: 10px; width: 110px; height: 110px; }
   #panel-bc { width: min(420px, 62vw); bottom: 8px; }
-  #weapons { gap: 5px; flex-wrap: nowrap; }
+  #weapons { gap: 5px; flex-wrap: wrap; }
   .wpn { padding: 4px 8px; font-size: 11px; white-space: nowrap; }
   body.touch-mode #panel-bc { width: min(420px, 90vw); }
   body.touch-mode .wpn { padding: 8px 7px; font-size: 10.5px; }
@@ -539,4 +539,7 @@ body.touch-mode #radar {
   .touch-btn { width: 56px; height: 56px; font-size: 13px; }
   #touch-buttons { grid-template-columns: repeat(2, 56px); gap: 10px; }
   .controls { font-size: 12px; line-height: 1.9; padding: 0 12px; }
+  #banner-main { font-size: clamp(26px, 9vw, 52px); letter-spacing: 4px; white-space: normal; }
+  #upgrade-cards { flex-wrap: wrap; justify-content: center; }
+  .up-card { width: min(200px, 72vw); }
 }
