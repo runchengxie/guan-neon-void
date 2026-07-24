@@ -57,14 +57,14 @@ Wrangler 已作为开发依赖固定在锁文件中。执行 `npm run deploy` �
 
 许愿池把玩家反馈发往同源的 Cloudflare Pages Function（`functions/api/feedback.js`），由它写入一个 KV 命名空间。排行榜（`src/leaderboard.js`）走的是独立的外部 Worker `guan-arcade-api`，二者互不依赖。
 
-部署前需要一个 KV 命名空间并绑定到 `neonvoid` Pages 项目：
+部署前需要一个 KV 命名空间。仓库已包含 `wrangler.toml`，用 `[[kv_namespaces]]` 把 `FEEDBACK_KV` 绑定到 neonvoid 项目，所以正常 `npm run deploy` 就会自动生效，无需再手动在仪表盘绑定：
 
 ```bash
 # wrangler 是项目开发依赖，用 npx 调用（不要直接写 wrangler）
 npx wrangler kv namespace create FEEDBACK_KV
 ```
 
-记下返回的 `id`，然后在 Cloudflare 仪表盘（Workers & Pages → neonvoid → 设置 → 函数 → KV 命名空间绑定）把它绑定为 `FEEDBACK_KV`（粘贴该 id）。注意：`--binding` 只用于 Worker 的 wrangler.toml，对 Pages 项目无效，必须走仪表盘或在 `wrangler.toml` 里用 `pages_build_output_dir` + `[[kv_namespaces]]` 声明。未绑定时空端会返回 `503`，前端提示"投入失败"，不会静默丢弃反馈。
+记下返回的 `id`，填进 `wrangler.toml` 里 `[[kv_namespaces]]` 的 `id` 字段即可（已预填本次创建的命名空间 id）。如需改用仪表盘绑定，也可在 Workers & Pages → neonvoid → 设置 → 函数 → KV 命名空间绑定里手动添加 `FEEDBACK_KV`。未绑定时空端会返回 `503`，前端提示"投入失败"，不会静默丢弃反馈。
 
 查看反馈有两种方式：
 

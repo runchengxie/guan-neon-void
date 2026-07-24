@@ -1,0 +1,10 @@
+# Cloudflare Pages 项目配置。
+# pages_build_output_dir 对应 `npm run build` 的输出目录；
+# kv_namespaces 让 `wrangler pages deploy` 自动把 FEEDBACK_KV 绑定到 neonvoid 项目，
+# 这样许愿池后端（functions/api/feedback.js）能通过 env.FEEDBACK_KV 读写反馈。
+name = "neonvoid"
+pages_build_output_dir = "dist"
+
+[[kv_namespaces]]
+binding = "FEEDBACK_KV"
+id = "1de76a8af0a949178e82f8e46dc4fa5c"
