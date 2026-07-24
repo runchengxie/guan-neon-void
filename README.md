@@ -60,17 +60,24 @@ Wrangler 已作为开发依赖固定在锁文件中。执行 `npm run deploy` �
 部署前需要一个 KV 命名空间并绑定到 `neonvoid` Pages 项目：
 
 ```bash
-wrangler kv namespace create FEEDBACK_KV --binding FEEDBACK_KV
+# wrangler 是项目开发依赖，用 npx 调用（不要直接写 wrangler）
+npx wrangler kv namespace create FEEDBACK_KV
 ```
 
-记下返回的 `id`，在 Cloudflare 仪表盘（Pages → neonvoid → 设置 → 函数 → KV 命名空间绑定）把它绑定为 `FEEDBACK_KV`。未绑定时空端会返回 `503`，前端提示"投入失败"，不会静默丢弃反馈。
+记下返回的 `id`，然后在 Cloudflare 仪表盘（Workers & Pages → neonvoid → 设置 → 函数 → KV 命名空间绑定）把它绑定为 `FEEDBACK_KV`（粘贴该 id）。注意：`--binding` 只用于 Worker 的 wrangler.toml，对 Pages 项目无效，必须走仪表盘或在 `wrangler.toml` 里用 `pages_build_output_dir` + `[[kv_namespaces]]` 声明。未绑定时空端会返回 `503`，前端提示"投入失败"，不会静默丢弃反馈。
 
 查看反馈有两种方式：
 
 - 命令行：`wrangler kv key list --binding FEEDBACK_KV`
 - 网页：部署后访问 `/feedback-admin.html`，输入查看口令即可看到列表（按时间倒序）。查看页由 `public/feedback-admin.html` 提供，数据来自同源 `GET /api/feedback`。
 
-`GET /api/feedback` 需要一个口令，通过 `FEEDBACK_VIEW_TOKEN` 环境变量/密钥配置到 Pages 项目（仪表盘 → 设置 → 函数 → 环境变量，或 `wrangler secret put FEEDBACK_VIEW_TOKEN`）。未配置时该接口返回 `401`，不会暴露反馈。注意这只是一个轻量门槛（口令随请求明文传输），用于挡住随意浏览，不是真正的访问控制。
+`GET /api/feedback` 需要一个口令，通过 `FEEDBACK_VIEW_TOKEN` 密钥配置到 Pages 项目：
+
+```bash
+npx wrangler pages secret put FEEDBACK_VIEW_TOKEN --project-name neonvoid
+```
+
+（也可在仪表盘 → 设置 → 函数 → 环境变量里添加）。未配置时该接口返回 `401`，不会暴露反馈。注意这只是一个轻量门槛（口令随请求明文传输），用于挡住随意浏览，不是真正的访问控制。
 
 反馈内容仅包含游戏标识、文本、时间戳与连接 IP，不含昵称等可识别信息。
 
