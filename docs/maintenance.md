@@ -45,6 +45,34 @@ Playwright 冒烟测试会检查对象池没有耗尽。30 秒稳定性测试额
 
 当前普通敌机活跃数量受波次上限约束，`O(n²)` 分离计算仍处于可控范围。只有性能记录显示该段占用明显后，才考虑均匀网格或其他空间索引。
 
+## 许愿池部署
+
+许愿池把玩家反馈发往同源的 Cloudflare Pages Function（`functions/api/feedback.js`），由它写入一个 KV 命名空间。排行榜（`src/leaderboard.js`）走独立的外部 Worker `guan-arcade-api`，二者互不依赖。
+
+部署前需要一个 KV 命名空间。仓库已包含 `wrangler.toml`，用 `[[kv_namespaces]]` 把 `FEEDBACK_KV` 绑定到 neonvoid 项目，所以正常 `npm run deploy` 就会自动生效，无需再手动在仪表盘绑定：
+
+```bash
+# wrangler 是项目开发依赖，用 npx 调用（不要直接写 wrangler）
+npx wrangler kv namespace create FEEDBACK_KV
+```
+
+记下返回的 `id`，填进 `wrangler.toml` 里 `[[kv_namespaces]]` 的 `id` 字段即可（已预填本次创建的命名空间 id）。如需改用仪表盘绑定，也可在 Workers & Pages → neonvoid → 设置 → 函数 → KV 命名空间绑定里手动添加 `FEEDBACK_KV`。未绑定时空端会返回 `503`，前端提示"投入失败"，不会静默丢弃反馈。
+
+查看反馈有两种方式：
+
+- 命令行：`wrangler kv key list --binding FEEDBACK_KV`
+- 网页：部署后访问 `/feedback-admin.html`，输入查看口令即可看到列表（按时间倒序）。查看页由 `public/feedback-admin.html` 提供，数据来自同源 `GET /api/feedback`。
+
+`GET /api/feedback` 需要一个口令，通过 `FEEDBACK_VIEW_TOKEN` 密钥配置到 Pages 项目：
+
+```bash
+npx wrangler pages secret put FEEDBACK_VIEW_TOKEN --project-name neonvoid
+```
+
+（也可在仪表盘 → 设置 → 函数 → 环境变量里添加）。未配置时该接口返回 `401`，不会暴露反馈。注意这只是一个轻量门槛（口令随请求明文传输），用于挡住随意浏览，不是真正的访问控制。
+
+反馈内容仅包含游戏标识、文本、时间戳与连接 IP，不含昵称等可识别信息。
+
 ## 剩余任务
 
 ### 近期

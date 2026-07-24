@@ -55,31 +55,9 @@ Wrangler 已作为开发依赖固定在锁文件中。执行 `npm run deploy` �
 
 ## 许愿池与后端函数
 
-许愿池把玩家反馈发往同源的 Cloudflare Pages Function（`functions/api/feedback.js`），由它写入一个 KV 命名空间。排行榜（`src/leaderboard.js`）走的是独立的外部 Worker `guan-arcade-api`，二者互不依赖。
+主菜单可提交反馈（建议、吐槽或新点子），发往同源的 `functions/api/feedback.js` 并写入绑定的 KV 命名空间。查看反馈走部署后的 `/feedback-admin.html`（需查看口令）。
 
-部署前需要一个 KV 命名空间。仓库已包含 `wrangler.toml`，用 `[[kv_namespaces]]` 把 `FEEDBACK_KV` 绑定到 neonvoid 项目，所以正常 `npm run deploy` 就会自动生效，无需再手动在仪表盘绑定：
-
-```bash
-# wrangler 是项目开发依赖，用 npx 调用（不要直接写 wrangler）
-npx wrangler kv namespace create FEEDBACK_KV
-```
-
-记下返回的 `id`，填进 `wrangler.toml` 里 `[[kv_namespaces]]` 的 `id` 字段即可（已预填本次创建的命名空间 id）。如需改用仪表盘绑定，也可在 Workers & Pages → neonvoid → 设置 → 函数 → KV 命名空间绑定里手动添加 `FEEDBACK_KV`。未绑定时空端会返回 `503`，前端提示"投入失败"，不会静默丢弃反馈。
-
-查看反馈有两种方式：
-
-- 命令行：`wrangler kv key list --binding FEEDBACK_KV`
-- 网页：部署后访问 `/feedback-admin.html`，输入查看口令即可看到列表（按时间倒序）。查看页由 `public/feedback-admin.html` 提供，数据来自同源 `GET /api/feedback`。
-
-`GET /api/feedback` 需要一个口令，通过 `FEEDBACK_VIEW_TOKEN` 密钥配置到 Pages 项目：
-
-```bash
-npx wrangler pages secret put FEEDBACK_VIEW_TOKEN --project-name neonvoid
-```
-
-（也可在仪表盘 → 设置 → 函数 → 环境变量里添加）。未配置时该接口返回 `401`，不会暴露反馈。注意这只是一个轻量门槛（口令随请求明文传输），用于挡住随意浏览，不是真正的访问控制。
-
-反馈内容仅包含游戏标识、文本、时间戳与连接 IP，不含昵称等可识别信息。
+排行榜（`src/leaderboard.js`）走独立的外部 Worker `guan-arcade-api`，与许愿池互不依赖。KV 命名空间、查看口令的部署与配置步骤见 [docs/maintenance.md](docs/maintenance.md)。
 
 ## 操作方式
 
@@ -133,55 +111,11 @@ npx wrangler pages secret put FEEDBACK_VIEW_TOKEN --project-name neonvoid
 
 ## 项目结构
 
-```text
-.
-├── index.html
-├── src/
-│   ├── main.js              # 渲染初始化、系统装配和主循环
-│   ├── game-session.js      # 游戏状态、得分、连击和结算
-│   ├── hangar.js            # 机体、涂装、查询参数和本地存储
-│   ├── upgrade-screen.js    # 升级界面和选择流程
-│   ├── autotest.js          # 自动驾驶和浏览器测试钩子
-│   ├── metrics.js           # 帧时间、对象池和分离检查统计
-│   ├── settings.js          # 设置项定义、校验、持久化和画质档位
-│   ├── progression.js       # 累计得分与机体、涂装解锁规则
-│   ├── leaderboard.js       # 共享排行榜 API 封装与输入校验
-│   ├── feedback.js           # 许愿池反馈提交封装与输入校验
-│   ├── control-mode.js      # 操作模式检测与摇杆转向速率
-│   ├── touch-controls.js    # 触屏摇杆、按钮簇和自动开火
-│   ├── waves.js             # 波次预算、解锁和进攻名额规则
-│   ├── boss-rules.js        # 首领数值和模式切换规则
-│   ├── drops.js             # 掉落概率和类型规则
-│   ├── collision.js         # 线段与射线碰撞数学
-│   ├── homing.js            # 导弹转向规则
-│   ├── scoring.js           # 得分和连击倍率
-│   ├── player.js            # 玩家移动、武器、技能和受伤逻辑
-│   ├── enemies.js           # 敌机对象池、运行时行为和协调
-│   ├── projectiles.js       # 子弹、导弹、热诱弹、激光和运行时碰撞
-│   ├── environment.js       # 星空、行星、尘埃、竞技场边界和陨石
-│   ├── effects.js           # 粒子、闪光、冲击波和屏幕震动
-│   ├── audio.js             # Web Audio 音效与背景音乐
-│   ├── hud.js               # HUD、雷达、提示和界面状态
-│   ├── input.js             # 键盘、鼠标和指针锁定输入
-│   ├── ships.js             # 程序化模型、材质和资源缓存
-│   ├── upgrades.js          # 升级定义、抽取和应用逻辑
-│   └── utils.js             # 数学、纹理和共享临时对象
-├── public/icons/            # PWA 图标（由 scripts/generate-icons.mjs 生成）
-├── public/feedback-admin.html # 许愿池反馈查看页（需查看口令）
-├── scripts/                 # 图标生成等维护脚本
-├── functions/api/           # Cloudflare Pages Functions（许愿池反馈写入与读取 KV）
-├── tests/e2e/               # Playwright 浏览器测试
-├── docs/                    # 架构、测试和维护说明
-├── eslint.config.js
-├── playwright.config.js
-└── AGENTS.md
-```
+模块职责、渲染主循环与完整目录结构见 [docs/architecture.md](docs/architecture.md)。
 
 ## 测试现状
 
-Vitest 覆盖数学工具、输入、升级、得分、波次、首领规则、掉落、碰撞、导弹转向、运行参数、游戏状态、性能统计、设置项、累计得分解锁和排行榜校验。Playwright 会启动真实 Chromium，验证自动测试入口、控制台异常、对象池容量和测试截图。
-
-30 秒稳定性测试通过 `npm run test:e2e:soak` 单独运行，默认 CI 只运行较短的浏览器冒烟测试。
+单元测试（Vitest）与浏览器流程测试（Playwright）的分层、命令和覆盖率阈值见 [docs/testing.md](docs/testing.md)。
 
 ## 进一步阅读
 
