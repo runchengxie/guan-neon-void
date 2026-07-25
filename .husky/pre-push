@@ -3,4 +3,7 @@ npm run check || exit 1
 
 echo "[pre-push] complexity gate (blocking)"
 npm run lint:complexity || exit 1
+
+echo "[pre-push] Playwright 冒烟（仅快而稳的 smoke）"
+npm run test:e2e:smoke || exit 1
 exit 0
