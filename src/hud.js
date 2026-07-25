@@ -89,10 +89,18 @@ export class HUD {
     this.bannerT = dur;
   }
 
-  toast(text, colorHex = 0x00f6ff) {
+  toast(text, colorHex = 0x00f6ff, avatar = null) {
     const d = document.createElement('div');
     d.className = 'toast';
-    d.textContent = text;
+    if (avatar) {
+      const a = document.createElement('span');
+      a.className = 'toast-avatar';
+      a.style.backgroundImage = `url("${avatar}")`;
+      d.appendChild(a);
+    }
+    const span = document.createElement('span');
+    span.textContent = text;
+    d.appendChild(span);
     d.style.color = `#${colorHex.toString(16).padStart(6, '0')}`;
     d.style.textShadow = `0 0 10px #${colorHex.toString(16).padStart(6, '0')}`;
     this.el.toasts.appendChild(d);

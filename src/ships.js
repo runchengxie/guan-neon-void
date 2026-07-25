@@ -169,21 +169,33 @@ export const PLAYER_VARIANTS = [
     name: '疾风',
     desc: '均衡 · 多用途战机',
     build: buildInterceptor,
-    persona: { captain: '林夜', quips: ['疾风过境，不留痕迹。', '机动就是我们最好的装甲。'] },
+    persona: {
+      captain: '林夜',
+      portrait: '/story/linye.webp',
+      quips: ['疾风过境，不留痕迹。', '机动就是我们最好的装甲。'],
+    },
   },
   {
     id: 'striker',
     name: '重锤',
     desc: '重装 · 强袭炮艇',
     build: buildStriker,
-    persona: { captain: '雷钧', quips: ['重锤落处，阵地易主。', '扛得住，才打得穿。'] },
+    persona: {
+      captain: '雷钧',
+      portrait: '/story/leijun.webp',
+      quips: ['重锤落处，阵地易主。', '扛得住，才打得穿。'],
+    },
   },
   {
     id: 'phantom',
     name: '幻影',
     desc: '高速 · 隐身轻锐',
     build: buildPhantom,
-    persona: { captain: '霜', quips: ['你看不见我，却已经输了。', '隐身，是主动挑选战场。'] },
+    persona: {
+      captain: '霜',
+      portrait: '/story/shuang.webp',
+      quips: ['你看不见我，却已经输了。', '隐身，是主动挑选战场。'],
+    },
   },
 ];
 
@@ -373,18 +385,24 @@ export const BOSS_KINDS = [
     name: 'DREADNOUGHT · 无畏级',
     color: 0xff2040,
     persona: '无畏级舰灵 · 诺娃',
+    portrait: '/story/nova.webp',
+    mood: 'serious',
     intro: '我是不灭的钢铁壁垒，你的炮火不过是挠痒。',
   },
   {
     name: 'ANNIHILATOR · 歼灭爪',
     color: 0xff6020,
     persona: '歼灭爪 · 赤蝎',
+    portrait: '/story/scorpion.webp',
+    mood: 'battle',
     intro: '敢靠近我，是你的荣幸，也是你的终点。',
   },
   {
     name: 'HIVE TYRANT · 虚空母巢',
     color: 0xff20a0,
     persona: '虚空母巢 · 织茧者',
+    portrait: '/story/weaver.webp',
+    mood: 'serious',
     intro: '别挣扎了，我把你也织进巢里。',
   },
 ];

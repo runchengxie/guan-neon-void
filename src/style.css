@@ -196,7 +196,8 @@ canvas.game { display: block; position: fixed; inset: 0; }
 
 /* toasts */
 #toasts { position: absolute; bottom: 132px; left: 50%; transform: translateX(-50%); text-align: center; }
-.toast { font-size: 16px; letter-spacing: 2px; margin-top: 5px; animation: toast-fade 1.7s ease-out forwards; font-weight: 700; }
+.toast { display: flex; align-items: center; gap: 10px; font-size: 16px; letter-spacing: 2px; margin-top: 5px; animation: toast-fade 1.7s ease-out forwards; font-weight: 700; }
+.toast-avatar { flex: 0 0 auto; width: 32px; height: 32px; border-radius: 50%; background-color: rgba(0, 246, 255, 0.15); background-size: 200% 200%; background-position: 0% 0%; background-repeat: no-repeat; box-shadow: 0 0 10px rgba(0, 246, 255, 0.45); border: 1px solid rgba(0, 246, 255, 0.5); }
 @keyframes toast-fade { 0% { opacity: 0; transform: translateY(10px); } 12% { opacity: 1; transform: translateY(0); } 75% { opacity: 1; } 100% { opacity: 0; transform: translateY(-14px); } }
 
 /* damage direction markers */
@@ -285,9 +286,12 @@ canvas.game { display: block; position: fixed; inset: 0; }
   width: 96px; height: 96px; border-radius: 12px;
   display: flex; align-items: center; justify-content: center;
   font-size: 44px; font-weight: 700; color: #001018;
-  background: linear-gradient(135deg, var(--cy), var(--mg));
+  background-color: rgba(0, 246, 255, 0.12);
+  background-image: linear-gradient(135deg, var(--cy), var(--mg));
+  background-size: cover; background-position: center; background-repeat: no-repeat;
   box-shadow: 0 0 22px rgba(0, 246, 255, 0.45);
 }
+#story .story-portrait.has-img { color: transparent; }
 #story .story-dialog { flex: 1 1 auto; display: flex; flex-direction: column; align-items: flex-start; }
 #story .story-name {
   font-size: 20px; font-weight: 700; letter-spacing: 2px; color: var(--cy);

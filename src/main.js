@@ -178,6 +178,21 @@ function startGame() {
 }
 $('btn-start').addEventListener('click', startGame);
 $('btn-retry').addEventListener('click', () => { ctx.audio.resume(); game.start(); });
+
+/* 剧情模式开关：翻转 runtime.story 与 story.enabled，菜单内即可开/关 */
+const btnStory = $('btn-story');
+function syncStoryBtn() {
+  const on = !!(runtime.story || (story && story.enabled));
+  btnStory.textContent = on ? '剧情模式：开' : '剧情模式：关';
+  btnStory.classList.toggle('on', on);
+}
+btnStory.addEventListener('click', () => {
+  const on = !(runtime.story || (story && story.enabled));
+  runtime.story = on;
+  if (story) story.enabled = on;
+  syncStoryBtn();
+});
+syncStoryBtn();
 $('btn-menu').addEventListener('click', () => game.toMenu());
 $('btn-quit').addEventListener('click', () => game.toMenu());
 $('btn-resume').addEventListener('click', () => {
