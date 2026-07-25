@@ -8,6 +8,7 @@ describe('parseRuntimeOptions', () => {
       autotest: true,
       autoWave: 10,
       metrics: true,
+      e2e: false,
     });
   });
 
@@ -16,6 +17,12 @@ describe('parseRuntimeOptions', () => {
       autotest: false,
       autoWave: 0,
       metrics: true,
+      e2e: false,
     });
+  });
+
+  it('detects the e2e flag', () => {
+    expect(parseRuntimeOptions('?e2e').e2e).toBe(true);
+    expect(parseRuntimeOptions('').e2e).toBe(false);
   });
 });

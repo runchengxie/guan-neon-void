@@ -460,6 +460,31 @@ const autotest = new AutotestController(ctx, game, {
   globalObject: window,
 });
 
+/* ---------------- e2e test hook (gated behind ?e2e) ----------------
+ * Lets Playwright force the upgrade screen and read live game state without
+ * relying on pointer lock or an organic wave clear. Only exists when ?e2e is
+ * in the URL, so it never affects normal play. forceUpgrade() triggers the
+ * same UI path a real intermission would, letting the mobile regression test
+ * tap a skill card exactly like a player would. */
+if (runtime.e2e) {
+  const existing = window.__NEON_VOID_TEST__ || {};
+  let lockCalls = 0;
+  const origLock = ctx.input.lock.bind(ctx.input);
+  ctx.input.lock = (...args) => { lockCalls++; return origLock(...args); };
+  window.__NEON_VOID_TEST__ = {
+    forceUpgrade: () => showUpgrades(),
+    snapshot: () => ({
+      ...(existing.snapshot ? existing.snapshot() : {}),
+      state: game.state,
+      controlMode,
+      locked: document.pointerLockElement === renderer.domElement,
+      weapon: ctx.player.weapon,
+      upgradeVisible: !ctx.hud.el.upgrade.classList.contains('hidden'),
+      lockCalls,
+    }),
+  };
+}
+
 /* ---------------- main loop ---------------- */
 let lastT = performance.now();
 let menuCamA = 0;

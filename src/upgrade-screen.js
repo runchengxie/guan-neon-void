@@ -14,7 +14,7 @@ export function createUpgradePresenter(ctx, game, { autoTest = false } = {}) {
     game.state = 'upgrade';
     ctx.audio.laserStop();
     ctx.audio.upgradeShow();
-    ctx.input.unlock();
+    if (game.shouldLockPointer()) ctx.input.unlock();
     const wrap = ctx.hud.el.upgradeCards;
     wrap.innerHTML = '';
     for (const upgrade of picks) {
@@ -32,7 +32,7 @@ export function createUpgradePresenter(ctx, game, { autoTest = false } = {}) {
         ctx.hud.toast(`${upgrade.name} 已装备`, 0x00f6ff);
         game.state = 'playing';
         ctx.hud.showScreen('none');
-        ctx.input.lock();
+        if (game.shouldLockPointer()) ctx.input.lock();
       });
       wrap.appendChild(card);
     }

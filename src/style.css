@@ -59,7 +59,7 @@ canvas.game { display: block; position: fixed; inset: 0; }
 
 .panel { position: absolute; padding: 12px 16px; background: rgba(2, 12, 22, 0.5); border: 1px solid rgba(0, 246, 255, 0.35); box-shadow: 0 0 14px rgba(0, 246, 255, 0.15), inset 0 0 20px rgba(0, 246, 255, 0.05); }
 
-#panel-tl { top: 18px; left: 18px; min-width: 170px; font-size: 15px; letter-spacing: 1px; color: var(--cy); }
+#panel-tl { top: max(18px, env(safe-area-inset-top)); left: max(18px, env(safe-area-inset-left)); min-width: 170px; font-size: 15px; letter-spacing: 1px; color: var(--cy); }
 #panel-tl .row { display: flex; justify-content: space-between; gap: 18px; line-height: 1.65; }
 #panel-tl b { color: #fff; font-weight: 700; }
 
@@ -149,6 +149,7 @@ canvas.game { display: block; position: fixed; inset: 0; }
 /* radar */
 #radar {
   position: absolute; left: 18px; bottom: 18px;
+  width: min(180px, 22vmin); height: min(180px, 22vmin);
   border-radius: 50%;
   background: radial-gradient(circle, rgba(0, 24, 34, 0.72) 0%, rgba(0, 10, 18, 0.85) 100%);
   border: 1px solid rgba(0, 246, 255, 0.4);
@@ -156,7 +157,7 @@ canvas.game { display: block; position: fixed; inset: 0; }
 }
 
 /* bottom-center bars & weapons */
-#panel-bc { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); width: min(560px, 60vw); }
+#panel-bc { position: absolute; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(560px, 60vw); }
 .bar-block { margin-bottom: 8px; }
 .bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 5px; }
 .bar-row label { width: 44px; font-size: 12px; letter-spacing: 2px; color: rgba(200, 240, 255, 0.75); text-align: right; }
@@ -179,7 +180,7 @@ canvas.game { display: block; position: fixed; inset: 0; }
 .wpn.pow { border-color: rgba(255, 160, 48, 0.5); color: #ffd0a0; }
 
 /* skills */
-#panel-br { position: absolute; right: 18px; bottom: 18px; display: flex; gap: 10px; }
+#panel-br { position: absolute; right: max(18px, env(safe-area-inset-right)); bottom: max(18px, env(safe-area-inset-bottom)); display: flex; gap: 10px; }
 .skill {
   position: relative; width: 76px; height: 64px; overflow: hidden;
   border: 1px solid rgba(0, 246, 255, 0.4); background: rgba(2, 12, 22, 0.55);
@@ -519,7 +520,7 @@ body.touch-mode #panel-br { display: none; }
 
 /* radar moves under the score panel so the joystick owns the bottom-left corner;
  * sizes track viewport height so short landscape phones don't overlap */
-body.touch-mode #panel-tl { top: 10px; left: 10px; min-width: 0; font-size: 12px; padding: 8px 10px; }
+body.touch-mode #panel-tl { top: max(10px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); min-width: 0; font-size: 12px; padding: 8px 10px; }
 body.touch-mode #radar {
   left: max(10px, env(safe-area-inset-left)); top: clamp(170px, 30vh, 190px); bottom: auto;
   width: clamp(78px, 20vh, 104px); height: clamp(78px, 20vh, 104px);
@@ -538,14 +539,14 @@ body.touch-mode #radar {
   }
 
   /* HUD：手机上统一套用触屏排布，消除左下/右下/底部三角重叠 */
-  #panel-tl { top: 10px; left: 10px; min-width: 0; font-size: 12px; padding: 8px 10px; }
+  #panel-tl { top: max(10px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); min-width: 0; font-size: 12px; padding: 8px 10px; }
   #panel-br { display: none; }
-  #radar { left: 10px; top: clamp(170px, 30vh, 190px); bottom: auto; width: 104px; height: 104px; }
+  #radar { left: max(10px, env(safe-area-inset-left)); top: clamp(170px, 30vh, 190px); bottom: auto; width: 104px; height: 104px; }
 
-  #panel-bc { width: min(420px, 62vw); bottom: 8px; }
+  #panel-bc { width: min(420px, 62vw); bottom: max(8px, env(safe-area-inset-bottom)); }
   #weapons { gap: 5px; flex-wrap: wrap; }
   .wpn { padding: 4px 8px; font-size: 11px; white-space: nowrap; }
-  body.touch-mode #panel-bc { width: min(420px, 92vw); bottom: 6px; }
+  body.touch-mode #panel-bc { width: min(420px, 92vw); bottom: max(6px, env(safe-area-inset-bottom)); }
   body.touch-mode .bar { height: 7px; }
   body.touch-mode .bar-row { margin-bottom: 3px; }
   body.touch-mode .bar-block { margin-bottom: 5px; }
