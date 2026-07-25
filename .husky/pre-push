@@ -1,5 +1,5 @@
-echo "[pre-push] ESLint + Vitest"
-npm run lint && npm run test || exit 1
+echo "[pre-push] ESLint + Vitest + Vite build"
+npm run check || exit 1
 
 echo "[pre-push] complexity gate (blocking)"
 npm run lint:complexity || exit 1
