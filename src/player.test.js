@@ -1,0 +1,217 @@
+import { describe, expect, it, vi } from 'vitest';
+import * as THREE from 'three';
+
+// createPlayerShip builds a neon mesh group that needs a 2D canvas (glow
+// texture). Mock only that one builder so the Player logic runs headless.
+vi.mock('./ships.js', async (importActual) => {
+  const actual = await importActual();
+  const makeShip = () => {
+    const g = new THREE.Group();
+    g.userData = {
+      type: 'player',
+      radius: 2.4,
+      engines: [],
+      lineMat: {},
+      mounts: [new THREE.Vector3(), new THREE.Vector3()],
+      dispose() {},
+    };
+    return g;
+  };
+  return { ...actual, createPlayerShip: makeShip };
+});
+
+import { Player, VARIANT_STATS } from './player.js';
+
+function makeCtx() {
+  const fn = () => vi.fn();
+  return {
+    scene: { add: vi.fn() },
+    camera: new THREE.PerspectiveCamera(),
+    time: 0,
+    input: {
+      consumeMouse: () => ({ dx: 0, dy: 0 }),
+      consumeWheel: () => 0,
+      down: () => false,
+      pressed: () => false,
+      btn: () => false,
+    },
+    proj: { laserFrame: vi.fn(), novaBlast: vi.fn() },
+    audio: {
+      alarmTick: fn(), dash: fn(), nova: fn(), flare: fn(), tone: fn(),
+      pickup: fn(), shoot: fn(), missile: fn(), lockOn: fn(),
+      shieldHit: fn(), playerHit: fn(), explosion: fn(), gameOver: fn(),
+      bossAlarm: fn(), setIntensity: fn(), enemyShoot: fn(), kamikazeWarn: fn(),
+      waveClear: fn(),
+    },
+    fx: {
+      ring: fn(), trail: fn(), sparks: fn(), shake: fn(), nova: fn(),
+      flash: fn(), explode: fn(), emit: fn(), shakeEuler: new THREE.Euler(),
+    },
+    hud: {
+      toast: fn(), skillFlash: fn(), damageFrom: fn(), damageFlash: fn(),
+      hit: fn(), setWave: fn(), banner: fn(), showBoss: fn(), hideBoss: fn(),
+      bossHp: fn(),
+    },
+    game: { addScore: fn(), registerKill: fn(), gameOver: fn(), pendingUpgrade: false },
+    enemies: { list: [] },
+    env: { asteroids: [] },
+    metrics: { recordPoolMiss: fn(), recordSeparationChecks: fn() },
+  };
+}
+
+describe('VARIANT_STATS', () => {
+  it('defines exactly three variants with sane stat sheets', () => {
+    expect(Object.keys(VARIANT_STATS).sort()).toEqual(['interceptor', 'phantom', 'striker']);
+    for (const st of Object.values(VARIANT_STATS)) {
+      expect(st.hp).toBeGreaterThan(0);
+      expect(st.shield).toBeGreaterThanOrEqual(0);
+      expect(st.energy).toBeGreaterThan(0);
+      expect(st.missiles).toBeGreaterThan(0);
+      expect(st.speed).toBeGreaterThan(0);
+      expect(st.dmg).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe('Player constructor & reset', () => {
+  it('initialises stats from the chosen variant', () => {
+    const p = new Player(makeCtx());
+    expect(p.variantId).toBe('interceptor');
+    expect(p.hp).toBe(100);
+    expect(p.maxHp).toBe(100);
+    expect(p.shield).toBe(60);
+    expect(p.maxMissiles).toBe(24);
+    expect(p.dead).toBe(false);
+  });
+
+  it('re-reads the stat sheet when the variant changes', () => {
+    const p = new Player(makeCtx());
+    p.configure('striker', 0xffa030);
+    p.reset();
+    expect(p.hp).toBe(135);
+    expect(p.maxHp).toBe(135);
+    expect(p.shield).toBe(85);
+    expect(p.dmgMul).toBeCloseTo(1.12);
+  });
+});
+
+describe('Player.configure', () => {
+  it('falls back to the interceptor variant for an unknown id', () => {
+    const p = new Player(makeCtx());
+    p.configure('does-not-exist', 0xffffff);
+    expect(p.variantId).toBe('interceptor');
+  });
+});
+
+describe('Player.applyPowerup', () => {
+  it('heals hull (H) and clamps to maxHp', () => {
+    const p = new Player(makeCtx());
+    p.hp = 50;
+    p.applyPowerup('H');
+    expect(p.hp).toBe(85);
+    p.applyPowerup('H'); // would exceed maxHp
+    expect(p.hp).toBe(100);
+  });
+
+  it('restores shield (S) and clamps to maxShield', () => {
+    const p = new Player(makeCtx());
+    p.shield = 10;
+    p.applyPowerup('S');
+    expect(p.shield).toBe(55);
+    p.shield = 40;
+    p.applyPowerup('S'); // 85 would exceed maxShield (60)
+    expect(p.shield).toBe(60);
+  });
+
+  it('reloads missiles (M) and clamps to maxMissiles', () => {
+    const p = new Player(makeCtx());
+    p.missiles = 10;
+    p.applyPowerup('M');
+    expect(p.missiles).toBe(16);
+    p.missiles = 22;
+    p.applyPowerup('M'); // 28 would exceed maxMissiles (24)
+    expect(p.missiles).toBe(24);
+  });
+
+  it('increments firepower (W) up to level 5, then grants score', () => {
+    const ctx = makeCtx();
+    const p = new Player(ctx);
+    p.power = 1;
+    p.applyPowerup('W');
+    expect(p.power).toBe(2);
+    p.power = 5;
+    p.applyPowerup('W');
+    expect(p.power).toBe(5);
+    expect(ctx.game.addScore).toHaveBeenCalledWith(500);
+  });
+});
+
+describe('Player.takeDamage', () => {
+  it('is ignored while invulnerable (iframes > 0)', () => {
+    const ctx = makeCtx();
+    const p = new Player(ctx);
+    p.hp = 80;
+    p.shield = 20;
+    p.iframes = 1;
+    p.takeDamage(50, 'bullet');
+    expect(p.hp).toBe(80);
+    expect(p.shield).toBe(20);
+  });
+
+  it('absorbs damage with the shield before the hull', () => {
+    const ctx = makeCtx();
+    const p = new Player(ctx);
+    p.hp = 100;
+    p.shield = 20;
+    p.iframes = 0;
+    p.takeDamage(30, 'bullet');
+    expect(p.shield).toBe(0);
+    expect(p.hp).toBe(90);
+    expect(ctx.hud.damageFlash).toHaveBeenCalledWith('shield-hit');
+  });
+
+  it('drains the hull and triggers death when hp hits zero', () => {
+    const ctx = makeCtx();
+    const p = new Player(ctx);
+    p.hp = 5;
+    p.shield = 0;
+    p.iframes = 0;
+    p.takeDamage(10, 'bullet');
+    expect(p.dead).toBe(true);
+    expect(p.hp).toBe(0);
+    expect(ctx.game.gameOver).toHaveBeenCalled();
+  });
+});
+
+describe('Player.onKill', () => {
+  it('heals by killHeal when alive', () => {
+    const p = new Player(makeCtx());
+    p.hp = 50;
+    p.killHeal = 10;
+    p.onKill();
+    expect(p.hp).toBe(60);
+  });
+});
+
+describe('Player weapon switching', () => {
+  it('cycles through the weapon list', () => {
+    const ctx = makeCtx();
+    const p = new Player(ctx);
+    expect(p.weapon).toBe('pulse');
+    p.cycleWeapon(1);
+    expect(p.weapon).toBe('missile');
+    p.cycleWeapon(1);
+    expect(p.weapon).toBe('laser');
+    p.cycleWeapon(1); // wraps around
+    expect(p.weapon).toBe('pulse');
+  });
+
+  it('setWeapon notifies the laser frame and plays a tone', () => {
+    const ctx = makeCtx();
+    const p = new Player(ctx);
+    p.setWeapon('laser');
+    expect(p.weapon).toBe('laser');
+    expect(ctx.proj.laserFrame).toHaveBeenCalled();
+    expect(ctx.audio.tone).toHaveBeenCalled();
+  });
+});

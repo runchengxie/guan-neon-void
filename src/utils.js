@@ -3,17 +3,8 @@ import * as THREE from 'three';
 export const rand = (a, b) => a + Math.random() * (b - a);
 export const randInt = (a, b) => Math.floor(a + Math.random() * (b - a + 1));
 export const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
-export const lerp = (a, b, t) => a + (b - a) * t;
 // frame-rate independent exponential smoothing
 export const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
-
-export function damp3(v, tx, ty, tz, k, dt) {
-  const f = 1 - Math.exp(-k * dt);
-  v.x += (tx - v.x) * f;
-  v.y += (ty - v.y) * f;
-  v.z += (tz - v.z) * f;
-  return v;
-}
 
 export const UP = new THREE.Vector3(0, 1, 0);
 

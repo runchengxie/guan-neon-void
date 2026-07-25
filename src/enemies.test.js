@@ -1,0 +1,205 @@
+import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
+import * as THREE from 'three';
+
+const RADIUS_BY_KIND = [16, 13, 17];
+
+// EnemyManager builds a pool of ship/boss/powerup meshes that need a 2D canvas
+// (glow textures). Stub just the builders so the spawn/damage/boss logic runs
+// headless; geometry content is not under test here.
+vi.mock('./ships.js', async (importActual) => {
+  const actual = await importActual();
+  const fakeGroup = (radius, type = 'enemy') => {
+    const g = new THREE.Group();
+    g.userData = { type, radius, engines: [], mounts: [], lineMat: {}, dispose() {} };
+    return g;
+  };
+  return {
+    ...actual,
+    createShip: (type) => fakeGroup(2, type),
+    createBoss: (kind) => fakeGroup(RADIUS_BY_KIND[kind], 'boss'),
+    createPowerup: (type) => fakeGroup(1.2, type),
+    getAssets: () => ({
+      fill: new THREE.BufferGeometry(),
+      edge: new THREE.BufferGeometry(),
+      radius: 2,
+      mats: { line: new THREE.LineBasicMaterial() },
+    }),
+  };
+});
+
+import { EnemyManager } from './enemies.js';
+
+function makeCtx() {
+  const fn = () => vi.fn();
+  return {
+    scene: { add: fn() },
+    player: {
+      pos: new THREE.Vector3(),
+      vel: new THREE.Vector3(),
+      dead: false,
+      takeDamage: fn(),
+    },
+    hud: {
+      setWave: fn(), banner: fn(), showBoss: fn(), hideBoss: fn(), bossHp: fn(),
+      damageFrom: fn(), damageFlash: fn(), hit: fn(), toast: fn(), skillFlash: fn(),
+    },
+    audio: {
+      bossAlarm: fn(), setIntensity: fn(), tone: fn(), explosion: fn(),
+      enemyShoot: fn(), kamikazeWarn: fn(), waveClear: fn(), pickup: fn(), missile: fn(),
+    },
+    fx: {
+      flash: fn(), ring: fn(), explode: fn(), sparks: fn(), shake: fn(),
+      trail: fn(), nova: fn(), emit: fn(), shakeEuler: new THREE.Euler(),
+    },
+    game: { addScore: fn(), registerKill: fn(), gameOver: fn(), pendingUpgrade: false },
+    proj: { spawnBullet: fn(), spawnMissile: fn(), laserFrame: fn(), novaBlast: fn() },
+    metrics: { recordPoolMiss: fn(), recordSeparationChecks: fn() },
+  };
+}
+
+// deterministic RNG: high roll => no random powerup drops
+const FIXED_RANDOM = () => 0.99;
+
+describe('EnemyManager spawn pools', () => {
+  let em;
+  beforeEach(() => {
+    vi.spyOn(Math, 'random').mockImplementation(FIXED_RANDOM);
+    em = new EnemyManager(makeCtx());
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  it('pre-allocates the configured pool sizes per enemy type', () => {
+    expect(em.pools.scout).toHaveLength(18);
+    expect(em.pools.kamikaze).toHaveLength(14);
+    expect(em.pools.gunship).toHaveLength(10);
+    expect(em.pools.heavy).toHaveLength(6);
+    expect(em.pools.elite).toHaveLength(4);
+  });
+
+  it('builds one boss group per kind and a ring of powerups', () => {
+    expect(em.bossGroups).toHaveLength(3);
+    expect(em.powerups).toHaveLength(20); // 4 types x 5
+  });
+});
+
+describe('EnemyManager.spawnEnemy', () => {
+  let em;
+  beforeEach(() => {
+    vi.spyOn(Math, 'random').mockImplementation(FIXED_RANDOM);
+    em = new EnemyManager(makeCtx());
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  it('activates a pooled enemy and scales its hp by wave', () => {
+    em.wave = 0;
+    const e = em.spawnEnemy('scout');
+    expect(e.active).toBe(true);
+    expect(e.hp).toBe(18); // base hp, no wave scaling at wave 0
+    expect(em.aliveCount()).toBe(1);
+
+    em.wave = 10;
+    const e2 = em.spawnEnemy('scout');
+    expect(e2.hp).toBeCloseTo(18 * 1.3); // 1 + 10*0.03
+  });
+
+  it('returns null and reports a pool miss when the pool is exhausted', () => {
+    em.wave = 0;
+    for (let i = 0; i < 18; i++) em.spawnEnemy('scout');
+    const ctx = em.ctx;
+    expect(em.spawnEnemy('scout')).toBeNull();
+    expect(ctx.metrics.recordPoolMiss).toHaveBeenCalledWith('enemy:scout');
+  });
+});
+
+describe('EnemyManager.damage / kill', () => {
+  let em;
+  beforeEach(() => {
+    vi.spyOn(Math, 'random').mockImplementation(FIXED_RANDOM);
+    em = new EnemyManager(makeCtx());
+    em.wave = 0;
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  it('deactivates and scores a killed enemy', () => {
+    const e = em.spawnEnemy('scout');
+    em.damage(e, 1000, e.pos, true);
+    expect(e.active).toBe(false);
+    expect(em.ctx.game.registerKill).toHaveBeenCalledWith(100, e.pos);
+  });
+
+  it('does not kill a boss directly - it enters the dying state', () => {
+    em.spawnBoss(1);
+    const b = em.boss;
+    em.damage(b, 100000, b.pos, true);
+    expect(b.active).toBe(true);
+    expect(b.dying).toBe(true);
+    expect(em.ctx.game.registerKill).not.toHaveBeenCalled();
+  });
+});
+
+describe('EnemyManager.spawnBoss', () => {
+  let em;
+  beforeEach(() => {
+    vi.spyOn(Math, 'random').mockImplementation(FIXED_RANDOM);
+    em = new EnemyManager(makeCtx());
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  it('computes maxHp from level and kind hp scale', () => {
+    em.spawnBoss(1); // kind 0, level 1
+    expect(em.boss.kind).toBe(0);
+    expect(em.boss.maxHp).toBe(850);
+
+    em.spawnBoss(2); // kind 1, level 2 -> 0.85 scale
+    expect(em.boss.maxHp).toBeCloseTo(850 * 1.5 * 0.85);
+
+    em.spawnBoss(3); // kind 2, level 3 -> 1.25 scale
+    expect(em.boss.maxHp).toBeCloseTo(850 * 2 * 1.25);
+  });
+
+  it('selects the boss group matching its kind', () => {
+    em.spawnBoss(2);
+    expect(em.boss.group).toBe(em.bossGroups[1]);
+    expect(em.boss.radius).toBe(RADIUS_BY_KIND[1]);
+  });
+});
+
+describe('EnemyManager boss phase thresholds', () => {
+  let em;
+  beforeEach(() => {
+    vi.spyOn(Math, 'random').mockImplementation(FIXED_RANDOM);
+    em = new EnemyManager(makeCtx());
+    em.spawnBoss(1); // maxHp 850, phase 1
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  it('steps phase 1 -> 2 -> 3 as hp ratio falls, then enters dying', () => {
+    em.damage(em.boss, 300); // hp 550 (0.647) -> phase 2
+    expect(em.boss.phase).toBe(2);
+
+    em.damage(em.boss, 300); // hp 250 (0.294) -> phase 3
+    expect(em.boss.phase).toBe(3);
+
+    em.damage(em.boss, 300); // hp <= 0 -> dying
+    expect(em.boss.dying).toBe(true);
+  });
+});
+
+describe('EnemyManager.assignTokens', () => {
+  let em;
+  beforeEach(() => {
+    vi.spyOn(Math, 'random').mockImplementation(FIXED_RANDOM);
+    em = new EnemyManager(makeCtx());
+    em.wave = 0;
+    for (let i = 0; i < 5; i++) em.spawnEnemy('scout');
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  it('limits attackers to the wave attack cap (2 at wave 0)', () => {
+    em.assignTokens();
+    const attackers = em.list.filter((e) => e.canAttack).length;
+    expect(attackers).toBe(2);
+    const others = em.list.filter((e) => !e.canAttack && !e.canDive).length;
+    expect(others).toBe(3);
+  });
+});

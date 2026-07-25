@@ -1,0 +1,113 @@
+import { describe, expect, it, vi } from 'vitest';
+import * as THREE from 'three';
+
+// Ship/boss/powerup builders only need a 2D canvas for the additive glow
+// sprite texture. Stub just those texture factories so geometry construction
+// (the real logic) runs headless.
+vi.mock('./utils.js', async (importActual) => {
+  const actual = await importActual();
+  return { ...actual, makeGlowTexture: () => ({}), makeRingTexture: () => ({}) };
+});
+
+import {
+  SHIP_COLORS, SKINS, PLAYER_VARIANTS, BOSS_KINDS, POWERUP_DEFS,
+  getAssets, createShip, createBoss, createPowerup, createMissileMesh,
+} from './ships.js';
+
+const ENEMY_TYPES = ['scout', 'kamikaze', 'gunship', 'heavy', 'elite'];
+
+describe('ship data tables', () => {
+  it('SHIP_COLORS covers every ship type', () => {
+    expect(Object.keys(SHIP_COLORS).sort()).toEqual([
+      'boss', 'elite', 'gunship', 'heavy', 'kamikaze', 'player', 'scout',
+    ]);
+  });
+
+  it('SKINS is a non-empty list of id/name/hex entries', () => {
+    expect(SKINS.length).toBeGreaterThan(0);
+    for (const s of SKINS) {
+      expect(typeof s.id).toBe('string');
+      expect(typeof s.name).toBe('string');
+      expect(typeof s.hex).toBe('number');
+    }
+  });
+
+  it('PLAYER_VARIANTS each provide a build function', () => {
+    expect(PLAYER_VARIANTS).toHaveLength(3);
+    for (const v of PLAYER_VARIANTS) {
+      expect(typeof v.id).toBe('string');
+      expect(typeof v.build).toBe('function');
+    }
+  });
+
+  it('BOSS_KINDS defines three bosses', () => {
+    expect(BOSS_KINDS).toHaveLength(3);
+    for (const b of BOSS_KINDS) {
+      expect(typeof b.name).toBe('string');
+      expect(typeof b.color).toBe('number');
+    }
+  });
+
+  it('POWERUP_DEFS covers the four pickup kinds', () => {
+    expect(Object.keys(POWERUP_DEFS).sort()).toEqual(['H', 'M', 'S', 'W']);
+    for (const def of Object.values(POWERUP_DEFS)) {
+      expect(typeof def.color).toBe('number');
+      expect(typeof def.label).toBe('string');
+    }
+  });
+});
+
+describe('getAssets (enemy hull geometry)', () => {
+  it('builds merged fill + edge geometry for each enemy type', () => {
+    for (const type of ENEMY_TYPES) {
+      const a = getAssets(type);
+      expect(a.fill).toBeInstanceOf(THREE.BufferGeometry);
+      expect(a.edge).toBeInstanceOf(THREE.BufferGeometry);
+      expect(a.radius).toBeGreaterThan(0);
+    }
+  });
+
+  it('caches the built assets per type', () => {
+    expect(getAssets('scout')).toBe(getAssets('scout'));
+    expect(getAssets('heavy')).toBe(getAssets('heavy'));
+  });
+});
+
+describe('createShip', () => {
+  it('returns a group tagged with the enemy type and radius', () => {
+    for (const type of ENEMY_TYPES) {
+      const g = createShip(type);
+      expect(g).toBeInstanceOf(THREE.Group);
+      expect(g.userData.type).toBe(type);
+      expect(g.userData.radius).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe('createBoss', () => {
+  const RADII = [16, 13, 17];
+
+  it('returns a boss group with the expected radius per kind', () => {
+    for (let k = 0; k < 3; k++) {
+      const g = createBoss(k);
+      expect(g.userData.type).toBe('boss');
+      expect(g.userData.radius).toBe(RADII[k]);
+    }
+  });
+
+  it('wraps the kind index', () => {
+    expect(createBoss(3).userData.radius).toBe(RADII[0]);
+  });
+});
+
+describe('createPowerup / createMissileMesh', () => {
+  it('createPowerup returns a group with the pickup radius', () => {
+    const g = createPowerup('W');
+    expect(g.userData.type).toBe('W');
+    expect(g.userData.radius).toBe(1.2);
+  });
+
+  it('createMissileMesh returns a group', () => {
+    expect(createMissileMesh()).toBeInstanceOf(THREE.Group);
+  });
+});
