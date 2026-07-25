@@ -29,6 +29,7 @@ export class HUD {
       dmgMarkers: $('dmg-markers'), popups: $('popups'),
       menu: $('menu'), pause: $('pause'), gameover: $('gameover'), upgrade: $('upgrade'),
       settings: $('settings'), leaderboard: $('leaderboard'), wishpool: $('wishpool'),
+      story: $('story'),
       upgradeCards: $('upgrade-cards'),
       goScore: $('go-score'), goWave: $('go-wave'), goKills: $('go-kills'), goHi: $('go-hi'),
       menuHi: $('menu-hi'),
@@ -176,7 +177,7 @@ export class HUD {
 
   /* ---------------- screens ---------------- */
   showScreen(name) {
-    for (const s of ['menu', 'pause', 'gameover', 'upgrade', 'settings', 'leaderboard', 'wishpool']) {
+    for (const s of ['menu', 'pause', 'gameover', 'upgrade', 'settings', 'leaderboard', 'wishpool', 'story']) {
       this.el[s].classList.toggle('hidden', s !== name);
     }
     this.current = name;

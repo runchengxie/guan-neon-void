@@ -11,5 +11,6 @@ export function parseRuntimeOptions(search) {
     autoWave,
     metrics: autotest || query.has('metrics'),
     e2e: query.has('e2e'),
+    story: query.has('story'),
   };
 }

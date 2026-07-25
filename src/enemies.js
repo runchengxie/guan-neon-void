@@ -227,6 +227,7 @@ export class EnemyManager {
     this.spawnPos(b.pos, 420, 520);
     if (!this.list.includes(b)) this.list.push(b);
     this.ctx.hud.showBoss(BOSS_KINDS[kind].name);
+    this.ctx.game.onBossSpawn?.(kind, BOSS_KINDS[kind].name);
   }
 
   spawnPowerup(pos, forceType = null) {

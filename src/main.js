@@ -20,6 +20,7 @@ import { setupHangar } from './hangar.js';
 import { RuntimeMetrics } from './metrics.js';
 import { parseRuntimeOptions } from './runtime-options.js';
 import { createUpgradePresenter } from './upgrade-screen.js';
+import { setupStory } from './story.js';
 import { detectDefaultMode, loadControlMode, saveControlMode } from './control-mode.js';
 import { TouchControls } from './touch-controls.js';
 import { PLAYER_VARIANTS, SKINS } from './ships.js';
@@ -148,6 +149,9 @@ ctx.player = new Player(ctx);
 ctx.hud = new HUD(ctx);
 ctx.enemies.reset();
 
+/* ---------------- story mode (visual-novel overlay, gated by ?story) ---------------- */
+const story = setupStory(ctx, game, { enabled: runtime.story });
+
 /* ---------------- ui wiring ---------------- */
 const $ = (id) => document.getElementById(id);
 
@@ -167,7 +171,12 @@ const hangar = setupHangar(ctx, {
   getTotalScore: () => metaState.totalScore,
 });
 
-$('btn-start').addEventListener('click', () => { ctx.audio.resume(); game.start(); });
+function startGame() {
+  ctx.audio.resume();
+  if (story) story.playPrologue(() => game.start());
+  else game.start();
+}
+$('btn-start').addEventListener('click', startGame);
 $('btn-retry').addEventListener('click', () => { ctx.audio.resume(); game.start(); });
 $('btn-menu').addEventListener('click', () => game.toMenu());
 $('btn-quit').addEventListener('click', () => game.toMenu());
@@ -221,6 +230,7 @@ function handleGameOver(score) {
     .filter(Boolean);
   $('go-unlocks').textContent = names.length > 0 ? `★ 新解锁：${names.join('、')} ★` : '';
   $('go-unlocks').classList.toggle('hidden', names.length === 0);
+  if (story) story.playEpilogue();
   resetUploadUi(score);
 }
 
@@ -448,8 +458,7 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'Enter'
     && (game.state === 'menu' || game.state === 'gameover')
     && (ctx.hud.current === 'menu' || ctx.hud.current === 'gameover')) {
-    ctx.audio.resume();
-    game.start();
+    startGame();
   }
 });
 
@@ -531,6 +540,7 @@ renderer.setAnimationLoop(() => {
     if (game.pendingUpgrade && state === 'playing' && ctx.enemies.state === 'intermission') {
       game.pendingUpgrade = false;
       showUpgrades();
+      if (story) story.quip();
     }
     game.updateCombo(dt);
     ctx.player.update(dt, ctx.time);
@@ -540,7 +550,7 @@ renderer.setAnimationLoop(() => {
     ctx.fx.update(dt, ctx.time);
     ctx.player.updateCamera(rdt);
     ctx.hud.update(rdt);
-  } else if (state === 'gameover' || state === 'paused' || state === 'upgrade') {
+  } else if (state === 'gameover' || state === 'paused' || state === 'upgrade' || state === 'story') {
     // ambient world only
     ctx.fx.update(rdt * 0.5, ctx.time);
     if (state === 'gameover') {

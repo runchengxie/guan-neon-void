@@ -8,12 +8,14 @@ export class GameSession {
     onMenuHighScore = () => {},
     onGameOver = () => {},
     shouldLockPointer = () => true,
+    onBossSpawn = () => {},
   } = {}) {
     this.ctx = ctx;
     this.storage = storage;
     this.autoTest = autoTest;
     this.onMenuHighScore = onMenuHighScore;
     this.onGameOver = onGameOver;
+    this.onBossSpawn = onBossSpawn;
     this.shouldLockPointer = shouldLockPointer;
     this.state = 'menu';
     this.score = 0;
