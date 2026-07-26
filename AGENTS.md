@@ -35,6 +35,7 @@ npm run check:all
 - `src/projectiles.js` 负责子弹、导弹、热诱弹、激光和运行时碰撞
 - `src/ships.js` 负责程序化模型、材质和资源缓存
 - `src/environment.js`、`src/effects.js`、`src/audio.js` 和 `src/hud.js` 分别负责场景、特效、声音和界面
+- `src/story.js` 与 `src/story-data.js` 负责剧情覆盖层与台词数据，`src/hud.js` 提供 `comm()` 非阻塞通讯。这些模块面向界面，不进入纯规则层
 - `src/input.js`、`src/upgrades.js` 和 `src/utils.js` 应尽量保持小型、明确并便于单元测试
 
 新增功能应放入职责最接近的模块。不要继续把独立功能堆入 `main.js` 或 `EnemyManager`。当一个模块同时承担状态管理、资源创建、规则计算和界面副作用时，应先提取纯逻辑，再拆分运行时对象。

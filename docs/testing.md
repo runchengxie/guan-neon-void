@@ -58,7 +58,7 @@ npm run check:all
 - 游戏已经离开主菜单
 - 波次已经开始
 - 页面异常和控制台错误为空
-- 子弹、导弹、粒子、敌机和掉落物对象池没有耗尽
+- 子弹、导弹、粒子、敌机和掉落物对象池不会耗尽
 - 自动测试期间已经生成或排队生成敌机
 - 测试截图可以保存到 Playwright 报告
 
@@ -77,20 +77,23 @@ npm run check:all
 
 帧时间在共享 CI 机器上波动较大，当前只记录基线，不设置严格帧率门槛。对象池耗尽和浏览器异常属于确定性故障，会直接让测试失败。
 
-## CI
+## CI 与本地门禁
 
-`.github/workflows/ci.yml` 包含两个任务：
+持续集成即 `.github/workflows/deploy.yml`。推送到 `main` 时执行 `npm ci` 和 `npm run build`，并部署到 Cloudflare Pages，不跑测试门禁。
 
-- `verify` 运行 `npm ci` 和 `npm run check`，随后输出 `npm run lint:complexity` 的复杂度报告
-- `browser` 安装 Chromium 并运行 `npm run test:e2e`
+本地 `pre-push` 钩子（`.husky/pre-push`）承担质量门禁，推送前依次运行：
 
-两个任务都使用 Node.js 22.12。浏览器任务单独运行，避免浏览器日志掩盖单元测试结果。
+- `npm run check`（ESLint、Vitest、生产构建）
+- `npm run lint:complexity`（复杂度、嵌套深度和长函数，零警告阻断）
+- `npm run test:e2e:smoke`（仅 `@smoke` 标记的快而稳浏览器用例）
+
+涉及画面、输入、音频、自动测试或玩法节奏的改动，提交前也要跑 `npm run test:e2e` 完成手工回归清单。
 
 ## 手工回归
 
 涉及玩法、画面、输入或声音的改动，还应检查：
 
-1. 3 款机体和 6 种涂装可以选择并持久保存
+1. 3 款机体和 9 种涂装（6 种免费 + 3 种解锁）可以选择并持久保存
 2. 鼠标指针可以锁定，按 `Esc` 后可以暂停并继续
 3. 三种武器和三种技能都能正常工作
 4. 护盾、结构、能量、导弹数、冷却和雷达显示正确
