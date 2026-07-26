@@ -625,25 +625,9 @@ canvas.game { display: block; position: fixed; inset: 0; }
 .seg-slider .theme-btn[data-theme="light"].active ~ .mode-thumb { transform: translateX(100%); }
 
 /* ---------------- story mode toggle switch ---------------- */
-.switch {
-  pointer-events: auto; cursor: pointer; position: relative; flex: 0 0 auto;
-  width: 58px; height: 30px; border-radius: 999px; padding: 0;
-  background: rgba(0, 16, 26, 0.5);
-  border: 1px solid rgba(0, 246, 255, 0.22);
-  transition: background 0.2s, border-color 0.2s, box-shadow 0.2s;
-}
-.switch .switch-thumb {
-  position: absolute; top: 3px; left: 3px;
-  width: 22px; height: 22px; border-radius: 50%;
-  background: rgba(190, 235, 255, 0.85);
-  box-shadow: 0 0 8px rgba(0, 246, 255, 0.35);
-  transition: transform 0.22s cubic-bezier(0.4, 0, 0.2, 1), background 0.2s;
-}
-.switch.on {
-  background: var(--cy); border-color: var(--cy);
-  box-shadow: 0 0 16px rgba(0, 246, 255, 0.45);
-}
-.switch.on .switch-thumb { transform: translateX(28px); background: #001018; }
+/* start buttons: arcade + story mode as two distinct actions */
+#menu-start { display: flex; flex-direction: column; gap: 12px; width: 240px; margin: 4px auto 0; }
+#menu-start .neon-btn { width: 100%; }
 
 .controls-touch { display: none; }
 body.touch-mode .controls-touch { display: block; }
@@ -1592,24 +1576,6 @@ body.touch-mode #radar {
 :root[data-theme="light"] .seg-slider .mode-thumb {
   background: #0a0a0a;
   box-shadow: none;
-}
-
-:root[data-theme="light"] .switch {
-  background: #ffffff;
-  border: 1px solid #0a0a0a;
-  box-shadow: none;
-}
-:root[data-theme="light"] .switch .switch-thumb {
-  background: #0a0a0a;
-  box-shadow: none;
-}
-:root[data-theme="light"] .switch.on {
-  background: #0a0a0a;
-  border-color: #0a0a0a;
-  box-shadow: none;
-}
-:root[data-theme="light"] .switch.on .switch-thumb {
-  background: #ffffff;
 }
 
 /* ============================================================

@@ -19,7 +19,7 @@ test('@smoke boots into the menu without errors', async ({ page }) => {
 
   await page.goto('/');
   await page
-    .getByRole('button', { name: '进入战场' })
+    .getByRole('button', { name: '开始游戏' })
     .waitFor({ state: 'visible', timeout: 15_000 });
   await page.waitForSelector('canvas.game', { timeout: 15_000 });
 

@@ -157,29 +157,22 @@ const hangar = setupHangar(ctx, {
   getTotalScore: () => metaState.totalScore,
 });
 
-function startGame() {
+// 剧情模式现在是独立开始按钮，而非滑块。forceStory 决定本次开局是否进入剧情：
+// 开始游戏 → 普通模式；剧情模式 → 播放序章。两路都先设置 story.enabled，
+// 僚机只在 story.enabled 为真时生成。
+function startGame(forceStory = false) {
   ctx.audio.resume();
-  if (story) story.playPrologue(() => game.start());
+  if (story) {
+    story.enabled = forceStory;
+    if (runtime && typeof runtime === 'object') runtime.story = forceStory;
+  }
+  if (story && story.enabled) story.playPrologue(() => game.start());
   else game.start();
 }
-$('btn-start').addEventListener('click', startGame);
+$('btn-start').addEventListener('click', () => startGame(false));
+$('btn-start-story').addEventListener('click', () => startGame(true));
 $('btn-retry').addEventListener('click', () => { ctx.audio.resume(); game.start(); });
 
-/* 剧情模式开关：翻转 runtime.story 与 story.enabled，菜单内即可开/关。
- * 渲染为滑动开关（#btn-story 保留 id 与 .on 状态类）。 */
-const btnStory = $('btn-story');
-function syncStoryBtn() {
-  const on = !!(runtime.story || (story && story.enabled));
-  btnStory.setAttribute('aria-checked', on ? 'true' : 'false');
-  btnStory.classList.toggle('on', on);
-}
-btnStory.addEventListener('click', () => {
-  const on = !(runtime.story || (story && story.enabled));
-  runtime.story = on;
-  if (story) story.enabled = on;
-  syncStoryBtn();
-});
-syncStoryBtn();
 $('btn-menu').addEventListener('click', () => game.toMenu());
 $('btn-quit').addEventListener('click', () => game.toMenu());
 $('btn-resume').addEventListener('click', () => {

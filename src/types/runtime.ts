@@ -1,0 +1,57 @@
+import type * as THREE from 'three';
+import type { Player } from '../player.js';
+import type { EnemyManager } from '../enemies.js';
+import type { Projectiles } from '../projectiles.js';
+import type { HUD } from '../hud.js';
+import type { Effects } from '../effects.js';
+import type { Environment } from '../environment.js';
+import type { AudioSys } from '../audio.js';
+import type { Input } from '../input.js';
+import type { GameSession } from '../game-session.js';
+import type { Wingman } from '../wingman.js';
+import type { RuntimeMetrics } from '../metrics.js';
+import type { setupStory } from '../story.js';
+import type { parseRuntimeOptions } from '../runtime-options.js';
+
+export type GameState =
+  | 'menu'
+  | 'playing'
+  | 'paused'
+  | 'dying'
+  | 'gameover'
+  | 'upgrade'
+  | 'story';
+
+// The single source of truth for the game's runtime state machine. Typing it
+// as a union lets the main loop and UI logic get exhaustiveness checks and
+// prevents hand-typed variants like 'game-over' from compiling.
+//
+// Cross-module shared context. System fields are typed from their owning
+// modules; as those migrate to .ts (Phase 4) these references firm up
+// automatically. Entity collections should be consumed via the structural
+// interfaces in entities.ts so collision/AI code can be type-checked today.
+export interface RuntimeContext {
+  renderer: THREE.WebGLRenderer;
+  scene: THREE.Scene;
+  camera: THREE.PerspectiveCamera;
+  // EffectComposer from renderPipeline; typed loosely until that module moves to .ts.
+  composer: unknown;
+  time: number;
+  dt: number;
+  metrics: RuntimeMetrics;
+  player: Player;
+  enemies: EnemyManager;
+  proj: Projectiles;
+  hud: HUD;
+  fx: Effects;
+  env: Environment;
+  audio: AudioSys;
+  input: Input;
+  game: GameSession;
+  story: ReturnType<typeof setupStory>;
+  // Wingman is only present (and spawned) in story mode.
+  wingman?: Wingman | null;
+  runtime: ReturnType<typeof parseRuntimeOptions>;
+}
+
+export type { EnemyEntity, BossEntity, Powerup, Missile } from './entities.js';
