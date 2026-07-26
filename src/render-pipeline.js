@@ -7,17 +7,50 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { qualityProfile } from './settings';
+
+// E-ink ("墨水屏") world shader. The 3D scene is still rendered neon-on-dark;
+// this pass converts luminance to ink-on-paper AFTER tone-mapping so a near-white
+// scene + glowing bloom (which previously washed to solid white) is never needed.
+// Dark background -> paper white; bright neon edges -> black ink. Runs only on
+// the light theme and only while the composer exists.
+const InkShader = {
+  uniforms: {
+    tDiffuse: { value: null },
+    paper: { value: new THREE.Color(0xf3f1ea) }, // warm paper white
+    ink: { value: new THREE.Color(0x121519) },   // near-black ink
+  },
+  vertexShader: `
+    varying vec2 vUv;
+    void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
+  `,
+  fragmentShader: `
+    uniform sampler2D tDiffuse;
+    uniform vec3 paper;
+    uniform vec3 ink;
+    varying vec2 vUv;
+    void main() {
+      vec4 c = texture2D(tDiffuse, vUv);
+      float lum = dot(c.rgb, vec3(0.299, 0.587, 0.114));
+      // p high (dark scene) -> paper; p low (bright neon) -> ink.
+      float p = smoothstep(0.32, 0.72, 1.0 - lum);
+      gl_FragColor = vec4(mix(ink, paper, p), c.a);
+    }
+  `,
+};
 
 export function createRenderPipeline({ renderer, scene, camera, settings }) {
   const renderPass = new RenderPass(scene, camera);
   const bloom = new UnrealBloomPass(
     new THREE.Vector2(window.innerWidth, window.innerHeight), 1.25, 0.6, 0.5);
   const outputPass = new OutputPass();
-  // null on low quality: the loop then renders straight to the canvas.
+  // null on low quality / non-light theme: the loop then renders straight to the canvas.
   let composer = null;
   let composerSamples = -1;
   let contextLost = false;
+  const inkPass = new ShaderPass(InkShader);
+  inkPass.enabled = false;
 
   function buildComposer(samples) {
     composer?.dispose();
@@ -36,6 +69,8 @@ export function createRenderPipeline({ renderer, scene, camera, settings }) {
     composer.addPass(renderPass);
     composer.addPass(bloom);
     composer.addPass(outputPass);
+    // Ink pass is last so it operates on the final tone-mapped LDR image.
+    composer.addPass(inkPass);
     composerSamples = samples;
   }
 
@@ -46,13 +81,33 @@ export function createRenderPipeline({ renderer, scene, camera, settings }) {
     buildComposer(profile.msaaSamples);
   }
 
+  // Apply the light ("纯白") vs dark ("霓虹") world treatment. Light forces the
+  // composer (so the ink pass exists) even on low quality; dark restores the
+  // quality-driven bloom path and drops the composer on low quality.
+  function setWorldTheme(theme) {
+    const light = theme === 'light';
+    if (light) {
+      if (!composer) buildComposer(Math.max(2, qualityProfile(settings.quality).msaaSamples || 2));
+      bloom.enabled = false;
+      inkPass.enabled = true;
+      if (composer) composer.setSize(window.innerWidth, window.innerHeight);
+    } else {
+      const profile = qualityProfile(settings.quality);
+      bloom.enabled = profile.bloomEnabled;
+      inkPass.enabled = false;
+      if (profile.msaaSamples <= 0) buildComposer(0);
+      else if (composerSamples !== profile.msaaSamples) buildComposer(profile.msaaSamples);
+      if (composer) composer.setSize(window.innerWidth, window.innerHeight);
+    }
+  }
+
   function setQuality(quality) {
     const profile = qualityProfile(quality);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, profile.pixelRatioCap));
     renderer.setSize(window.innerWidth, window.innerHeight);
-    bloom.enabled = profile.bloomEnabled;
-    if (composerSamples !== profile.msaaSamples) buildComposer(profile.msaaSamples);
-    if (composer) composer.setSize(window.innerWidth, window.innerHeight);
+    // Composer/bloom/ink ownership now lives in setWorldTheme so the light theme
+    // (which forces the composer) stays consistent across quality changes.
+    setWorldTheme(settings.theme);
   }
 
   function handleResize() {
@@ -85,5 +140,5 @@ export function createRenderPipeline({ renderer, scene, camera, settings }) {
     else renderer.render(scene, camera);
   }
 
-  return { init, setQuality, handleResize, attachContextHandlers, render, get composer() { return composer; } };
+  return { init, setQuality, setWorldTheme, handleResize, attachContextHandlers, render, get composer() { return composer; } };
 }

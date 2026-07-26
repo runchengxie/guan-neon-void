@@ -439,16 +439,15 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('.mode-btn')) 
 applyControlMode(controlMode);
 
 /* ---------------- theme: global dark/light toggle (neon dark ↔ pure white) ----------------
- * The light palette lives in style.css under :root[data-theme="light"]; here we
- * only flip the attribute, persist the choice, and lighten the 3D scene so the
- * gameplay backdrop matches the white UI instead of staying near-black. */
+ * The light palette lives in style.css under :root[data-theme="light"] (white
+ * surfaces + black line borders for the DOM UI). The 3D world gets a true
+ * e-ink treatment via renderPipeline.setWorldTheme: a post ink pass converts the
+ * still-neon-on-dark scene to ink-on-paper (dark -> paper, bright neon -> ink),
+ * with bloom disabled so it never whitewashes. Dark theme is untouched. */
 function applyTheme(theme: string) {
   settings.theme = (THEME_LEVELS.includes(theme) ? theme : THEME_DEFAULT) as ThemeLevel;
   document.documentElement.dataset.theme = settings.theme;
-  // Light mode restyles only the DOM UI (white surfaces + black line borders).
-  // The 3D world is intentionally left neon-on-dark: a near-white scene + bloom
-  // previously whitewashed the screen. Keeping the world dark makes gameplay
-  // readable while the menus/HUD go white.
+  renderPipeline.setWorldTheme(settings.theme);
   for (const button of document.querySelectorAll<HTMLButtonElement>('.theme-btn')) {
     button.classList.toggle('active', button.dataset.theme === settings.theme);
   }
