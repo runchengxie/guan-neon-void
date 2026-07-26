@@ -108,6 +108,22 @@ function buildComposer(samples) {
   buildComposer(profile.msaaSamples);
 }
 
+/* WebGL context loss: when the GPU context drops (driver reset, OOM, or a
+ * backgrounded tab on some GPUs) the canvas goes blank. We skip rendering until
+ * it's restored; three.js auto-restores scene resources, but EffectComposer's
+ * render targets are bound to the lost context, so rebuild them on restore. */
+let contextLost = false;
+renderer.domElement.addEventListener('webglcontextlost', (e) => {
+  e.preventDefault(); // signal the browser we intend to restore
+  contextLost = true;
+});
+renderer.domElement.addEventListener('webglcontextrestored', () => {
+  const profile = qualityProfile(settings.quality);
+  buildComposer(profile.msaaSamples);
+  if (composer) composer.setSize(window.innerWidth, window.innerHeight);
+  contextLost = false;
+});
+
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
@@ -530,6 +546,7 @@ renderer.setAnimationLoop(() => {
   const rawDt = (now - lastT) / 1000;
   const rdt = clamp(rawDt, 0, 0.05);
   lastT = now;
+  if (contextLost) return; // GPU context dropped — pause rendering until restored
   ctx.time += rdt;
 
   autotest.tick(rdt);
