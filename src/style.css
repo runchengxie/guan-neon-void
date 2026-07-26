@@ -458,7 +458,26 @@ canvas.game { display: block; position: fixed; inset: 0; }
 .alt-title { text-shadow: 0 0 18px var(--cy), 0 0 50px var(--cy) !important; }
 
 /* ---------------- menu secondary links ---------------- */
-#menu-links { display: flex; gap: 14px; margin-top: 6px; }
+/* homepage secondary links: low-emphasis, unified divider-separated text row */
+#menu { gap: 30px; }
+#menu .title-wrap { margin-bottom: 10px; }
+#hangar { gap: 10px; margin: 10px 0; }
+#menu-options { margin-top: 24px; }
+#menu-links {
+  display: flex; align-items: center; justify-content: center; gap: 0;
+  margin-top: 24px;
+}
+#menu-links .neon-btn.ghost {
+  font-size: 12px; letter-spacing: 2px; padding: 6px 16px;
+  color: rgba(190, 230, 255, 0.45); background: transparent;
+  border-color: transparent; box-shadow: none;
+}
+#menu-links .neon-btn.ghost:hover {
+  color: var(--cy); background: transparent; border-color: transparent;
+}
+#menu-links .neon-btn.ghost + .neon-btn.ghost {
+  border-left: 1px solid rgba(190, 230, 255, 0.22);
+}
 
 /* ---------------- hangar unlock states ---------------- */
 .ship-btn.locked, .skin-btn.locked {
@@ -717,6 +736,7 @@ body.touch-mode #radar {
 
 @media (max-width: 760px) {
   .screen { gap: 14px; }
+  #menu { gap: 16px; }
 
   /* 主菜单：窄屏强制精简控制说明（无论键鼠或触屏都隐藏桌面版、显示精简版） */
   .controls { font-size: 12px; line-height: 1.85; padding: 0 12px; }
@@ -774,6 +794,33 @@ body.touch-mode #radar {
   .up-card .up-desc { font-size: 11.5px; line-height: 1.4; }
   .up-card .up-stack { margin-top: 2px; }
 }
+/* landscape short viewports (e.g. landscape phones): a landscape phone is wider
+   than 760px so the @media (max-width:760px) rules never apply, and #weapons
+   stays centered/bottom but in touch mode the fixed right-side column can sit
+   mid-screen. Pin it to the very bottom edge, compact, so it never covers the
+   centre crosshair. Coexists with the max-width rule (later source wins). */
+@media (orientation: landscape) and (max-height: 520px) {
+  body.touch-mode #weapons {
+    position: fixed;
+    left: 50%;
+    transform: translateX(-50%);
+    right: auto;
+    bottom: max(8px, env(safe-area-inset-bottom));
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: auto;
+    max-width: 92vw;
+    z-index: 16;
+  }
+  body.touch-mode #weapons .wpn {
+    padding: 5px 9px;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+}
+
 /* LIGHT THEME OVERRIDES — scoped to :root[data-theme="light"].
    Aesthetic: WHITE background + BLACK lines (monochrome, high contrast, flat).
    Files: /home/richard/code/guan-neon-void/src/style.css  (appended block only)
@@ -862,6 +909,17 @@ body.touch-mode #radar {
 
 :root[data-theme="light"] #menu-hi {
   color: var(--text-dim);
+}
+
+/* light counterpart: homepage links stay low-emphasis on white */
+:root[data-theme="light"] #menu-links .neon-btn.ghost {
+  color: var(--text-dim); background: transparent; border-color: transparent;
+}
+:root[data-theme="light"] #menu-links .neon-btn.ghost:hover {
+  color: var(--text-strong); background: transparent; border-color: transparent;
+}
+:root[data-theme="light"] #menu-links .neon-btn.ghost + .neon-btn.ghost {
+  border-left: 1px solid rgba(0, 0, 0, 0.18);
 }
 
 :root[data-theme="light"] .controls-legend {
