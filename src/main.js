@@ -73,7 +73,7 @@ scene.fog = new THREE.FogExp2(0x050614, 0.00055);
 const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 9000);
 
 /* bloom pipeline (MSAA render target keeps neon lines crisp on high quality;
- * low quality drops MSAA and bloom and caps the pixel ratio) */
+ * low quality drops the composer entirely and renders straight to the canvas) */
 const renderPass = new RenderPass(scene, camera);
 const bloom = new UnrealBloomPass(
   new THREE.Vector2(window.innerWidth, window.innerHeight), 1.25, 0.6, 0.5);
@@ -83,6 +83,13 @@ let composerSamples = -1;
 
 function buildComposer(samples) {
   composer?.dispose();
+  // Low quality (samples <= 0) skips the EffectComposer altogether and renders
+  // straight to the canvas — one fewer full-screen pass on weak GPUs.
+  if (samples <= 0) {
+    composer = null;
+    composerSamples = 0;
+    return;
+  }
   const rt = new THREE.WebGLRenderTarget(window.innerWidth, window.innerHeight, {
     type: THREE.HalfFloatType,
     samples,
@@ -105,7 +112,7 @@ window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
-  composer.setSize(window.innerWidth, window.innerHeight);
+  if (composer) composer.setSize(window.innerWidth, window.innerHeight);
 });
 
 /* ---------------- game context ---------------- */
@@ -134,7 +141,7 @@ function setQuality(quality) {
   renderer.setSize(window.innerWidth, window.innerHeight);
   bloom.enabled = profile.bloomEnabled;
   if (composerSamples !== profile.msaaSamples) buildComposer(profile.msaaSamples);
-  composer.setSize(window.innerWidth, window.innerHeight);
+  if (composer) composer.setSize(window.innerWidth, window.innerHeight);
   ctx.composer = composer;
 }
 
@@ -581,7 +588,8 @@ renderer.setAnimationLoop(() => {
   }
 
   ctx.metrics.frame(rawDt, ctx);
-  composer.render();
+  if (composer) composer.render();
+  else renderer.render(scene, camera);
   ctx.input.endFrame();
 });
 

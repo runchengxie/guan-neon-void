@@ -2,7 +2,11 @@
 // functions (unit-tested); the fetch wrappers accept an injectable fetchFn
 // and always fail soft so network problems never break the game.
 
-export const LEADERBOARD_API = 'https://guan-arcade-api.xiaowang01.workers.dev';
+// Overridable via VITE_LEADERBOARD_API (e.g. a staging Workers deployment).
+// Falls back to the production endpoint when the env var is unset.
+export const LEADERBOARD_API =
+  (typeof import.meta !== 'undefined' && import.meta.env?.VITE_LEADERBOARD_API) ||
+  'https://guan-arcade-api.xiaowang01.workers.dev';
 export const LEADERBOARD_GAME = 'neon-void';
 export const PLAYER_NAME_KEY = 'neonvoid.name';
 export const NAME_MAX_LENGTH = 16;

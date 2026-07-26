@@ -96,7 +96,9 @@
       setStatus('加载中…');
       list.innerHTML = '';
       try {
-        const res = await fetch('/api/feedback?token=' + encodeURIComponent(token));
+        const res = await fetch('/api/feedback', {
+          headers: { 'x-feedback-token': token },
+        });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
           setStatus(res.status === 401 ? '口令错误或无权限' : (data.error || '加载失败'), 'err');

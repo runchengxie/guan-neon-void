@@ -10,8 +10,8 @@ test.beforeEach(async ({ page }) => {
     route.fulfill({ status: 200, contentType: 'application/javascript', body: '' });
   });
   await page.route(/\/api\/feedback/, (route) => {
-    const url = new URL(route.request().url());
-    if (url.searchParams.get('token') !== TOKEN) {
+    const token = route.request().headers()['x-feedback-token'];
+    if (token !== TOKEN) {
       return route.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ ok: false, error: 'unauthorized' }) });
     }
     return route.fulfill({

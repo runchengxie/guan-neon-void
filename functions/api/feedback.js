@@ -12,10 +12,17 @@
 // The token gate is a light barrier (obscurity, not cryptographic auth): the
 // token travels in the request, so anyone who can read the network sees it.
 // It keeps casual visitors out; do not treat it as real access control.
+//
+// Stored feedback expires after FEEDBACK_TTL_SECONDS (90 days) via KV TTL, and a
+// light, fail-open per-IP rate limit (underRateLimit) caps spam without ever
+// blocking legitimate feedback when KV is slow.
 
 const GAME_MAX_LENGTH = 32;
 const TEXT_MAX_LENGTH = 280;
 const LIST_LIMIT = 200;
+const RATE_LIMIT_MAX = 20;       // requests per window per IP
+const RATE_LIMIT_WINDOW = 60;    // window length in seconds
+const FEEDBACK_TTL_SECONDS = 60 * 60 * 24 * 90; // 90-day retention for stored feedback
 
 function json(status, body) {
   return new Response(JSON.stringify(body), {
@@ -30,9 +37,33 @@ function readToken(request) {
   return request.headers.get('x-feedback-token') || '';
 }
 
+// Light, fail-open per-IP rate limit. A dedicated `rl:fb:` key (deliberately
+// NOT under the `fb:` list prefix) counts requests within a fixed window; any
+// storage error fails open so feedback is never blocked by a KV hiccup. This is
+// obscurity-grade, not anti-abuse — a determined spammer rotates IPs.
+async function underRateLimit(kv, ip) {
+  if (!ip) return true;
+  const key = `rl:fb:${ip}`;
+  try {
+    const raw = await kv.get(key);
+    const count = raw ? Number(raw) || 0 : 0;
+    if (count >= RATE_LIMIT_MAX) return false;
+    const opts = count === 0 ? { expirationTtl: RATE_LIMIT_WINDOW } : {};
+    await kv.put(key, String(count + 1), opts);
+    return true;
+  } catch {
+    return true;
+  }
+}
+
 export async function onRequestPost({ request, env }) {
   const kv = env.FEEDBACK_KV;
   if (!kv) return json(503, { ok: false, error: 'feedback storage not bound' });
+
+  const ip = request.headers.get('cf-connecting-ip') || '';
+  if (!await underRateLimit(kv, ip)) {
+    return json(429, { ok: false, error: 'rate-limited' });
+  }
 
   let payload;
   try {
@@ -53,9 +84,9 @@ export async function onRequestPost({ request, env }) {
     game,
     text,
     at: new Date().toISOString(),
-    ip: request.headers.get('cf-connecting-ip') || '',
+    ip,
   };
-  await kv.put(`fb:${id}`, JSON.stringify(record));
+  await kv.put(`fb:${id}`, JSON.stringify(record), { expirationTtl: FEEDBACK_TTL_SECONDS });
   return json(200, { ok: true });
 }
 
