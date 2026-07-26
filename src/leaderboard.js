@@ -4,6 +4,11 @@
 
 // Overridable via VITE_LEADERBOARD_API (e.g. a staging Workers deployment).
 // Falls back to the production endpoint when the env var is unset.
+//
+// NOTE: leaderboard *backend* security (rate limiting, score validation,
+// auth, abuse protection) lives in the external Cloudflare Worker
+// `guan-arcade-api`, which is NOT part of this repo. Only the client half
+// (this file) is in scope here; see architecture review item 8.
 export const LEADERBOARD_API =
   (typeof import.meta !== 'undefined' && import.meta.env?.VITE_LEADERBOARD_API) ||
   'https://guan-arcade-api.xiaowang01.workers.dev';
