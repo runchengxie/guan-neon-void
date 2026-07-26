@@ -11,6 +11,9 @@ const PATHS = {
   dash: '<path d="M4 12 H11 M10 8 L16 12 L10 16"/>',
   nova: '<circle cx="12" cy="12" r="3.5"/><path d="M12 3 V6 M12 18 V21 M3 12 H6 M18 12 H21"/>',
   vamp: '<path d="M12 4 V20 M4 12 H20"/>',
+  // HUD weapon bar
+  pulse: '<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7.5" stroke-opacity="0.5"/>',
+  power: '<path d="M13 2 L5 13 H11 L10 22 L19 10 H12 Z"/>',
   flare: '<path d="M12 3 V8 M12 16 V21 M3 12 H8 M16 12 H21"/><circle cx="12" cy="12" r="2.5"/>',
   aim: '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="1.5"/><path d="M12 1 V4 M12 20 V23 M1 12 H4 M20 12 H23"/>',
 };

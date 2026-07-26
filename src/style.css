@@ -26,6 +26,12 @@ canvas.game { display: block; position: fixed; inset: 0; }
 .hidden { display: none !important; }
 .dim { opacity: 0.55; }
 
+/* unified stroke icons (iconSvg) shared by the HUD + touch controls.
+   currentColor lets them inherit the neon .active / .oncd tints; z-index: 2
+   keeps them above the .cd cooldown overlays that paint underneath. */
+.hud-ic, .touch-ic { display: inline-flex; position: relative; z-index: 2; color: currentColor; flex: none; }
+.hud-ic svg, .touch-ic svg { display: block; }
+
 /* ---------- scanline / vignette overlays ---------- */
 #scanlines {
   position: fixed; inset: 0; z-index: 40; pointer-events: none;
@@ -172,6 +178,7 @@ canvas.game { display: block; position: fixed; inset: 0; }
 
 #weapons { display: flex; gap: 8px; justify-content: center; }
 .wpn {
+  display: inline-flex; align-items: center; gap: 6px;
   padding: 5px 13px; font-size: 13px; letter-spacing: 1px;
   border: 1px solid rgba(0, 246, 255, 0.3); color: rgba(190, 240, 255, 0.6);
   background: rgba(2, 12, 22, 0.5);
@@ -186,7 +193,7 @@ canvas.game { display: block; position: fixed; inset: 0; }
 .skill {
   position: relative; width: 76px; height: 64px; overflow: hidden;
   border: 1px solid rgba(0, 246, 255, 0.4); background: rgba(2, 12, 22, 0.55);
-  display: flex; align-items: center; justify-content: center; text-align: center;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center;
   font-size: 13px; line-height: 1.35; letter-spacing: 1px; color: var(--cy);
   box-shadow: 0 0 12px rgba(0, 246, 255, 0.15);
 }
@@ -608,6 +615,7 @@ body.touch-mode .controls-desktop { display: none; }
 .touch-btn {
   position: relative; overflow: hidden;
   pointer-events: auto; touch-action: none; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
   width: 64px; height: 64px; border-radius: 50%;
   font-family: inherit; font-size: 14px; font-weight: 700; letter-spacing: 2px;
   color: var(--cy); background: rgba(2, 12, 22, 0.55);
@@ -692,6 +700,17 @@ body.touch-mode #radar {
   body.touch-mode .bar-block { margin-bottom: 5px; }
   body.touch-mode #weapons { gap: 4px; right: calc(max(10px, env(safe-area-inset-right)) + 132px); bottom: max(clamp(108px, 16vh, 140px), calc(env(safe-area-inset-bottom) + 96px)); }
   body.touch-mode .wpn { padding: 5px 7px; font-size: 10px; }
+
+  /* Phones that fall back to desktop controls (e.g. DevTools device mode
+   * reports a fine pointer, or the user picks 键鼠): the skill cluster is
+   * hidden ≤760px, so anchor the weapon/stat panel to the bottom-LEFT instead
+   * of dead-center, keeping the central flight path clear. Touch mode is
+   * untouched — its weapons already pin to the right of the right thumb. */
+  body:not(.touch-mode) #panel-bc {
+    left: max(10px, env(safe-area-inset-left)); right: auto; transform: none;
+    width: auto; max-width: 64vw; align-items: flex-start;
+  }
+  body:not(.touch-mode) #weapons { flex-wrap: wrap; justify-content: flex-start; }
   body.touch-mode #touch-stick { bottom: max(clamp(96px, 18vh, 128px), calc(env(safe-area-inset-bottom) + 84px)); }
   body.touch-mode #touch-buttons { bottom: max(clamp(108px, 16vh, 140px), calc(env(safe-area-inset-bottom) + 96px)); }
 

@@ -1,4 +1,5 @@
 import { STEER_RATE, steerDelta } from './control-mode.js';
+import { iconSvg } from './icons.js';
 
 /* Touch overlay: a virtual joystick steers the ship (fed into the same
  * Input mouse-delta path as pointer-lock aiming) and a button cluster maps
@@ -50,10 +51,18 @@ export class TouchControls {
     cluster.id = 'touch-buttons';
     this.btns = {};
     this.cds = [];
+    const ICON = { boost: 'engine', missile: 'missile', dash: 'dash', flare: 'flare', nova: 'nova' };
     for (const def of [...TAP_BUTTONS, ...HOLD_BUTTONS]) {
       const btn = doc.createElement('button');
       btn.type = 'button';
       btn.className = `touch-btn touch-${def.act}`;
+      const iconName = ICON[def.act];
+      if (iconName) {
+        const ic = doc.createElement('span');
+        ic.className = 'touch-ic';
+        ic.innerHTML = iconSvg(iconName, { size: 22 });
+        btn.appendChild(ic); // appendChild only — keeps the vitest DOM mock green
+      }
       if (def.cd) {
         const fill = doc.createElement('div');
         fill.className = 'touch-cd';

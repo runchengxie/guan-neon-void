@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { clamp } from './utils.js';
 import { SHIP_COLORS } from './ships.js';
+import { iconSvg } from './icons.js';
 
 const _v = new THREE.Vector3();
 const _v2 = new THREE.Vector3();
@@ -38,6 +39,7 @@ export class HUD {
       goScore: $('go-score'), goWave: $('go-wave'), goKills: $('go-kills'), goHi: $('go-hi'),
       menuHi: $('menu-hi'),
     };
+    this.decorateIcons();
     this.radar = $('radar');
     this.rctx = this.radar.getContext('2d');
     this.last = {};
@@ -74,6 +76,28 @@ export class HUD {
       this.el.popups.appendChild(d);
       this.pops.push({ el: d, t: 0 });
     }
+  }
+
+  /* Inject the unified stroke icons into the static HUD (weapon bar + skills).
+   * Icons are inserted as the first child so existing <i> hotkey badges and the
+   * .cd cooldown overlays keep their place; they inherit currentColor so the
+   * .active / .oncd color states still tint them. */
+  decorateIcons() {
+    this.injectIcon(this.el.wpnPulse, 'pulse', 16);
+    this.injectIcon(this.el.wpnMissile, 'missile', 16);
+    this.injectIcon(this.el.wpnLaser, 'laser', 16);
+    this.injectIcon($('wpn-pow'), 'power', 14);
+    this.injectIcon(this.el.skillDash, 'dash', 20);
+    this.injectIcon(this.el.skillFlare, 'flare', 20);
+    this.injectIcon(this.el.skillNova, 'nova', 20);
+  }
+
+  injectIcon(el, name, size = 18) {
+    if (!el) return;
+    const span = document.createElement('span');
+    span.className = 'hud-ic';
+    span.innerHTML = iconSvg(name, { size });
+    el.insertBefore(span, el.firstChild);
   }
 
   setText(key, el, val) {
