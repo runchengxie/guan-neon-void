@@ -95,6 +95,7 @@ export class Player {
   variantId: string;
   skinHex: number;
   model: ShipModel | null = null;
+  shieldMesh: THREE.Mesh | null = null;
   pos: THREE.Vector3;
   vel: THREE.Vector3;
   camQuat: THREE.Quaternion;
@@ -188,6 +189,16 @@ export class Player {
     const model = createPlayerShip(this.variantId, skinHex) as unknown as ShipModel;
     this.model = model;
     this.ship.add(model);
+    if (!this.shieldMesh) {
+      const geo = new THREE.SphereGeometry(1, 24, 16);
+      const mat = new THREE.MeshBasicMaterial({
+        color: 0x40c8ff, transparent: true, opacity: 0,
+        blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+      });
+      this.shieldMesh = new THREE.Mesh(geo, mat);
+      this.shieldMesh.visible = false;
+      this.ship.add(this.shieldMesh);
+    }
     this.mounts = model.userData.mounts;
     this.trailColor = new THREE.Color(skinHex).multiplyScalar(0.85).getHex();
   }
@@ -255,9 +266,26 @@ export class Player {
     this.updateFiring(dt);
     this.updateRegen(dt, time);
     this.updateEngineFx(dt, time);
+    this.updateShieldFx(time);
 
     /* low hp alarm */
     this.audio.alarmTick(dt, this.hp < 30);
+  }
+
+  /* live shield bubble: a soft additive aura whose opacity + size track the
+   * current shield amount (thickness). Hidden when the shield is down. */
+  private updateShieldFx(time: number): void {
+    const mesh = this.shieldMesh;
+    if (!mesh) return;
+    if (this.shield > 0 && this.maxShield > 0) {
+      const ratio = clamp(this.shield / this.maxShield, 0, 1);
+      mesh.visible = true;
+      const pulse = 1 + Math.sin(time * 3) * 0.03;
+      mesh.scale.setScalar((3.8 + ratio * 1.0) * pulse);
+      (mesh.material as THREE.MeshBasicMaterial).opacity = 0.10 + ratio * 0.30;
+    } else {
+      mesh.visible = false;
+    }
   }
 
   /* rotation from mouse + roll keys, plus cosmetic model bank */

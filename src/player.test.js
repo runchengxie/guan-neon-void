@@ -215,3 +215,28 @@ describe('Player weapon switching', () => {
     expect(ctx.audio.tone).toHaveBeenCalled();
   });
 });
+
+describe('Player shield bubble', () => {
+  it('hides the aura when the shield is depleted', () => {
+    const p = new Player(makeCtx());
+    p.maxShield = 60; p.shield = 0;
+    p.updateShieldFx(0);
+    expect(p.shieldMesh.visible).toBe(false);
+  });
+
+  it('shows the aura and scales opacity with shield amount', () => {
+    const p = new Player(makeCtx());
+    p.maxShield = 60; p.shield = 60;
+    p.updateShieldFx(1.23);
+    expect(p.shieldMesh.visible).toBe(true);
+    expect(p.shieldMesh.material.opacity).toBeCloseTo(0.40, 5);
+    expect(p.shieldMesh.scale.x).toBeGreaterThan(0);
+  });
+
+  it('reuses a single shield mesh across variant rebuilds', () => {
+    const p = new Player(makeCtx());
+    const first = p.shieldMesh;
+    p.configure('striker', 0xffa030);
+    expect(p.shieldMesh).toBe(first);
+  });
+});
