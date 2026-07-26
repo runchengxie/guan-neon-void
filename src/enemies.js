@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { rand, clamp, TMP, UP } from './utils.js';
 import { createShip, createBoss, createPowerup, SHIP_COLORS, POWERUP_DEFS, getAssets, BOSS_KINDS } from './ships.js';
-import { advanceBossPattern, bossHpScale, bossMovementProfile } from './boss-rules.js';
-import { chooseBossSustainDrop, choosePowerupType, enemyDropChance } from './drops.js';
-import { createWavePlan, getAimSpread, getAttackCaps } from './waves.js';
+import { advanceBossPattern, bossHpScale, bossMovementProfile } from './boss-rules';
+import { chooseBossSustainDrop, choosePowerupType, enemyDropChance } from './drops';
+import { createWavePlan, getAimSpread, getAttackCaps } from './waves';
 import { enemyAI } from './enemies/ai.js';
 import { _v, _v2, _v3, _bv, _q, _m } from './enemies/scratch.js';
 

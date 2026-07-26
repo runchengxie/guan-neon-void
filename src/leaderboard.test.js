@@ -9,7 +9,7 @@ import {
   sanitizeScore,
   savePlayerName,
   submitScore,
-} from './leaderboard.js';
+} from './leaderboard';
 
 function createStorage(initial = {}) {
   const values = new Map(Object.entries(initial));

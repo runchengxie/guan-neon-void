@@ -1,17 +1,17 @@
 
-export const BOSS_PATTERN_CYCLES = [
+export const BOSS_PATTERN_CYCLES: string[][] = [
   ['spiral', 'rest', 'volley', 'rest'],
   ['shotgun', 'rest', 'missiles', 'rest'],
   ['pulse', 'rest', 'brood', 'rest'],
 ];
 
-export function bossHpScale(kind) {
+export function bossHpScale(kind: number): number {
   if (kind === 2) return 1.25;
   if (kind === 1) return 0.85;
   return 1;
 }
 
-export function bossMovementProfile(kind, phase) {
+export function bossMovementProfile(kind: number, phase: number): { far: number; near: number; speed: number } {
   return {
     far: kind === 1 ? 220 : kind === 2 ? 330 : 280,
     near: kind === 1 ? 140 : kind === 2 ? 240 : 190,
@@ -19,7 +19,12 @@ export function bossMovementProfile(kind, phase) {
   };
 }
 
-export function advanceBossPattern(kind, currentIndex, phase, level) {
+export function advanceBossPattern(
+  kind: number,
+  currentIndex: number,
+  phase: number,
+  level: number,
+): { index: number; pattern: string; duration: number; volleyCount: number; shotDelay: number } {
   const cycle = BOSS_PATTERN_CYCLES[kind];
   const index = (currentIndex + 1) % cycle.length;
   const pattern = cycle[index];
@@ -27,7 +32,7 @@ export function advanceBossPattern(kind, currentIndex, phase, level) {
   return { index, pattern, ...setup };
 }
 
-export function bossPatternSetup(pattern, phase, level) {
+export function bossPatternSetup(pattern: string, phase: number, level: number): { duration: number; volleyCount: number; shotDelay: number } {
   if (pattern === 'spiral') {
     return { duration: 3.2 + phase * 0.4, volleyCount: 0, shotDelay: 0 };
   }

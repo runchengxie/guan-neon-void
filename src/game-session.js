@@ -1,5 +1,5 @@
 
-import { scoreForKill } from './scoring.js';
+import { scoreForKill } from './scoring';
 
 export class GameSession {
   constructor(ctx, {

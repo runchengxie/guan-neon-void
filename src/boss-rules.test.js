@@ -5,7 +5,7 @@ import {
   bossHpScale,
   bossMovementProfile,
   bossPatternSetup,
-} from './boss-rules.js';
+} from './boss-rules';
 
 describe('boss rules', () => {
   it('applies per-kind health and movement profiles', () => {

@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { clamp, TMP, neon, makeGlowTexture } from './utils.js';
 import { createMissileMesh } from './ships.js';
-import { raySphereHit, segmentSphereHit } from './collision.js';
-import { turnDirectionToward } from './homing.js';
+import { raySphereHit, segmentSphereHit } from './collision';
+import { turnDirectionToward } from './homing';
 
 const MAX_BULLETS = 640;
 const MAX_MISSILES = 36;

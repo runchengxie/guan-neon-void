@@ -10,7 +10,7 @@ import {
   normalizeSettings,
   qualityProfile,
   saveSettings,
-} from './settings.js';
+} from './settings';
 
 function createStorage(initial = {}) {
   const values = new Map(Object.entries(initial));

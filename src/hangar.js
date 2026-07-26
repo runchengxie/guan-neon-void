@@ -9,7 +9,7 @@ import {
   shipUnlockThreshold,
   skinUnlockThreshold,
   unlockProgress,
-} from './progression.js';
+} from './progression';
 
 const fmt = (n) => n.toLocaleString('zh-CN');
 

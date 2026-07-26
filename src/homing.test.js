@@ -1,7 +1,7 @@
 
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { turnDirectionToward } from './homing.js';
+import { turnDirectionToward } from './homing';
 
 describe('turnDirectionToward', () => {
   it('keeps the current object and normalizes the result', () => {

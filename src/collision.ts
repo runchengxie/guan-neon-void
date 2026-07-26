@@ -1,10 +1,10 @@
 
 export function segmentSphereHit(
-  ox, oy, oz,
-  sx, sy, sz,
-  cx, cy, cz,
-  radius,
-) {
+  ox: number, oy: number, oz: number,
+  sx: number, sy: number, sz: number,
+  cx: number, cy: number, cz: number,
+  radius: number,
+): number {
   const segSq = sx * sx + sy * sy + sz * sz;
   const wx = cx - ox;
   const wy = cy - oy;
@@ -18,12 +18,12 @@ export function segmentSphereHit(
 }
 
 export function raySphereHit(
-  ox, oy, oz,
-  dx, dy, dz,
-  cx, cy, cz,
-  radius,
-  maxDistance,
-) {
+  ox: number, oy: number, oz: number,
+  dx: number, dy: number, dz: number,
+  cx: number, cy: number, cz: number,
+  radius: number,
+  maxDistance: number,
+): number {
   const wx = cx - ox;
   const wy = cy - oy;
   const wz = cz - oz;

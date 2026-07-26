@@ -1,6 +1,6 @@
 
 import { describe, expect, it } from 'vitest';
-import { comboMultiplier, scoreForKill } from './scoring.js';
+import { comboMultiplier, scoreForKill } from './scoring';
 
 describe('comboMultiplier', () => {
   it('starts at one and increases by 0.25 per extra kill', () => {

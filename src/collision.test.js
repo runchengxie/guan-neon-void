@@ -1,6 +1,6 @@
 
 import { describe, expect, it } from 'vitest';
-import { raySphereHit, segmentSphereHit } from './collision.js';
+import { raySphereHit, segmentSphereHit } from './collision';
 
 describe('segmentSphereHit', () => {
   it('returns the normalized hit position along the segment', () => {

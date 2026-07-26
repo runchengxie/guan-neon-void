@@ -4,7 +4,7 @@ import {
   chooseBossSustainDrop,
   choosePowerupType,
   enemyDropChance,
-} from './drops.js';
+} from './drops';
 
 describe('drop rules', () => {
   it('maps the drop roll to the expected powerup', () => {

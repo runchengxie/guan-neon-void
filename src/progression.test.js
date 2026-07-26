@@ -15,7 +15,7 @@ import {
   shipUnlockThreshold,
   skinUnlockThreshold,
   unlockProgress,
-} from './progression.js';
+} from './progression';
 
 function createStorage(initial = {}) {
   const values = new Map(Object.entries(initial));

@@ -30,15 +30,15 @@ import {
   saveSettings,
   THEME_DEFAULT,
   THEME_LEVELS,
-} from './settings.js';
-import { addRunScore, loadMeta, newlyUnlocked, saveMeta, UNLOCK_ALL } from './progression.js';
+} from './settings';
+import { addRunScore, loadMeta, newlyUnlocked, saveMeta, UNLOCK_ALL } from './progression';
 import {
   fetchLeaderboard,
   loadPlayerName,
   sanitizeScore,
   savePlayerName,
   submitScore,
-} from './leaderboard.js';
+} from './leaderboard';
 import { sanitizeFeedback, submitFeedback } from './feedback.js';
 
 registerSW({ immediate: true });

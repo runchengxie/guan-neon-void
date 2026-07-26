@@ -2,6 +2,13 @@
 // functions (unit-tested); the fetch wrappers accept an injectable fetchFn
 // and always fail soft so network problems never break the game.
 
+import type { LeaderboardEntry, LeaderboardQuery, SubmitScoreRequest } from './types/api';
+
+type KeyValueStore = {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+} | null | undefined;
+
 // Overridable via VITE_LEADERBOARD_API (e.g. a staging Workers deployment).
 // Falls back to the production endpoint when the env var is unset.
 //
@@ -18,19 +25,19 @@ export const NAME_MAX_LENGTH = 16;
 export const SCORE_MIN = 1;
 export const SCORE_MAX = 1e9;
 
-export function sanitizeName(raw) {
+export function sanitizeName(raw: unknown): string {
   if (typeof raw !== 'string') return '';
   return raw.trim().slice(0, NAME_MAX_LENGTH);
 }
 
 // API accepts integers in [1, 1e9]; returns null for anything unsendable.
-export function sanitizeScore(raw) {
+export function sanitizeScore(raw: unknown): number | null {
   const n = Math.floor(Number(raw));
   if (!Number.isFinite(n) || n < SCORE_MIN || n > SCORE_MAX) return null;
   return n;
 }
 
-export function loadPlayerName(storage) {
+export function loadPlayerName(storage: KeyValueStore): string {
   try {
     return sanitizeName(storage?.getItem(PLAYER_NAME_KEY) ?? '');
   } catch {
@@ -38,7 +45,7 @@ export function loadPlayerName(storage) {
   }
 }
 
-export function savePlayerName(storage, name) {
+export function savePlayerName(storage: KeyValueStore, name: string): void {
   const clean = sanitizeName(name);
   if (!clean) return;
   try {
@@ -49,9 +56,9 @@ export function savePlayerName(storage, name) {
 }
 
 // Keep only well-formed rows so a malformed API response can't break the UI.
-export function normalizeEntries(raw) {
+export function normalizeEntries(raw: unknown): LeaderboardEntry[] {
   if (!Array.isArray(raw)) return [];
-  const entries = [];
+  const entries: LeaderboardEntry[] = [];
   for (const item of raw) {
     if (!item || typeof item !== 'object') continue;
     const name = sanitizeName(item.name);
@@ -62,7 +69,8 @@ export function normalizeEntries(raw) {
   return entries;
 }
 
-export async function fetchLeaderboard({ limit = 20, fetchFn = globalThis.fetch } = {}) {
+export async function fetchLeaderboard(opts: LeaderboardQuery = {}): Promise<LeaderboardEntry[]> {
+  const { limit = 20, fetchFn = globalThis.fetch } = opts;
   const url = `${LEADERBOARD_API}/api/leaderboard?game=${LEADERBOARD_GAME}&limit=${limit}`;
   const res = await fetchFn(url);
   if (!res.ok) throw new Error(`leaderboard http ${res.status}`);
@@ -70,7 +78,8 @@ export async function fetchLeaderboard({ limit = 20, fetchFn = globalThis.fetch 
   return normalizeEntries(data?.entries);
 }
 
-export async function submitScore({ name, score, fetchFn = globalThis.fetch }) {
+export async function submitScore(opts: SubmitScoreRequest): Promise<{ rank: number | null; total: number | null }> {
+  const { name, score, fetchFn = globalThis.fetch } = opts;
   const cleanName = sanitizeName(name);
   const cleanScore = sanitizeScore(score);
   if (!cleanName) throw new Error('invalid-name');

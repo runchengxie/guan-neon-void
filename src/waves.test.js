@@ -5,7 +5,7 @@ import {
   getAimSpread,
   getAttackCaps,
   getUnlockedEnemyTypes,
-} from './waves.js';
+} from './waves';
 
 describe('wave rules', () => {
   it('creates the fixed opening wave', () => {
