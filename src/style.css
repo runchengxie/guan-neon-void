@@ -35,13 +35,13 @@ canvas.game { display: block; position: fixed; inset: 0; }
 /* ---------- scanline / vignette overlays ---------- */
 #scanlines {
   position: fixed; inset: 0; z-index: 40; pointer-events: none;
-  background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.16) 0 1px, transparent 1px 4px);
+  background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.10) 0 1px, transparent 1px 4px);
   mix-blend-mode: multiply;
 }
 
 #vignette {
   position: fixed; inset: 0; z-index: 12; pointer-events: none;
-  box-shadow: inset 0 0 180px rgba(0, 6, 16, 0.85);
+  box-shadow: inset 0 0 200px rgba(0, 6, 16, 0.6);
   opacity: 1;
 }
 #vignette.dmg { animation: vg-dmg 0.45s ease-out; }
@@ -276,22 +276,22 @@ canvas.game { display: block; position: fixed; inset: 0; }
 .screen {
   position: fixed; inset: 0; z-index: 30;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: 22px; background: radial-gradient(ellipse at center, rgba(2, 6, 18, 0.42) 0%, rgba(1, 2, 8, 0.88) 100%);
+  gap: 26px; background: radial-gradient(ellipse at center, rgba(2, 6, 18, 0.32) 0%, rgba(1, 2, 8, 0.8) 100%);
   text-align: center;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 
 .title-wrap h1 {
-  font-size: clamp(54px, 10vw, 118px); font-weight: 700; letter-spacing: 0.14em;
+  font-size: clamp(44px, 8vw, 92px); font-weight: 700; letter-spacing: 0.1em;
   color: #eaffff;
   font-family: var(--font-display);
-  text-shadow: 0 0 10px rgba(0, 246, 255, 0.5), 0 0 30px rgba(0, 246, 255, 0.26);
-  animation: title-flicker 4s linear infinite;
+  text-shadow: 0 0 8px rgba(0, 246, 255, 0.4), 0 0 22px rgba(0, 246, 255, 0.2);
+  animation: title-flicker 7s linear infinite;
 }
 @keyframes title-flicker {
-  0%, 100% { opacity: 1; } 92% { opacity: 1; } 93% { opacity: 0.6; } 94% { opacity: 1; } 96% { opacity: 0.75; } 97% { opacity: 1; }
+  0%, 100% { opacity: 1; } 94% { opacity: 1; } 95.5% { opacity: 0.82; } 97% { opacity: 1; }
 }
-.subtitle { margin-top: 12px; font-size: clamp(15px, 2.2vw, 22px); letter-spacing: 0.7em; color: var(--cy); text-shadow: 0 0 10px rgba(0, 246, 255, 0.4); }
+.subtitle { margin-top: 14px; font-size: clamp(13px, 1.8vw, 18px); letter-spacing: 0.4em; color: var(--cy); text-shadow: 0 0 8px rgba(0, 246, 255, 0.32); }
 
 /* 剧情覆盖层（视觉小说），复用 .screen 的固定覆盖定位 */
 #story .story-box {
@@ -309,7 +309,7 @@ canvas.game { display: block; position: fixed; inset: 0; }
   font-size: 44px; font-weight: 700; color: #001018;
   background-color: rgba(0, 246, 255, 0.12);
   background-image: linear-gradient(135deg, var(--cy), var(--mg));
-  background-size: cover; background-position: center; background-repeat: no-repeat;
+  background-size: 200% 200%; background-position: 0% 0%; background-repeat: no-repeat;
   box-shadow: 0 0 22px rgba(0, 246, 255, 0.45);
 }
 #story .story-portrait.has-img { color: transparent; }
@@ -326,17 +326,16 @@ canvas.game { display: block; position: fixed; inset: 0; }
 
 .neon-btn {
   pointer-events: auto; cursor: pointer;
-  font-family: inherit; font-size: 20px; font-weight: 700; letter-spacing: 6px;
-  padding: 13px 44px; color: var(--cy); background: rgba(0, 20, 30, 0.4);
-  border: 2px solid var(--cy); box-shadow: 0 0 12px rgba(0, 246, 255, 0.28), inset 0 0 10px rgba(0, 246, 255, 0.08);
+  font-family: inherit; font-size: 16px; font-weight: 700; letter-spacing: 3px;
+  padding: 10px 34px; color: var(--cy); background: rgba(0, 20, 30, 0.4);
+  border: 1.5px solid var(--cy); box-shadow: 0 0 10px rgba(0, 246, 255, 0.22), inset 0 0 8px rgba(0, 246, 255, 0.06);
   transition: all 0.18s;
 }
-.neon-btn:hover { background: var(--cy); color: #001018; box-shadow: 0 0 24px rgba(0, 246, 255, 0.55); }
+.neon-btn:hover { background: var(--cy); color: #001018; box-shadow: 0 0 18px rgba(0, 246, 255, 0.42); }
 .neon-btn:disabled { opacity: 0.35; cursor: not-allowed; }
 .neon-btn:disabled:hover { background: rgba(0, 20, 30, 0.4); color: var(--cy); box-shadow: none; }
-.neon-btn.big { font-size: 25px; padding: 16px 60px; animation: btn-pulse 1.6s ease-in-out infinite; }
-@keyframes btn-pulse { 50% { box-shadow: 0 0 34px rgba(0, 246, 255, 0.75), inset 0 0 16px rgba(0, 246, 255, 0.25); } }
-.neon-btn.ghost { border-color: rgba(190, 230, 255, 0.35); color: rgba(190, 230, 255, 0.6); box-shadow: none; font-size: 15px; padding: 9px 26px; letter-spacing: 3px; }
+.neon-btn.big { font-size: 19px; padding: 13px 48px; }
+.neon-btn.ghost { border-color: rgba(190, 230, 255, 0.35); color: rgba(190, 230, 255, 0.6); box-shadow: none; font-size: 13px; padding: 8px 22px; letter-spacing: 2px; }
 .neon-btn.ghost:hover { background: rgba(190, 230, 255, 0.15); color: #fff; }
 
 .controls { font-size: 15px; line-height: 2.1; letter-spacing: 1px; color: rgba(190, 235, 255, 0.8); }
@@ -351,11 +350,11 @@ canvas.game { display: block; position: fixed; inset: 0; }
 #void-bg {
   position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none;
   background-image:
-    radial-gradient(2px 2px at 25px 35px, rgba(255, 255, 255, 0.75), transparent),
-    radial-gradient(1.5px 1.5px at 90px 140px, rgba(0, 246, 255, 0.55), transparent),
-    radial-gradient(1px 1px at 160px 60px, rgba(255, 255, 255, 0.45), transparent),
-    radial-gradient(circle at 78% 22%, rgba(255, 47, 214, 0.10), transparent 45%),
-    radial-gradient(circle at 18% 82%, rgba(0, 246, 255, 0.10), transparent 45%);
+    radial-gradient(2px 2px at 25px 35px, rgba(255, 255, 255, 0.5), transparent),
+    radial-gradient(1.5px 1.5px at 90px 140px, rgba(0, 246, 255, 0.38), transparent),
+    radial-gradient(1px 1px at 160px 60px, rgba(255, 255, 255, 0.3), transparent),
+    radial-gradient(circle at 78% 22%, rgba(255, 47, 214, 0.07), transparent 45%),
+    radial-gradient(circle at 18% 82%, rgba(0, 246, 255, 0.07), transparent 45%);
   background-size: 220px 220px, 320px 320px, 180px 180px, 100% 100%, 100% 100%;
   background-repeat: repeat;
   animation: void-drift 140s linear infinite;
@@ -414,7 +413,7 @@ canvas.game { display: block; position: fixed; inset: 0; }
   font-size: 16px; font-weight: 700; color: #001018;
   background-color: rgba(0, 246, 255, 0.15);
   background-image: linear-gradient(135deg, var(--cy), var(--mg));
-  background-size: cover; background-position: center; background-repeat: no-repeat;
+  background-size: 200% 200%; background-position: 0% 0%; background-repeat: no-repeat;
   box-shadow: 0 0 12px rgba(0, 246, 255, 0.4);
 }
 .comm-avatar.has-img { color: transparent; }
@@ -460,13 +459,13 @@ canvas.game { display: block; position: fixed; inset: 0; }
 
 /* ---------------- menu secondary links ---------------- */
 /* homepage secondary links: low-emphasis, unified divider-separated text row */
-#menu { gap: 30px; }
-#menu .title-wrap { margin-bottom: 10px; }
-#hangar { gap: 10px; margin: 10px 0; }
-#menu-options { margin-top: 24px; }
+#menu { gap: 42px; }
+#menu .title-wrap { margin-bottom: 18px; }
+#hangar { gap: 10px; margin: 14px 0; }
+#menu-options { margin-top: 40px; }
 #menu-links {
   display: flex; align-items: center; justify-content: center; gap: 0;
-  margin-top: 24px;
+  margin-top: 36px;
 }
 #menu-links .neon-btn.ghost {
   font-size: 12px; letter-spacing: 2px; padding: 6px 16px;
@@ -1149,7 +1148,7 @@ body.touch-mode #radar {
 :root[data-theme="light"] .neon-btn {
   color: var(--text-strong);
   background: #ffffff;
-  border: 2px solid #0a0a0a;
+  border: 1.5px solid #0a0a0a;
   box-shadow: var(--panel-shadow);
 }
 :root[data-theme="light"] .neon-btn:hover {
