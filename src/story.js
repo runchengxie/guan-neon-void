@@ -1,5 +1,5 @@
 import { BOSS_KINDS, PLAYER_VARIANTS } from './ships.js';
-import { PROLOGUE, EPILOGUE } from './story-data.js';
+import { PROLOGUE, EPILOGUE, WINGMAN, BOSS_TAUNTS } from './story-data.js';
 
 // 视觉小说式剧情覆盖层：复用现有 .screen 机制，在战斗间隙弹对话。
 // 全部由剧情开关控制（?story 或菜单按钮），默认不启用，不影响正常玩法与现有 e2e 测试。
@@ -14,6 +14,57 @@ const MOOD_CELL = {
   battle: '100% 100%',
 };
 
+const PROLOGUE_SEEN_KEY = 'neonvoid.prologueSeen';
+
+function render(el, beat) {
+  el.name.textContent = beat.name || '';
+  el.text.textContent = beat.text || '';
+  if (beat.portrait) {
+    const cell = MOOD_CELL[beat.mood] || MOOD_CELL.neutral;
+    el.portrait.style.backgroundImage = `url("${beat.portrait}")`;
+    el.portrait.style.backgroundSize = '200% 200%';
+    el.portrait.style.backgroundPosition = cell;
+    el.portrait.textContent = '';
+    el.portrait.classList.add('has-img');
+  } else {
+    el.portrait.style.backgroundImage = '';
+    el.portrait.style.backgroundSize = '';
+    el.portrait.style.backgroundPosition = '';
+    el.portrait.textContent = (beat.name || '？').slice(0, 1);
+    el.portrait.classList.remove('has-img');
+  }
+}
+
+/* ---------------- non-blocking comms (radio chatter) ---------------- */
+// 这些在战斗中飘出，绝不暂停游戏，落在左侧 #comm 行后自动淡出。
+
+function emitComms(ctx, name, text, { colorHex = 0x00f6ff, portrait = null } = {}) {
+  ctx.hud.comm(name, text, { colorHex, portrait });
+}
+
+function captainQuip(ctx) {
+  const variant = PLAYER_VARIANTS.find((v) => v.id === ctx.player.variantId);
+  const persona = variant?.persona;
+  const quips = persona?.quips;
+  if (!quips || quips.length === 0) return;
+  const line = quips[Math.floor(Math.random() * quips.length)];
+  emitComms(ctx, `${persona.captain} · 舰长`, line, { colorHex: 0x00f6ff, portrait: persona.portrait });
+}
+
+function wingmanLine(ctx) {
+  if (!WINGMAN?.lines?.length) return;
+  const line = WINGMAN.lines[Math.floor(Math.random() * WINGMAN.lines.length)];
+  emitComms(ctx, WINGMAN.name, line, { colorHex: 0x3cff7b, portrait: WINGMAN.portrait });
+}
+
+function bossTaunt(ctx, kind) {
+  const lines = BOSS_TAUNTS[kind];
+  if (!lines || lines.length === 0) return;
+  const boss = BOSS_KINDS[kind] || BOSS_KINDS[0];
+  const line = lines[Math.floor(Math.random() * lines.length)];
+  emitComms(ctx, boss.persona, line, { colorHex: 0xff2040, portrait: boss.portrait });
+}
+
 export function setupStory(ctx, game, { enabled: initial = false } = {}) {
   const el = {
     root: document.getElementById('story'),
@@ -21,6 +72,7 @@ export function setupStory(ctx, game, { enabled: initial = false } = {}) {
     name: document.getElementById('story-name'),
     text: document.getElementById('story-text'),
     cont: document.getElementById('story-continue'),
+    skip: document.getElementById('story-skip'),
   };
 
   let enabled = initial;
@@ -28,40 +80,33 @@ export function setupStory(ctx, game, { enabled: initial = false } = {}) {
   let onClose = null;
   let returnScreen = 'none';
   let returnState = 'playing';
+  let autoT = 0;
+  let prologueSeen = false;
+  try { prologueSeen = localStorage.getItem(PROLOGUE_SEEN_KEY) === '1'; } catch { /* no storage */ }
 
-  function render(beat) {
-    el.name.textContent = beat.name || '';
-    el.text.textContent = beat.text || '';
-    if (beat.portrait) {
-      const cell = MOOD_CELL[beat.mood] || MOOD_CELL.neutral;
-      el.portrait.style.backgroundImage = `url("${beat.portrait}")`;
-      el.portrait.style.backgroundSize = '200% 200%';
-      el.portrait.style.backgroundPosition = cell;
-      el.portrait.textContent = '';
-      el.portrait.classList.add('has-img');
-    } else {
-      el.portrait.style.backgroundImage = '';
-      el.portrait.style.backgroundSize = '';
-      el.portrait.style.backgroundPosition = '';
-      el.portrait.textContent = (beat.name || '？').slice(0, 1);
-      el.portrait.classList.remove('has-img');
-    }
-  }
+  // in-game comms timers (only advance while actually playing)
+  let wingmanTimer = 10 + Math.random() * 8; // first wingman line ~10-18s in
+  let bossTimer = 12;
+  let bossKind = -1;
 
   // beats：本轮对话的若干句；returnScreen/returnState：关闭后回到的界面与状态。
-  function open(beats, { onDone, screen, state } = {}) {
+  // autoAdvance：>0 时若干秒后自动推进/关闭（用于 BOSS 登场等短狠话）。
+  function open(beats, { onDone, screen, state, autoAdvance = 0 } = {}) {
     queue = beats.slice();
     onClose = onDone || null;
     returnScreen = screen || 'none';
     returnState = state || 'playing';
     game.state = 'story';
     ctx.hud.showScreen('story');
-    render(queue.shift());
+    render(el, queue.shift());
+    clearTimeout(autoT);
+    if (autoAdvance > 0) autoT = setTimeout(advance, autoAdvance * 1000);
   }
 
   function advance() {
+    clearTimeout(autoT);
     if (queue.length > 0) {
-      render(queue.shift());
+      render(el, queue.shift());
       return;
     }
     ctx.hud.showScreen(returnScreen);
@@ -71,17 +116,24 @@ export function setupStory(ctx, game, { enabled: initial = false } = {}) {
     if (cb) cb();
   }
 
+  // skip the current dialogue entirely (prologue and boss intros both honour it)
+  function skip() {
+    clearTimeout(autoT);
+    queue = [];
+    advance();
+  }
+
   el.cont.addEventListener('click', advance);
+  el.skip.addEventListener('click', skip);
   el.root.addEventListener('click', (e) => {
     if (e.target === el.root) advance();
   });
 
-  // 序章：从菜单进入时先讲背景，确认后再正式开局。
+  // 序章：仅首次启动播放，看完或跳过都记到 localStorage，之后直接进战斗。
   function playPrologue(done) {
-    if (!enabled) {
-      if (done) done();
-      return;
-    }
+    if (!enabled) { if (done) done(); return; }
+    if (prologueSeen) { if (done) done(); return; }
+    try { localStorage.setItem(PROLOGUE_SEEN_KEY, '1'); } catch { /* no storage */ }
     const portrait = PROLOGUE.portrait;
     const beats = [
       { name: PROLOGUE.name, text: PROLOGUE.text, portrait, mood: PROLOGUE.mood || 'neutral' },
@@ -95,13 +147,14 @@ export function setupStory(ctx, game, { enabled: initial = false } = {}) {
     open(beats, { onDone: done, screen: 'none', state: 'playing' });
   }
 
-  // Boss 登场台词：战斗暂停，弹出该 Boss 的舰灵自白，确认后继续战斗。
+  // Boss 登场台词：战斗暂停，弹出该 Boss 的舰灵自白，几秒后或点击即继续。
   function playBossIntro(kind) {
     if (!enabled || game.state !== 'playing') return;
     const boss = BOSS_KINDS[kind] || BOSS_KINDS[0];
+    wingmanTimer = 14; // 别在 BOSS 登场瞬间插僚机台词
     open(
       [{ name: boss.persona, text: boss.intro, portrait: boss.portrait, mood: boss.mood || 'serious' }],
-      { screen: 'none', state: 'playing' },
+      { screen: 'none', state: 'playing', autoAdvance: 3.5 },
     );
   }
 
@@ -114,19 +167,30 @@ export function setupStory(ctx, game, { enabled: initial = false } = {}) {
     );
   }
 
-  // 升级间歇冒一句舰长人设台词，强化角色感（带舰长立绘头像）。
-  function quip() {
-    if (!enabled) return;
-    const variant = PLAYER_VARIANTS.find((v) => v.id === ctx.player.variantId);
-    const persona = variant?.persona;
-    const quips = persona?.quips;
-    if (!quips || quips.length === 0) return;
-    const line = quips[Math.floor(Math.random() * quips.length)];
-    ctx.hud.toast(`${persona.captain}：${line}`, 0x00f6ff, persona.portrait);
+  // 每帧推进：仅在剧情开启且正在战斗时，按节奏喷出僚机/BOSS 通讯。
+  function tick(dt) {
+    if (!enabled || game.state !== 'playing') return;
+    const boss = ctx.enemies.list.find((e) => e.active && e.isBoss);
+    if (boss) {
+      bossTimer -= dt;
+      if (bossTimer <= 0) {
+        bossTaunt(ctx, bossKind >= 0 ? bossKind : 0);
+        bossTimer = 10 + Math.random() * 4;
+      }
+      return; // BOSS 战里不插僚机闲聊
+    }
+    wingmanTimer -= dt;
+    if (wingmanTimer <= 0) {
+      wingmanLine(ctx);
+      wingmanTimer = 16 + Math.random() * 10;
+    }
   }
 
   // 钩子：EnemyManager 在 spawnBoss 末尾调用。
-  game.onBossSpawn = (kind) => playBossIntro(kind);
+  game.onBossSpawn = (kind) => {
+    bossKind = kind;
+    playBossIntro(kind);
+  };
 
   return {
     get enabled() {
@@ -138,6 +202,7 @@ export function setupStory(ctx, game, { enabled: initial = false } = {}) {
     playPrologue,
     playBossIntro,
     playEpilogue,
-    quip,
+    quip: () => captainQuip(ctx),
+    tick,
   };
 }

@@ -32,7 +32,7 @@ import {
   qualityProfile,
   saveSettings,
 } from './settings.js';
-import { addRunScore, loadMeta, newlyUnlocked, saveMeta } from './progression.js';
+import { addRunScore, loadMeta, newlyUnlocked, saveMeta, UNLOCK_ALL } from './progression.js';
 import {
   fetchLeaderboard,
   loadPlayerName,
@@ -240,9 +240,10 @@ function handleGameOver(score) {
   saveMeta(localStorage, metaState);
   hangar.refresh();
   $('go-total').textContent = metaState.totalScore.toLocaleString('zh-CN');
-  const names = newlyUnlocked(before, metaState.totalScore)
-    .map(unlockDisplayName)
-    .filter(Boolean);
+  // 调试期 UNLOCK_ALL 全解锁时，不再提示「新解锁」（本来就都开着）
+  const names = !UNLOCK_ALL
+    ? newlyUnlocked(before, metaState.totalScore).map(unlockDisplayName).filter(Boolean)
+    : [];
   $('go-unlocks').textContent = names.length > 0 ? `★ 新解锁：${names.join('、')} ★` : '';
   $('go-unlocks').classList.toggle('hidden', names.length === 0);
   if (story) story.playEpilogue();
@@ -558,6 +559,7 @@ renderer.setAnimationLoop(() => {
       if (story) story.quip();
     }
     game.updateCombo(dt);
+    if (story) story.tick(rdt);
     ctx.player.update(dt, ctx.time);
     ctx.enemies.update(dt, ctx.time);
     ctx.proj.update(dt);

@@ -4,11 +4,19 @@
 
 export const META_KEY = 'neonvoid.meta';
 
+// Temporary debug bypass: when true, every ship and skin is usable without any
+// lifetime score. Flip to false to restore the grind-based unlock curve below.
+// Kept as a single flag so the real progression system stays intact and can be
+// re-enabled in one place.
+export const UNLOCK_ALL = true;
+
 // Lifetime score thresholds. interceptor and the six original skins stay free.
+// Tuned so the first reward ship lands in ~2-4 runs and the full roster in a
+// dozen-ish, keeping the meta loop perceptible instead of a distant grind.
 export const SHIP_UNLOCKS = {
   interceptor: 0,
-  striker: 30000,
-  phantom: 100000,
+  striker: 6000,
+  phantom: 30000,
 };
 
 export const SKIN_UNLOCKS = {
@@ -18,9 +26,9 @@ export const SKIN_UNLOCKS = {
   orange: 0,
   violet: 0,
   white: 0,
-  gold: 15000,
-  crimson: 60000,
-  sakura: 150000,
+  gold: 3000,
+  crimson: 20000,
+  sakura: 60000,
 };
 
 export function normalizeMeta(raw) {
@@ -64,10 +72,12 @@ export function skinUnlockThreshold(skinId) {
 }
 
 export function isShipUnlocked(shipId, totalScore) {
+  if (UNLOCK_ALL) return true;
   return totalScore >= shipUnlockThreshold(shipId);
 }
 
 export function isSkinUnlocked(skinId, totalScore) {
+  if (UNLOCK_ALL) return true;
   return totalScore >= skinUnlockThreshold(skinId);
 }
 
@@ -99,4 +109,22 @@ export function newlyUnlocked(beforeTotal, afterTotal) {
     }
   }
   return result;
+}
+
+// The next still-locked ship or skin (smallest threshold above the current
+// total), or null once everything is unlocked. Drives the persistent
+// "next unlock" hint on the hangar so the meta loop stays visible.
+export function nextUnlock(totalScore) {
+  let best = null;
+  const consider = (kind, map) => {
+    for (const [id, threshold] of Object.entries(map)) {
+      if (threshold <= 0 || totalScore >= threshold) continue;
+      if (!best || threshold < best.threshold) {
+        best = { kind, id, threshold };
+      }
+    }
+  };
+  consider('ship', SHIP_UNLOCKS);
+  consider('skin', SKIN_UNLOCKS);
+  return best;
 }

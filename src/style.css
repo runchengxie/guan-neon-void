@@ -321,6 +321,65 @@ canvas.game { display: block; position: fixed; inset: 0; }
 .controls { font-size: 15px; line-height: 2.1; letter-spacing: 1px; color: rgba(190, 235, 255, 0.8); }
 .controls b { color: var(--or); text-shadow: 0 0 8px var(--or); padding: 0 2px; }
 
+/* operation legend on the start menu (moved up so new players see it first) */
+.controls-legend {
+  width: min(640px, 88vw);
+  padding: 12px 18px;
+  border: 1px solid rgba(0, 246, 255, 0.28);
+  border-radius: 12px;
+  background: rgba(2, 12, 22, 0.4);
+  box-shadow: 0 0 22px rgba(0, 246, 255, 0.1);
+}
+.legend-title {
+  font-size: 13px; letter-spacing: 6px; color: rgba(0, 246, 255, 0.7);
+  margin-bottom: 6px; text-shadow: 0 0 10px rgba(0, 246, 255, 0.4);
+}
+
+/* persistent next-unlock hint in the hangar */
+.unlock-hint {
+  margin-top: 6px; font-size: 12.5px; letter-spacing: 2px; min-height: 16px;
+  color: var(--or); text-shadow: 0 0 8px rgba(255, 160, 48, 0.5);
+}
+.unlock-hint.debug { color: rgba(120, 230, 255, 0.7); text-shadow: none; }
+
+/* non-blocking in-game comms (radio chatter that never pauses the fight) */
+#comm {
+  position: absolute;
+  left: max(18px, env(safe-area-inset-left));
+  top: 28%;
+  width: min(360px, 44vw);
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 10px 12px;
+  background: rgba(2, 10, 20, 0.55);
+  border: 1px solid rgba(0, 246, 255, 0.3);
+  border-left: 3px solid var(--cy);
+  border-radius: 10px;
+  box-shadow: 0 0 18px rgba(0, 246, 255, 0.15);
+  pointer-events: none; opacity: 0; z-index: 16;
+  transition: opacity 0.35s ease;
+}
+#comm.hidden { display: none; }
+#comm.show { opacity: 1; }
+.comm-avatar {
+  flex: 0 0 auto; width: 34px; height: 34px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px; font-weight: 700; color: #001018;
+  background-color: rgba(0, 246, 255, 0.15);
+  background-image: linear-gradient(135deg, var(--cy), var(--mg));
+  background-size: cover; background-position: center; background-repeat: no-repeat;
+  box-shadow: 0 0 12px rgba(0, 246, 255, 0.4);
+}
+.comm-avatar.has-img { color: transparent; }
+.comm-name {
+  flex: 0 0 auto; font-size: 14px; font-weight: 700; letter-spacing: 1px;
+  color: var(--cy); text-shadow: 0 0 10px rgba(0, 246, 255, 0.5); margin-top: 1px;
+}
+.comm-text { flex: 1 1 auto; font-size: 14px; line-height: 1.6; color: #dff6ff; }
+
+/* story overlay: skip + continue sit on one row */
+.story-actions { display: flex; gap: 12px; width: 100%; justify-content: flex-end; margin-top: 4px; }
+.story-actions .neon-btn { align-self: auto; }
+
 /* hangar: ship & skin selection */
 #hangar { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: -6px 0 4px; }
 .sel-label { font-size: 13px; letter-spacing: 6px; color: rgba(190, 235, 255, 0.55); }
@@ -542,6 +601,15 @@ body.touch-mode .controls-desktop { display: none; }
 }
 
 /* touch mode: weapon chips become tap targets, HUD compacted for phones */
+/* touch mode: pull the weapon chips out of the bottom-center stack and pin
+ * them just left of the right-hand skill cluster, so the right thumb handles
+ * both skills and weapon switches without crossing the screen */
+body.touch-mode #weapons {
+  position: fixed;
+  right: calc(max(16px, env(safe-area-inset-right)) + 152px);
+  bottom: max(clamp(92px, 14vh, 132px), calc(env(safe-area-inset-bottom) + 80px));
+  flex-direction: column; align-items: flex-end; gap: 8px; pointer-events: auto;
+}
 body.touch-mode .wpn {
   pointer-events: auto; padding: 10px 14px; cursor: pointer;
   touch-action: none; user-select: none; -webkit-user-select: none;
@@ -582,7 +650,7 @@ body.touch-mode #radar {
   body.touch-mode .bar { height: 7px; }
   body.touch-mode .bar-row { margin-bottom: 3px; }
   body.touch-mode .bar-block { margin-bottom: 5px; }
-  body.touch-mode #weapons { gap: 4px; }
+  body.touch-mode #weapons { gap: 4px; right: calc(max(10px, env(safe-area-inset-right)) + 132px); bottom: max(clamp(108px, 16vh, 140px), calc(env(safe-area-inset-bottom) + 96px)); }
   body.touch-mode .wpn { padding: 5px 7px; font-size: 10px; }
   body.touch-mode #touch-stick { bottom: max(clamp(96px, 18vh, 128px), calc(env(safe-area-inset-bottom) + 84px)); }
   body.touch-mode #touch-buttons { bottom: max(clamp(108px, 16vh, 140px), calc(env(safe-area-inset-bottom) + 96px)); }

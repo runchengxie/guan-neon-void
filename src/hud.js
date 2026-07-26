@@ -30,6 +30,10 @@ export class HUD {
       menu: $('menu'), pause: $('pause'), gameover: $('gameover'), upgrade: $('upgrade'),
       settings: $('settings'), leaderboard: $('leaderboard'), wishpool: $('wishpool'),
       story: $('story'),
+      comm: $('comm'),
+      commAvatar: $('comm-avatar'),
+      commName: $('comm-name'),
+      commText: $('comm-text'),
       upgradeCards: $('upgrade-cards'),
       goScore: $('go-score'), goWave: $('go-wave'), goKills: $('go-kills'), goHi: $('go-hi'),
       menuHi: $('menu-hi'),
@@ -112,6 +116,40 @@ export class HUD {
     this.el.hitmarker.classList.remove('show');
     void this.el.hitmarker.offsetWidth;
     this.el.hitmarker.classList.add('show');
+  }
+
+  /* non-blocking in-game dialogue line (radio chatter). Never pauses play;
+   * auto-fades after a few seconds. portrait + colorHex drive the avatar. */
+  comm(name, text, { colorHex, portrait } = {}) {
+    const el = this.el.comm;
+    const avatar = this.el.commAvatar;
+    this.el.commName.textContent = name || '';
+    this.el.commText.textContent = text || '';
+    if (portrait) {
+      avatar.style.backgroundImage = `url("${portrait}")`;
+      avatar.textContent = '';
+      avatar.classList.add('has-img');
+    } else {
+      avatar.style.backgroundImage = '';
+      avatar.textContent = (name || '？').slice(0, 1);
+      avatar.classList.remove('has-img');
+    }
+    if (colorHex !== undefined) {
+      const hex = `#${colorHex.toString(16).padStart(6, '0')}`;
+      avatar.style.boxShadow = `0 0 12px ${hex}`;
+      this.el.commName.style.color = hex;
+      this.el.commName.style.textShadow = `0 0 10px ${hex}`;
+    }
+    clearTimeout(this._commT);
+    clearTimeout(this._commT2);
+    el.classList.remove('show');
+    el.classList.remove('hidden');
+    void el.offsetWidth; // restart the fade-in transition
+    el.classList.add('show');
+    this._commT = setTimeout(() => {
+      el.classList.remove('show');
+      this._commT2 = setTimeout(() => el.classList.add('hidden'), 400);
+    }, 4200);
   }
 
   /* red arrow at screen edge pointing toward the damage source */

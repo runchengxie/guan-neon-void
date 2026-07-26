@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
   META_KEY,
+  SHIP_UNLOCKS,
+  SKIN_UNLOCKS,
+  UNLOCK_ALL,
   addRunScore,
   isShipUnlocked,
   isSkinUnlocked,
   loadMeta,
   newlyUnlocked,
+  nextUnlock,
   normalizeMeta,
   saveMeta,
   shipUnlockThreshold,
@@ -73,11 +77,21 @@ describe('saveMeta / addRunScore', () => {
 
 describe('ship unlocks', () => {
   it('keeps interceptor free and gates striker/phantom by lifetime score', () => {
+    const striker = SHIP_UNLOCKS.striker;
+    const phantom = SHIP_UNLOCKS.phantom;
     expect(isShipUnlocked('interceptor', 0)).toBe(true);
-    expect(isShipUnlocked('striker', 29999)).toBe(false);
-    expect(isShipUnlocked('striker', 30000)).toBe(true);
-    expect(isShipUnlocked('phantom', 99999)).toBe(false);
-    expect(isShipUnlocked('phantom', 100000)).toBe(true);
+    // UNLOCK_ALL short-circuits everything; otherwise the threshold is enforced.
+    if (UNLOCK_ALL) {
+      expect(isShipUnlocked('striker', striker - 1)).toBe(true);
+      expect(isShipUnlocked('striker', striker)).toBe(true);
+      expect(isShipUnlocked('phantom', phantom - 1)).toBe(true);
+      expect(isShipUnlocked('phantom', phantom)).toBe(true);
+    } else {
+      expect(isShipUnlocked('striker', striker - 1)).toBe(false);
+      expect(isShipUnlocked('striker', striker)).toBe(true);
+      expect(isShipUnlocked('phantom', phantom - 1)).toBe(false);
+      expect(isShipUnlocked('phantom', phantom)).toBe(true);
+    }
   });
 
   it('treats unknown ship ids as free (no accidental lockout)', () => {
@@ -94,10 +108,34 @@ describe('skin unlocks', () => {
   });
 
   it('gates the reward skins by lifetime score', () => {
-    expect(isSkinUnlocked('gold', 14999)).toBe(false);
-    expect(isSkinUnlocked('gold', 15000)).toBe(true);
-    expect(skinUnlockThreshold('crimson')).toBe(60000);
-    expect(skinUnlockThreshold('sakura')).toBe(150000);
+    const gold = SKIN_UNLOCKS.gold;
+    const crimson = SKIN_UNLOCKS.crimson;
+    const sakura = SKIN_UNLOCKS.sakura;
+    expect(skinUnlockThreshold('crimson')).toBe(crimson);
+    expect(skinUnlockThreshold('sakura')).toBe(sakura);
+    if (UNLOCK_ALL) {
+      expect(isSkinUnlocked('gold', gold - 1)).toBe(true);
+      expect(isSkinUnlocked('gold', gold)).toBe(true);
+    } else {
+      expect(isSkinUnlocked('gold', gold - 1)).toBe(false);
+      expect(isSkinUnlocked('gold', gold)).toBe(true);
+    }
+  });
+});
+
+describe('nextUnlock', () => {
+  it('returns the smallest still-locked threshold above the current total', () => {
+    const gold = SKIN_UNLOCKS.gold;
+    const striker = SHIP_UNLOCKS.striker;
+    expect(nextUnlock(0)).toEqual({ kind: 'skin', id: 'gold', threshold: gold });
+    expect(nextUnlock(gold - 1).id).toBe('gold');
+    expect(nextUnlock(gold).id).toBe('striker');
+    expect(nextUnlock(striker).threshold).toBe(SKIN_UNLOCKS.crimson);
+  });
+
+  it('returns null once every reward is unlocked', () => {
+    const maxT = Math.max(...Object.values(SHIP_UNLOCKS), ...Object.values(SKIN_UNLOCKS));
+    expect(nextUnlock(maxT + 1)).toBeNull();
   });
 });
 
@@ -114,7 +152,7 @@ describe('unlockProgress', () => {
 
 describe('newlyUnlocked', () => {
   it('lists everything crossed by the score increase', () => {
-    expect(newlyUnlocked(29000, 61000)).toEqual([
+    expect(newlyUnlocked(5000, 21000)).toEqual([
       { kind: 'ship', id: 'striker' },
       { kind: 'skin', id: 'crimson' },
     ]);

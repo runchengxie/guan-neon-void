@@ -2,8 +2,10 @@
 import { VARIANT_STATS } from './player.js';
 import { PLAYER_VARIANTS, SKINS } from './ships.js';
 import {
+  UNLOCK_ALL,
   isShipUnlocked,
   isSkinUnlocked,
+  nextUnlock,
   shipUnlockThreshold,
   skinUnlockThreshold,
   unlockProgress,
@@ -63,6 +65,31 @@ export function setupHangar(ctx, {
       const skin = SKINS.find((item) => item.id === button.dataset.id);
       button.title = unlocked ? skin.name : `${skin.name} · 累计 ${fmt(skinUnlockThreshold(skin.id))} 分解锁`;
     }
+    refreshUnlockHint(total);
+  };
+
+  // Persistent "next unlock" line so the meta loop stays visible without
+  // forcing the player to click a locked item. Shows a debug note while the
+  // temporary UNLOCK_ALL bypass is on.
+  const refreshUnlockHint = (total) => {
+    const el = get('unlock-hint');
+    if (!el) return;
+    if (UNLOCK_ALL) {
+      el.textContent = '全部机体与涂装已开放（调试模式）';
+      el.classList.add('debug');
+      return;
+    }
+    el.classList.remove('debug');
+    const next = nextUnlock(total);
+    if (!next) {
+      el.textContent = '已解锁全部机体与涂装';
+      return;
+    }
+    const name = next.kind === 'ship'
+      ? PLAYER_VARIANTS.find((v) => v.id === next.id)?.name
+      : SKINS.find((s) => s.id === next.id)?.name;
+    const remaining = next.threshold - total;
+    el.textContent = `下个解锁：${name} · 还差 ${fmt(remaining)} 分（累计 ${fmt(total)}）`;
   };
 
   const apply = () => {
@@ -80,7 +107,7 @@ export function setupHangar(ctx, {
     button.className = 'ship-btn';
     button.dataset.id = variant.id;
     const threshold = shipUnlockThreshold(variant.id);
-    button.innerHTML = threshold > 0
+    button.innerHTML = (threshold > 0 && !UNLOCK_ALL)
       ? `${variant.name}<i class="lock-tag">🔒 ${fmt(threshold)}</i>`
       : variant.name;
     button.addEventListener('click', () => {
