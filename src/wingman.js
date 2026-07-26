@@ -37,6 +37,10 @@ export class Wingman {
     this.pos = this.ship.position;
     this.vel = new THREE.Vector3();
     this.maxHp = 80;
+    this.dmgMul = 1;
+    this.fireRateMul = 1;
+    this.respawnMul = 1;
+    this.upStacks = {};
     this.hp = 0;
     this.fireT = 0;
     this.dmgT = 0;
@@ -67,6 +71,11 @@ export class Wingman {
   reset() {
     this.alive = false;
     this.respawnT = 0;
+    this.maxHp = 80;
+    this.dmgMul = 1;
+    this.fireRateMul = 1;
+    this.respawnMul = 1;
+    this.upStacks = {};
     this.ship.visible = false;
     this.rootEl?.classList.add('hidden');
     this._syncBars();
@@ -111,13 +120,13 @@ export class Wingman {
 
       this.fireT -= dt;
       if (this.fireT <= 0) {
-        this.fireT = FIRE_CD;
+        this.fireT = FIRE_CD / this.fireRateMul;
         this._muzzle.copy(this.pos).addScaledVector(this._dir, 4);
         this.ctx.proj.spawnBullet({
           pos: this._muzzle,
           dir: this._dir.clone(),
           speed: BULLET_SPEED,
-          dmg: BULLET_DMG,
+          dmg: BULLET_DMG * this.dmgMul,
           radius: 1.6,
           life: 2.2,
           color: ALLY_COLOR,
@@ -141,7 +150,7 @@ export class Wingman {
 
     if (this.hp <= 0) {
       this.alive = false;
-      this.respawnT = 9;
+      this.respawnT = 9 * this.respawnMul;
       this.ship.visible = false;
       this.rootEl?.classList.add('hidden');
       this.ctx.hud.toast('僚机被击落，重组中…', ALLY_COLOR);

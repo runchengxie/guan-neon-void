@@ -476,7 +476,7 @@ $('wpn-missile')!.addEventListener('pointerup', selectWeapon('missile'));
 $('wpn-laser')!.addEventListener('pointerup', selectWeapon('laser'));
 
 /* ---------------- upgrade picks ---------------- */
-const showUpgrades = createUpgradePresenter(ctx, game, { autoTest: runtime.autotest });
+const { showUpgrades, showWingmanUpgrades } = createUpgradePresenter(ctx, game, { autoTest: runtime.autotest });
 
 window.addEventListener('keydown', (e: KeyboardEvent) => {
   if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return; // typing a nickname or feedback
@@ -527,6 +527,7 @@ if (runtime.e2e) {
 /* ---------------- main loop ---------------- */
 let lastT = performance.now();
 let menuCamA = 0;
+let upgradeToggle = false;
 
 renderer.setAnimationLoop(() => {
   const now = performance.now();
@@ -569,7 +570,13 @@ renderer.setAnimationLoop(() => {
     ctx.dt = dt;
     if (game.pendingUpgrade && state === 'playing' && ctx.enemies.state === 'intermission') {
       game.pendingUpgrade = false;
-      showUpgrades();
+      const canWingman = !!(ctx.wingman && story && story.enabled);
+      if (canWingman && upgradeToggle) {
+        showWingmanUpgrades();
+      } else {
+        showUpgrades();
+      }
+      upgradeToggle = !upgradeToggle;
       if (story) story.quip();
     }
     game.updateCombo(dt);

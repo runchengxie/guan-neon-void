@@ -16,6 +16,11 @@ const PATHS = {
   power: '<path d="M13 2 L5 13 H11 L10 22 L19 10 H12 Z"/>',
   flare: '<path d="M12 3 V8 M12 16 V21 M3 12 H8 M16 12 H21"/><circle cx="12" cy="12" r="2.5"/>',
   aim: '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="1.5"/><path d="M12 1 V4 M12 20 V23 M1 12 H4 M20 12 H23"/>',
+  // wingman upgrade track
+  'w-dmg': '<path d="M12 3 L14 10 L21 12 L14 14 L12 21 L10 14 L3 12 L10 10 Z"/>',
+  'w-hull': '<path d="M12 3 L20 7.5 V15 L12 21 L4 15 V7.5 Z"/>',
+  'w-resp': '<path d="M12 4 a8 8 0 1 1 -5.7 2.4 M12 4 V10"/>',
+  'w-rof': '<path d="M4 8 H20 M4 12 H20 M4 16 H20"/>',
 };
 
 export function iconSvg(name, { size = 40 } = {}) {

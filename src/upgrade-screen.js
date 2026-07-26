@@ -1,13 +1,15 @@
 
-import { applyUpgrade, rollUpgrades } from './upgrades.js';
+import { applyUpgrade, rollUpgrades, applyWingmanUpgrade, rollWingmanUpgrades } from './upgrades.js';
 import { iconSvg } from './icons.js';
 
 export function createUpgradePresenter(ctx, game, { autoTest = false } = {}) {
-  return function showUpgrades() {
-    const picks = rollUpgrades(ctx.player, 3);
+  // Shared presenter for both the player track and the wingman track.
+  // `target` is the entity being upgraded; `roll`/`apply` operate on it.
+  function present({ target, roll, apply, toastColor }) {
+    const picks = roll(target, 3);
     if (picks.length === 0) return;
     if (autoTest) {
-      applyUpgrade(ctx.player, picks[0]);
+      apply(target, picks[0]);
       console.log(`[autotest] upgrade: ${picks[0].id}`);
       return;
     }
@@ -43,14 +45,14 @@ export function createUpgradePresenter(ctx, game, { autoTest = false } = {}) {
 
     const applySelected = () => {
       if (!selected || game.state !== 'upgrade') return;
-      if (!applyUpgrade(ctx.player, selected)) return;
+      if (!apply(target, selected)) return;
       ctx.audio.upgradeSelect();
-      ctx.hud.toast(`${selected.name} 已装备`, 0x00f6ff);
+      ctx.hud.toast(`${selected.name} 已装备`, toastColor);
       finish();
     };
 
     for (const upgrade of picks) {
-      const stack = ctx.player.upStacks[upgrade.id] || 0;
+      const stack = target.upStacks[upgrade.id] || 0;
       const card = document.createElement('div');
       card.className = 'up-card';
       card.innerHTML = `<span class="up-icon">${iconSvg(upgrade.id)}</span>`
@@ -83,5 +85,21 @@ export function createUpgradePresenter(ctx, game, { autoTest = false } = {}) {
     }
 
     ctx.hud.showScreen('upgrade');
-  };
+  }
+
+  const showUpgrades = () => present({
+    target: ctx.player,
+    roll: rollUpgrades,
+    apply: applyUpgrade,
+    toastColor: 0x00f6ff,
+  });
+
+  const showWingmanUpgrades = () => present({
+    target: ctx.wingman,
+    roll: rollWingmanUpgrades,
+    apply: applyWingmanUpgrade,
+    toastColor: 0x39ffa0,
+  });
+
+  return { showUpgrades, showWingmanUpgrades };
 }

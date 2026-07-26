@@ -31,3 +31,31 @@ export function applyUpgrade(player, upgrade) {
   upgrade.apply(player);
   return true;
 }
+
+// Separate upgrade track for the story-mode wingman (僚机). Kept in its own
+// array so the 12 player upgrades above and their unique-id contract are
+// untouched. Each `apply(w)` mutates the wingman instance instead of the player.
+export const WINGMAN_UPGRADES = [
+  { id: 'w-dmg',  icon: '✸', name: '僚机增幅弹', desc: '僚机伤害 +20%',          max: 4, apply: (w) => { w.dmgMul *= 1.2; } },
+  { id: 'w-hull', icon: '⬡', name: '僚机装甲',   desc: '僚机结构上限 +40，立即补满', max: 3, apply: (w) => { w.maxHp += 40; if (w.alive) w.hp += 40; } },
+  { id: 'w-resp', icon: '↻', name: '快速重组',   desc: '僚机重组时间 -25%',        max: 3, apply: (w) => { w.respawnMul *= 0.75; } },
+  { id: 'w-rof',  icon: '≡', name: '僚机速射',   desc: '僚机射速 +15%',            max: 3, apply: (w) => { w.fireRateMul *= 1.15; } },
+];
+
+export function rollWingmanUpgrades(wingman, n = 3, random = Math.random) {
+  const pool = WINGMAN_UPGRADES.filter((upgrade) => (wingman.upStacks[upgrade.id] || 0) < upgrade.max);
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  const count = Number.isFinite(n) ? Math.max(0, Math.floor(n)) : 0;
+  return pool.slice(0, Math.min(count, pool.length));
+}
+
+export function applyWingmanUpgrade(wingman, upgrade) {
+  const stacks = wingman.upStacks[upgrade.id] || 0;
+  if (stacks >= upgrade.max) return false;
+  wingman.upStacks[upgrade.id] = stacks + 1;
+  upgrade.apply(wingman);
+  return true;
+}

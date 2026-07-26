@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyUpgrade, rollUpgrades, UPGRADES } from './upgrades.js';
+import { applyUpgrade, rollUpgrades, UPGRADES, applyWingmanUpgrade, rollWingmanUpgrades, WINGMAN_UPGRADES } from './upgrades.js';
 
 function makePlayer() {
   return {
@@ -114,5 +114,38 @@ describe('applyUpgrade', () => {
     expect(player.maxShield).toBe(100);
     expect(player.shield).toBe(50);
     expect(player.upStacks.shield).toBe(item.max);
+  });
+});
+
+describe('WINGMAN_UPGRADES', () => {
+  function makeWingman() {
+    return { upStacks: {}, dmgMul: 1, maxHp: 80, respawnMul: 1, fireRateMul: 1, alive: false, hp: 0 };
+  }
+
+  it('uses unique ids and positive stack limits, separate from the player track', () => {
+    const ids = WINGMAN_UPGRADES.map((u) => u.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(ids.some((id) => UPGRADES.some((u) => u.id === id))).toBe(false);
+    for (const u of WINGMAN_UPGRADES) expect(u.max).toBeGreaterThan(0);
+  });
+
+  it('applies the w-dmg effect to the wingman instance', () => {
+    const w = makeWingman();
+    const dmg = WINGMAN_UPGRADES.find((u) => u.id === 'w-dmg');
+    applyWingmanUpgrade(w, dmg);
+    expect(w.dmgMul).toBeCloseTo(1.2);
+    expect(w.upStacks['w-dmg']).toBe(1);
+  });
+
+  it('rolls available wingman upgrades and respects the stack limit', () => {
+    const w = makeWingman();
+    const picks = rollWingmanUpgrades(w, 4, () => 0.1);
+    expect(picks.length).toBeGreaterThan(0);
+    const item = picks[0];
+    applyWingmanUpgrade(w, item);
+    expect(w.upStacks[item.id]).toBe(1);
+    // maxed out -> further apply refused
+    w.upStacks[item.id] = item.max;
+    expect(applyWingmanUpgrade(w, item)).toBe(false);
   });
 });
