@@ -1,5 +1,6 @@
 
 import { applyUpgrade, rollUpgrades } from './upgrades.js';
+import { iconSvg } from './icons.js';
 
 export function createUpgradePresenter(ctx, game, { autoTest = false } = {}) {
   return function showUpgrades() {
@@ -52,7 +53,7 @@ export function createUpgradePresenter(ctx, game, { autoTest = false } = {}) {
       const stack = ctx.player.upStacks[upgrade.id] || 0;
       const card = document.createElement('div');
       card.className = 'up-card';
-      card.innerHTML = `<span class="up-icon">${upgrade.icon}</span>`
+      card.innerHTML = `<span class="up-icon">${iconSvg(upgrade.id)}</span>`
         + `<div class="up-name">${upgrade.name}</div>`
         + `<div class="up-desc">${upgrade.desc}</div>`
         + `<div class="up-stack">${stack > 0 ? `已装备 ${stack}/${upgrade.max}` : `可叠加 ${upgrade.max} 层`}</div>`;

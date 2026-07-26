@@ -4,6 +4,8 @@
   --or: #ffa030;
   --rd: #ff3050;
   --gn: #3cff7b;
+  --font-body: "Courier New", "Consolas", monospace;
+  --font-display: "Orbitron", "Bank Gothic", "Eurostile", "Arial Narrow", system-ui, sans-serif;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -246,6 +248,7 @@ canvas.game { display: block; position: fixed; inset: 0; }
   box-shadow: 0 0 40px rgba(0, 246, 255, 0.75), inset 0 0 30px rgba(0, 246, 255, 0.16);
 }
 .up-card .up-icon { font-size: 42px; color: var(--cy); text-shadow: 0 0 16px var(--cy); display: block; margin-bottom: 12px; }
+.up-card .up-icon .ic { width: 42px; height: 42px; filter: drop-shadow(0 0 8px var(--cy)); }
 .up-card .up-name { font-size: 19px; font-weight: 700; letter-spacing: 3px; color: #fff; margin-bottom: 10px; }
 .up-card .up-desc { font-size: 13.5px; line-height: 1.6; color: rgba(190, 235, 255, 0.8); }
 .up-card .up-stack { margin-top: 10px; font-size: 12px; letter-spacing: 2px; color: var(--or); }
@@ -273,7 +276,8 @@ canvas.game { display: block; position: fixed; inset: 0; }
 .title-wrap h1 {
   font-size: clamp(54px, 10vw, 118px); font-weight: 700; letter-spacing: 0.14em;
   color: #eaffff;
-  text-shadow: 0 0 10px var(--cy), 0 0 34px var(--cy), 0 0 80px var(--mg), 0 0 140px var(--mg);
+  font-family: var(--font-display);
+  text-shadow: 0 0 12px var(--cy), 0 0 44px rgba(0, 246, 255, 0.45);
   animation: title-flicker 4s linear infinite;
 }
 @keyframes title-flicker {
@@ -333,6 +337,27 @@ canvas.game { display: block; position: fixed; inset: 0; }
 /* operation legend on the start menu (moved up so new players see it first).
  * kept intentionally light so it reads as secondary help, not competing with
  * the title / start button. */
+
+/* live "void" starfield behind the menu: pure CSS, no JS, no canvas,
+ * so it can't touch the game loop or the e2e gate. content sits above it. */
+#void-bg {
+  position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none;
+  background-image:
+    radial-gradient(2px 2px at 25px 35px, rgba(255, 255, 255, 0.75), transparent),
+    radial-gradient(1.5px 1.5px at 90px 140px, rgba(0, 246, 255, 0.55), transparent),
+    radial-gradient(1px 1px at 160px 60px, rgba(255, 255, 255, 0.45), transparent),
+    radial-gradient(circle at 78% 22%, rgba(255, 47, 214, 0.10), transparent 45%),
+    radial-gradient(circle at 18% 82%, rgba(0, 246, 255, 0.10), transparent 45%);
+  background-size: 220px 220px, 320px 320px, 180px 180px, 100% 100%, 100% 100%;
+  background-repeat: repeat;
+  animation: void-drift 140s linear infinite;
+}
+@keyframes void-drift {
+  from { background-position: 0 0, 0 0, 0 0, 0 0, 0 0; }
+  to { background-position: 220px 440px, -320px 320px, 180px -360px, 0 0, 0 0; }
+}
+#menu > *:not(#void-bg) { position: relative; z-index: 1; }
+
 .controls-legend {
   width: min(620px, 88vw);
   padding: 10px 16px;
@@ -344,6 +369,11 @@ canvas.game { display: block; position: fixed; inset: 0; }
   font-size: 12px; letter-spacing: 5px; color: rgba(0, 246, 255, 0.6);
   margin-bottom: 5px; text-shadow: none;
 }
+.controls-legend > summary { list-style: none; cursor: pointer; }
+.controls-legend > summary::-webkit-details-marker { display: none; }
+.legend-toggle { font-size: 10px; letter-spacing: 2px; opacity: 0.55; margin-left: 6px; }
+.controls-legend[open] > summary { margin-bottom: 8px; }
+.controls-legend[open] .legend-toggle { display: none; }
 
 /* persistent next-unlock hint in the hangar */
 .unlock-hint {
@@ -416,7 +446,7 @@ canvas.game { display: block; position: fixed; inset: 0; }
 .skin-btn:hover { transform: scale(1.2); }
 .skin-btn.active { border-color: #fff; box-shadow: 0 0 16px var(--sw), 0 0 4px #fff; transform: scale(1.15); }
 
-.screen h2 { font-size: clamp(38px, 6vw, 64px); letter-spacing: 0.3em; color: #fff; text-shadow: 0 0 18px var(--rd), 0 0 50px var(--rd); }
+.screen h2 { font-size: clamp(38px, 6vw, 64px); letter-spacing: 0.3em; color: #fff; font-family: var(--font-display); text-shadow: 0 0 18px var(--rd), 0 0 50px var(--rd); }
 #pause h2 { text-shadow: 0 0 18px var(--cy), 0 0 50px var(--cy); }
 .alt-title { text-shadow: 0 0 18px var(--cy), 0 0 50px var(--cy) !important; }
 
