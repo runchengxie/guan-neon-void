@@ -1,0 +1,77 @@
+import { expect, test } from '@playwright/test';
+
+// Regression guard for two landscape-phone HUD overlaps reported in the field:
+//   1) weapon chips (1/2/3/火力) sitting on top of the centred status panel
+//      (结构/护盾/能量/僚机).
+//   2) the pause button (top-right) overlapping the right-thumb skill cluster
+//      (闪避/热诱/新星/推进/导弹).
+// Both are caught by asserting the relevant bounding boxes do NOT intersect.
+// Viewport is a typical phone landscape: width > 760px and height <= 520px, so
+// the @media (orientation: landscape) and (max-height: 520px) rules apply.
+test.use({
+  viewport: { width: 844, height: 390 },
+  hasTouch: true,
+  isMobile: true,
+});
+
+test.beforeEach(async ({ page }) => {
+  await page.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, (route) => {
+    route.fulfill({ status: 200, contentType: 'application/javascript', body: '' });
+  });
+});
+
+// Two axis-aligned boxes overlap unless one is strictly to the left/right/above/
+// below the other. A 1px slack tolerates sub-pixel rounding without masking a
+// real overlap. A missing box can't prove "no overlap", so treat it as overlap.
+function boxesOverlap(a, b, slack = 1) {
+  if (!a || !b) return true;
+  return !(
+    a.x + a.width + slack <= b.x ||
+    b.x + b.width + slack <= a.x ||
+    a.y + a.height + slack <= b.y ||
+    b.y + b.height + slack <= a.y
+  );
+}
+
+test('@smoke landscape: HUD does not overlap (weapons vs status, pause vs skills)', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(`pageerror: ${error.message}`));
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(`console: ${message.text()}`);
+  });
+
+  await page.goto('/?e2e');
+
+  // Force touch controls (sets body.touch-mode so the landscape touch rules
+  // run). The menu has no scroll container, so in a short landscape viewport
+  // the mode/start buttons sit outside the viewport and Playwright's
+  // actionability check refuses a real click — fire the handlers directly via
+  // JS .click() instead. The overlap assertions below are what we actually guard.
+  await page.evaluate(() => document.querySelector('button.mode-btn[data-mode="touch"]').click());
+  await page.evaluate(() => document.querySelector('#btn-start').click());
+
+  await page.waitForFunction(
+    () => globalThis.__NEON_VOID_TEST__?.snapshot().state === 'playing',
+    null,
+    { timeout: 15_000 },
+  );
+
+  const panelBc = await page.locator('#panel-bc').boundingBox();
+  const weapons = await page.locator('#weapons').boundingBox();
+  const pause = await page.locator('#touch-pause').boundingBox();
+  const skillCluster = await page.locator('#touch-buttons').boundingBox();
+
+  // 1) weapon chips must not sit on top of the status panel
+  expect(
+    boxesOverlap(weapons, panelBc),
+    'weapons should not overlap the status panel (结构/护盾/能量/僚机)',
+  ).toBe(false);
+
+  // 2) pause button must not overlap the right-thumb skill cluster
+  expect(
+    boxesOverlap(pause, skillCluster),
+    'pause must not overlap the skill cluster (闪避/热诱/新星/…)',
+  ).toBe(false);
+
+  expect(errors).toEqual([]);
+});

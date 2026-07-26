@@ -778,24 +778,48 @@ body.touch-mode #radar {
   .up-card .up-desc { font-size: 11.5px; line-height: 1.4; }
   .up-card .up-stack { margin-top: 2px; }
 }
-/* landscape short viewports (e.g. landscape phones): a landscape phone is wider
-   than 760px so the @media (max-width:760px) rules never apply, and #weapons
-   stays centered/bottom but in touch mode the fixed right-side column can sit
-   mid-screen. Pin it to the very bottom edge, compact, so it never covers the
-   centre crosshair. Coexists with the max-width rule (later source wins). */
+/* landscape short viewports (e.g. landscape phones): wider than 760px so the
+ * @media (max-width:760px) rules never apply, but the HUD still needs to avoid
+ * two real overlaps reported on devices:
+ *   1) #weapons (1/2/3/火力) vs the centred status panel (#panel-bc) — the old
+ *      rule re-centred #weapons to the bottom-middle, sitting on the
+ *      shield/energy/wingman bars.
+ *   2) #touch-pause (top-right) vs #touch-buttons skill cluster (bottom-right)
+ *      — on short heights the bottom-anchored cluster crept up under the pause.
+ * Fix: status panel -> bottom-LEFT, #weapons pinned to the RIGHT edge by the
+ * right thumb, and the right-rail (pause -> skills) stacked from the TOP so the
+ * two can never collide vertically. The centre flight path stays clear. */
 @media (orientation: landscape) and (max-height: 520px) {
+  /* status panel: bottom-left, compact, never shares the centre with weapons */
+  body.touch-mode #panel-bc {
+    left: max(10px, env(safe-area-inset-left));
+    right: auto;
+    transform: none;
+    width: auto;
+    max-width: min(320px, 40vw);
+    align-items: flex-start;
+    bottom: max(8px, env(safe-area-inset-bottom));
+  }
+  body.touch-mode .bar { height: 7px; }
+  body.touch-mode .bar-row { margin-bottom: 3px; }
+  body.touch-mode .bar-block { margin-bottom: 5px; }
+
+  /* weapons: stay on the RIGHT edge by the right thumb; explicitly un-centred
+   * (no left:50% / translateX) so they cannot sit on the status panel. Wraps to
+   * a second row if space is tight rather than growing into the centre. */
   body.touch-mode #weapons {
     position: fixed;
-    left: 50%;
-    transform: translateX(-50%);
-    right: auto;
+    left: auto;
+    right: max(14px, env(safe-area-inset-right));
+    transform: none;
     bottom: max(8px, env(safe-area-inset-bottom));
     flex-direction: row;
+    flex-wrap: wrap;
     align-items: center;
-    justify-content: center;
+    justify-content: flex-end;
     gap: 6px;
     width: auto;
-    max-width: 92vw;
+    max-width: 240px;
     z-index: 16;
   }
   body.touch-mode #weapons .wpn {
@@ -803,6 +827,22 @@ body.touch-mode #radar {
     font-size: 11px;
     white-space: nowrap;
   }
+
+  /* right-rail stack: pause at the top-right, skill cluster directly beneath
+   * it (anchored from the top), so they can never overlap vertically even on
+   * very short landscape heights */
+  body.touch-mode #touch-pause {
+    top: max(14px, env(safe-area-inset-top));
+    right: max(14px, env(safe-area-inset-right));
+    bottom: auto;
+  }
+  body.touch-mode #touch-buttons {
+    top: calc(max(14px, env(safe-area-inset-top)) + 44px + 10px);
+    bottom: auto;
+    right: max(14px, env(safe-area-inset-right));
+  }
+  body.touch-mode .touch-btn { width: 52px; height: 52px; font-size: 12px; }
+  body.touch-mode #touch-buttons { grid-template-columns: repeat(2, 52px); gap: 10px; }
 }
 
 /* LIGHT THEME OVERRIDES — scoped to :root[data-theme="light"].
