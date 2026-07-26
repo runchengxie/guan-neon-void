@@ -5,10 +5,9 @@ import { PROLOGUE, EPILOGUE, WINGMAN, BOSS_TAUNTS } from './story-data.js';
 // 全部由剧情开关控制（?story 或菜单按钮），默认不启用，不影响正常玩法与现有 e2e 测试。
 // 不碰任何战斗数学，也不引入新构建依赖。
 //
-// 立绘目前是 2x2 精灵图（一张 webp 内含 neutral/smile/serious/battle 四格），
-// 用 CSS background-size: 200% 200% 配合 background-position 裁出对应表情那一格。
-// portrait 既可以是单张 URL 字符串，也可以是 { neutral, smile, serious, battle }
-// 的映射（之后补独立美术即可直接切换）。没有对应图片时回退到名字首字。
+// 立绘是独立 webp 文件，每个情绪一张（neutral/smile/serious/battle），
+// 由 portrait 映射分发：{ neutral, smile, serious, battle }。
+// 剧情按 beat.mood 取对应文件；没有对应图片时回退到名字首字。
 
 const PROLOGUE_SEEN_KEY = 'neonvoid.prologueSeen';
 
@@ -20,23 +19,15 @@ function portraitUrl(portrait, mood) {
   return portrait || null;
 }
 
-// 2x2 精灵图里每格对应的 background-position：左上=neutral，右上=smile，左下=serious，右下=battle。
-const MOOD_CELL = {
-  neutral: '0% 0%',
-  smile: '100% 0%',
-  serious: '0% 100%',
-  battle: '100% 100%',
-};
-
 function render(el, beat) {
   el.name.textContent = beat.name || '';
   el.text.textContent = beat.text || '';
   const portrait = portraitUrl(beat.portrait, beat.mood);
   if (portrait) {
-    // 2x2 精灵图：裁出当前情绪对应那一格，避免把四张脸一起显示。
+    // 单图立绘：按情绪取对应文件，直接铺满容器。
     el.portrait.style.backgroundImage = `url("${portrait}")`;
-    el.portrait.style.backgroundSize = '200% 200%';
-    el.portrait.style.backgroundPosition = MOOD_CELL[beat.mood] || '0% 0%';
+    el.portrait.style.backgroundSize = 'cover';
+    el.portrait.style.backgroundPosition = 'center';
     el.portrait.textContent = '';
     el.portrait.classList.add('has-img');
   } else {

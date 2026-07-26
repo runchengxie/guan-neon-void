@@ -3,7 +3,12 @@
 
 export const PROLOGUE = {
   name: '领航员 · 星',
-  portrait: '/story/navigator.webp',
+  portrait: {
+    neutral: '/story/navigator-neutral.webp',
+    smile: '/story/navigator-smile.webp',
+    serious: '/story/navigator-serious.webp',
+    battle: '/story/navigator-battle.webp',
+  },
   mood: 'neutral',
   text: '欢迎回到舰桥，舰长。虚空边缘的母巢正在苏醒，各色舰灵也嗅到了战意。',
   beats: [
@@ -14,7 +19,12 @@ export const PROLOGUE = {
 
 export const EPILOGUE = {
   name: '领航员 · 星',
-  portrait: '/story/navigator.webp',
+  portrait: {
+    neutral: '/story/navigator-neutral.webp',
+    smile: '/story/navigator-smile.webp',
+    serious: '/story/navigator-serious.webp',
+    battle: '/story/navigator-battle.webp',
+  },
   mood: 'neutral',
   text: '母巢退去，但虚空从不安静。这一程，你和数据里的舰灵并肩走到了最后。',
 };
@@ -22,7 +32,8 @@ export const EPILOGUE = {
 // 僚机无线电：战斗中不定期飘出，绝不停下游戏（对应 #comm 行）。
 export const WINGMAN = {
   name: '僚机 · 赤羽',
-  portrait: '/story/wingman.webp',
+  // 暂无僚机独立立绘素材（wingman.webp 未提供），立绘回退到名字首字。
+  portrait: null,
   lines: [
     '左翼已清空，舰长，保持节奏。',
     '能量回充正常，放心过载推进。',

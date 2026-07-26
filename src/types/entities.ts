@@ -152,10 +152,18 @@ export interface MissileSlot extends Missile {
   dmg: number;
 }
 
+// A character's portraits, split per mood. Each value is a standalone image URL.
+export interface PortraitMap {
+  neutral?: string;
+  smile?: string;
+  serious?: string;
+  battle?: string;
+}
+
 // Options for HUD.comm.
 export interface CommOptions {
   colorHex?: number;
-  portrait?: string;
+  portrait?: string | PortraitMap;
 }
 
 // Gameplay stats the HUD reads off the session (ctx.game is still .js/any).

@@ -190,8 +190,11 @@ export class HUD {
     const avatar = this.el.commAvatar;
     this.el.commName.textContent = name || '';
     this.el.commText.textContent = text || '';
-    if (portrait) {
-      avatar.style.backgroundImage = `url("${portrait}")`;
+    const portraitUrl = portrait && typeof portrait === 'object'
+      ? (portrait.neutral || Object.values(portrait)[0] || null)
+      : (portrait || null);
+    if (portraitUrl) {
+      avatar.style.backgroundImage = `url("${portraitUrl}")`;
       avatar.textContent = '';
       avatar.classList.add('has-img');
     } else {

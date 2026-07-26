@@ -309,7 +309,7 @@ canvas.game { display: block; position: fixed; inset: 0; }
   font-size: 44px; font-weight: 700; color: #001018;
   background-color: rgba(0, 246, 255, 0.12);
   background-image: linear-gradient(135deg, var(--cy), var(--mg));
-  background-size: 200% 200%; background-position: 0% 0%; background-repeat: no-repeat;
+  background-size: cover; background-position: center; background-repeat: no-repeat;
   box-shadow: 0 0 22px rgba(0, 246, 255, 0.45);
 }
 #story .story-portrait.has-img { color: transparent; }
@@ -413,7 +413,7 @@ canvas.game { display: block; position: fixed; inset: 0; }
   font-size: 16px; font-weight: 700; color: #001018;
   background-color: rgba(0, 246, 255, 0.15);
   background-image: linear-gradient(135deg, var(--cy), var(--mg));
-  background-size: 200% 200%; background-position: 0% 0%; background-repeat: no-repeat;
+  background-size: cover; background-position: center; background-repeat: no-repeat;
   box-shadow: 0 0 12px rgba(0, 246, 255, 0.4);
 }
 .comm-avatar.has-img { color: transparent; }
