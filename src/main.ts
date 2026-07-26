@@ -6,10 +6,10 @@ import { Input } from './input.js';
 import { AudioSys } from './audio.js';
 import { Effects } from './effects.js';
 import { Environment } from './environment.js';
-import { Projectiles } from './projectiles.js';
-import { EnemyManager } from './enemies.js';
-import { Player } from './player.js';
-import { HUD } from './hud.js';
+import { Projectiles } from './projectiles';
+import { EnemyManager } from './enemies';
+import { Player } from './player';
+import { HUD } from './hud';
 import { clamp } from './utils.js';
 import { AutotestController } from './autotest.js';
 import { GameSession } from './game-session.js';
@@ -40,6 +40,10 @@ import {
   submitScore,
 } from './leaderboard';
 import { sanitizeFeedback, submitFeedback } from './feedback.js';
+
+import type { RuntimeContext } from './types/runtime';
+import type { PlayerWeapon } from './types/entities';
+import type { QualityLevel, ThemeLevel } from './types/settings';
 
 registerSW({ immediate: true });
 
@@ -80,10 +84,14 @@ renderPipeline.attachContextHandlers();
 window.addEventListener('resize', () => renderPipeline.handleResize());
 
 /* ---------------- game context ---------------- */
+// Built incrementally (game/systems construct against `ctx` before it is fully
+// populated), so we assert the partial literal as RuntimeContext. The still-.js
+// modules assigned below (fx/env/audio/input) keep `any`; player/enemies/proj/
+// hud are the migrated classes.
 const ctx = {
   renderer, scene, camera, composer: renderPipeline.composer,
   time: 0, dt: 0,
-};
+} as RuntimeContext;
 ctx.metrics = new RuntimeMetrics({ enabled: runtime.metrics });
 let controlMode = loadControlMode(localStorage, detectDefaultMode({
   coarsePointer,
@@ -138,15 +146,15 @@ game.finishGameOver = () => {
 };
 
 /* ---------------- ui wiring ---------------- */
-/** @returns {any} */
-const $ = (id) => document.getElementById(id);
+/** @returns {HTMLElement|null} */
+const $ = (id: string): HTMLElement | null => document.getElementById(id);
 
 function updateMenuHi() {
   const parts = [];
   if (game.hi > 0) parts.push(`最高纪录 ${game.hi}`);
   if (metaState.totalScore > 0) parts.push(`累计得分 ${metaState.totalScore.toLocaleString('zh-CN')}`);
-  $('menu-hi').textContent = parts.join(' · ');
-  $('ui-hi').textContent = String(game.hi);
+  $('menu-hi')!.textContent = parts.join(' · ');
+  $('ui-hi')!.textContent = String(game.hi);
 }
 updateMenuHi();
 
@@ -160,7 +168,7 @@ const hangar = setupHangar(ctx, {
 // 剧情模式现在是独立开始按钮，而非滑块。forceStory 决定本次开局是否进入剧情：
 // 开始游戏 → 普通模式；剧情模式 → 播放序章。两路都先设置 story.enabled，
 // 僚机只在 story.enabled 为真时生成。
-function startGame(forceStory = false) {
+function startGame(forceStory: boolean = false) {
   ctx.audio.resume();
   if (story) {
     story.enabled = forceStory;
@@ -169,13 +177,13 @@ function startGame(forceStory = false) {
   if (story && story.enabled) story.playPrologue(() => game.start());
   else game.start();
 }
-$('btn-start').addEventListener('click', () => startGame(false));
-$('btn-start-story').addEventListener('click', () => startGame(true));
-$('btn-retry').addEventListener('click', () => { ctx.audio.resume(); game.start(); });
+$('btn-start')!.addEventListener('click', () => startGame(false));
+$('btn-start-story')!.addEventListener('click', () => startGame(true));
+$('btn-retry')!.addEventListener('click', () => { ctx.audio.resume(); game.start(); });
 
-$('btn-menu').addEventListener('click', () => game.toMenu());
-$('btn-quit').addEventListener('click', () => game.toMenu());
-$('btn-resume').addEventListener('click', () => {
+$('btn-menu')!.addEventListener('click', () => game.toMenu());
+$('btn-quit')!.addEventListener('click', () => game.toMenu());
+$('btn-resume')!.addEventListener('click', () => {
   if (controlMode === 'touch') {
     resumeGame();
   } else {
@@ -198,7 +206,7 @@ function resumeGame() {
   ctx.hud.showScreen('none');
 }
 
-ctx.input.onLockChange = (locked) => {
+ctx.input.onLockChange = (locked: boolean) => {
   if (!locked && game.state === 'playing' && !runtime.autotest && controlMode === 'desktop') {
     pauseGame();
   } else if (locked && game.state === 'paused') {
@@ -207,25 +215,25 @@ ctx.input.onLockChange = (locked) => {
 };
 
 /* ---------------- meta progression: accumulate score, surface unlocks ---------------- */
-function unlockDisplayName({ kind, id }) {
+function unlockDisplayName({ kind, id }: { kind: 'ship' | 'skin'; id: string }) {
   const list = kind === 'ship' ? PLAYER_VARIANTS : SKINS;
   const item = list.find((entry) => entry.id === id);
   if (!item) return '';
   return kind === 'ship' ? `机体「${item.name}」` : `涂装「${item.name}」`;
 }
 
-function handleGameOver(score) {
+function handleGameOver(score: number) {
   const before = metaState.totalScore;
   metaState = addRunScore(metaState, score);
   saveMeta(localStorage, metaState);
   hangar.refresh();
-  $('go-total').textContent = metaState.totalScore.toLocaleString('zh-CN');
+  $('go-total')!.textContent = metaState.totalScore.toLocaleString('zh-CN');
   // 调试期 UNLOCK_ALL 全解锁时，不再提示「新解锁」（本来就都开着）
   const names = !UNLOCK_ALL
     ? newlyUnlocked(before, metaState.totalScore).map(unlockDisplayName).filter(Boolean)
     : [];
-  $('go-unlocks').textContent = names.length > 0 ? `★ 新解锁：${names.join('、')} ★` : '';
-  $('go-unlocks').classList.toggle('hidden', names.length === 0);
+  $('go-unlocks')!.textContent = names.length > 0 ? `★ 新解锁：${names.join('、')} ★` : '';
+  $('go-unlocks')!.classList.toggle('hidden', names.length === 0);
   if (story) story.playEpilogue();
   resetUploadUi(score);
 }
@@ -234,28 +242,28 @@ function handleGameOver(score) {
 let uploadBusy = false;
 let uploadScore = 0;
 
-function resetUploadUi(score) {
+function resetUploadUi(score: number) {
   uploadScore = sanitizeScore(score) ?? 0;
   uploadBusy = false;
-  const status = $('upload-status');
+  const status = $('upload-status')!;
   status.textContent = uploadScore > 0 ? '' : '得分为 0，本局无法上传';
   status.className = 'dim';
-  $('upload-name').value = loadPlayerName(localStorage);
-  $('btn-upload').disabled = uploadScore <= 0;
-  $('btn-upload').textContent = '上传成绩';
+  ($('upload-name')! as HTMLInputElement).value = loadPlayerName(localStorage);
+  ($('btn-upload')! as HTMLButtonElement).disabled = uploadScore <= 0;
+  $('btn-upload')!.textContent = '上传成绩';
 }
 
 async function uploadRunScore() {
   if (uploadBusy || uploadScore <= 0) return;
-  const status = $('upload-status');
-  const name = $('upload-name').value.trim();
+  const status = $('upload-status')!;
+  const name = ($('upload-name')! as HTMLInputElement).value.trim();
   if (!name) {
     status.textContent = '请先输入昵称';
     status.className = 'err';
     return;
   }
   uploadBusy = true;
-  $('btn-upload').disabled = true;
+  ($('btn-upload')! as HTMLButtonElement).disabled = true;
   status.textContent = '上传中…';
   status.className = 'dim';
   try {
@@ -265,22 +273,22 @@ async function uploadRunScore() {
       ? `上传成功 · 当前第 ${rank} 名${total ? ` / 共 ${total} 条` : ''}`
       : '上传成功';
     status.className = 'ok';
-    $('btn-upload').textContent = '已上传';
+    $('btn-upload')!.textContent = '已上传';
   } catch {
     // network or API failure: report it and let the player retry
     status.textContent = '上传失败，请检查网络后重试';
     status.className = 'err';
     uploadBusy = false;
-    $('btn-upload').disabled = false;
+    ($('btn-upload')! as HTMLButtonElement).disabled = false;
   }
 }
-$('btn-upload').addEventListener('click', uploadRunScore);
+$('btn-upload')!.addEventListener('click', uploadRunScore);
 
 /* ---------------- leaderboard: top-20 screen from the menu ---------------- */
 function openLeaderboard() {
   ctx.hud.showScreen('leaderboard');
-  const status = $('lb-status');
-  const list = $('lb-list');
+  const status = $('lb-status')!;
+  const list = $('lb-list')!;
   status.textContent = '正在加载…';
   list.innerHTML = '';
   fetchLeaderboard({ limit: 20 })
@@ -311,96 +319,96 @@ function openLeaderboard() {
       status.textContent = '排行榜加载失败，请稍后再试';
     });
 }
-$('btn-leaderboard').addEventListener('click', openLeaderboard);
-$('btn-lb-back').addEventListener('click', () => ctx.hud.showScreen('menu'));
+$('btn-leaderboard')!.addEventListener('click', openLeaderboard);
+$('btn-lb-back')!.addEventListener('click', () => ctx.hud.showScreen('menu'));
 
 /* ---------------- wish pool: collect feedback from the menu ---------------- */
 let wishBusy = false;
 
 function openWishpool() {
   ctx.hud.showScreen('wishpool');
-  const status = $('wp-status');
+  const status = $('wp-status')!;
   status.textContent = '';
   status.className = 'dim';
-  $('btn-wp-submit').disabled = false;
-  $('btn-wp-submit').textContent = '投 入 虚 空';
-  $('wp-text').value = '';
-  $('wp-text').focus();
+  ($('btn-wp-submit')! as HTMLButtonElement).disabled = false;
+  $('btn-wp-submit')!.textContent = '投 入 虚 空';
+  ($('wp-text')! as HTMLTextAreaElement).value = '';
+  $('wp-text')!.focus();
 }
 
 async function submitWish() {
   if (wishBusy) return;
-  const status = $('wp-status');
-  const text = $('wp-text').value;
+  const status = $('wp-status')!;
+  const text = ($('wp-text')! as HTMLTextAreaElement).value;
   if (!sanitizeFeedback(text)) {
     status.textContent = '说点什么再投吧';
     status.className = 'err';
     return;
   }
   wishBusy = true;
-  $('btn-wp-submit').disabled = true;
+  ($('btn-wp-submit')! as HTMLButtonElement).disabled = true;
   status.textContent = '投入中…';
   status.className = 'dim';
   try {
     await submitFeedback({ text });
     status.textContent = '已投入虚空 · 感谢你的声音';
     status.className = 'ok';
-    $('btn-wp-submit').textContent = '已投入';
-    $('wp-text').value = '';
+    $('btn-wp-submit')!.textContent = '已投入';
+    ($('wp-text')! as HTMLTextAreaElement).value = '';
   } catch {
     // network or API failure: report it and let the player retry
     status.textContent = '投入失败，请检查网络后重试';
     status.className = 'err';
     wishBusy = false;
-    $('btn-wp-submit').disabled = false;
+    ($('btn-wp-submit')! as HTMLButtonElement).disabled = false;
   }
 }
-$('btn-wishpool').addEventListener('click', openWishpool);
-$('btn-wp-back').addEventListener('click', () => ctx.hud.showScreen('menu'));
-$('btn-wp-submit').addEventListener('click', submitWish);
+$('btn-wishpool')!.addEventListener('click', openWishpool);
+$('btn-wp-back')!.addEventListener('click', () => ctx.hud.showScreen('menu'));
+$('btn-wp-submit')!.addEventListener('click', submitWish);
 
 /* ---------------- settings screen (menu & pause) ---------------- */
 let settingsReturn = 'menu';
 
 function syncSettingsUi() {
-  $('set-sens').value = String(settings.sensitivity);
-  $('set-sens-val').textContent = `${Number(settings.sensitivity.toFixed(2))}x`;
-  const fire = $('set-fire');
+  ($('set-sens')! as HTMLInputElement).value = String(settings.sensitivity);
+  $('set-sens-val')!.textContent = `${Number(settings.sensitivity.toFixed(2))}x`;
+  const fire = $('set-fire')!;
   fire.textContent = settings.alwaysFire ? '开' : '关';
   fire.classList.toggle('on', settings.alwaysFire);
-  for (const button of /** @type {NodeListOf<HTMLButtonElement>} */ (document.querySelectorAll('.seg-btn'))) {
+  for (const button of document.querySelectorAll<HTMLButtonElement>('.seg-btn')) {
     button.classList.toggle('active', button.dataset.quality === settings.quality);
   }
 }
 
-function openSettings(from) {
+function openSettings(from: string) {
   settingsReturn = from;
   syncSettingsUi();
   ctx.hud.showScreen('settings');
 }
 
-$('btn-settings').addEventListener('click', () => openSettings('menu'));
-$('btn-settings-pause').addEventListener('click', () => openSettings('pause'));
-$('btn-settings-back').addEventListener('click', () => ctx.hud.showScreen(settingsReturn));
+$('btn-settings')!.addEventListener('click', () => openSettings('menu'));
+$('btn-settings-pause')!.addEventListener('click', () => openSettings('pause'));
+$('btn-settings-back')!.addEventListener('click', () => ctx.hud.showScreen(settingsReturn));
 
-$('set-sens').addEventListener('input', () => {
-  settings.sensitivity = clampSensitivity($('set-sens').value);
+$('set-sens')!.addEventListener('input', () => {
+  settings.sensitivity = clampSensitivity(($('set-sens')! as HTMLInputElement).value);
   saveSettings(localStorage, settings);
-  $('set-sens-val').textContent = `${Number(settings.sensitivity.toFixed(2))}x`;
+  $('set-sens-val')!.textContent = `${Number(settings.sensitivity.toFixed(2))}x`;
 });
 
-$('set-fire').addEventListener('click', () => {
+$('set-fire')!.addEventListener('click', () => {
   settings.alwaysFire = !settings.alwaysFire;
-  ctx.audio.tone({ type: 'square', f0: 620, f1: 880, dur: 0.06, vol: 0.06 });
+  ctx.audio.tone({ type: 'square', f0: 620, f1: 880, dur: 0.06, vol: 0.06 } as any);
   saveSettings(localStorage, settings);
   syncSettingsUi();
 });
 
-for (const button of /** @type {NodeListOf<HTMLButtonElement>} */ (document.querySelectorAll('.seg-btn'))) {
+for (const button of document.querySelectorAll<HTMLButtonElement>('.seg-btn')) {
   button.addEventListener('click', () => {
     if (settings.quality === button.dataset.quality) return;
-    settings.quality = button.dataset.quality;
-    ctx.audio.tone({ type: 'square', f0: 620, f1: 880, dur: 0.06, vol: 0.06 });
+    settings.quality = button.dataset.quality as QualityLevel;
+    ctx.audio.tone({ type: 'square', f0: 620, f1: 880, dur: 0.06, vol: 0.06 } as any);
     renderPipeline.setQuality(settings.quality);
     ctx.composer = renderPipeline.composer;
     saveSettings(localStorage, settings);
@@ -409,23 +417,23 @@ for (const button of /** @type {NodeListOf<HTMLButtonElement>} */ (document.quer
 }
 
 /* ---------------- control mode: desktop keyboard/mouse vs touch overlay ---------------- */
-const touch = new TouchControls(ctx, { onPause: pauseGame, settings });
+const touch = new TouchControls(ctx, { onPause: pauseGame, settings } as any);
 
-function applyControlMode(mode) {
+function applyControlMode(mode: string) {
   controlMode = mode;
   saveControlMode(localStorage, mode);
   document.body.classList.toggle('touch-mode', mode === 'touch');
   if (mode === 'touch') touch.enable();
   else touch.disable();
-  for (const button of /** @type {NodeListOf<HTMLButtonElement>} */ (document.querySelectorAll('.mode-btn'))) {
+  for (const button of document.querySelectorAll<HTMLButtonElement>('.mode-btn')) {
     button.classList.toggle('active', button.dataset.mode === mode);
   }
 }
 
-for (const button of /** @type {NodeListOf<HTMLButtonElement>} */ (document.querySelectorAll('.mode-btn'))) {
+for (const button of document.querySelectorAll<HTMLButtonElement>('.mode-btn')) {
   button.addEventListener('click', () => {
-    ctx.audio.tone({ type: 'square', f0: 620, f1: 880, dur: 0.06, vol: 0.06 });
-    applyControlMode(button.dataset.mode);
+    ctx.audio.tone({ type: 'square', f0: 620, f1: 880, dur: 0.06, vol: 0.06 } as any);
+    applyControlMode(button.dataset.mode as string);
   });
 }
 applyControlMode(controlMode);
@@ -434,22 +442,22 @@ applyControlMode(controlMode);
  * The light palette lives in style.css under :root[data-theme="light"]; here we
  * only flip the attribute, persist the choice, and lighten the 3D scene so the
  * gameplay backdrop matches the white UI instead of staying near-black. */
-function applyTheme(theme) {
-  settings.theme = THEME_LEVELS.includes(theme) ? theme : THEME_DEFAULT;
+function applyTheme(theme: string) {
+  settings.theme = (THEME_LEVELS.includes(theme) ? theme : THEME_DEFAULT) as ThemeLevel;
   document.documentElement.dataset.theme = settings.theme;
   // Light mode restyles only the DOM UI (white surfaces + black line borders).
   // The 3D world is intentionally left neon-on-dark: a near-white scene + bloom
   // previously whitewashed the screen. Keeping the world dark makes gameplay
   // readable while the menus/HUD go white.
-  for (const button of /** @type {NodeListOf<HTMLButtonElement>} */ (document.querySelectorAll('.theme-btn'))) {
+  for (const button of document.querySelectorAll<HTMLButtonElement>('.theme-btn')) {
     button.classList.toggle('active', button.dataset.theme === settings.theme);
   }
 }
 
-for (const button of /** @type {NodeListOf<HTMLButtonElement>} */ (document.querySelectorAll('.theme-btn'))) {
+for (const button of document.querySelectorAll<HTMLButtonElement>('.theme-btn')) {
   button.addEventListener('click', () => {
-    ctx.audio.tone({ type: 'square', f0: 620, f1: 880, dur: 0.06, vol: 0.06 });
-    applyTheme(button.dataset.theme);
+    ctx.audio.tone({ type: 'square', f0: 620, f1: 880, dur: 0.06, vol: 0.06 } as any);
+    applyTheme(button.dataset.theme as string);
     saveSettings(localStorage, settings);
   });
 }
@@ -459,18 +467,18 @@ applyTheme(settings.theme);
  * pointerup (not click) avoids the touch 300ms delay and the browser's
  * default tap gestures (long-press select / double-tap zoom) that would
  * otherwise swallow the joystick's pointer stream. */
-const selectWeapon = (weapon) => (event) => {
+const selectWeapon = (weapon: PlayerWeapon) => (event: PointerEvent) => {
   event.preventDefault();
   ctx.player.setWeapon(weapon);
 };
-$('wpn-pulse').addEventListener('pointerup', selectWeapon('pulse'));
-$('wpn-missile').addEventListener('pointerup', selectWeapon('missile'));
-$('wpn-laser').addEventListener('pointerup', selectWeapon('laser'));
+$('wpn-pulse')!.addEventListener('pointerup', selectWeapon('pulse'));
+$('wpn-missile')!.addEventListener('pointerup', selectWeapon('missile'));
+$('wpn-laser')!.addEventListener('pointerup', selectWeapon('laser'));
 
 /* ---------------- upgrade picks ---------------- */
 const showUpgrades = createUpgradePresenter(ctx, game, { autoTest: runtime.autotest });
 
-window.addEventListener('keydown', (e) => {
+window.addEventListener('keydown', (e: KeyboardEvent) => {
   if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return; // typing a nickname or feedback
   if (e.code === 'KeyM') {
     ctx.audio.ensure();
@@ -500,12 +508,12 @@ const autotest = new AutotestController(ctx, game, {
 if (runtime.e2e) {
   const existing = window.__NEON_VOID_TEST__ || {};
   let lockCalls = 0;
-  const origLock = ctx.input.lock.bind(ctx.input);
-  ctx.input.lock = (...args) => { lockCalls++; return origLock(...args); };
+  const origLock: (...args: any[]) => any = ctx.input.lock.bind(ctx.input);
+  ctx.input.lock = (...args: any[]) => { lockCalls++; return origLock(...args); };
   window.__NEON_VOID_TEST__ = {
     forceUpgrade: () => showUpgrades(),
     snapshot: () => ({
-      ...(existing.snapshot ? existing.snapshot() : {}),
+      ...((existing.snapshot ? existing.snapshot() : {}) as Record<string, unknown>),
       state: game.state,
       controlMode,
       locked: document.pointerLockElement === renderer.domElement,
@@ -546,7 +554,7 @@ renderer.setAnimationLoop(() => {
     camera.fov = 60;
     camera.updateProjectionMatrix();
     ctx.player.ship.rotation.y += rdt * 0.25;
-    for (const s of ctx.player.model.userData.engines) {
+    for (const s of ctx.player.model!.userData.engines) {
       s.scale.setScalar(1.3 + Math.sin(ctx.time * 6) * 0.2);
     }
     ctx.fx.update(rdt, ctx.time);
@@ -590,3 +598,9 @@ renderer.setAnimationLoop(() => {
 
 game.toMenu();
 console.log('[neon-void] ready');
+
+declare global {
+  interface Window {
+    __NEON_VOID_TEST__?: any;
+  }
+}

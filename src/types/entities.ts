@@ -76,3 +76,98 @@ export interface Missile {
   arm: number;
   hostile?: boolean;
 }
+
+// ---- Phase 4 shared option/state types (player / projectiles / hud) ----
+
+// Stat sheet for a player ship variant (VARIANT_STATS).
+export interface VariantStats {
+  hp: number;
+  shield: number;
+  energy: number;
+  missiles: number;
+  speed: number;
+  dmg: number;
+  dashCd: number;
+}
+
+// A ship model returned by createShip/createPlayerShip in ships.js (still .js,
+// so the return is `any`). userData carries the gameplay attachment points.
+// `extends THREE.Object3D` so it keeps the full Object3D surface the runtime
+// uses (add/traverse/position) while giving the attachment arrays real types.
+export interface ShipModel extends THREE.Object3D {
+  userData: {
+    mounts: THREE.Vector3[];
+    engines: THREE.Object3D[];
+    radius?: number;
+    dispose?: () => void;
+  };
+}
+
+export type PlayerWeapon = 'pulse' | 'missile' | 'laser';
+
+// Options accepted by Projectiles.spawnBullet (player.firePulse builds these).
+export interface SpawnBulletOptions {
+  pos: THREE.Vector3;
+  dir: THREE.Vector3;
+  speed?: number;
+  dmg?: number;
+  radius?: number;
+  life?: number;
+  color?: number;
+  colorIntensity?: number;
+  isPlayer?: boolean;
+  ally?: boolean;
+  scale?: number;
+}
+
+// Options accepted by Projectiles.spawnMissile (player.fireMissile builds these).
+export interface SpawnMissileOptions {
+  pos: THREE.Vector3;
+  dir: THREE.Vector3;
+  target?: EnemyEntity | null;
+  dmg?: number;
+  hostile?: boolean;
+  speed?: number;
+  maxSpeed?: number;
+  turnRate?: number;
+  life?: number;
+}
+
+// A decoy flare spawned by Projectiles.launchFlares.
+export interface Flare {
+  sprite: THREE.Sprite;
+  mat: THREE.SpriteMaterial;
+  pos: THREE.Vector3;
+  vel: THREE.Vector3;
+  life: number;
+  active: boolean;
+}
+
+// A live missile slot inside Projectiles: Missile plus system bookkeeping.
+export interface MissileSlot extends Missile {
+  hostile: boolean;
+  flareLock: Flare | null;
+  maxSpeed: number;
+  turnRate: number;
+  dmg: number;
+}
+
+// Options for HUD.comm.
+export interface CommOptions {
+  colorHex?: number;
+  portrait?: string;
+}
+
+// Gameplay stats the HUD reads off the session (ctx.game is still .js/any).
+export interface GameStats {
+  score: number;
+  hi: number;
+  kills: number;
+  combo: number;
+  comboT: number;
+  state: string;
+}
+
+// Typed container for HUD.getElementById lookups (has an index signature so
+// `this.el[name]` works for dynamic screen names like showScreen(name)).
+export type HudElementMap = Record<string, HTMLElement>;

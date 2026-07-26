@@ -1,5 +1,5 @@
 
-import { VARIANT_STATS } from './player.js';
+import { VARIANT_STATS } from './player';
 import { PLAYER_VARIANTS, SKINS } from './ships.js';
 import {
   UNLOCK_ALL,

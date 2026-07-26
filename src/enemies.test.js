@@ -27,7 +27,7 @@ vi.mock('./ships.js', async (importActual) => {
   };
 });
 
-import { EnemyManager } from './enemies.js';
+import { EnemyManager } from './enemies';
 
 function makeCtx() {
   const fn = () => vi.fn();

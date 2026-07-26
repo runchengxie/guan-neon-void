@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import type { EnemyEntity, BossEntity, Powerup, EnemyType } from './types/entities';
+import type { RuntimeContext } from './types/runtime';
 import { rand, clamp, TMP, UP } from './utils.js';
 import { createShip, createBoss, createPowerup, SHIP_COLORS, POWERUP_DEFS, getAssets, BOSS_KINDS } from './ships.js';
 import { advanceBossPattern, bossHpScale, bossMovementProfile } from './boss-rules';
@@ -7,7 +9,28 @@ import { createWavePlan, getAimSpread, getAttackCaps } from './waves';
 import { enemyAI } from './enemies/ai.js';
 import { _v, _v2, _v3, _bv, _q, _m } from './enemies/scratch.js';
 
-const TYPES = {
+// Per-enemy stat sheet (the `def` field on EnemyEntity is typed `unknown` in
+// the contract, so we narrow it locally here without touching the contract).
+interface EnemyDef {
+  hp: number;
+  speed: number;
+  score: number;
+  cost: number;
+  contactDmg: number;
+  pool: number;
+}
+
+// Extra bookkeeping fields the runtime attaches onto pooled enemies at runtime
+// (set in assignTokens / updateEnemyTrail, read by the per-type AI in ai.js).
+// The contract's EnemyEntity does not carry them, so they live on a local
+// extension that is only used for casts within this file.
+interface EnemyRuntime extends EnemyEntity {
+  canAttack?: boolean;
+  canDive?: boolean;
+  trailAcc?: number;
+}
+
+const TYPES: Record<string, EnemyDef> = {
   scout:    { hp: 18,  speed: 52, score: 100, cost: 2,  contactDmg: 12, pool: 18 },
   kamikaze: { hp: 12,  speed: 88, score: 130, cost: 2,  contactDmg: 0,  pool: 14 },
   gunship:  { hp: 60,  speed: 28, score: 260, cost: 5,  contactDmg: 15, pool: 10 },
@@ -15,13 +38,36 @@ const TYPES = {
   elite:    { hp: 95,  speed: 34, score: 750, cost: 12, contactDmg: 15, pool: 4 },
 };
 
-const TRAIL_COLORS = {
+const TRAIL_COLORS: Record<string, number> = {
   scout: 0xff2fd6, kamikaze: 0xff3050, gunship: 0xffa030, heavy: 0xb44dff, elite: 0xaaff20,
 };
 
 export class EnemyManager {
-  constructor(ctx) {
+  ctx: RuntimeContext;
+  list: EnemyEntity[];
+  pools: Record<string, EnemyEntity[]>;
+  bossGroups: THREE.Object3D[];
+  boss: BossEntity;
+  powerups: Powerup[];
+  wave: number;
+  state: 'idle' | 'intermission' | 'active';
+  stateT: number;
+  queue: EnemyType[];
+  spawnT: number;
+  aimSpread: number;
+  kamPulseT: number;
+
+  // audio / game are still-.js glue modules; their inferred method signatures
+  // (default-param `= null` shapes) reject real call args, so we alias them as
+  // `any` — untyped .js glue per the migration rules. `this.ctx` stays typed
+  // for the structural entities (player/metrics/scene/...)
+  private readonly audio: any;
+  private readonly game: any;
+
+  constructor(ctx: RuntimeContext) {
     this.ctx = ctx;
+    this.audio = ctx.audio;
+    this.game = ctx.game;
     this.list = [];
     this.pools = {};
 
@@ -31,8 +77,9 @@ export class EnemyManager {
         const group = createShip(type);
         group.visible = false;
         ctx.scene.add(group);
-        const e = {
-          type, def, group,
+        const e: EnemyEntity = {
+          type: type as EnemyType, def,
+          group,
           pos: group.position,
           vel: new THREE.Vector3(),
           quat: group.quaternion,
@@ -59,8 +106,10 @@ export class EnemyManager {
       pos: this.bossGroups[0].position,
       vel: new THREE.Vector3(),
       quat: this.bossGroups[0].quaternion,
-      hp: 0, maxHp: 1, radius: this.bossGroups[0].userData.radius,
+      hp: 0, maxHp: 1, radius: this.bossGroups[0].userData.radius, def: null,
       active: false, isBoss: true,
+      fireT: 0, burst: 0, burstT: 0,
+      strafeDir: 1, wanderT: 0, wander: new THREE.Vector3(),
       spawnT: 0, hitCd: 0, flashT: 0, score: 5000,
       phase: 1, level: 1,
       patT: 0, patIdx: 0, pattern: 'idle', spiralA: 0, shotT: 0, volleyN: 0,
@@ -117,30 +166,30 @@ export class EnemyManager {
         BOSS_KINDS[(plan.bossLevel - 1) % BOSS_KINDS.length].name,
         2.8,
       );
-      this.ctx.audio.bossAlarm();
-      this.ctx.audio.setIntensity(2);
+      this.audio.bossAlarm();
+      this.audio.setIntensity(2);
     } else if (plan.kind === 'opening') {
       this.ctx.hud.banner('第 1 波', '侦察编队 × 3', 2);
-      this.ctx.audio.tone({ type: 'triangle', f0: 440, f1: 660, dur: 0.25, vol: 0.1 });
+      this.audio.tone({ type: 'triangle', f0: 440, f1: 660, dur: 0.25, vol: 0.1 });
     } else {
       this.ctx.hud.banner(`第 ${this.wave} 波`, `敌机编队 × ${this.queue.length}`, 2);
-      this.ctx.audio.tone({ type: 'triangle', f0: 440, f1: 660, dur: 0.25, vol: 0.1 });
+      this.audio.tone({ type: 'triangle', f0: 440, f1: 660, dur: 0.25, vol: 0.1 });
     }
     this.state = 'active';
   }
 
   waveComplete() {
     const bonus = 250 + this.wave * 50;
-    this.ctx.game.addScore(bonus);
+    this.game.addScore(bonus);
     this.ctx.hud.banner('波次肃清', `奖励 +${bonus}`, 2);
-    this.ctx.audio.waveClear();
+    this.audio.waveClear();
     this.state = 'intermission';
     this.stateT = 5;
     // upgrade pick every 2 waves (boss reward handled in bossDeath)
-    if (this.wave % 2 === 0 && this.wave % 5 !== 0) this.ctx.game.pendingUpgrade = true;
+    if (this.wave % 2 === 0 && this.wave % 5 !== 0) this.game.pendingUpgrade = true;
   }
 
-  updateWaves(dt) {
+  updateWaves(dt: number) {
     if (this.state === 'intermission') {
       this.stateT -= dt;
       if (this.stateT <= 0) this.beginWave();
@@ -150,7 +199,7 @@ export class EnemyManager {
         this.spawnT -= dt;
         const cap = Math.min(4 + this.wave, 16);
         if (this.spawnT <= 0 && this.aliveCount() < cap) {
-          this.spawnEnemy(this.queue.shift());
+          this.spawnEnemy(this.queue.shift()!);
           this.spawnT = 0.55;
         }
       } else if (this.aliveCount() === 0 && !this.boss.active) {
@@ -160,7 +209,7 @@ export class EnemyManager {
   }
 
   /* ------------------------------ spawning ------------------------------ */
-  spawnPos(out, minR = 280, maxR = 520) {
+  spawnPos(out: THREE.Vector3, minR = 280, maxR = 520) {
     const pp = this.ctx.player.pos;
     for (let i = 0; i < 10; i++) {
       out.randomDirection().multiplyScalar(rand(minR, maxR)).add(pp);
@@ -169,16 +218,17 @@ export class EnemyManager {
     return out.copy(pp).addScaledVector(_v3.randomDirection(), minR);
   }
 
-  spawnEnemy(type, nearPos = null) {
-    let e = null;
+  spawnEnemy(type: EnemyType, nearPos: THREE.Vector3 | null = null): EnemyEntity | null {
+    let e: EnemyEntity | null = null;
     for (const cand of this.pools[type]) if (!cand.active) { e = cand; break; }
     if (!e) {
       this.ctx.metrics?.recordPoolMiss(`enemy:${type}`);
       return null;
     }
+    const def = e.def as EnemyDef;
     e.active = true;
     e.group.visible = true;
-    e.hp = e.def.hp * (1 + this.wave * 0.03);
+    e.hp = def.hp * (1 + this.wave * 0.03);
     e.spawnT = 0.6;
     e.hitCd = 0;
     e.fireT = type === 'elite' ? rand(3.5, 5) : rand(1, 2.5);
@@ -197,7 +247,7 @@ export class EnemyManager {
     return e;
   }
 
-  spawnBoss(level) {
+  spawnBoss(level: number) {
     const b = this.boss;
     const kind = (level - 1) % BOSS_KINDS.length;
     b.kind = kind;
@@ -222,12 +272,12 @@ export class EnemyManager {
     this.spawnPos(b.pos, 420, 520);
     if (!this.list.includes(b)) this.list.push(b);
     this.ctx.hud.showBoss(BOSS_KINDS[kind].name);
-    this.ctx.game.onBossSpawn?.(kind, BOSS_KINDS[kind].name);
+    this.game.onBossSpawn?.(kind, BOSS_KINDS[kind].name);
   }
 
-  spawnPowerup(pos, forceType = null) {
+  spawnPowerup(pos: THREE.Vector3, forceType: string | null = null) {
     const type = forceType || choosePowerupType(Math.random());
-    let powerup = null;
+    let powerup: Powerup | null = null;
     for (const candidate of this.powerups) {
       if (!candidate.active && candidate.type === type) {
         powerup = candidate;
@@ -245,20 +295,21 @@ export class EnemyManager {
   }
 
   /* ------------------------------ damage / death ------------------------------ */
-  damage(e, amt, hitPos, fromPlayer = false) {
-    if (!e.active || (e.isBoss && e.dying)) return;
+  damage(e: EnemyEntity, amt: number, hitPos: THREE.Vector3, fromPlayer = false) {
+    if (!e.active || (e.isBoss && (e as BossEntity).dying)) return;
     e.hp -= amt;
     e.flashT = 1;
     if (e.isBoss) {
-      this.ctx.hud.bossHp(clamp(e.hp / e.maxHp, 0, 1));
-      const newPhase = e.hp / e.maxHp > 0.66 ? 1 : e.hp / e.maxHp > 0.33 ? 2 : 3;
-      if (newPhase !== e.phase) {
-        e.phase = newPhase;
-        e.patT = 2.0; // stunned pause after phase break
-        e.pattern = 'rest';
+      const b = e as BossEntity;
+      this.ctx.hud.bossHp(clamp(b.hp / b.maxHp, 0, 1));
+      const newPhase = b.hp / b.maxHp > 0.66 ? 1 : b.hp / b.maxHp > 0.33 ? 2 : 3;
+      if (newPhase !== b.phase) {
+        b.phase = newPhase;
+        b.patT = 2.0; // stunned pause after phase break
+        b.pattern = 'rest';
         this.ctx.hud.banner(newPhase === 2 ? '旗舰护盾过载' : '旗舰核心暴露', newPhase === 2 ? '第 2 阶段' : '最终阶段', 1.6);
         this.ctx.fx.explode(e.pos, 0xff2040, 2.2);
-        this.ctx.audio.explosion(0.8);
+        this.audio.explosion(0.8);
         // sustain drop so the fight is a war of attrition the player can win
         this.spawnPowerup(e.pos, chooseBossSustainDrop(Math.random()));
       }
@@ -266,11 +317,12 @@ export class EnemyManager {
     if (e.hp <= 0) this.kill(e, fromPlayer);
   }
 
-  kill(e, fromPlayer = true) {
+  kill(e: EnemyEntity, fromPlayer = true) {
     if (e.isBoss) {
-      if (!e.dying) {
-        e.dying = true;
-        e.dieT = 1.6;
+      const b = e as BossEntity;
+      if (!b.dying) {
+        b.dying = true;
+        b.dieT = 1.6;
       }
       return;
     }
@@ -279,33 +331,33 @@ export class EnemyManager {
     const color = SHIP_COLORS[e.type];
     const power = e.type === 'heavy' ? 1.8 : e.type === 'gunship' ? 1.3 : 1;
     this.ctx.fx.explode(e.pos, color, power);
-    this.ctx.audio.explosion(power > 1.4 ? 0.7 : 0.15);
+    this.audio.explosion(power > 1.4 ? 0.7 : 0.15);
     if (fromPlayer) {
-      this.ctx.game.registerKill(e.score, e.pos);
+      this.game.registerKill(e.score, e.pos);
       if (Math.random() < enemyDropChance(e.type)) this.spawnPowerup(e.pos);
     }
   }
 
-  bossDeath(b) {
+  bossDeath(b: BossEntity) {
     b.active = false;
     b.group.visible = false;
     this.ctx.fx.explode(b.pos, 0xff2040, 3.2);
     this.ctx.fx.explode(b.pos, 0xffffff, 2.4);
     this.ctx.fx.ring(b.pos, 0xff6080, 10, 160, 1);
-    this.ctx.audio.explosion(1.6);
-    this.ctx.game.registerKill(b.score * b.level, b.pos);
+    this.audio.explosion(1.6);
+    this.game.registerKill(b.score * b.level, b.pos);
     this.ctx.hud.hideBoss();
     this.ctx.hud.banner('旗舰击破', `+${b.score * b.level}`, 2.6);
-    this.ctx.audio.setIntensity(1);
-    this.ctx.game.pendingUpgrade = true;
+    this.audio.setIntensity(1);
+    this.game.pendingUpgrade = true;
     for (let i = 0; i < 4; i++) {
       _v.copy(b.pos).addScaledVector(_v2.randomDirection(), rand(6, 22));
       this.spawnPowerup(_v, ['H', 'S', 'M', 'W'][i]);
     }
   }
 
-  nearestTo(pos, maxDist = Infinity) {
-    let best = null;
+  nearestTo(pos: THREE.Vector3, maxDist = Infinity): EnemyEntity | null {
+    let best: EnemyEntity | null = null;
     let bd = maxDist * maxDist;
     for (const e of this.list) {
       if (!e.active) continue;
@@ -317,14 +369,14 @@ export class EnemyManager {
 
   /* ------------------------------ helpers ------------------------------ */
   // orient ship so its -Z (model forward) points along dir
-  faceDir(e, dir, k, dt) {
+  faceDir(e: EnemyEntity, dir: THREE.Vector3, k: number, dt: number) {
     if (Math.abs(dir.y) > 0.99) return; // degenerate with UP
     _m.lookAt(_v3.set(0, 0, 0), _v2.copy(dir), UP);
     _q.setFromRotationMatrix(_m);
     e.quat.slerp(_q, 1 - Math.exp(-k * dt));
   }
 
-  aimAtPlayer(out, e, bulletSpeed, lead = 0.9) {
+  aimAtPlayer(out: THREE.Vector3, e: EnemyEntity, bulletSpeed: number, lead = 0.9) {
     const p = this.ctx.player;
     const d = e.pos.distanceTo(p.pos);
     const t = d / bulletSpeed;
@@ -332,7 +384,7 @@ export class EnemyManager {
     return out;
   }
 
-  fireBullet(e, dir, speed, dmg, color) {
+  fireBullet(e: EnemyEntity, dir: THREE.Vector3, speed: number, dmg: number, color: number) {
     // wave-scaled aim jitter: early waves miss a lot, veterans are sharp
     const s = this.aimSpread || 0.05;
     dir.x += rand(-s, s);
@@ -344,7 +396,7 @@ export class EnemyManager {
       pos: _v3, dir, speed, dmg, color,
       isPlayer: false, scale: 1.15, life: 5, colorIntensity: 2.2,
     });
-    this.ctx.audio.enemyShoot();
+    this.audio.enemyShoot();
   }
 
   /* ------------------------------ attack tokens ------------------------------
@@ -354,26 +406,28 @@ export class EnemyManager {
   assignTokens() {
     const p = this.ctx.player;
     const { attackers: maxAtk, divers: maxDive } = getAttackCaps(this.wave);
-    const cands = [];
+    const cands: EnemyEntity[] = [];
     for (const e of this.list) {
       if (!e.active || e.isBoss) continue;
-      e.canAttack = false;
-      e.canDive = false;
+      const er = e as EnemyRuntime;
+      er.canAttack = false;
+      er.canDive = false;
       cands.push(e);
     }
     cands.sort((a, b) => a.pos.distanceToSquared(p.pos) - b.pos.distanceToSquared(p.pos));
     let atk = 0, dive = 0;
     for (const e of cands) {
+      const er = e as EnemyRuntime;
       if (e.type === 'kamikaze') {
-        if (dive < maxDive) { e.canDive = true; dive++; }
+        if (dive < maxDive) { er.canDive = true; dive++; }
       } else if (atk < maxAtk) {
-        e.canAttack = true; atk++;
+        er.canAttack = true; atk++;
       }
     }
   }
 
   /* ------------------------------ boss AI ------------------------------ */
-  updateBoss(b, dt, time) {
+  updateBoss(b: BossEntity, dt: number, time: number) {
     if (b.dying) {
       this.updateBossDeathThroes(b, dt);
       return;
@@ -385,18 +439,18 @@ export class EnemyManager {
     this.updateBossPatterns(b, dt);
   }
 
-  updateBossDeathThroes(b, dt) {
+  updateBossDeathThroes(b: BossEntity, dt: number) {
     b.dieT -= dt;
     if (Math.random() < dt * 14) {
       _v.copy(b.pos).addScaledVector(_v2.randomDirection(), rand(4, 18));
       this.ctx.fx.explode(_v, Math.random() < 0.5 ? 0xff2040 : 0xffa030, rand(0.6, 1.2));
-      this.ctx.audio.explosion(0.2);
+      this.audio.explosion(0.2);
     }
     if (b.dieT <= 0) this.bossDeath(b);
   }
 
   // movement: annihilator hunts close & fast, hive lumbers at long range
-  updateBossMovement(b, dt) {
+  updateBossMovement(b: BossEntity, dt: number) {
     const p = this.ctx.player;
     const { far: holdFar, near: holdNear, speed: moveSpd } = bossMovementProfile(b.kind, b.phase);
     const d = b.pos.distanceTo(p.pos);
@@ -410,7 +464,7 @@ export class EnemyManager {
   }
 
   // animated parts (generic per-kind spinner list) + phase-3 core flicker
-  updateBossVisuals(b, dt, time) {
+  updateBossVisuals(b: BossEntity, dt: number, time: number) {
     const ud = b.group.userData;
     for (const s of ud.spinners) {
       s.obj.rotation[s.axis] += dt * s.speed * (1 + b.phase * 0.4);
@@ -423,7 +477,7 @@ export class EnemyManager {
     }
   }
 
-  updateBossContact(b, dt) {
+  updateBossContact(b: BossEntity, dt: number) {
     const p = this.ctx.player;
     b.contactCd -= dt;
     if (!p.dead && b.contactCd <= 0 && b.pos.distanceTo(p.pos) < b.radius + 4) {
@@ -434,7 +488,7 @@ export class EnemyManager {
     }
   }
 
-  updateBossPatterns(b, dt) {
+  updateBossPatterns(b: BossEntity, dt: number) {
     b.patT -= dt;
     const forward = _v3.set(0, 0, -1).applyQuaternion(b.quat);
     const right = TMP.v4.crossVectors(forward, UP).normalize();
@@ -468,7 +522,7 @@ export class EnemyManager {
     }
   }
 
-  bossSpiral(b, dt, forward, right, up2, lvlK) {
+  bossSpiral(b: BossEntity, dt: number, forward: THREE.Vector3, right: THREE.Vector3, up2: THREE.Vector3, lvlK: number) {
     b.shotT -= dt;
     const rate = (b.phase === 3 ? 0.08 : 0.115) / lvlK;
     if (b.shotT > 0) return;
@@ -488,7 +542,7 @@ export class EnemyManager {
     }
   }
 
-  bossVolley(b, dt) {
+  bossVolley(b: BossEntity, dt: number) {
     b.shotT -= dt;
     if (b.shotT > 0 || b.volleyN <= 0) return;
     b.shotT = 0.18;
@@ -501,10 +555,10 @@ export class EnemyManager {
       pos: _v2, dir: _v, speed: 150 + (b.level - 1) * 10, dmg: 9,
       color: 0xffa030, isPlayer: false, scale: 1.4, life: 6, colorIntensity: 2.2,
     });
-    this.ctx.audio.enemyShoot();
+    this.audio.enemyShoot();
   }
 
-  bossShotgun(b, dt) {
+  bossShotgun(b: BossEntity, dt: number) {
     b.shotT -= dt;
     if (b.shotT > 0 || b.volleyN <= 0) return;
     b.shotT = 0.55;
@@ -520,10 +574,10 @@ export class EnemyManager {
         color: 0xff6020, isPlayer: false, scale: 1.25, life: 4.5, colorIntensity: 2.2,
       });
     }
-    this.ctx.audio.enemyShoot();
+    this.audio.enemyShoot();
   }
 
-  bossMissiles(b, dt, forward, right, up2) {
+  bossMissiles(b: BossEntity, dt: number, forward: THREE.Vector3, right: THREE.Vector3, up2: THREE.Vector3) {
     b.shotT -= dt;
     if (b.shotT > 0 || b.volleyN <= 0) return;
     b.shotT = 0.7;
@@ -534,10 +588,10 @@ export class EnemyManager {
       pos: _v2, dir: _v, hostile: true, dmg: 22,
       speed: 70, maxSpeed: 150 + b.level * 8, turnRate: 2.0, life: 8,
     });
-    this.ctx.audio.missile();
+    this.audio.missile();
   }
 
-  bossPulse(b, dt) {
+  bossPulse(b: BossEntity, dt: number) {
     b.shotT -= dt;
     if (b.shotT > 0 || b.volleyN <= 0) return;
     b.shotT = 1.0;
@@ -555,11 +609,11 @@ export class EnemyManager {
       });
     }
     this.ctx.fx.ring(b.pos, 0xff20a0, 4, b.radius * 2.4, 0.5);
-    this.ctx.audio.enemyShoot();
+    this.audio.enemyShoot();
   }
 
   // one-shot summon then rest
-  bossBrood(b) {
+  bossBrood(b: BossEntity) {
     let n = 0;
     for (let i = 0; i < 1 + Math.min(b.phase, 2); i++) if (this.spawnEnemy('kamikaze', b.pos)) n++;
     if (this.spawnEnemy('scout', b.pos)) n++;
@@ -570,7 +624,7 @@ export class EnemyManager {
   }
 
   // secondary summons for non-hive bosses (phase 2+)
-  updateBossSummons(b, dt) {
+  updateBossSummons(b: BossEntity, dt: number) {
     if (b.kind === 2 || b.phase < 2) return;
     b.summonT -= dt;
     if (b.summonT > 0) return;
@@ -581,7 +635,7 @@ export class EnemyManager {
   }
 
   /* ------------------------------ powerups ------------------------------ */
-  updatePowerups(dt, time) {
+  updatePowerups(dt: number, time: number) {
     const p = this.ctx.player;
     for (const pu of this.powerups) {
       if (!pu.active) continue;
@@ -610,7 +664,7 @@ export class EnemyManager {
   }
 
   /* ------------------------------ separation ------------------------------ */
-  applySeparation(dt) {
+  applySeparation(dt: number) {
     const n = this.list.length;
     let checks = 0;
     for (let i = 0; i < n; i++) {
@@ -633,7 +687,7 @@ export class EnemyManager {
   }
 
   /* ------------------------------ main update ------------------------------ */
-  update(dt, time) {
+  update(dt: number, time: number) {
     const p = this.ctx.player;
     if (this.state !== 'idle' && !p.dead) this.updateWaves(dt);
     this.assignTokens();
@@ -647,7 +701,7 @@ export class EnemyManager {
       if (!e.active) continue;
       if (this.updateSpawnAndFlash(e, dt)) continue; // still materializing
       if (e.isBoss) {
-        this.updateBoss(e, dt, time);
+        this.updateBoss(e as BossEntity, dt, time);
         continue;
       }
       if (p.dead) {
@@ -663,7 +717,7 @@ export class EnemyManager {
   }
 
   // spawn scale-in + hit flash; returns true while the AI update should wait
-  updateSpawnAndFlash(e, dt) {
+  updateSpawnAndFlash(e: EnemyEntity, dt: number): boolean {
     if (e.spawnT > 0) {
       e.spawnT -= dt;
       const s = clamp(1 - e.spawnT / 0.6, 0.05, 1);
@@ -681,10 +735,10 @@ export class EnemyManager {
     return false;
   }
 
-  updateEnemy(e, dt) {
+  updateEnemy(e: EnemyEntity, dt: number) {
     // Per-type AI methods are attached via Object.assign in ./enemies/ai.js, so
     // tsc can't see them on the class type — cast for the dispatch only.
-    const self = /** @type {any} */ (this);
+    const self = this as any;
     switch (e.type) {
       case 'scout': self.updateScout(e, dt); break;
       case 'kamikaze': self.updateKamikaze(e, dt); break;
@@ -706,10 +760,11 @@ export class EnemyManager {
     this.updateEnemyContact(e, dt);
   }
 
-  updateEnemyTrail(e, dt) {
-    e.trailAcc = (e.trailAcc || 0) - dt;
-    if (e.trailAcc <= 0 && e.vel.lengthSq() > 120) {
-      e.trailAcc = 0.05;
+  updateEnemyTrail(e: EnemyEntity, dt: number) {
+    const er = e as EnemyRuntime;
+    er.trailAcc = (er.trailAcc || 0) - dt;
+    if (er.trailAcc <= 0 && e.vel.lengthSq() > 120) {
+      er.trailAcc = 0.05;
       _v.copy(e.vel).normalize();
       _v2.copy(e.pos).addScaledVector(_v, -e.radius * 0.9);
       _v.multiplyScalar(-10);
@@ -718,13 +773,14 @@ export class EnemyManager {
   }
 
   // ship-vs-player collision
-  updateEnemyContact(e, dt) {
+  updateEnemyContact(e: EnemyEntity, dt: number) {
     const p = this.ctx.player;
     e.hitCd -= dt;
-    if (e.hitCd > 0 || e.def.contactDmg <= 0 || p.dead) return;
+    const def = e.def as EnemyDef;
+    if (e.hitCd > 0 || def.contactDmg <= 0 || p.dead) return;
     if (e.pos.distanceTo(p.pos) >= e.radius + 2.8) return;
     e.hitCd = 0.7;
-    p.takeDamage(e.def.contactDmg, 'collision', e.pos);
+    p.takeDamage(def.contactDmg, 'collision', e.pos);
     this.damage(e, 26, e.pos, true);
     _v.copy(p.pos).sub(e.pos).normalize();
     p.vel.addScaledVector(_v, 44);

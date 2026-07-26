@@ -1,6 +1,74 @@
 import * as THREE from 'three';
 import { clamp, damp, rand, TMP } from './utils.js';
 import { createPlayerShip, POWERUP_DEFS } from './ships.js';
+import type { RuntimeContext } from './types/runtime';
+import type {
+  VariantStats,
+  ShipModel,
+  PlayerWeapon,
+  SpawnBulletOptions,
+  SpawnMissileOptions,
+  EnemyEntity,
+} from './types/entities';
+
+// Local (non-exported) view of the still-.js Projectiles API. The contract
+// option shapes (SpawnBulletOptions / SpawnMissileOptions) live in
+// ./types/entities; projectiles.js itself is untyped so its inferred method
+// signatures are over-narrow (e.g. `target = null` infers `target?: null`).
+// This facade lets player.ts call proj with the real contract types.
+type PlayerProjectiles = {
+  spawnBullet(opts: SpawnBulletOptions): void;
+  spawnMissile(opts: SpawnMissileOptions): void;
+  laserFrame(active: boolean, origin: THREE.Vector3, dir: THREE.Vector3 | null, dps: number, dt: number): void;
+  novaBlast(pos: THREE.Vector3): void;
+  launchFlares(player: Player): void;
+};
+
+// Local (non-exported) facades for the still-.js Effects / AudioSys APIs.
+// Like Projectiles, these modules are untyped, so their inferred method
+// signatures are over-narrow (object-arg methods like emit/tone infer a
+// `null` param). The facades give the calls real types without touching the
+// contract in ./types/*.
+type FxEmitOptions = {
+  pos: THREE.Vector3;
+  vel: THREE.Vector3;
+  spread: number;
+  count: number;
+  color: number[];
+  life: number;
+  size: number;
+  drag: number;
+};
+
+type FxFacade = {
+  ring(pos: THREE.Vector3, color: number, a: number, b: number, c: number): void;
+  trail(pos: THREE.Vector3, vel: THREE.Vector3, color: number, a: number, b: number): void;
+  sparks(pos: THREE.Vector3, color: number, n: number): void;
+  shake(amt: number): void;
+  nova(pos: THREE.Vector3): void;
+  flash(pos: THREE.Vector3, color: number, n: number): void;
+  explode(pos: THREE.Vector3, color: number, scale: number): void;
+  shakeEuler: THREE.Euler;
+  emit(opts: FxEmitOptions): void;
+};
+
+type AudioToneOptions = { type: string; f0: number; f1: number; dur: number; vol: number };
+
+type AudioFacade = {
+  alarmTick(dt: number, lowHp: boolean): void;
+  dash(): void;
+  nova(): void;
+  flare(): void;
+  tone(opts: AudioToneOptions): void;
+  pickup(): void;
+  shoot(): void;
+  missile(): void;
+  lockOn(): void;
+  shieldHit(): void;
+  playerHit(): void;
+  explosion(mult: number): void;
+  gameOver(): void;
+};
 
 const _v = new THREE.Vector3();
 const _v2 = new THREE.Vector3();
@@ -8,19 +76,83 @@ const _v3 = new THREE.Vector3();
 const _q = new THREE.Quaternion();
 const _e = new THREE.Euler();
 
-const WEAPONS = ['pulse', 'missile', 'laser'];
+const WEAPONS: PlayerWeapon[] = ['pulse', 'missile', 'laser'];
 const PULSE_SPEED = 520;
 
 /* hull stat sheets - variants trade speed for durability/firepower */
-export const VARIANT_STATS = {
+export const VARIANT_STATS: Record<string, VariantStats> = {
   interceptor: { hp: 100, shield: 60, energy: 100, missiles: 8,  speed: 1,    dmg: 1,    dashCd: 2.8 },
   striker:     { hp: 135, shield: 85, energy: 90,  missiles: 12, speed: 0.88, dmg: 1.12, dashCd: 3.2 },
   phantom:     { hp: 80,  shield: 50, energy: 130, missiles: 6,  speed: 1.14, dmg: 0.92, dashCd: 2.2 },
 };
 
 export class Player {
-  constructor(ctx) {
+  ctx: RuntimeContext;
+  proj: PlayerProjectiles;
+  fx: FxFacade;
+  audio: AudioFacade;
+  ship: THREE.Group;
+  variantId: string;
+  skinHex: number;
+  model: ShipModel | null = null;
+  pos: THREE.Vector3;
+  vel: THREE.Vector3;
+  camQuat: THREE.Quaternion;
+  aimPoint: THREE.Vector3;
+  interceptPoint: THREE.Vector3;
+  mountIdx: number;
+  smx: number;
+  smy: number;
+  rollVel: number;
+  speed: number;
+  trailAcc: number;
+
+  /* hull/regen/upgrade state (assigned in reset) */
+  hp!: number;
+  maxHp!: number;
+  shield!: number;
+  maxShield!: number;
+  energy!: number;
+  maxEnergy!: number;
+  missiles!: number;
+  maxMissiles!: number;
+  power!: number;
+  upStacks!: Record<string, number>;
+  dmgMul!: number;
+  fireRateMul!: number;
+  speedMul!: number;
+  energyRegenMul!: number;
+  laserCostMul!: number;
+  dashCdMax!: number;
+  novaCdMax!: number;
+  assistCos!: number;
+  killHeal!: number;
+  weapon!: PlayerWeapon;
+  dead!: boolean;
+  iframes!: number;
+  dashCd!: number;
+  novaCd!: number;
+  flareCd!: number;
+  flareCdMax!: number;
+  fireT!: number;
+  missileT!: number;
+  laserActive!: boolean;
+  lastHit!: number;
+  boosting!: boolean;
+  dashKick!: number;
+  target!: EnemyEntity | null;
+  assist!: boolean;
+  lastLockTarget!: EnemyEntity | null;
+
+  /* assigned in configure() */
+  mounts!: THREE.Vector3[];
+  trailColor!: number;
+
+  constructor(ctx: RuntimeContext) {
     this.ctx = ctx;
+    this.proj = ctx.proj as unknown as PlayerProjectiles;
+    this.fx = ctx.fx as unknown as FxFacade;
+    this.audio = ctx.audio as unknown as AudioFacade;
     this.ship = new THREE.Group();
     this.variantId = 'interceptor';
     this.skinHex = 0x00f6ff;
@@ -46,20 +178,21 @@ export class Player {
   }
 
   /* rebuild the hull with the chosen variant + skin (menu hangar & run start) */
-  configure(variantId, skinHex) {
+  configure(variantId: string, skinHex: number): void {
     if (this.model) {
       this.ship.remove(this.model);
       this.model.userData.dispose?.();
     }
     this.variantId = VARIANT_STATS[variantId] ? variantId : 'interceptor';
     this.skinHex = skinHex;
-    this.model = createPlayerShip(this.variantId, skinHex);
-    this.ship.add(this.model);
-    this.mounts = this.model.userData.mounts;
+    const model = createPlayerShip(this.variantId, skinHex) as unknown as ShipModel;
+    this.model = model;
+    this.ship.add(model);
+    this.mounts = model.userData.mounts;
     this.trailColor = new THREE.Color(skinHex).multiplyScalar(0.85).getHex();
   }
 
-  reset() {
+  reset(): void {
     const st = VARIANT_STATS[this.variantId];
     this.hp = st.hp; this.maxHp = st.hp;
     this.shield = st.shield; this.maxShield = st.shield;
@@ -103,12 +236,12 @@ export class Player {
     this.aimPoint.set(0, 0, -700);
   }
 
-  get forward() {
+  get forward(): THREE.Vector3 {
     return _v.set(0, 0, -1).applyQuaternion(this.ship.quaternion);
   }
 
   /* ------------------------------ update ------------------------------ */
-  update(dt, time) {
+  update(dt: number, time: number): void {
     if (this.dead) return;
     this.updateRotation(dt);
     this.updateThrottle(dt);
@@ -124,11 +257,11 @@ export class Player {
     this.updateEngineFx(dt, time);
 
     /* low hp alarm */
-    this.ctx.audio.alarmTick(dt, this.hp < 30);
+    this.audio.alarmTick(dt, this.hp < 30);
   }
 
   /* rotation from mouse + roll keys, plus cosmetic model bank */
-  updateRotation(dt) {
+  updateRotation(dt: number): void {
     const input = this.ctx.input;
     const m = input.consumeMouse();
     this.smx = damp(this.smx, m.dx, 28, dt);
@@ -146,11 +279,11 @@ export class Player {
     _q.setFromEuler(_e);
     this.ship.quaternion.multiply(_q).normalize();
 
-    this.model.rotation.z = damp(this.model.rotation.z, clamp(-this.smx * 0.028, -0.85, 0.85), 10, dt);
-    this.model.rotation.x = damp(this.model.rotation.x, clamp(this.smy * 0.01, -0.32, 0.32), 10, dt);
+    this.model!.rotation.z = damp(this.model!.rotation.z, clamp(-this.smx * 0.028, -0.85, 0.85), 10, dt);
+    this.model!.rotation.x = damp(this.model!.rotation.x, clamp(this.smy * 0.01, -0.32, 0.32), 10, dt);
   }
 
-  updateThrottle(dt) {
+  updateThrottle(dt: number): void {
     const input = this.ctx.input;
     let targetSpeed = 34;
     if (input.down('KeyW')) targetSpeed = 68;
@@ -168,8 +301,8 @@ export class Player {
     this.speed = this.vel.length();
   }
 
-  updateSkills(dt) {
-    const { input, proj, audio, fx, hud } = this.ctx;
+  updateSkills(dt: number): void {
+    const { input, hud } = this.ctx;
 
     /* dash (directional: hold A/D/S to dodge sideways or brake-turn) */
     this.dashCd -= dt;
@@ -183,8 +316,8 @@ export class Player {
       else if (input.down('KeyA')) _v3.set(-1, 0, 0).applyQuaternion(this.ship.quaternion);
       else if (input.down('KeyD')) _v3.set(1, 0, 0).applyQuaternion(this.ship.quaternion);
       this.vel.addScaledVector(_v3, 185);
-      audio.dash();
-      fx.ring(this.pos, 0x00f6ff, 2, 16, 0.35);
+      this.audio.dash();
+      this.fx.ring(this.pos, 0x00f6ff, 2, 16, 0.35);
       hud.skillFlash('dash');
     }
 
@@ -192,9 +325,9 @@ export class Player {
     this.novaCd -= dt;
     if (input.pressed('KeyR') && this.novaCd <= 0) {
       this.novaCd = this.novaCdMax;
-      fx.nova(this.pos);
-      proj.novaBlast(this.pos);
-      audio.nova();
+      this.fx.nova(this.pos);
+      this.proj.novaBlast(this.pos);
+      this.audio.nova();
       hud.skillFlash('nova');
     }
 
@@ -202,13 +335,13 @@ export class Player {
     this.flareCd -= dt;
     if (input.pressed('KeyC') && this.flareCd <= 0) {
       this.flareCd = this.flareCdMax;
-      proj.launchFlares(this);
-      audio.flare();
+      this.proj.launchFlares(this);
+      this.audio.flare();
       hud.skillFlash('flare');
     }
   }
 
-  updateWeaponSwitching() {
+  updateWeaponSwitching(): void {
     const input = this.ctx.input;
     if (input.pressed('Digit1')) this.setWeapon('pulse');
     if (input.pressed('Digit2')) this.setWeapon('missile');
@@ -218,8 +351,8 @@ export class Player {
     if (wheel !== 0) this.cycleWeapon(wheel > 0 ? 1 : -1);
   }
 
-  updateFiring(dt) {
-    const { input, proj } = this.ctx;
+  updateFiring(dt: number): void {
+    const { input } = this.ctx;
     this.fireT -= dt;
     this.missileT -= dt;
     const firing = input.btn(0);
@@ -234,10 +367,10 @@ export class Player {
     if (this.laserActive) this.energy -= 24 * this.laserCostMul * dt;
     _v2.copy(this.pos).addScaledVector(this.forward, 2.6);
     _v3.copy(this.aimPoint).sub(_v2).normalize();
-    proj.laserFrame(this.laserActive, _v2, _v3, (38 + 9 * (this.power - 1)) * this.dmgMul, dt);
+    this.proj.laserFrame(this.laserActive, _v2, _v3, (38 + 9 * (this.power - 1)) * this.dmgMul, dt);
   }
 
-  updateRegen(dt, time) {
+  updateRegen(dt: number, time: number): void {
     this.iframes -= dt;
     if (!this.boosting && !this.laserActive) {
       this.energy = clamp(this.energy + 16 * this.energyRegenMul * dt, 0, this.maxEnergy);
@@ -250,17 +383,17 @@ export class Player {
   }
 
   /* engine glow scale, exhaust trails and boost speed streaks */
-  updateEngineFx(dt, time) {
+  updateEngineFx(dt: number, time: number): void {
     const throttle01 = clamp((this.speed - 10) / 130, 0.25, 1.1);
-    for (const s of this.model.userData.engines) {
+    for (const s of this.model!.userData.engines) {
       s.scale.setScalar((1.1 + Math.sin(time * 31) * 0.12) * throttle01 * 1.35);
     }
     this.trailAcc -= dt;
     if (this.trailAcc <= 0 && this.speed > 15) {
       this.trailAcc = this.boosting ? 0.008 : 0.028;
-      for (const eng of this.model.userData.engines) {
+      for (const eng of this.model!.userData.engines) {
         _v2.copy(eng.position).applyQuaternion(this.ship.quaternion).add(this.pos);
-        this.ctx.fx.trail(_v2, _v.copy(this.vel).multiplyScalar(-0.35),
+        this.fx.trail(_v2, _v.copy(this.vel).multiplyScalar(-0.35),
           this.boosting ? 0x9040ff : this.trailColor, this.boosting ? 2.6 : 1.7, this.boosting ? 0.5 : 0.35);
       }
     }
@@ -273,16 +406,16 @@ export class Player {
         _v3.addScaledVector(f2, -_v3.dot(f2)); // keep offset perpendicular
         _v2.add(_v3);
         _v3.copy(f2).multiplyScalar(-190);
-        this.ctx.fx.emit({ pos: _v2, vel: _v3, spread: 2, count: 1, color: [0.9, 2.2, 2.8], life: 0.28, size: 1.5, drag: 0.2 });
+        this.fx.emit({ pos: _v2, vel: _v3, spread: 2, count: 1, color: [0.9, 2.2, 2.8], life: 0.28, size: 1.5, drag: 0.2 });
       }
     }
   }
 
   /* pick the enemy closest to the crosshair inside a generous cone */
-  updateTarget() {
+  updateTarget(): void {
     _v3.set(0, 0, -1).applyQuaternion(this.camQuat);
     const camPos = this.ctx.camera.position;
-    let best = null;
+    let best: EnemyEntity | null = null;
     let bestScore = -Infinity;
     for (const e of this.ctx.enemies.list) {
       if (!e.active) continue;
@@ -297,14 +430,14 @@ export class Player {
     }
     this.target = best;
     if (best && best !== this.lastLockTarget && this.weapon === 'missile') {
-      this.ctx.audio.lockOn();
+      this.audio.lockOn();
     }
     this.lastLockTarget = best;
   }
 
   // bullets converge on the crosshair; if the locked target is near the
   // crosshair, snap the aim point to its intercept position (aim assist)
-  computeAim() {
+  computeAim(): void {
     const cam = this.ctx.camera;
     _v3.set(0, 0, -1).applyQuaternion(this.camQuat);
     this.aimPoint.copy(cam.position).addScaledVector(_v3, 700);
@@ -324,20 +457,20 @@ export class Player {
     }
   }
 
-  setWeapon(w) {
+  setWeapon(w: PlayerWeapon): void {
     if (this.weapon === w) return;
     this.weapon = w;
-    this.ctx.proj.laserFrame(false, this.pos, null, 0, 0);
-    this.ctx.audio.tone({ type: 'square', f0: 520, f1: 760, dur: 0.06, vol: 0.06 });
+    this.proj.laserFrame(false, this.pos, null, 0, 0);
+    this.audio.tone({ type: 'square', f0: 520, f1: 760, dur: 0.06, vol: 0.06 });
   }
 
-  cycleWeapon(dir) {
+  cycleWeapon(dir: number): void {
     const i = WEAPONS.indexOf(this.weapon);
     this.setWeapon(WEAPONS[(i + dir + WEAPONS.length) % WEAPONS.length]);
   }
 
-  firePulse() {
-    const { proj, audio, fx } = this.ctx;
+  firePulse(): void {
+    const { audio, fx } = this.ctx;
     this.fireT = 0.1 / this.fireRateMul;
     const dmg = (6 + (this.power - 1) * 1.7) * this.dmgMul;
     const both = this.power >= 3;
@@ -345,10 +478,11 @@ export class Player {
     for (const mi of mounts) {
       _v.copy(this.mounts[mi]).applyQuaternion(this.ship.quaternion).add(this.pos);
       _v2.copy(this.aimPoint).sub(_v).normalize();
-      proj.spawnBullet({
+      const opts: SpawnBulletOptions = {
         pos: _v, dir: _v2, speed: PULSE_SPEED, dmg,
         color: 0x00f6ff, isPlayer: true, scale: 1.0, life: 1.7,
-      });
+      };
+      this.proj.spawnBullet(opts);
       fx.flash(_v, 0x00f6ff, 2.2);
     }
     if (this.power >= 4) {
@@ -359,19 +493,20 @@ export class Player {
         _v2.copy(this.aimPoint).sub(_v).normalize();
         _q.setFromAxisAngle(_v3, side * 0.05);
         _v2.applyQuaternion(_q);
-        proj.spawnBullet({
+        const opts: SpawnBulletOptions = {
           pos: _v, dir: _v2, speed: PULSE_SPEED, dmg: dmg * 0.7,
           color: 0x40b0ff, isPlayer: true, scale: 0.8, life: 1.6,
-        });
+        };
+        this.proj.spawnBullet(opts);
       }
     }
     audio.shoot();
   }
 
-  fireMissile() {
+  fireMissile(): void {
     if (this.missiles <= 0) {
       this.missileT = 0.3;
-      this.ctx.audio.tone({ type: 'square', f0: 220, f1: 160, dur: 0.1, vol: 0.07 });
+      this.audio.tone({ type: 'square', f0: 220, f1: 160, dur: 0.1, vol: 0.07 });
       return;
     }
     this.missileT = this.power >= 4 ? 0.38 : 0.5;
@@ -379,14 +514,15 @@ export class Player {
     _v.copy(this.mounts[this.mountIdx ^= 1]).applyQuaternion(this.ship.quaternion).add(this.pos);
     _v2.copy(this.aimPoint).sub(_v).normalize();
     const dmg = (42 + (this.power - 1) * 7) * this.dmgMul;
-    this.ctx.proj.spawnMissile({ pos: _v, dir: _v2, target: this.target, dmg });
-    this.ctx.audio.missile();
+    const opts: SpawnMissileOptions = { pos: _v, dir: _v2, target: this.target, dmg };
+    this.proj.spawnMissile(opts);
+    this.audio.missile();
   }
 
-  applyPowerup(type) {
+  applyPowerup(type: string): void {
     const { audio, hud, game } = this.ctx;
     audio.pickup();
-    const def = POWERUP_DEFS[type];
+    const def = (POWERUP_DEFS as Record<string, { label: string; color: number }>)[type];
     let text = def.label;
     if (type === 'H') {
       this.hp = clamp(this.hp + 35, 0, this.maxHp);
@@ -407,16 +543,16 @@ export class Player {
       }
     }
     hud.toast(text, def.color);
-    this.ctx.fx.ring(this.pos, def.color, 1, 10, 0.4);
+    this.fx.ring(this.pos, def.color, 1, 10, 0.4);
   }
 
-  onKill() {
+  onKill(): void {
     if (this.killHeal > 0 && !this.dead) {
       this.hp = clamp(this.hp + this.killHeal, 0, this.maxHp);
     }
   }
 
-  takeDamage(amt, _src = 'bullet', srcPos = null) {
+  takeDamage(amt: number, _src: string = 'bullet', srcPos: THREE.Vector3 | null = null): void {
     if (this.dead || this.iframes > 0) return;
     this.lastHit = this.ctx.time;
     const { fx, audio, hud } = this.ctx;
@@ -441,12 +577,12 @@ export class Player {
     }
   }
 
-  die() {
+  die(): void {
     if (this.dead) return;
     this.dead = true;
     this.hp = 0;
     const { fx, audio } = this.ctx;
-    this.ctx.proj.laserFrame(false, this.pos, null, 0, 0);
+    this.proj.laserFrame(false, this.pos, null, 0, 0);
     fx.explode(this.pos, this.skinHex, 2.6);
     fx.explode(this.pos, 0xffffff, 1.6);
     fx.ring(this.pos, this.skinHex, 4, 90, 0.9);
@@ -458,9 +594,9 @@ export class Player {
   }
 
   /* camera follows after all world updates so shake is fresh */
-  updateCamera(dt) {
+  updateCamera(dt: number): void {
     const cam = this.ctx.camera;
-    const fx = this.ctx.fx;
+    const fx = this.fx;
 
     if (!this.dead) {
       _v.set(0, 2.6, 10.2).applyQuaternion(this.ship.quaternion);

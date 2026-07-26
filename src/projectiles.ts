@@ -3,6 +3,16 @@ import { clamp, TMP, neon, makeGlowTexture } from './utils.js';
 import { createMissileMesh } from './ships.js';
 import { raySphereHit, segmentSphereHit } from './collision';
 import { turnDirectionToward } from './homing';
+import type { RuntimeContext } from './types/runtime';
+import type {
+  SpawnBulletOptions,
+  SpawnMissileOptions,
+  Flare,
+  MissileSlot,
+  EnemyEntity,
+  BossEntity,
+} from './types/entities';
+import type { Player } from './player';
 
 const MAX_BULLETS = 640;
 const MAX_MISSILES = 36;
@@ -16,7 +26,27 @@ const Z_AXIS = new THREE.Vector3(0, 0, 1);
 
 // All bullets (player + enemy) live in one InstancedMesh: one draw call.
 export class Projectiles {
-  constructor(ctx) {
+  ctx: RuntimeContext;
+  mesh: THREE.InstancedMesh;
+  n: number;
+  bPos: Float32Array;
+  bVel: Float32Array;
+  bLife: Float32Array;
+  bDmg: Float32Array;
+  bRadius: Float32Array;
+  bIsPlayer: Uint8Array;
+  bIsAlly: Uint8Array; // wingman shots: hit enemies, no score
+  bScale: Float32Array;
+  missiles: MissileSlot[];
+  flares: Flare[];
+  laserGroup: THREE.Group;
+  laserCore: THREE.Mesh;
+  laserOuter: THREE.Mesh;
+  laserGlow: THREE.Sprite;
+  laserTick: number;
+  laserOn: boolean;
+
+  constructor(ctx: RuntimeContext) {
     this.ctx = ctx;
     const scene = ctx.scene;
 
@@ -42,7 +72,7 @@ export class Projectiles {
     this.bScale = new Float32Array(MAX_BULLETS);
 
     /* ---- missiles ---- */
-    /** @type {any[]} */ this.missiles = [];
+    this.missiles = [];
     for (let i = 0; i < MAX_MISSILES; i++) {
       const mesh = createMissileMesh();
       mesh.visible = false;
@@ -50,6 +80,7 @@ export class Projectiles {
       this.missiles.push({
         mesh, pos: mesh.position, dir: new THREE.Vector3(), speed: 0,
         target: null, life: 0, active: false, trailAcc: 0, arm: 0,
+        hostile: false, flareLock: null, maxSpeed: 0, turnRate: 0, dmg: 0,
       });
     }
 
@@ -98,7 +129,7 @@ export class Projectiles {
   }
 
   /* ---------------- bullets ---------------- */
-  spawnBullet({ pos, dir, speed = 300, dmg = 6, radius = 1.8, life = 2.4, color = 0x00f6ff, colorIntensity = 2.4, isPlayer = true, ally = false, scale = 1 }) {
+  spawnBullet({ pos, dir, speed = 300, dmg = 6, radius = 1.8, life = 2.4, color = 0x00f6ff, colorIntensity = 2.4, isPlayer = true, ally = false, scale = 1 }: SpawnBulletOptions): boolean {
     if (this.n >= MAX_BULLETS) {
       this.ctx.metrics?.recordPoolMiss('bullets');
       return false;
@@ -114,11 +145,11 @@ export class Projectiles {
     this.bScale[i] = scale;
     TMP.c1.setHex(color).multiplyScalar(colorIntensity);
     this.mesh.setColorAt(i, TMP.c1);
-    this.mesh.instanceColor.needsUpdate = true;
+    this.mesh.instanceColor!.needsUpdate = true;
     return true;
   }
 
-  killBullet(i) {
+  killBullet(i: number): void {
     const n = --this.n;
     if (i !== n) {
       this.bPos[i * 3] = this.bPos[n * 3]; this.bPos[i * 3 + 1] = this.bPos[n * 3 + 1]; this.bPos[i * 3 + 2] = this.bPos[n * 3 + 2];
@@ -129,17 +160,17 @@ export class Projectiles {
       this.bIsPlayer[i] = this.bIsPlayer[n];
       this.bIsAlly[i] = this.bIsAlly[n];
       this.bScale[i] = this.bScale[n];
-      const ic = this.mesh.instanceColor.array;
+      const ic = this.mesh.instanceColor!.array;
       ic[i * 3] = ic[n * 3]; ic[i * 3 + 1] = ic[n * 3 + 1]; ic[i * 3 + 2] = ic[n * 3 + 2];
-      this.mesh.instanceColor.needsUpdate = true;
+      this.mesh.instanceColor!.needsUpdate = true;
     }
   }
 
   /* ---------------- missiles ---------------- */
   // hostile=true: enemy missile hunting the player; can be spoofed by flares,
   // out-turned with hard maneuvers, or shot down by player fire
-  spawnMissile({ pos, dir, target = null, dmg = 42, hostile = false, speed = 90, maxSpeed = 230, turnRate = 3.4, life = 6 }) {
-    let slot = null;
+  spawnMissile({ pos, dir, target = null, dmg = 42, hostile = false, speed = 90, maxSpeed = 230, turnRate = 3.4, life = 6 }: SpawnMissileOptions): boolean {
+    let slot: MissileSlot | null = null;
     for (const ms of this.missiles) if (!ms.active) { slot = ms; break; }
     if (!slot) {
       this.ctx.metrics?.recordPoolMiss('missiles');
@@ -162,7 +193,7 @@ export class Projectiles {
     return true;
   }
 
-  explodeMissile(ms) {
+  explodeMissile(ms: MissileSlot): void {
     ms.active = false;
     ms.mesh.visible = false;
     const { fx, audio, enemies, player } = this.ctx;
@@ -180,7 +211,7 @@ export class Projectiles {
       return;
     }
     // player missile: AOE vs enemies
-    for (const e of enemies.list) {
+    for (const e of enemies.list as (EnemyEntity | BossEntity)[]) {
       if (!e.active) continue;
       const d = e.pos.distanceTo(ms.pos);
       if (d < 22 + e.radius) {
@@ -190,7 +221,7 @@ export class Projectiles {
   }
 
   /* ---------------- flares ---------------- */
-  launchFlares(player) {
+  launchFlares(player: Player): void {
     const back = _v.copy(player.forward).negate();
     let n = 0;
     for (const f of this.flares) {
@@ -207,8 +238,8 @@ export class Projectiles {
     this.ctx.fx.ring(player.pos, 0xffb040, 1.5, 9, 0.3);
   }
 
-  nearestFlare(pos, maxDist) {
-    let best = null;
+  nearestFlare(pos: THREE.Vector3, maxDist: number): Flare | null {
+    let best: Flare | null = null;
     let bd = maxDist * maxDist;
     for (const f of this.flares) {
       if (!f.active) continue;
@@ -220,7 +251,7 @@ export class Projectiles {
 
   /* ---------------- laser ---------------- */
   // dir: normalized world direction. Damages every sphere on the segment (piercing)
-  laserFrame(active, origin, dir, dps, dt) {
+  laserFrame(active: boolean, origin: THREE.Vector3, dir: THREE.Vector3, dps: number, dt: number): void {
     if (!active) {
       if (this.laserOn) {
         this.laserOn = false;
@@ -248,14 +279,14 @@ export class Projectiles {
     if (this.laserTick <= 0) {
       this.laserTick = 0.09;
       const dmg = dps * 0.09;
-      const check = (center, radius) => raySphereHit(
+      const check = (center: THREE.Vector3, radius: number): boolean => raySphereHit(
         origin.x, origin.y, origin.z,
         _v.x, _v.y, _v.z,
         center.x, center.y, center.z,
         radius + 1.5,
         RANGE,
       ) >= 0;
-      for (const e of this.ctx.enemies.list) {
+      for (const e of this.ctx.enemies.list as (EnemyEntity | BossEntity)[]) {
         if (!e.active) continue;
         if (check(e.pos, e.radius)) {
           this.ctx.enemies.damage(e, dmg, e.pos, true);
@@ -263,7 +294,7 @@ export class Projectiles {
           this.ctx.hud.hit();
         }
       }
-      for (const a of this.ctx.env.asteroids) {
+      for (const a of this.ctx.env.asteroids ?? []) {
         if (!a.active) continue;
         if (check(a.group.position, a.radius)) {
           this.ctx.env.damageAsteroid(a, dmg, a.group.position);
@@ -273,10 +304,10 @@ export class Projectiles {
   }
 
   /* ---------------- nova ---------------- */
-  novaBlast(pos) {
+  novaBlast(pos: THREE.Vector3): void {
     const { enemies, env } = this.ctx;
     const R = 250;
-    for (const e of enemies.list) {
+    for (const e of enemies.list as (EnemyEntity | BossEntity)[]) {
       if (!e.active) continue;
       const d = e.pos.distanceTo(pos);
       if (d < R + e.radius) {
@@ -285,7 +316,7 @@ export class Projectiles {
         enemies.damage(e, (e.isBoss ? 120 : 75) * clamp(1 - d / (R * 1.6), 0.4, 1), e.pos, true);
       }
     }
-    for (const a of env.asteroids) {
+    for (const a of env.asteroids ?? []) {
       if (!a.active) continue;
       if (a.group.position.distanceTo(pos) < R) env.damageAsteroid(a, 300, a.group.position);
     }
@@ -298,7 +329,7 @@ export class Projectiles {
   }
 
   /* ---------------- update ---------------- */
-  update(dt) {
+  update(dt: number): void {
     this.updateBullets(dt);
     this.writeBulletInstances();
     this.updateMissiles(dt);
@@ -306,7 +337,7 @@ export class Projectiles {
   }
 
   /* bullets (swept segment collision - fast bullets must not tunnel) */
-  updateBullets(dt) {
+  updateBullets(dt: number): void {
     const pp = this.ctx.player.pos;
     for (let i = this.n - 1; i >= 0; i--) {
       this.bLife[i] -= dt;
@@ -330,16 +361,16 @@ export class Projectiles {
   }
 
   // player bullet vs enemies, hostile missiles and asteroids; true = consumed
-  collidePlayerBullet(i, ox, oy, oz, sx, sy, sz) {
+  collidePlayerBullet(i: number, ox: number, oy: number, oz: number, sx: number, sy: number, sz: number): boolean {
     return this.bulletVsEnemies(i, ox, oy, oz, sx, sy, sz)
       || this.bulletVsMissiles(i, ox, oy, oz, sx, sy, sz)
       || this.bulletVsAsteroids(i, ox, oy, oz, sx, sy, sz);
   }
 
-  bulletVsEnemies(i, ox, oy, oz, sx, sy, sz) {
+  bulletVsEnemies(i: number, ox: number, oy: number, oz: number, sx: number, sy: number, sz: number): boolean {
     const { enemies, fx, hud } = this.ctx;
     const r0 = this.bRadius[i];
-    for (const e of enemies.list) {
+    for (const e of enemies.list as (EnemyEntity | BossEntity)[]) {
       if (!e.active || e.spawnT > 0.25) continue;
       const t = segmentSphereHit(ox, oy, oz, sx, sy, sz, e.pos.x, e.pos.y, e.pos.z, r0 + e.radius);
       if (t < 0) continue;
@@ -354,7 +385,7 @@ export class Projectiles {
   }
 
   // hostile missiles can be shot down
-  bulletVsMissiles(i, ox, oy, oz, sx, sy, sz) {
+  bulletVsMissiles(i: number, ox: number, oy: number, oz: number, sx: number, sy: number, sz: number): boolean {
     const r0 = this.bRadius[i];
     for (const ms of this.missiles) {
       if (!ms.active || !ms.hostile) continue;
@@ -371,10 +402,10 @@ export class Projectiles {
     return false;
   }
 
-  bulletVsAsteroids(i, ox, oy, oz, sx, sy, sz) {
+  bulletVsAsteroids(i: number, ox: number, oy: number, oz: number, sx: number, sy: number, sz: number): boolean {
     const env = this.ctx.env;
     const r0 = this.bRadius[i];
-    for (const a of env.asteroids) {
+    for (const a of env.asteroids ?? []) {
       if (!a.active) continue;
       const c = a.group.position;
       const t = segmentSphereHit(ox, oy, oz, sx, sy, sz, c.x, c.y, c.z, r0 + a.radius);
@@ -386,7 +417,7 @@ export class Projectiles {
     return false;
   }
 
-  collideEnemyBullet(i, ox, oy, oz, sx, sy, sz) {
+  collideEnemyBullet(i: number, ox: number, oy: number, oz: number, sx: number, sy: number, sz: number): boolean {
     const player = this.ctx.player;
     if (player.dead) return false;
     const pp = player.pos;
@@ -397,7 +428,7 @@ export class Projectiles {
     return true;
   }
 
-  writeBulletInstances() {
+  writeBulletInstances(): void {
     for (let i = 0; i < this.n; i++) {
       _v.set(this.bVel[i * 3], this.bVel[i * 3 + 1], this.bVel[i * 3 + 2]).normalize();
       _q.setFromUnitVectors(Z_AXIS, _v);
@@ -411,7 +442,7 @@ export class Projectiles {
     this.mesh.instanceMatrix.needsUpdate = true;
   }
 
-  updateMissiles(dt) {
+  updateMissiles(dt: number): void {
     const fx = this.ctx.fx;
     for (const ms of this.missiles) {
       if (!ms.active) continue;
@@ -440,7 +471,7 @@ export class Projectiles {
   }
 
   /* pick the missile's steering point */
-  missileAim(ms) {
+  missileAim(ms: MissileSlot): THREE.Vector3 | null {
     const { enemies, player } = this.ctx;
     if (ms.hostile) {
       // flares within range spoof the seeker head
@@ -455,7 +486,7 @@ export class Projectiles {
   }
 
   /* proximity fuse */
-  missileFuse(ms) {
+  missileFuse(ms: MissileSlot): void {
     const { enemies, player } = this.ctx;
     if (ms.hostile) {
       if (ms.flareLock && ms.pos.distanceTo(ms.flareLock.pos) < 7) {
@@ -469,13 +500,13 @@ export class Projectiles {
       }
       return;
     }
-    for (const e of enemies.list) {
+    for (const e of enemies.list as (EnemyEntity | BossEntity)[]) {
       if (!e.active) continue;
       if (ms.pos.distanceTo(e.pos) < e.radius + 6) { this.explodeMissile(ms); break; }
     }
   }
 
-  updateFlares(dt) {
+  updateFlares(dt: number): void {
     const fx = this.ctx.fx;
     for (const f of this.flares) {
       if (!f.active) continue;
@@ -496,8 +527,8 @@ export class Projectiles {
     }
   }
 
-  nearestHostileMissile(pos, maxDist = Infinity) {
-    let best = null;
+  nearestHostileMissile(pos: THREE.Vector3, maxDist: number = Infinity): MissileSlot | null {
+    let best: MissileSlot | null = null;
     let bd = maxDist * maxDist;
     for (const ms of this.missiles) {
       if (!ms.active || !ms.hostile) continue;
@@ -507,7 +538,7 @@ export class Projectiles {
     return best;
   }
 
-  reset() {
+  reset(): void {
     this.n = 0;
     this.mesh.count = 0;
     for (const ms of this.missiles) { ms.active = false; ms.mesh.visible = false; }

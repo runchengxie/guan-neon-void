@@ -20,7 +20,7 @@ vi.mock('./ships.js', async (importActual) => {
   return { ...actual, createPlayerShip: makeShip };
 });
 
-import { Player, VARIANT_STATS } from './player.js';
+import { Player, VARIANT_STATS } from './player';
 
 function makeCtx() {
   const fn = () => vi.fn();

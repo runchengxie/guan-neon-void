@@ -2,15 +2,47 @@ import * as THREE from 'three';
 import { clamp } from './utils.js';
 import { SHIP_COLORS } from './ships.js';
 import { iconSvg } from './icons.js';
+import type { RuntimeContext } from './types/runtime';
+import type { Player } from './player';
+import type {
+  EnemyEntity,
+  Powerup,
+  GameStats,
+  CommOptions,
+  HudElementMap,
+} from './types/entities';
 
 const _v = new THREE.Vector3();
 const _v2 = new THREE.Vector3();
 
-/** @returns {any} */
-const $ = (id) => document.getElementById(id);
+/** @returns {HTMLElement} */
+const $ = (id: string): HTMLElement => document.getElementById(id) as HTMLElement;
 
 export class HUD {
-  constructor(ctx) {
+  ctx: RuntimeContext;
+  el: HudElementMap;
+  radar: HTMLCanvasElement;
+  rctx: CanvasRenderingContext2D;
+  last: Record<string, string | boolean>;
+  bannerT: number;
+  hitT: number;
+  comboVisible: boolean;
+  current: string;
+
+  // offscreen indicator pool
+  inds: HTMLDivElement[];
+  // damage direction marker pool
+  dmgMarks: { el: HTMLDivElement; t: number }[];
+  // kill popup pool
+  pops: { el: HTMLDivElement; t: number }[];
+
+  // missile-warning accumulator (re-created lazily; `?? 0` guards first frame)
+  mwarnAcc: number;
+  // comm fade timers
+  _commT?: number;
+  _commT2?: number;
+
+  constructor(ctx: RuntimeContext) {
     this.ctx = ctx;
     this.el = {
       hud: $('hud'),
@@ -42,16 +74,19 @@ export class HUD {
       menuHi: $('menu-hi'),
     };
     this.decorateIcons();
-    this.radar = $('radar');
-    this.rctx = this.radar.getContext('2d');
+    this.radar = $('radar') as HTMLCanvasElement;
+    this.rctx = this.radar.getContext('2d') as CanvasRenderingContext2D;
     this.last = {};
     this.bannerT = 0;
     this.hitT = 0;
     this.comboVisible = false;
     this.current = 'menu';
+    this.inds = [];
+    this.dmgMarks = [];
+    this.pops = [];
+    this.mwarnAcc = 0;
 
     // offscreen indicator pool
-    this.inds = [];
     for (let i = 0; i < 9; i++) {
       const d = document.createElement('div');
       d.className = 'ind';
@@ -61,7 +96,6 @@ export class HUD {
     }
 
     // damage direction marker pool
-    this.dmgMarks = [];
     for (let i = 0; i < 6; i++) {
       const d = document.createElement('div');
       d.className = 'dmg-marker';
@@ -70,7 +104,6 @@ export class HUD {
     }
 
     // kill popup pool
-    this.pops = [];
     for (let i = 0; i < 8; i++) {
       const d = document.createElement('div');
       d.className = 'pop';
@@ -84,7 +117,7 @@ export class HUD {
    * Icons are inserted as the first child so existing <i> hotkey badges and the
    * .cd cooldown overlays keep their place; they inherit currentColor so the
    * .active / .oncd color states still tint them. */
-  decorateIcons() {
+  decorateIcons(): void {
     this.injectIcon(this.el.wpnPulse, 'pulse', 16);
     this.injectIcon(this.el.wpnMissile, 'missile', 16);
     this.injectIcon(this.el.wpnLaser, 'laser', 16);
@@ -94,7 +127,7 @@ export class HUD {
     this.injectIcon(this.el.skillNova, 'nova', 20);
   }
 
-  injectIcon(el, name, size = 18) {
+  injectIcon(el: HTMLElement, name: string, size = 18): void {
     if (!el) return;
     const span = document.createElement('span');
     span.className = 'hud-ic';
@@ -102,7 +135,7 @@ export class HUD {
     el.insertBefore(span, el.firstChild);
   }
 
-  setText(key, el, val) {
+  setText(key: string, el: HTMLElement, val: string): void {
     if (this.last[key] !== val) {
       this.last[key] = val;
       el.textContent = val;
@@ -110,7 +143,7 @@ export class HUD {
   }
 
   /* ---------------- events ---------------- */
-  banner(main, sub = '', dur = 2.2) {
+  banner(main: string, sub = '', dur = 2.2): void {
     this.el.bannerMain.textContent = main;
     this.el.bannerSub.textContent = sub;
     this.el.banner.classList.remove('hidden', 'out', 'show');
@@ -119,7 +152,7 @@ export class HUD {
     this.bannerT = dur;
   }
 
-  toast(text, colorHex = 0x00f6ff, avatar = null) {
+  toast(text: string, colorHex = 0x00f6ff, avatar: string | null = null): void {
     const d = document.createElement('div');
     d.className = 'toast';
     if (avatar) {
@@ -134,11 +167,11 @@ export class HUD {
     d.style.color = `#${colorHex.toString(16).padStart(6, '0')}`;
     d.style.textShadow = `0 0 10px #${colorHex.toString(16).padStart(6, '0')}`;
     this.el.toasts.appendChild(d);
-    while (this.el.toasts.children.length > 4) this.el.toasts.removeChild(this.el.toasts.firstChild);
+    while (this.el.toasts.children.length > 4) this.el.toasts.removeChild(this.el.toasts.firstChild as Node);
     setTimeout(() => { if (d.parentNode) d.parentNode.removeChild(d); }, 1750);
   }
 
-  hit() {
+  hit(): void {
     this.el.hitmarker.classList.remove('show');
     void this.el.hitmarker.offsetWidth;
     this.el.hitmarker.classList.add('show');
@@ -149,9 +182,10 @@ export class HUD {
   /**
    * @param {string} name
    * @param {string} text
-   * @param {{ colorHex?: number, portrait?: string }} [opts]
+   * @param {CommOptions} [opts]
    */
-  comm(name, text, { colorHex, portrait } = {}) {
+  comm(name: string, text: string, opts: CommOptions = {}): void {
+    const { colorHex, portrait } = opts;
     const el = this.el.comm;
     const avatar = this.el.commAvatar;
     this.el.commName.textContent = name || '';
@@ -184,7 +218,7 @@ export class HUD {
   }
 
   /* red arrow at screen edge pointing toward the damage source */
-  damageFrom(worldPos) {
+  damageFrom(worldPos: THREE.Vector3): void {
     let slot = this.dmgMarks[0];
     for (const m of this.dmgMarks) if (m.t <= 0) { slot = m; break; }
     _v2.copy(worldPos).applyMatrix4(this.ctx.camera.matrixWorldInverse);
@@ -198,7 +232,7 @@ export class HUD {
     slot.t = 0.9;
   }
 
-  killPopup(worldPos, text) {
+  killPopup(worldPos: THREE.Vector3, text: string): void {
     _v.copy(worldPos).project(this.ctx.camera);
     if (_v.z >= 1) return;
     let slot = this.pops[0];
@@ -214,13 +248,13 @@ export class HUD {
     slot.t = 1;
   }
 
-  damageFlash(cls) {
+  damageFlash(cls: string): void {
     this.el.vignette.classList.remove('dmg', 'shield-hit');
     void this.el.vignette.offsetWidth;
     this.el.vignette.classList.add(cls);
   }
 
-  skillFlash(which) {
+  skillFlash(which: string): void {
     const el = which === 'dash' ? this.el.skillDash
       : which === 'flare' ? this.el.skillFlare : this.el.skillNova;
     el.classList.remove('flash');
@@ -228,32 +262,32 @@ export class HUD {
     el.classList.add('flash');
   }
 
-  setWave(w) { this.setText('wave', this.el.wave, String(w)); }
+  setWave(w: string | number): void { this.setText('wave', this.el.wave, String(w)); }
 
-  setWarning(on) {
+  setWarning(on: boolean): void {
     this.el.warning.classList.toggle('hidden', !on);
   }
 
-  showBoss(name) {
+  showBoss(name: string): void {
     this.el.bossName.textContent = name;
     this.el.bossUi.classList.remove('hidden');
     this.bossHp(1);
   }
 
-  hideBoss() { this.el.bossUi.classList.add('hidden'); }
+  hideBoss(): void { this.el.bossUi.classList.add('hidden'); }
 
-  bossHp(frac) {
+  bossHp(frac: number): void {
     this.el.bossFill.style.transform = `scaleX(${clamp(frac, 0, 1)})`;
   }
 
-  comboPop() {
+  comboPop(): void {
     this.el.combo.classList.remove('pop');
     void this.el.combo.offsetWidth;
     this.el.combo.classList.add('pop');
   }
 
   /* ---------------- screens ---------------- */
-  showScreen(name) {
+  showScreen(name: string): void {
     for (const s of ['menu', 'pause', 'gameover', 'upgrade', 'settings', 'leaderboard', 'wishpool', 'story']) {
       this.el[s].classList.toggle('hidden', s !== name);
     }
@@ -263,7 +297,7 @@ export class HUD {
     this.el.hud.classList.toggle('hidden', name === 'menu' || overMenu);
   }
 
-  showGameOver(score, wave, kills, isNewHi) {
+  showGameOver(score: number, wave: number, kills: number, isNewHi: boolean): void {
     this.el.goScore.textContent = String(score);
     this.el.goWave.textContent = String(wave);
     this.el.goKills.textContent = String(kills);
@@ -272,7 +306,7 @@ export class HUD {
   }
 
   /* ---------------- per-frame ---------------- */
-  update(dt) {
+  update(dt: number): void {
     const { player, game } = this.ctx;
     this.tickTransients(dt);
     this.updateStats(game, player);
@@ -285,7 +319,7 @@ export class HUD {
   }
 
   // damage markers, kill popups and the banner fade
-  tickTransients(dt) {
+  tickTransients(dt: number): void {
     for (const m of this.dmgMarks) {
       if (m.t > 0) {
         m.t -= dt;
@@ -307,7 +341,7 @@ export class HUD {
     }
   }
 
-  updateStats(game, player) {
+  updateStats(game: GameStats, player: Player): void {
     this.setText('score', this.el.score, String(Math.floor(game.score)));
     this.setText('hi', this.el.hi, String(Math.max(game.hi, Math.floor(game.score))));
     this.setText('kills', this.el.kills, String(game.kills));
@@ -322,7 +356,7 @@ export class HUD {
     if (showCombo) this.setText('combo', this.el.comboN, String(game.combo));
   }
 
-  updateBars(player) {
+  updateBars(player: Player): void {
     this.el.hpFill.style.transform = `scaleX(${clamp(player.hp / player.maxHp, 0, 1)})`;
     this.el.hpFill.classList.toggle('low', player.hp < 30);
     this.el.shieldFill.style.transform = `scaleX(${clamp(player.shield / player.maxShield, 0, 1)})`;
@@ -330,7 +364,7 @@ export class HUD {
     this.el.lowhp.classList.toggle('hidden', !(player.hp < 30 && !player.dead));
   }
 
-  updateWeaponsAndSkills(player) {
+  updateWeaponsAndSkills(player: Player): void {
     const w = player.weapon;
     if (this.last.weapon !== w) {
       this.last.weapon = w;
@@ -351,7 +385,7 @@ export class HUD {
   }
 
   // incoming-missile warning: banner + beeper + edge arrow toward the threat
-  updateMissileWarning(dt, player) {
+  updateMissileWarning(dt: number, player: Player): void {
     const inc = this.ctx.proj.nearestHostileMissile(player.pos, 600);
     const incDist = inc ? Math.sqrt(inc.pos.distanceToSquared(player.pos)) : null;
     this.el.missileWarn.classList.toggle('hidden', !inc || player.dead);
@@ -366,7 +400,7 @@ export class HUD {
   }
 
   // lock box + intercept lead dot
-  updateLockIndicators(player) {
+  updateLockIndicators(player: Player): void {
     const camera = this.ctx.camera;
     let lockShown = false;
     let leadShown = false;
@@ -401,7 +435,7 @@ export class HUD {
     }
   }
 
-  updateIndicators() {
+  updateIndicators(): void {
     const { player, camera, enemies } = this.ctx;
     const cx = innerWidth / 2, cy = innerHeight / 2;
     const rx = cx - 80, ry = cy - 80;
@@ -409,8 +443,8 @@ export class HUD {
 
     if (!player.dead) {
       // sort by priority: boss first, then nearest
-      const sorted = [];
-      for (const e of enemies.list) {
+      const sorted: EnemyEntity[] = [];
+      for (const e of enemies.list as EnemyEntity[]) {
         if (!e.active) continue;
         sorted.push(e);
       }
@@ -439,7 +473,7 @@ export class HUD {
     for (let i = used; i < this.inds.length; i++) this.inds[i].style.display = 'none';
   }
 
-  drawRadar() {
+  drawRadar(): void {
     const g = this.rctx;
     const { player, enemies } = this.ctx;
     const S = 180, C = S / 2, R = C - 6;
@@ -490,7 +524,7 @@ export class HUD {
 
     // blips in ship-local frame: +x right, -z forward(up)
     const q = player.ship.quaternion;
-    const draw = (worldPos, color, size, isBoss = false) => {
+    const draw = (worldPos: THREE.Vector3, color: string, size: number, isBoss = false) => {
       _v.copy(worldPos).sub(player.pos);
       _v.applyQuaternion(TMPQ.copy(q).invert());
       const dx = _v.x / RANGE * R;
@@ -524,12 +558,12 @@ export class HUD {
       }
     };
 
-    for (const e of enemies.list) {
+    for (const e of enemies.list as EnemyEntity[]) {
       if (!e.active) continue;
       const color = e.isBoss ? '#ff2040' : `#${SHIP_COLORS[e.type].toString(16).padStart(6, '0')}`;
       draw(e.pos, color, e.type === 'heavy' ? 3.2 : 2.3, e.isBoss);
     }
-    for (const pu of enemies.powerups) {
+    for (const pu of enemies.powerups as Powerup[]) {
       if (!pu.active) continue;
       draw(pu.pos, '#3cff7b', 1.8);
     }
