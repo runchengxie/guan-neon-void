@@ -284,13 +284,13 @@ canvas.game { display: block; position: fixed; inset: 0; }
   font-size: clamp(54px, 10vw, 118px); font-weight: 700; letter-spacing: 0.14em;
   color: #eaffff;
   font-family: var(--font-display);
-  text-shadow: 0 0 12px var(--cy), 0 0 44px rgba(0, 246, 255, 0.45);
+  text-shadow: 0 0 10px rgba(0, 246, 255, 0.5), 0 0 30px rgba(0, 246, 255, 0.26);
   animation: title-flicker 4s linear infinite;
 }
 @keyframes title-flicker {
   0%, 100% { opacity: 1; } 92% { opacity: 1; } 93% { opacity: 0.6; } 94% { opacity: 1; } 96% { opacity: 0.75; } 97% { opacity: 1; }
 }
-.subtitle { margin-top: 12px; font-size: clamp(15px, 2.2vw, 22px); letter-spacing: 0.7em; color: var(--cy); text-shadow: 0 0 12px var(--cy); }
+.subtitle { margin-top: 12px; font-size: clamp(15px, 2.2vw, 22px); letter-spacing: 0.7em; color: var(--cy); text-shadow: 0 0 10px rgba(0, 246, 255, 0.4); }
 
 /* 剧情覆盖层（视觉小说），复用 .screen 的固定覆盖定位 */
 #story .story-box {
@@ -327,10 +327,10 @@ canvas.game { display: block; position: fixed; inset: 0; }
   pointer-events: auto; cursor: pointer;
   font-family: inherit; font-size: 20px; font-weight: 700; letter-spacing: 6px;
   padding: 13px 44px; color: var(--cy); background: rgba(0, 20, 30, 0.4);
-  border: 2px solid var(--cy); box-shadow: 0 0 16px rgba(0, 246, 255, 0.4), inset 0 0 12px rgba(0, 246, 255, 0.12);
+  border: 2px solid var(--cy); box-shadow: 0 0 12px rgba(0, 246, 255, 0.28), inset 0 0 10px rgba(0, 246, 255, 0.08);
   transition: all 0.18s;
 }
-.neon-btn:hover { background: var(--cy); color: #001018; box-shadow: 0 0 34px var(--cy); }
+.neon-btn:hover { background: var(--cy); color: #001018; box-shadow: 0 0 24px rgba(0, 246, 255, 0.55); }
 .neon-btn:disabled { opacity: 0.35; cursor: not-allowed; }
 .neon-btn:disabled:hover { background: rgba(0, 20, 30, 0.4); color: var(--cy); box-shadow: none; }
 .neon-btn.big { font-size: 25px; padding: 16px 60px; animation: btn-pulse 1.6s ease-in-out infinite; }
@@ -458,7 +458,7 @@ canvas.game { display: block; position: fixed; inset: 0; }
 .alt-title { text-shadow: 0 0 18px var(--cy), 0 0 50px var(--cy) !important; }
 
 /* ---------------- menu secondary links ---------------- */
-#menu-links { display: flex; gap: 14px; margin-top: -8px; }
+#menu-links { display: flex; gap: 14px; margin-top: 6px; }
 
 /* ---------------- hangar unlock states ---------------- */
 .ship-btn.locked, .skin-btn.locked {
@@ -569,21 +569,62 @@ canvas.game { display: block; position: fixed; inset: 0; }
 
 #menu-hi { font-size: 15px; letter-spacing: 3px; }
 
-/* ---------------- control mode selector ---------------- */
-#mode-sel { display: flex; align-items: center; gap: 10px; margin-top: -6px; }
-.mode-label { font-size: 13px; letter-spacing: 4px; color: rgba(190, 235, 255, 0.55); }
-.mode-btn {
+/* ---------------- menu option rows: control mode & theme as sliding segments ---------------- */
+#menu-options { display: flex; flex-direction: column; align-items: center; gap: 14px; margin-top: 8px; }
+.opt-row {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 18px; width: min(360px, 86vw);
+}
+.opt-label { font-size: 13px; letter-spacing: 4px; color: rgba(190, 235, 255, 0.6); }
+
+.seg-slider {
+  position: relative; display: inline-flex; align-items: stretch;
+  padding: 4px; border-radius: 999px;
+  background: rgba(0, 16, 26, 0.5);
+  border: 1px solid rgba(0, 246, 255, 0.22);
+}
+.seg-slider .mode-btn, .seg-slider .theme-btn {
+  position: relative; z-index: 1; flex: 1 1 0; min-width: 84px;
   pointer-events: auto; cursor: pointer; font-family: inherit;
   font-size: 14px; font-weight: 700; letter-spacing: 3px;
-  padding: 7px 20px; color: rgba(190, 235, 255, 0.65);
-  background: rgba(0, 16, 26, 0.5); border: 1px solid rgba(0, 246, 255, 0.25);
-  transition: all 0.15s;
+  padding: 7px 0; color: rgba(190, 235, 255, 0.7);
+  background: transparent; border: none; transition: color 0.2s;
 }
-.mode-btn:hover { border-color: var(--cy); color: #fff; }
-.mode-btn.active {
-  color: #001018; background: var(--cy); border-color: var(--cy);
-  box-shadow: 0 0 16px rgba(0, 246, 255, 0.6);
+.seg-slider .mode-btn:hover, .seg-slider .theme-btn:hover { color: #fff; }
+.seg-slider .mode-btn.active, .seg-slider .theme-btn.active { color: #001018; }
+.seg-slider .mode-thumb {
+  position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px);
+  border-radius: 999px; background: var(--cy);
+  box-shadow: 0 0 14px rgba(0, 246, 255, 0.45);
+  transition: transform 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+  z-index: 0; pointer-events: none;
 }
+.seg-slider .mode-btn[data-mode="desktop"].active ~ .mode-thumb,
+.seg-slider .theme-btn[data-theme="dark"].active ~ .mode-thumb { transform: translateX(0); }
+.seg-slider .mode-btn[data-mode="touch"].active ~ .mode-thumb,
+.seg-slider .theme-btn[data-theme="light"].active ~ .mode-thumb { transform: translateX(100%); }
+
+/* ---------------- story mode toggle switch ---------------- */
+.switch {
+  pointer-events: auto; cursor: pointer; position: relative; flex: 0 0 auto;
+  width: 58px; height: 30px; border-radius: 999px; padding: 0;
+  background: rgba(0, 16, 26, 0.5);
+  border: 1px solid rgba(0, 246, 255, 0.22);
+  transition: background 0.2s, border-color 0.2s, box-shadow 0.2s;
+}
+.switch .switch-thumb {
+  position: absolute; top: 3px; left: 3px;
+  width: 22px; height: 22px; border-radius: 50%;
+  background: rgba(190, 235, 255, 0.85);
+  box-shadow: 0 0 8px rgba(0, 246, 255, 0.35);
+  transition: transform 0.22s cubic-bezier(0.4, 0, 0.2, 1), background 0.2s;
+}
+.switch.on {
+  background: var(--cy); border-color: var(--cy);
+  box-shadow: 0 0 16px rgba(0, 246, 255, 0.45);
+}
+.switch.on .switch-thumb { transform: translateX(28px); background: #001018; }
+
 .controls-touch { display: none; }
 body.touch-mode .controls-touch { display: block; }
 body.touch-mode .controls-desktop { display: none; }
@@ -733,3 +774,762 @@ body.touch-mode #radar {
   .up-card .up-desc { font-size: 11.5px; line-height: 1.4; }
   .up-card .up-stack { margin-top: 2px; }
 }
+/* LIGHT THEME OVERRIDES — scoped to :root[data-theme="light"]. Generated for the global dark/light toggle. */
+
+/* NOTE ON KEYFRAMES: CSS @keyframes cannot be scoped per-theme, so animation
+   keyframes that reset to a dark color (vg-dmg, vg-shield, skill-ready) keep
+   their momentary dark frame; the resting state always settles onto the
+   overridden static rule below, so light mode is correct at rest. */
+
+/* ============================================================
+   BASE VARIABLE OVERRIDES + LIGHT PALETTE
+   ============================================================ */
+:root[data-theme="light"] {
+  /* accent hues: deep, readable on white */
+  --cy: #00798c;   /* was neon cyan  #00f6ff */
+  --mg: #b0196b;   /* was neon magenta #ff2fd6 */
+  --or: #b45309;   /* was neon orange #ffa030 */
+  --rd: #c42b2b;   /* was neon red #ff3050 */
+  --gn: #15803d;   /* was neon green #3cff7b */
+
+  /* light surfaces + text */
+  --panel-bg: rgba(255, 255, 255, 0.86);
+  --panel-bg-strong: rgba(255, 255, 255, 0.94);
+  --border: rgba(0, 121, 140, 0.35);
+  --border-strong: rgba(0, 121, 140, 0.6);
+  --text-strong: #06262e;
+  --text: #0d3a47;
+  --text-dim: #4a6b75;
+  /* text that sits ON an accent-filled background keeps the near-black
+     used by the dark theme (#001018) for contrast — see rule #11. */
+  --on-accent: #001018;
+
+  --soft-shadow: 0 6px 24px rgba(0, 40, 50, 0.12);
+}
+
+/* ============================================================
+   GLOBAL — page, overlays, starfield, scanlines, vignette
+   ============================================================ */
+
+/* body: light page behind the canvas */
+:root[data-theme="light"] body {
+  background: #eef5f6;
+  color: var(--text);
+}
+
+/* scanlines: faint on white instead of dark multiply */
+:root[data-theme="light"] #scanlines {
+  background: repeating-linear-gradient(0deg, rgba(0, 40, 50, 0.05) 0 1px, transparent 1px 4px);
+  mix-blend-mode: multiply;
+}
+
+/* vignette: subtle dark edge, not a heavy black box */
+:root[data-theme="light"] #vignette {
+  box-shadow: inset 0 0 180px rgba(0, 40, 50, 0.12);
+}
+
+/* low-hp warning: keep red but tune for light bg */
+:root[data-theme="light"] #lowhp {
+  box-shadow: inset 0 0 160px rgba(196, 43, 43, 0.4);
+}
+
+/* live "void" starfield: dark dots + very faint accent glows on white */
+:root[data-theme="light"] #void-bg {
+  background-image:
+    radial-gradient(2px 2px at 25px 35px, rgba(13, 58, 71, 0.5), transparent),
+    radial-gradient(1.5px 1.5px at 90px 140px, rgba(0, 121, 140, 0.35), transparent),
+    radial-gradient(1px 1px at 160px 60px, rgba(13, 58, 71, 0.35), transparent),
+    radial-gradient(circle at 78% 22%, rgba(176, 25, 107, 0.06), transparent 45%),
+    radial-gradient(circle at 18% 82%, rgba(0, 121, 140, 0.06), transparent 45%);
+}
+
+/* ============================================================
+   MENU (title, subtitle, controls legend, menu-hi, unlock hint)
+   ============================================================ */
+
+:root[data-theme="light"] .title-wrap h1 {
+  color: var(--text-strong);
+  text-shadow: 0 1px 2px rgba(0, 121, 140, 0.25);
+}
+
+:root[data-theme="light"] .subtitle {
+  color: var(--cy);
+  text-shadow: 0 1px 1px rgba(0, 121, 140, 0.2);
+}
+
+:root[data-theme="light"] .menu-hi,
+:root[data-theme="light"] #menu-hi {
+  color: var(--text-dim);
+}
+
+:root[data-theme="light"] .controls-legend {
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.5);
+}
+
+:root[data-theme="light"] .legend-title {
+  color: rgba(0, 121, 140, 0.85);
+}
+
+:root[data-theme="light"] .controls {
+  color: var(--text-dim);
+}
+:root[data-theme="light"] .controls b {
+  color: var(--or);
+  text-shadow: none;
+}
+
+/* unlock hint */
+:root[data-theme="light"] .unlock-hint {
+  color: var(--or);
+  text-shadow: none;
+}
+:root[data-theme="light"] .unlock-hint.debug {
+  color: var(--text-dim);
+  text-shadow: none;
+}
+
+/* ============================================================
+   STORY OVERLAY
+   ============================================================ */
+
+:root[data-theme="light"] #story .story-box {
+  background: var(--panel-bg-strong);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: var(--soft-shadow);
+}
+
+:root[data-theme="light"] #story .story-portrait {
+  /* keeps its teal→magenta gradient fill, so #001018 (on-accent) stays legible */
+  color: var(--on-accent);
+  background-color: rgba(0, 121, 140, 0.12);
+  box-shadow: 0 0 22px rgba(0, 121, 140, 0.25);
+}
+
+:root[data-theme="light"] #story .story-name {
+  color: var(--cy);
+  text-shadow: none;
+}
+
+:root[data-theme="light"] #story .story-text {
+  color: var(--text);
+}
+
+/* ============================================================
+   SETTINGS
+   ============================================================ */
+
+:root[data-theme="light"] .settings-body {
+  background: var(--panel-bg-strong);
+  border: 1px solid var(--border);
+  box-shadow: var(--soft-shadow);
+}
+
+:root[data-theme="light"] .setting-row label {
+  color: var(--text-dim);
+}
+:root[data-theme="light"] .setting-row b {
+  color: var(--cy);
+}
+:root[data-theme="light"] .setting-note {
+  color: var(--text-dim);
+}
+
+:root[data-theme="light"] #set-sens {
+  background: rgba(0, 121, 140, 0.14);
+  border: 1px solid var(--border);
+}
+:root[data-theme="light"] #set-sens::-webkit-slider-thumb {
+  background: var(--cy);
+  box-shadow: 0 0 8px rgba(0, 121, 140, 0.4);
+}
+:root[data-theme="light"] #set-sens::-moz-range-thumb {
+  background: var(--cy);
+  box-shadow: 0 0 8px rgba(0, 121, 140, 0.4);
+}
+
+:root[data-theme="light"] .toggle-btn,
+:root[data-theme="light"] .seg-btn {
+  color: var(--text-dim);
+  background: var(--panel-bg);
+  border: 1px solid var(--border);
+}
+:root[data-theme="light"] .toggle-btn:hover,
+:root[data-theme="light"] .seg-btn:hover {
+  border-color: var(--cy);
+  color: var(--text-strong);
+}
+:root[data-theme="light"] .toggle-btn.on,
+:root[data-theme="light"] .seg-btn.active {
+  /* accent fill → keep #001018 on-accent text */
+  color: var(--on-accent);
+  background: var(--cy);
+  border-color: var(--cy);
+  box-shadow: 0 0 12px rgba(0, 121, 140, 0.35);
+}
+:root[data-theme="light"] .seg {
+  /* no color, kept for grouping */
+}
+
+/* ============================================================
+   LEADERBOARD / WISH POOL
+   ============================================================ */
+
+:root[data-theme="light"] #lb-status {
+  color: var(--text-dim);
+}
+
+:root[data-theme="light"] #lb-list {
+  background: var(--panel-bg-strong);
+  border: 1px solid var(--border);
+  box-shadow: var(--soft-shadow);
+}
+:root[data-theme="light"] #lb-list .lb-rank {
+  color: var(--or);
+  text-shadow: none;
+}
+:root[data-theme="light"] #lb-list li:nth-child(1) .lb-rank {
+  color: #a05a00; /* deep gold, legible on white */
+}
+:root[data-theme="light"] #lb-list .lb-name {
+  color: var(--text);
+}
+:root[data-theme="light"] #lb-list .lb-score {
+  color: var(--cy);
+}
+
+:root[data-theme="light"] #wp-note,
+:root[data-theme="light"] #wp-status {
+  color: var(--text-dim);
+}
+:root[data-theme="light"] #wp-text {
+  color: var(--text);
+  background: var(--panel-bg-strong);
+  border: 1px solid var(--border);
+  box-shadow: var(--soft-shadow);
+}
+:root[data-theme="light"] #wp-text:focus {
+  border-color: var(--cy);
+  box-shadow: 0 0 16px rgba(0, 121, 140, 0.3);
+}
+:root[data-theme="light"] #wp-status.ok {
+  color: var(--gn);
+  text-shadow: none;
+}
+:root[data-theme="light"] #wp-status.err {
+  color: var(--rd);
+  text-shadow: none;
+}
+
+/* ============================================================
+   HANGAR (ship / skin selection, mode selector, unlock states)
+   ============================================================ */
+
+:root[data-theme="light"] .sel-label {
+  color: var(--text-dim);
+}
+:root[data-theme="light"] .sel-desc {
+  color: var(--or);
+  text-shadow: none;
+}
+
+:root[data-theme="light"] .ship-btn {
+  color: var(--text-dim);
+  background: var(--panel-bg);
+  border: 1px solid var(--border);
+}
+:root[data-theme="light"] .ship-btn:hover {
+  border-color: var(--cy);
+  color: var(--text-strong);
+}
+:root[data-theme="light"] .ship-btn.active {
+  color: var(--on-accent);
+  background: var(--cy);
+  border-color: var(--cy);
+  box-shadow: 0 0 16px rgba(0, 121, 140, 0.4);
+}
+:root[data-theme="light"] .ship-btn.locked:hover {
+  border-color: rgba(180, 83, 9, 0.6);
+  color: var(--text-dim);
+}
+
+:root[data-theme="light"] .skin-btn {
+  border: 2px solid var(--border-strong);
+  box-shadow: 0 0 8px rgba(0, 121, 140, 0.25);
+}
+:root[data-theme="light"] .skin-btn.active {
+  border-color: var(--cy);
+  box-shadow: 0 0 14px rgba(0, 121, 140, 0.45);
+}
+:root[data-theme="light"] .skin-btn.locked {
+  filter: grayscale(0.7);
+  box-shadow: none;
+}
+
+:root[data-theme="light"] .lock-tag {
+  color: var(--or);
+}
+:root[data-theme="light"] .ship-btn.active .lock-tag {
+  color: #402800;
+}
+
+/* control-mode selector */
+:root[data-theme="light"] .mode-label {
+  color: var(--text-dim);
+}
+:root[data-theme="light"] .mode-btn {
+  color: var(--text-dim);
+  background: var(--panel-bg);
+  border: 1px solid var(--border);
+}
+:root[data-theme="light"] .mode-btn:hover {
+  border-color: var(--cy);
+  color: var(--text-strong);
+}
+:root[data-theme="light"] .mode-btn.active {
+  color: var(--on-accent);
+  background: var(--cy);
+  border-color: var(--cy);
+  box-shadow: 0 0 16px rgba(0, 121, 140, 0.4);
+}
+
+/* ============================================================
+   NEON BUTTONS (menu / story / etc.)
+   ============================================================ */
+
+:root[data-theme="light"] .neon-btn {
+  color: var(--cy);
+  background: var(--panel-bg);
+  border: 2px solid var(--cy);
+  box-shadow: var(--soft-shadow);
+}
+:root[data-theme="light"] .neon-btn:hover {
+  /* accent fill → keep #001018 on-accent text (rule #11) */
+  background: var(--cy);
+  color: var(--on-accent);
+  box-shadow: 0 0 22px rgba(0, 121, 140, 0.45);
+}
+:root[data-theme="light"] .neon-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+:root[data-theme="light"] .neon-btn:disabled:hover {
+  background: var(--panel-bg);
+  color: var(--cy);
+  box-shadow: none;
+}
+:root[data-theme="light"] .neon-btn.big {
+  /* keep pulse but soften the glow */
+  animation: none; /* rely on subtle static border instead of pulsing neon */
+}
+:root[data-theme="light"] .neon-btn.ghost {
+  border-color: var(--border-strong);
+  color: var(--text-dim);
+  box-shadow: none;
+}
+:root[data-theme="light"] .neon-btn.ghost:hover {
+  /* accent fill → keep on-accent dark text for consistency */
+  background: var(--cy);
+  color: var(--on-accent);
+  box-shadow: 0 0 14px rgba(0, 121, 140, 0.35);
+}
+
+/* ============================================================
+   HUD
+   ============================================================ */
+
+:root[data-theme="light"] #hud {
+  text-shadow: 0 1px 1px rgba(255, 255, 255, 0.5);
+}
+
+:root[data-theme="light"] .panel {
+  background: var(--panel-bg);
+  border: 1px solid var(--border);
+  box-shadow: var(--soft-shadow);
+}
+
+:root[data-theme="light"] #panel-tl {
+  color: var(--cy);
+}
+:root[data-theme="light"] #panel-tl b {
+  color: var(--text-strong);
+}
+
+:root[data-theme="light"] #combo {
+  color: var(--or);
+  text-shadow: 0 1px 1px rgba(255, 255, 255, 0.5);
+}
+
+/* crosshair */
+:root[data-theme="light"] .ch-dot {
+  background: var(--cy);
+  box-shadow: 0 0 4px rgba(0, 121, 140, 0.5);
+}
+:root[data-theme="light"] .ch-l {
+  background: var(--cy);
+  box-shadow: 0 0 3px rgba(0, 121, 140, 0.4);
+  opacity: 0.9;
+}
+
+/* hitmarker: white is invisible on white → dark marks */
+:root[data-theme="light"] #hitmarker::before,
+:root[data-theme="light"] #hitmarker::after {
+  background:
+    linear-gradient(45deg, transparent 42%, var(--text-strong) 42%, var(--text-strong) 58%, transparent 58%);
+}
+
+/* lock box */
+:root[data-theme="light"] #lock-box {
+  border: 2px solid var(--rd);
+  box-shadow: 0 0 8px rgba(196, 43, 43, 0.4), inset 0 0 6px rgba(196, 43, 43, 0.25);
+}
+
+/* lead / intercept indicator */
+:root[data-theme="light"] #lead-dot {
+  border: 2px solid var(--or);
+  box-shadow: 0 0 6px rgba(180, 83, 9, 0.4);
+}
+:root[data-theme="light"] #lead-dot::after {
+  background: var(--or);
+}
+:root[data-theme="light"] #lead-dot.assist {
+  border-color: var(--cy);
+  box-shadow: 0 0 10px rgba(0, 121, 140, 0.5);
+}
+:root[data-theme="light"] #lead-dot.assist::after {
+  background: var(--cy);
+}
+:root[data-theme="light"] #crosshair.assist .ch-dot {
+  background: var(--cy);
+  box-shadow: 0 0 8px rgba(0, 121, 140, 0.5);
+}
+:root[data-theme="light"] #crosshair.assist .ch-l {
+  background: var(--text);
+  opacity: 1;
+}
+
+/* boss */
+:root[data-theme="light"] #boss-name {
+  color: #b0196b;
+  text-shadow: 0 1px 2px rgba(176, 25, 107, 0.25);
+}
+:root[data-theme="light"] .bar.boss {
+  border: 1px solid rgba(196, 43, 43, 0.5);
+  background: rgba(255, 255, 255, 0.7);
+  box-shadow: var(--soft-shadow);
+}
+:root[data-theme="light"] #boss-fill {
+  background: linear-gradient(90deg, #ff2040, #ff9060);
+  box-shadow: 0 0 8px rgba(196, 43, 43, 0.4);
+}
+
+/* banner */
+:root[data-theme="light"] #banner-main {
+  color: var(--text-strong);
+  text-shadow: 0 1px 2px rgba(0, 121, 140, 0.25);
+}
+:root[data-theme="light"] #banner-sub {
+  color: var(--cy);
+}
+
+/* warnings */
+:root[data-theme="light"] #warning {
+  color: var(--rd);
+  text-shadow: 0 1px 2px rgba(196, 43, 43, 0.3);
+}
+:root[data-theme="light"] #missile-warn {
+  color: var(--or);
+  text-shadow: 0 1px 2px rgba(180, 83, 9, 0.3);
+}
+
+/* radar */
+:root[data-theme="light"] #radar {
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.82) 0%, rgba(220, 235, 238, 0.9) 100%);
+  border: 1px solid var(--border);
+  box-shadow: var(--soft-shadow), inset 0 0 24px rgba(0, 121, 140, 0.06);
+}
+
+/* bottom-center bars */
+:root[data-theme="light"] .bar-row label {
+  color: var(--text-dim);
+}
+:root[data-theme="light"] .bar {
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.7);
+}
+:root[data-theme="light"] .fill.hp {
+  background: linear-gradient(90deg, #00b3c4, #29c98a);
+  box-shadow: 0 0 6px rgba(0, 121, 140, 0.35);
+}
+:root[data-theme="light"] .fill.hp.low {
+  background: linear-gradient(90deg, #ff2040, #ff8040);
+  box-shadow: 0 0 6px rgba(196, 43, 43, 0.35);
+}
+:root[data-theme="light"] .fill.shield {
+  background: linear-gradient(90deg, #2860ff, #40c8ff);
+  box-shadow: 0 0 6px rgba(40, 96, 255, 0.35);
+}
+:root[data-theme="light"] .fill.energy {
+  background: linear-gradient(90deg, #9b30e0, #e040c0);
+  box-shadow: 0 0 6px rgba(155, 48, 224, 0.35);
+}
+
+/* weapons */
+:root[data-theme="light"] .wpn {
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  background: var(--panel-bg);
+}
+:root[data-theme="light"] .wpn b {
+  color: var(--text-strong);
+}
+:root[data-theme="light"] .wpn.active {
+  color: var(--text-strong);
+  border-color: var(--cy);
+  box-shadow: 0 0 10px rgba(0, 121, 140, 0.3), inset 0 0 8px rgba(0, 121, 140, 0.08);
+}
+:root[data-theme="light"] .wpn.pow {
+  border-color: rgba(180, 83, 9, 0.5);
+  color: var(--or);
+}
+
+/* skills */
+:root[data-theme="light"] .skill {
+  border: 1px solid var(--border);
+  background: var(--panel-bg);
+  color: var(--cy);
+  box-shadow: var(--soft-shadow);
+}
+:root[data-theme="light"] .skill .cd {
+  background: rgba(0, 121, 140, 0.18);
+}
+:root[data-theme="light"] .skill.oncd {
+  color: rgba(74, 107, 117, 0.5);
+}
+:root[data-theme="light"] .skill.flash {
+  /* momentary cyan flash keyframe left intact */
+}
+
+/* toasts */
+:root[data-theme="light"] .toast-avatar {
+  background-color: rgba(0, 121, 140, 0.16);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 0 8px rgba(0, 121, 140, 0.3);
+}
+
+/* damage direction markers */
+:root[data-theme="light"] .dmg-marker {
+  border-bottom: 15px solid rgba(196, 43, 43, 0.9);
+  filter: drop-shadow(0 0 6px rgba(196, 43, 43, 0.6));
+}
+
+/* kill score popups */
+:root[data-theme="light"] .pop {
+  color: var(--gn);
+  text-shadow: 0 1px 1px rgba(255, 255, 255, 0.5);
+}
+
+/* offscreen indicators */
+:root[data-theme="light"] .ind {
+  border-bottom: 13px solid var(--mg);
+  filter: drop-shadow(0 0 4px rgba(176, 25, 107, 0.5));
+}
+
+/* in-game comms */
+:root[data-theme="light"] #comm {
+  background: var(--panel-bg);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--cy);
+  border-radius: 10px;
+  box-shadow: var(--soft-shadow);
+}
+:root[data-theme="light"] .comm-avatar {
+  color: var(--on-accent);
+  background-color: rgba(0, 121, 140, 0.15);
+  box-shadow: 0 0 10px rgba(0, 121, 140, 0.3);
+}
+:root[data-theme="light"] .comm-name {
+  color: var(--cy);
+  text-shadow: none;
+}
+:root[data-theme="light"] .comm-text {
+  color: var(--text);
+}
+
+/* ============================================================
+   UPGRADE / PAUSE / GAME OVER
+   ============================================================ */
+
+:root[data-theme="light"] .up-title {
+  text-shadow: 0 1px 2px rgba(0, 121, 140, 0.2) !important;
+}
+:root[data-theme="light"] .up-sub {
+  color: var(--text-dim);
+}
+:root[data-theme="light"] #upgrade-cards {
+  /* layout only */
+}
+:root[data-theme="light"] .up-card {
+  background: var(--panel-bg-strong);
+  border: 1px solid var(--border);
+  box-shadow: var(--soft-shadow);
+}
+:root[data-theme="light"] .up-card:hover {
+  border-color: var(--cy);
+  box-shadow: 0 8px 28px rgba(0, 121, 140, 0.25), inset 0 0 22px rgba(0, 121, 140, 0.06);
+}
+:root[data-theme="light"] .up-card.selected {
+  border-color: var(--cy);
+  box-shadow: 0 10px 34px rgba(0, 121, 140, 0.35), inset 0 0 24px rgba(0, 121, 140, 0.08);
+}
+:root[data-theme="light"] .up-card .up-icon {
+  color: var(--cy);
+  text-shadow: none;
+}
+:root[data-theme="light"] .up-card .up-icon .ic {
+  filter: drop-shadow(0 0 4px rgba(0, 121, 140, 0.4));
+}
+:root[data-theme="light"] .up-card .up-name {
+  color: var(--text-strong);
+}
+:root[data-theme="light"] .up-card .up-desc {
+  color: var(--text-dim);
+}
+:root[data-theme="light"] .up-card .up-stack {
+  color: var(--or);
+}
+
+/* screen headings (game over, pause, upgrade titles) */
+:root[data-theme="light"] .screen h2 {
+  color: var(--text-strong);
+  text-shadow: 0 1px 2px rgba(0, 121, 140, 0.2);
+}
+:root[data-theme="light"] #pause h2 {
+  text-shadow: 0 1px 2px rgba(0, 121, 140, 0.2);
+}
+:root[data-theme="light"] .alt-title {
+  text-shadow: 0 1px 2px rgba(0, 121, 140, 0.2) !important;
+}
+
+/* game over */
+:root[data-theme="light"] #go-unlocks {
+  color: var(--gn);
+  text-shadow: none;
+}
+:root[data-theme="light"] #upload-name {
+  color: var(--text);
+  background: var(--panel-bg);
+  border: 1px solid var(--border);
+}
+:root[data-theme="light"] #upload-name:focus {
+  border-color: var(--cy);
+  box-shadow: 0 0 12px rgba(0, 121, 140, 0.3);
+}
+:root[data-theme="light"] #upload-name::placeholder {
+  color: var(--text-dim);
+}
+:root[data-theme="light"] #upload-status {
+  color: var(--text-dim);
+}
+:root[data-theme="light"] #upload-status.ok {
+  color: var(--gn);
+  text-shadow: none;
+}
+:root[data-theme="light"] #upload-status.err {
+  color: var(--rd);
+  text-shadow: none;
+}
+:root[data-theme="light"] .stats {
+  color: var(--text);
+}
+:root[data-theme="light"] .stats b {
+  color: var(--cy);
+  text-shadow: none;
+}
+:root[data-theme="light"] .newhi {
+  color: var(--or);
+  text-shadow: none;
+}
+
+/* ============================================================
+   TOUCH CONTROLS
+   ============================================================ */
+
+:root[data-theme="light"] #touch-stick {
+  border: 1px solid var(--border);
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.55) 0%, rgba(220, 235, 238, 0.7) 100%);
+  box-shadow: var(--soft-shadow), inset 0 0 22px rgba(0, 121, 140, 0.06);
+}
+:root[data-theme="light"] #touch-knob {
+  background: rgba(0, 121, 140, 0.22);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 0 10px rgba(0, 121, 140, 0.4);
+}
+:root[data-theme="light"] .touch-btn {
+  color: var(--cy);
+  background: var(--panel-bg);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--soft-shadow);
+}
+:root[data-theme="light"] .touch-btn .touch-cd {
+  background: rgba(0, 121, 140, 0.22);
+}
+:root[data-theme="light"] .touch-btn.oncd {
+  color: rgba(74, 107, 117, 0.5);
+  border-color: var(--border);
+  box-shadow: none;
+}
+:root[data-theme="light"] .touch-btn.held {
+  /* accent fill → keep #001018 on-accent text */
+  background: rgba(0, 121, 140, 0.4);
+  color: var(--on-accent);
+  box-shadow: 0 0 18px rgba(0, 121, 140, 0.45);
+}
+:root[data-theme="light"] .touch-count {
+  color: var(--or);
+  text-shadow: none;
+}
+:root[data-theme="light"] #touch-pause {
+  color: var(--cy);
+  background: var(--panel-bg);
+  border: 1px solid var(--border-strong);
+}
+
+/* ============================================================
+   GLOBAL SCREEN BACKDROP
+   ============================================================ */
+:root[data-theme="light"] .screen {
+  background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.65) 0%, rgba(225, 238, 240, 0.92) 100%);
+}
+
+/* ---- light overrides for the NEW homepage controls added in this change ---- */
+:root[data-theme="light"] .opt-label { color: var(--text-dim); }
+:root[data-theme="light"] .seg-slider {
+  background: rgba(255, 255, 255, 0.7);
+  border-color: var(--border);
+}
+:root[data-theme="light"] .seg-slider .mode-btn,
+:root[data-theme="light"] .seg-slider .theme-btn {
+  background: transparent; border: none; color: var(--text-dim);
+}
+:root[data-theme="light"] .seg-slider .mode-btn:hover,
+:root[data-theme="light"] .seg-slider .theme-btn:hover { color: var(--text-strong); }
+:root[data-theme="light"] .seg-slider .mode-btn.active,
+:root[data-theme="light"] .seg-slider .theme-btn.active {
+  background: transparent; border: none; color: var(--on-accent);
+}
+:root[data-theme="light"] .seg-slider .mode-thumb {
+  background: var(--cy);
+  box-shadow: 0 0 14px rgba(0, 121, 140, 0.4);
+}
+:root[data-theme="light"] .switch {
+  background: rgba(255, 255, 255, 0.7);
+  border-color: var(--border);
+}
+:root[data-theme="light"] .switch .switch-thumb { background: var(--text-dim); box-shadow: none; }
+:root[data-theme="light"] .switch.on {
+  background: var(--cy); border-color: var(--cy);
+  box-shadow: 0 0 14px rgba(0, 121, 140, 0.4);
+}
+:root[data-theme="light"] .switch.on .switch-thumb { background: #fff; }

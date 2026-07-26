@@ -10,17 +10,21 @@ export const SENSITIVITY_DEFAULT = 1;
 
 export const QUALITY_LEVELS = ['high', 'low'];
 
+export const THEME_LEVELS = ['dark', 'light'];
+export const THEME_DEFAULT = 'dark';
+
 // Coarse-pointer (touch) devices default to low quality: phone GPUs struggle
 // with MSAA + bloom at native pixel ratio.
 export function detectDefaultQuality({ coarsePointer = false } = {}) {
   return coarsePointer ? 'low' : 'high';
 }
 
-export function defaultSettings(quality = 'high') {
+export function defaultSettings(quality = 'high', theme = THEME_DEFAULT) {
   return {
     sensitivity: SENSITIVITY_DEFAULT,
     alwaysFire: false,
     quality: QUALITY_LEVELS.includes(quality) ? quality : 'high',
+    theme: THEME_LEVELS.includes(theme) ? theme : THEME_DEFAULT,
   };
 }
 
@@ -37,6 +41,7 @@ export function normalizeSettings(raw, defaults = defaultSettings()) {
     sensitivity: 'sensitivity' in src ? clampSensitivity(src.sensitivity) : defaults.sensitivity,
     alwaysFire: 'alwaysFire' in src ? Boolean(src.alwaysFire) : defaults.alwaysFire,
     quality: QUALITY_LEVELS.includes(src.quality) ? src.quality : defaults.quality,
+    theme: THEME_LEVELS.includes(src.theme) ? src.theme : defaults.theme,
   };
 }
 

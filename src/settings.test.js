@@ -34,7 +34,7 @@ describe('detectDefaultQuality', () => {
 
 describe('defaultSettings', () => {
   it('produces 1x sensitivity, always-fire off and the given quality', () => {
-    expect(defaultSettings('low')).toEqual({ sensitivity: 1, alwaysFire: false, quality: 'low' });
+    expect(defaultSettings('low')).toEqual({ sensitivity: 1, alwaysFire: false, quality: 'low', theme: 'dark' });
   });
 
   it('falls back to high for unknown quality values', () => {
@@ -59,7 +59,7 @@ describe('clampSensitivity', () => {
 describe('normalizeSettings', () => {
   it('coerces partial and malformed objects', () => {
     expect(normalizeSettings({ sensitivity: '1.5', alwaysFire: 1, quality: 'low' }))
-      .toEqual({ sensitivity: 1.5, alwaysFire: true, quality: 'low' });
+      .toEqual({ sensitivity: 1.5, alwaysFire: true, quality: 'low', theme: 'dark' });
     expect(normalizeSettings(null)).toEqual(defaultSettings());
     expect(normalizeSettings({ quality: 'ultra' }).quality).toBe('high');
   });
@@ -74,14 +74,14 @@ describe('loadSettings / saveSettings', () => {
   it('round-trips through storage', () => {
     const storage = createStorage();
     saveSettings(storage, { sensitivity: 1.8, alwaysFire: true, quality: 'low' });
-    expect(loadSettings(storage)).toEqual({ sensitivity: 1.8, alwaysFire: true, quality: 'low' });
+    expect(loadSettings(storage)).toEqual({ sensitivity: 1.8, alwaysFire: true, quality: 'low', theme: 'dark' });
   });
 
   it('normalizes while saving', () => {
     const storage = createStorage();
     saveSettings(storage, { sensitivity: 99, quality: 'nope' });
     expect(JSON.parse(storage.values.get(SETTINGS_KEY)))
-      .toEqual({ sensitivity: 2, alwaysFire: false, quality: 'high' });
+      .toEqual({ sensitivity: 2, alwaysFire: false, quality: 'high', theme: 'dark' });
   });
 
   it('returns defaults when storage is empty, corrupted or throwing', () => {

@@ -103,12 +103,30 @@
     <button id="btn-settings" class="neon-btn ghost">设 置</button>
     <button id="btn-leaderboard" class="neon-btn ghost">排行榜</button>
     <button id="btn-wishpool" class="neon-btn ghost">许愿池</button>
-    <button id="btn-story" class="neon-btn ghost">剧情模式：关</button>
   </div>
-  <div id="mode-sel">
-    <span class="mode-label">操作模式</span>
-    <button class="mode-btn" data-mode="desktop">键鼠</button>
-    <button class="mode-btn" data-mode="touch">触屏</button>
+  <div id="menu-options">
+    <div class="opt-row">
+      <span class="opt-label">操作模式</span>
+      <div id="mode-sel" class="seg-slider">
+        <button class="mode-btn" data-mode="desktop">键鼠</button>
+        <button class="mode-btn" data-mode="touch">触屏</button>
+        <span class="mode-thumb" aria-hidden="true"></span>
+      </div>
+    </div>
+    <div class="opt-row">
+      <span class="opt-label">视觉风格</span>
+      <div id="theme-sel" class="seg-slider">
+        <button class="theme-btn" data-theme="dark">霓虹</button>
+        <button class="theme-btn" data-theme="light">纯白</button>
+        <span class="mode-thumb" aria-hidden="true"></span>
+      </div>
+    </div>
+    <div class="opt-row">
+      <span class="opt-label">剧情模式</span>
+      <button id="btn-story" class="switch" type="button" role="switch" aria-checked="false">
+        <span class="switch-thumb"></span>
+      </button>
+    </div>
   </div>
   <div id="menu-hi" class="dim"></div>
 </div>

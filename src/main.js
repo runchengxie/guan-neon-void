@@ -27,6 +27,8 @@ import {
   detectDefaultQuality,
   loadSettings,
   saveSettings,
+  THEME_DEFAULT,
+  THEME_LEVELS,
 } from './settings.js';
 import { addRunScore, loadMeta, newlyUnlocked, saveMeta, UNLOCK_ALL } from './progression.js';
 import {
@@ -141,12 +143,12 @@ function startGame() {
 $('btn-start').addEventListener('click', startGame);
 $('btn-retry').addEventListener('click', () => { ctx.audio.resume(); game.start(); });
 
-/* 剧情模式开关：翻转 runtime.story 与 story.enabled，菜单内即可开/关 */
+/* 剧情模式开关：翻转 runtime.story 与 story.enabled，菜单内即可开/关。
+ * 渲染为滑动开关（#btn-story 保留 id 与 .on 状态类）。 */
 const btnStory = $('btn-story');
 function syncStoryBtn() {
   const on = !!(runtime.story || (story && story.enabled));
-  // 用同一开关表达两个入口：开=剧情模式，关=快速开始
-  btnStory.textContent = on ? '剧情模式：开' : '快速开始';
+  btnStory.setAttribute('aria-checked', on ? 'true' : 'false');
   btnStory.classList.toggle('on', on);
 }
 btnStory.addEventListener('click', () => {
@@ -412,6 +414,37 @@ for (const button of /** @type {NodeListOf<HTMLButtonElement>} */ (document.quer
   });
 }
 applyControlMode(controlMode);
+
+/* ---------------- theme: global dark/light toggle (neon dark ↔ pure white) ----------------
+ * The light palette lives in style.css under :root[data-theme="light"]; here we
+ * only flip the attribute, persist the choice, and lighten the 3D scene so the
+ * gameplay backdrop matches the white UI instead of staying near-black. */
+const DARK_BG = 0x020309;
+const DARK_FOG = 0x050614;
+const LIGHT_BG = 0xeef2f6;
+function applyTheme(theme) {
+  settings.theme = THEME_LEVELS.includes(theme) ? theme : THEME_DEFAULT;
+  document.documentElement.dataset.theme = settings.theme;
+  if (settings.theme === 'light') {
+    scene.background = new THREE.Color(LIGHT_BG);
+    scene.fog.color.set(LIGHT_BG);
+  } else {
+    scene.background = new THREE.Color(DARK_BG);
+    scene.fog.color.set(DARK_FOG);
+  }
+  for (const button of /** @type {NodeListOf<HTMLButtonElement>} */ (document.querySelectorAll('.theme-btn'))) {
+    button.classList.toggle('active', button.dataset.theme === settings.theme);
+  }
+}
+
+for (const button of /** @type {NodeListOf<HTMLButtonElement>} */ (document.querySelectorAll('.theme-btn'))) {
+  button.addEventListener('click', () => {
+    ctx.audio.tone({ type: 'square', f0: 620, f1: 880, dur: 0.06, vol: 0.06 });
+    applyTheme(button.dataset.theme);
+    saveSettings(localStorage, settings);
+  });
+}
+applyTheme(settings.theme);
 
 /* touch mode: weapon chips in the HUD become tap targets.
  * pointerup (not click) avoids the touch 300ms delay and the browser's
