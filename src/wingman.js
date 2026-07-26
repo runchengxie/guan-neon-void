@@ -1,0 +1,157 @@
+// Story-mode wingman (僚机): a friendly AI ship that flies in formation with
+// the player, auto-targets the nearest enemy and fires player-side bullets.
+//
+// Design notes (kept deliberately small so it stays contained):
+// - It reuses the existing projectile + enemy systems; its bullets use
+//   isPlayer:true so they hit enemies but never the player (the collision
+//   pass only checks enemies for isPlayer shots).
+// - It is vulnerable only to enemy *proximity* (ramming), not enemy bullets,
+//   which keeps it out of the projectile collision code. That's a deliberate
+//   simplification, not a balance statement.
+// - Score: wingman shots are flagged `ally`, so they damage and kill enemies
+//   but do NOT grant the player score (projectiles.js skips registerKill for
+//   ally shots). This keeps the story-mode companion from inflating the
+//   leaderboard.
+
+import * as THREE from 'three';
+import { createPlayerShip } from './ships.js';
+import { clamp } from './utils.js';
+
+const ALLY_SKIN = 0x1f9e7a;
+const ALLY_COLOR = 0x39ffa0;
+
+const FIRE_CD = 0.16;      // seconds between shots
+const BULLET_DMG = 7;
+const BULLET_SPEED = 320;
+const FORM_OFFSET = new THREE.Vector3(16, 2.5, -12); // right-rear of the player
+const FORWARD = new THREE.Vector3(0, 0, -1);
+
+export class Wingman {
+  constructor(ctx) {
+    this.ctx = ctx;
+    this.ship = new THREE.Group();
+    this.model = createPlayerShip('interceptor', ALLY_SKIN);
+    this.ship.add(this.model);
+    this.ship.visible = false;
+    ctx.scene.add(this.ship);
+    this.pos = this.ship.position;
+    this.vel = new THREE.Vector3();
+    this.maxHp = 80;
+    this.hp = 0;
+    this.fireT = 0;
+    this.dmgT = 0;
+    this.alive = false;
+    this.respawnT = 0;
+    this.fillEl = ctx.hud?.el?.wingmanFill || null;
+    this.rootEl = ctx.hud?.el?.wingman || null;
+    // scratch vectors
+    this._off = new THREE.Vector3();
+    this._to = new THREE.Vector3();
+    this._dir = new THREE.Vector3();
+    this._aim = new THREE.Vector3();
+    this._muzzle = new THREE.Vector3();
+  }
+
+  spawn() {
+    this.alive = true;
+    this.hp = this.maxHp;
+    this.fireT = 0;
+    this.dmgT = 0;
+    this.ship.visible = true;
+    this.pos.copy(this.ctx.player.pos).add(FORM_OFFSET);
+    this.rootEl?.classList.remove('hidden');
+    this.ctx.hud.toast('僚机已就位', ALLY_COLOR);
+    this._syncBars();
+  }
+
+  reset() {
+    this.alive = false;
+    this.respawnT = 0;
+    this.ship.visible = false;
+    this.rootEl?.classList.add('hidden');
+    this._syncBars();
+  }
+
+  update(dt, _time) {
+    if (!this.alive) {
+      if (this.respawnT > 0) {
+        this.respawnT -= dt;
+        if (this.respawnT <= 0) this.spawn();
+      }
+      return;
+    }
+    const { player, enemies } = this.ctx;
+
+    // formation: hold a slot offset behind/right of the player, rotated by
+    // the player's facing so it tracks turns.
+    this._off.copy(FORM_OFFSET).applyQuaternion(player.ship.quaternion);
+    this._to.copy(player.pos).add(this._off);
+    this._dir.copy(this._to).sub(this.pos);
+    const dist = this._dir.length();
+    const desired = Math.min(dist * 2.4, 64);
+    if (dist > 1e-4) this._dir.divideScalar(dist);
+    this.vel.lerp(this._dir.multiplyScalar(desired), clamp(dt * 3, 0, 1));
+    this.pos.addScaledVector(this.vel, dt);
+
+    // pick nearest active enemy
+    let target = null;
+    let best = Infinity;
+    for (const e of enemies.list) {
+      if (!e.active) continue;
+      const d = e.pos.distanceToSquared(this.pos);
+      if (d < best) { best = d; target = e; }
+    }
+
+    if (target) {
+      // lead the target a little
+      const t = target.pos.distanceTo(this.pos) / BULLET_SPEED;
+      this._aim.copy(target.pos).addScaledVector(target.vel, t);
+      this._dir.copy(this._aim).sub(this.pos).normalize();
+      this.ship.quaternion.setFromUnitVectors(FORWARD, this._dir);
+
+      this.fireT -= dt;
+      if (this.fireT <= 0) {
+        this.fireT = FIRE_CD;
+        this._muzzle.copy(this.pos).addScaledVector(this._dir, 4);
+        this.ctx.proj.spawnBullet({
+          pos: this._muzzle,
+          dir: this._dir.clone(),
+          speed: BULLET_SPEED,
+          dmg: BULLET_DMG,
+          radius: 1.6,
+          life: 2.2,
+          color: ALLY_COLOR,
+          colorIntensity: 2.0,
+          isPlayer: true,
+          ally: true,
+          scale: 0.9,
+        });
+      }
+
+      // proximity damage from the enemy we're hugging
+      this.dmgT -= dt;
+      if (target.pos.distanceTo(this.pos) < 9 && this.dmgT <= 0) {
+        this.dmgT = 0.4;
+        this.hp -= 6;
+      }
+    } else if (this.vel.lengthSq() > 1) {
+      this._dir.copy(this.vel).normalize();
+      this.ship.quaternion.setFromUnitVectors(FORWARD, this._dir);
+    }
+
+    if (this.hp <= 0) {
+      this.alive = false;
+      this.respawnT = 9;
+      this.ship.visible = false;
+      this.rootEl?.classList.add('hidden');
+      this.ctx.hud.toast('僚机被击落，重组中…', ALLY_COLOR);
+    }
+    this._syncBars();
+  }
+
+  _syncBars() {
+    if (this.fillEl) {
+      this.fillEl.style.transform = `scaleX(${clamp(this.hp / this.maxHp, 0, 1)})`;
+    }
+  }
+}

@@ -18,6 +18,7 @@ import { RuntimeMetrics } from './metrics.js';
 import { parseRuntimeOptions } from './runtime-options.js';
 import { createUpgradePresenter } from './upgrade-screen.js';
 import { setupStory } from './story.js';
+import { Wingman } from './wingman.js';
 import { detectDefaultMode, loadControlMode, saveControlMode } from './control-mode.js';
 import { TouchControls } from './touch-controls.js';
 import { PLAYER_VARIANTS, SKINS } from './ships.js';
@@ -107,6 +108,7 @@ ctx.proj = new Projectiles(ctx);
 ctx.enemies = new EnemyManager(ctx);
 ctx.player = new Player(ctx);
 ctx.hud = new HUD(ctx);
+ctx.wingman = new Wingman(ctx);
 ctx.enemies.reset();
 
 /* ---------------- story mode (visual-novel overlay) ---------------- */
@@ -114,6 +116,26 @@ ctx.enemies.reset();
 // e2e / autotest 下强制关闭，避免序章挡住自动化流程。?story 仍可显式覆盖。
 const storyEnabled = runtime.story ?? !(runtime.e2e || runtime.autotest);
 const story = setupStory(ctx, game, { enabled: storyEnabled });
+
+/* ---------------- wingman (story-mode companion) ---------------- */
+// Story mode spawns a friendly AI wingman that fights alongside the player.
+// We hook start/toMenu so the companion follows the run lifecycle and resets
+// cleanly back to the menu. Non-story runs never spawn it.
+const _origStart = game.start.bind(game);
+game.start = () => {
+  _origStart();
+  if (ctx.wingman && story && story.enabled) ctx.wingman.spawn();
+};
+const _origToMenu = game.toMenu.bind(game);
+game.toMenu = () => {
+  if (ctx.wingman) ctx.wingman.reset();
+  _origToMenu();
+};
+const _origFinishGameOver = game.finishGameOver.bind(game);
+game.finishGameOver = () => {
+  if (ctx.wingman) ctx.wingman.reset();
+  _origFinishGameOver();
+};
 
 /* ---------------- ui wiring ---------------- */
 /** @returns {any} */
@@ -557,6 +579,7 @@ renderer.setAnimationLoop(() => {
     ctx.env.update(dt, ctx.time);
     ctx.fx.update(dt, ctx.time);
     ctx.player.updateCamera(rdt);
+    if (ctx.wingman) ctx.wingman.update(dt, ctx.time);
     ctx.hud.update(rdt);
   } else if (state === 'gameover' || state === 'paused' || state === 'upgrade' || state === 'story') {
     // ambient world only

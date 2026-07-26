@@ -38,6 +38,7 @@ export class Projectiles {
     this.bDmg = new Float32Array(MAX_BULLETS);
     this.bRadius = new Float32Array(MAX_BULLETS);
     this.bIsPlayer = new Uint8Array(MAX_BULLETS);
+    this.bIsAlly = new Uint8Array(MAX_BULLETS); // wingman shots: hit enemies, no score
     this.bScale = new Float32Array(MAX_BULLETS);
 
     /* ---- missiles ---- */
@@ -97,7 +98,7 @@ export class Projectiles {
   }
 
   /* ---------------- bullets ---------------- */
-  spawnBullet({ pos, dir, speed = 300, dmg = 6, radius = 1.8, life = 2.4, color = 0x00f6ff, colorIntensity = 2.4, isPlayer = true, scale = 1 }) {
+  spawnBullet({ pos, dir, speed = 300, dmg = 6, radius = 1.8, life = 2.4, color = 0x00f6ff, colorIntensity = 2.4, isPlayer = true, ally = false, scale = 1 }) {
     if (this.n >= MAX_BULLETS) {
       this.ctx.metrics?.recordPoolMiss('bullets');
       return false;
@@ -109,6 +110,7 @@ export class Projectiles {
     this.bDmg[i] = dmg;
     this.bRadius[i] = radius;
     this.bIsPlayer[i] = isPlayer ? 1 : 0;
+    this.bIsAlly[i] = ally ? 1 : 0;
     this.bScale[i] = scale;
     TMP.c1.setHex(color).multiplyScalar(colorIntensity);
     this.mesh.setColorAt(i, TMP.c1);
@@ -125,6 +127,7 @@ export class Projectiles {
       this.bDmg[i] = this.bDmg[n];
       this.bRadius[i] = this.bRadius[n];
       this.bIsPlayer[i] = this.bIsPlayer[n];
+      this.bIsAlly[i] = this.bIsAlly[n];
       this.bScale[i] = this.bScale[n];
       const ic = this.mesh.instanceColor.array;
       ic[i * 3] = ic[n * 3]; ic[i * 3 + 1] = ic[n * 3 + 1]; ic[i * 3 + 2] = ic[n * 3 + 2];
@@ -341,9 +344,10 @@ export class Projectiles {
       const t = segmentSphereHit(ox, oy, oz, sx, sy, sz, e.pos.x, e.pos.y, e.pos.z, r0 + e.radius);
       if (t < 0) continue;
       _v.set(ox + sx * t, oy + sy * t, oz + sz * t);
-      enemies.damage(e, this.bDmg[i], _v, true);
-      fx.sparks(_v, 0x00f6ff, 4);
-      hud.hit();
+      const isAlly = !!this.bIsAlly[i];
+      enemies.damage(e, this.bDmg[i], _v, !isAlly); // ally shots don't grant score
+      fx.sparks(_v, isAlly ? 0x39ffa0 : 0x00f6ff, 4);
+      if (!isAlly) hud.hit(); // only the player's own shots flash the hitmarker
       return true;
     }
     return false;
