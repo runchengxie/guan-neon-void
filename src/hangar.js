@@ -17,7 +17,7 @@ export function setupHangar(ctx, {
   documentRef = document,
   storage = localStorage,
   search = location.search,
-  getTotalScore = () => 0,
+  getTotalScore = /** @type {() => number} */ (() => 0),
 } = {}) {
   const get = (id) => documentRef.getElementById(id);
   let config;
@@ -53,12 +53,12 @@ export function setupHangar(ctx, {
 
   const refresh = () => {
     const total = getTotalScore();
-    for (const button of documentRef.querySelectorAll('.ship-btn')) {
+    for (const button of /** @type {NodeListOf<HTMLButtonElement>} */ (documentRef.querySelectorAll('.ship-btn'))) {
       const unlocked = isShipUnlocked(button.dataset.id, total);
       button.classList.toggle('locked', !unlocked);
       button.classList.toggle('active', button.dataset.id === config.ship);
     }
-    for (const button of documentRef.querySelectorAll('.skin-btn')) {
+    for (const button of /** @type {NodeListOf<HTMLButtonElement>} */ (documentRef.querySelectorAll('.skin-btn'))) {
       const unlocked = isSkinUnlocked(button.dataset.id, total);
       button.classList.toggle('locked', !unlocked);
       button.classList.toggle('active', button.dataset.id === config.skin);

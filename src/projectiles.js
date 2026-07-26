@@ -41,7 +41,7 @@ export class Projectiles {
     this.bScale = new Float32Array(MAX_BULLETS);
 
     /* ---- missiles ---- */
-    this.missiles = [];
+    /** @type {any[]} */ this.missiles = [];
     for (let i = 0; i < MAX_MISSILES; i++) {
       const mesh = createMissileMesh();
       mesh.visible = false;

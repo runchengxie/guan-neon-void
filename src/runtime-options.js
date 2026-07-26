@@ -1,4 +1,13 @@
 
+/**
+ * @returns {{
+ *   autotest: boolean,
+ *   autoWave: number,
+ *   metrics: boolean,
+ *   e2e: boolean,
+ *   story: boolean,
+ * }}
+ */
 export function parseRuntimeOptions(search) {
   const query = new URLSearchParams(search);
   const requestedWave = Number(query.get('wave') || 0);

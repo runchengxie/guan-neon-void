@@ -74,7 +74,7 @@ export class AudioSys {
     if (!this.ac) return;
     const t = this.ac.currentTime;
     const osc = this.ac.createOscillator();
-    osc.type = type;
+    osc.type = /** @type {OscillatorType} */ (type);
     osc.frequency.setValueAtTime(Math.max(20, f0), t);
     if (f1 !== null) {
       if (curve === 'exp') osc.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
@@ -84,7 +84,7 @@ export class AudioSys {
     g.gain.setValueAtTime(0, t);
     g.gain.linearRampToValueAtTime(vol, t + attack);
     g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
-    let head = osc;
+    let head = /** @type {AudioNode} */ (osc);
     if (filter > 0) {
       const bi = this.ac.createBiquadFilter();
       bi.type = 'lowpass';
@@ -113,7 +113,7 @@ export class AudioSys {
     src.loop = true;
     src.playbackRate.value = rand(0.85, 1.15);
     const bi = this.ac.createBiquadFilter();
-    bi.type = type;
+    bi.type = /** @type {BiquadFilterType} */ (type);
     bi.frequency.setValueAtTime(f0, t);
     if (f1 !== null) bi.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur);
     bi.Q.value = q;
@@ -359,14 +359,14 @@ export class AudioSys {
 
   mTone({ type, f0, f1 = null, dur, vol, filter = 0, attack = 0.005, delaySend = 0, t }) {
     const osc = this.ac.createOscillator();
-    osc.type = type;
+    osc.type = /** @type {OscillatorType} */ (type);
     osc.frequency.setValueAtTime(f0, t);
     if (f1) osc.frequency.exponentialRampToValueAtTime(f1, t + dur);
     const g = this.ac.createGain();
     g.gain.setValueAtTime(0, t);
     g.gain.linearRampToValueAtTime(vol, t + attack);
     g.gain.exponentialRampToValueAtTime(0.0006, t + dur);
-    let head = osc;
+    let head = /** @type {AudioNode} */ (osc);
     if (filter > 0) {
       const bi = this.ac.createBiquadFilter();
       bi.type = 'lowpass';
@@ -391,7 +391,7 @@ export class AudioSys {
     src.buffer = this.noiseBuf;
     src.loop = true;
     const bi = this.ac.createBiquadFilter();
-    bi.type = type;
+    bi.type = /** @type {BiquadFilterType} */ (type);
     bi.frequency.setValueAtTime(f0, t);
     if (f1) bi.frequency.exponentialRampToValueAtTime(f1, t + dur);
     const g = this.ac.createGain();

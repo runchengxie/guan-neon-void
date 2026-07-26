@@ -682,12 +682,15 @@ export class EnemyManager {
   }
 
   updateEnemy(e, dt) {
+    // Per-type AI methods are attached via Object.assign in ./enemies/ai.js, so
+    // tsc can't see them on the class type — cast for the dispatch only.
+    const self = /** @type {any} */ (this);
     switch (e.type) {
-      case 'scout': this.updateScout(e, dt); break;
-      case 'kamikaze': this.updateKamikaze(e, dt); break;
-      case 'gunship': this.updateGunship(e, dt); break;
-      case 'heavy': this.updateHeavy(e, dt); break;
-      case 'elite': this.updateElite(e, dt); break;
+      case 'scout': self.updateScout(e, dt); break;
+      case 'kamikaze': self.updateKamikaze(e, dt); break;
+      case 'gunship': self.updateGunship(e, dt); break;
+      case 'heavy': self.updateHeavy(e, dt); break;
+      case 'elite': self.updateElite(e, dt); break;
     }
     if (!e.active) return; // may have detonated
 

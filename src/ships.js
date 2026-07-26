@@ -35,6 +35,12 @@ function getGlowTex() {
 }
 
 // transform a geometry in place
+/**
+ * @param {THREE.BufferGeometry} geo
+ * @param {number[]} [p]
+ * @param {number[]} [r]
+ * @param {number | number[]} [s]
+ */
 function T(geo, p = [0, 0, 0], r = [0, 0, 0], s = 1) {
   const sc = Array.isArray(s) ? s : [s, s, s];
   const m = new THREE.Matrix4().compose(

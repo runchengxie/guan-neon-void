@@ -3,6 +3,14 @@ import * as THREE from 'three';
 import { clamp } from './utils.js';
 
 export class AutotestController {
+  /**
+   * @param {any} ctx
+   * @param {any} game
+   * @param {object} [opts]
+   * @param {boolean} [opts.enabled]
+   * @param {number} [opts.startWave]
+   * @param {any} [opts.globalObject]
+   */
   constructor(ctx, game, {
     enabled = false,
     startWave = 0,

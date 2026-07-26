@@ -6,8 +6,8 @@ export class GameSession {
     storage = globalThis.localStorage,
     autoTest = false,
     onMenuHighScore = () => {},
-    onGameOver = () => {},
-    shouldLockPointer = () => true,
+    onGameOver = (_score) => {},
+    shouldLockPointer = () => Boolean(true),
     onBossSpawn = () => {},
   } = {}) {
     this.ctx = ctx;

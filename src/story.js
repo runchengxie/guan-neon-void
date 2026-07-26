@@ -95,6 +95,10 @@ export function setupStory(ctx, game, { enabled: initial = false } = {}) {
 
   // beats：本轮对话的若干句；returnScreen/returnState：关闭后回到的界面与状态。
   // autoAdvance：>0 时若干秒后自动推进/关闭（用于 BOSS 登场等短狠话）。
+  /**
+   * @param {Array} beats
+   * @param {{ onDone?: Function, screen?: string, state?: string, autoAdvance?: number }} [opts]
+   */
   function open(beats, { onDone, screen, state, autoAdvance = 0 } = {}) {
     queue = beats.slice();
     onClose = onDone || null;

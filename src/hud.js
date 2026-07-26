@@ -6,6 +6,7 @@ import { iconSvg } from './icons.js';
 const _v = new THREE.Vector3();
 const _v2 = new THREE.Vector3();
 
+/** @returns {any} */
 const $ = (id) => document.getElementById(id);
 
 export class HUD {
@@ -144,6 +145,11 @@ export class HUD {
 
   /* non-blocking in-game dialogue line (radio chatter). Never pauses play;
    * auto-fades after a few seconds. portrait + colorHex drive the avatar. */
+  /**
+   * @param {string} name
+   * @param {string} text
+   * @param {{ colorHex?: number, portrait?: string }} [opts]
+   */
   comm(name, text, { colorHex, portrait } = {}) {
     const el = this.el.comm;
     const avatar = this.el.commAvatar;
@@ -282,7 +288,7 @@ export class HUD {
     for (const m of this.dmgMarks) {
       if (m.t > 0) {
         m.t -= dt;
-        m.el.style.opacity = Math.max(0, m.t / 0.9);
+        m.el.style.opacity = String(Math.max(0, m.t / 0.9));
       }
     }
     for (const p of this.pops) {

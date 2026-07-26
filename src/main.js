@@ -114,6 +114,7 @@ const storyEnabled = runtime.story ?? !(runtime.e2e || runtime.autotest);
 const story = setupStory(ctx, game, { enabled: storyEnabled });
 
 /* ---------------- ui wiring ---------------- */
+/** @returns {any} */
 const $ = (id) => document.getElementById(id);
 
 function updateMenuHi() {
@@ -350,7 +351,7 @@ function syncSettingsUi() {
   const fire = $('set-fire');
   fire.textContent = settings.alwaysFire ? '开' : '关';
   fire.classList.toggle('on', settings.alwaysFire);
-  for (const button of document.querySelectorAll('.seg-btn')) {
+  for (const button of /** @type {NodeListOf<HTMLButtonElement>} */ (document.querySelectorAll('.seg-btn'))) {
     button.classList.toggle('active', button.dataset.quality === settings.quality);
   }
 }
@@ -378,7 +379,7 @@ $('set-fire').addEventListener('click', () => {
   syncSettingsUi();
 });
 
-for (const button of document.querySelectorAll('.seg-btn')) {
+for (const button of /** @type {NodeListOf<HTMLButtonElement>} */ (document.querySelectorAll('.seg-btn'))) {
   button.addEventListener('click', () => {
     if (settings.quality === button.dataset.quality) return;
     settings.quality = button.dataset.quality;
@@ -399,12 +400,12 @@ function applyControlMode(mode) {
   document.body.classList.toggle('touch-mode', mode === 'touch');
   if (mode === 'touch') touch.enable();
   else touch.disable();
-  for (const button of document.querySelectorAll('.mode-btn')) {
+  for (const button of /** @type {NodeListOf<HTMLButtonElement>} */ (document.querySelectorAll('.mode-btn'))) {
     button.classList.toggle('active', button.dataset.mode === mode);
   }
 }
 
-for (const button of document.querySelectorAll('.mode-btn')) {
+for (const button of /** @type {NodeListOf<HTMLButtonElement>} */ (document.querySelectorAll('.mode-btn'))) {
   button.addEventListener('click', () => {
     ctx.audio.tone({ type: 'square', f0: 620, f1: 880, dur: 0.06, vol: 0.06 });
     applyControlMode(button.dataset.mode);

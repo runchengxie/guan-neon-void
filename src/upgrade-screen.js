@@ -18,7 +18,7 @@ export function createUpgradePresenter(ctx, game, { autoTest = false } = {}) {
     if (game.shouldLockPointer()) ctx.input.unlock();
 
     const wrap = ctx.hud.el.upgradeCards;
-    const confirmBtn = document.getElementById('up-confirm');
+    const confirmBtn = /** @type {HTMLButtonElement} */ (document.getElementById('up-confirm'));
     const skipBtn = document.getElementById('up-skip');
     wrap.innerHTML = '';
 
