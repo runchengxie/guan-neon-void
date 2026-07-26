@@ -1,9 +1,6 @@
 import * as THREE from 'three';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { registerSW } from 'virtual:pwa-register';
+import { createRenderPipeline } from './render-pipeline.js';
 
 import { Input } from './input.js';
 import { AudioSys } from './audio.js';
@@ -29,7 +26,6 @@ import {
   defaultSettings,
   detectDefaultQuality,
   loadSettings,
-  qualityProfile,
   saveSettings,
 } from './settings.js';
 import { addRunScore, loadMeta, newlyUnlocked, saveMeta, UNLOCK_ALL } from './progression.js';
@@ -72,68 +68,17 @@ scene.fog = new THREE.FogExp2(0x050614, 0.00055);
 
 const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 9000);
 
-/* bloom pipeline (MSAA render target keeps neon lines crisp on high quality;
- * low quality drops the composer entirely and renders straight to the canvas) */
-const renderPass = new RenderPass(scene, camera);
-const bloom = new UnrealBloomPass(
-  new THREE.Vector2(window.innerWidth, window.innerHeight), 1.25, 0.6, 0.5);
-const outputPass = new OutputPass();
-let composer = null;
-let composerSamples = -1;
-
-function buildComposer(samples) {
-  composer?.dispose();
-  // Low quality (samples <= 0) skips the EffectComposer altogether and renders
-  // straight to the canvas — one fewer full-screen pass on weak GPUs.
-  if (samples <= 0) {
-    composer = null;
-    composerSamples = 0;
-    return;
-  }
-  const rt = new THREE.WebGLRenderTarget(window.innerWidth, window.innerHeight, {
-    type: THREE.HalfFloatType,
-    samples,
-  });
-  composer = new EffectComposer(renderer, rt);
-  composer.addPass(renderPass);
-  composer.addPass(bloom);
-  composer.addPass(outputPass);
-  composerSamples = samples;
-}
-
-{
-  const profile = qualityProfile(settings.quality);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, profile.pixelRatioCap));
-  bloom.enabled = profile.bloomEnabled;
-  buildComposer(profile.msaaSamples);
-}
-
-/* WebGL context loss: when the GPU context drops (driver reset, OOM, or a
- * backgrounded tab on some GPUs) the canvas goes blank. We skip rendering until
- * it's restored; three.js auto-restores scene resources, but EffectComposer's
- * render targets are bound to the lost context, so rebuild them on restore. */
-let contextLost = false;
-renderer.domElement.addEventListener('webglcontextlost', (e) => {
-  e.preventDefault(); // signal the browser we intend to restore
-  contextLost = true;
-});
-renderer.domElement.addEventListener('webglcontextrestored', () => {
-  const profile = qualityProfile(settings.quality);
-  buildComposer(profile.msaaSamples);
-  if (composer) composer.setSize(window.innerWidth, window.innerHeight);
-  contextLost = false;
-});
-
-window.addEventListener('resize', () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight);
-  if (composer) composer.setSize(window.innerWidth, window.innerHeight);
-});
+/* Render pipeline: post-processing (bloom + tone-map) on high quality, direct
+ * canvas render on low quality, plus WebGL context-loss recovery. See
+ * src/render-pipeline.js — extracted from this file to keep wiring readable. */
+const renderPipeline = createRenderPipeline({ renderer, scene, camera, settings });
+renderPipeline.init();
+renderPipeline.attachContextHandlers();
+window.addEventListener('resize', () => renderPipeline.handleResize());
 
 /* ---------------- game context ---------------- */
 const ctx = {
-  renderer, scene, camera, composer,
+  renderer, scene, camera, composer: renderPipeline.composer,
   time: 0, dt: 0,
 };
 ctx.metrics = new RuntimeMetrics({ enabled: runtime.metrics });
@@ -150,16 +95,6 @@ const game = new GameSession(ctx, {
   shouldLockPointer: () => controlMode === 'desktop',
 });
 ctx.game = game;
-
-function setQuality(quality) {
-  const profile = qualityProfile(quality);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, profile.pixelRatioCap));
-  renderer.setSize(window.innerWidth, window.innerHeight);
-  bloom.enabled = profile.bloomEnabled;
-  if (composerSamples !== profile.msaaSamples) buildComposer(profile.msaaSamples);
-  if (composer) composer.setSize(window.innerWidth, window.innerHeight);
-  ctx.composer = composer;
-}
 
 /* ---------------- systems ---------------- */
 ctx.input = new Input(renderer.domElement);
@@ -448,7 +383,8 @@ for (const button of document.querySelectorAll('.seg-btn')) {
     if (settings.quality === button.dataset.quality) return;
     settings.quality = button.dataset.quality;
     ctx.audio.tone({ type: 'square', f0: 620, f1: 880, dur: 0.06, vol: 0.06 });
-    setQuality(settings.quality);
+    renderPipeline.setQuality(settings.quality);
+    ctx.composer = renderPipeline.composer;
     saveSettings(localStorage, settings);
     syncSettingsUi();
   });
@@ -546,7 +482,6 @@ renderer.setAnimationLoop(() => {
   const rawDt = (now - lastT) / 1000;
   const rdt = clamp(rawDt, 0, 0.05);
   lastT = now;
-  if (contextLost) return; // GPU context dropped — pause rendering until restored
   ctx.time += rdt;
 
   autotest.tick(rdt);
@@ -605,8 +540,7 @@ renderer.setAnimationLoop(() => {
   }
 
   ctx.metrics.frame(rawDt, ctx);
-  if (composer) composer.render();
-  else renderer.render(scene, camera);
+  renderPipeline.render();
   ctx.input.endFrame();
 });
 
