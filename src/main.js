@@ -419,19 +419,13 @@ applyControlMode(controlMode);
  * The light palette lives in style.css under :root[data-theme="light"]; here we
  * only flip the attribute, persist the choice, and lighten the 3D scene so the
  * gameplay backdrop matches the white UI instead of staying near-black. */
-const DARK_BG = 0x020309;
-const DARK_FOG = 0x050614;
-const LIGHT_BG = 0xeef2f6;
 function applyTheme(theme) {
   settings.theme = THEME_LEVELS.includes(theme) ? theme : THEME_DEFAULT;
   document.documentElement.dataset.theme = settings.theme;
-  if (settings.theme === 'light') {
-    scene.background = new THREE.Color(LIGHT_BG);
-    scene.fog.color.set(LIGHT_BG);
-  } else {
-    scene.background = new THREE.Color(DARK_BG);
-    scene.fog.color.set(DARK_FOG);
-  }
+  // Light mode restyles only the DOM UI (white surfaces + black line borders).
+  // The 3D world is intentionally left neon-on-dark: a near-white scene + bloom
+  // previously whitewashed the screen. Keeping the world dark makes gameplay
+  // readable while the menus/HUD go white.
   for (const button of /** @type {NodeListOf<HTMLButtonElement>} */ (document.querySelectorAll('.theme-btn'))) {
     button.classList.toggle('active', button.dataset.theme === settings.theme);
   }

@@ -774,73 +774,76 @@ body.touch-mode #radar {
   .up-card .up-desc { font-size: 11.5px; line-height: 1.4; }
   .up-card .up-stack { margin-top: 2px; }
 }
-/* LIGHT THEME OVERRIDES — scoped to :root[data-theme="light"]. Generated for the global dark/light toggle. */
-
-/* NOTE ON KEYFRAMES: CSS @keyframes cannot be scoped per-theme, so animation
-   keyframes that reset to a dark color (vg-dmg, vg-shield, skill-ready) keep
-   their momentary dark frame; the resting state always settles onto the
-   overridden static rule below, so light mode is correct at rest. */
+/* LIGHT THEME OVERRIDES — scoped to :root[data-theme="light"].
+   Aesthetic: WHITE background + BLACK lines (monochrome, high contrast, flat).
+   Files: /home/richard/code/guan-neon-void/src/style.css  (appended block only)
+   No glows: all text-shadow / box-shadow glows removed. Structure = 1px black borders. */
 
 /* ============================================================
-   BASE VARIABLE OVERRIDES + LIGHT PALETTE
+   BASE VARIABLE OVERRIDES + MONOCHROME PALETTE
    ============================================================ */
 :root[data-theme="light"] {
-  /* accent hues: deep, readable on white */
-  --cy: #00798c;   /* was neon cyan  #00f6ff */
-  --mg: #b0196b;   /* was neon magenta #ff2fd6 */
-  --or: #b45309;   /* was neon orange #ffa030 */
-  --rd: #c42b2b;   /* was neon red #ff3050 */
-  --gn: #15803d;   /* was neon green #3cff7b */
+  /* keep the deep accent hue available for tiny highlights only (e.g. slider thumb) */
+  --cy: #00798c;
+  --mg: #b0196b;
+  --or: #b45309;
+  --rd: #c42b2b;
+  --gn: #15803d;
 
-  /* light surfaces + text */
-  --panel-bg: rgba(255, 255, 255, 0.86);
-  --panel-bg-strong: rgba(255, 255, 255, 0.94);
-  --border: rgba(0, 121, 140, 0.35);
-  --border-strong: rgba(0, 121, 140, 0.6);
-  --text-strong: #06262e;
-  --text: #0d3a47;
-  --text-dim: #4a6b75;
-  /* text that sits ON an accent-filled background keeps the near-black
-     used by the dark theme (#001018) for contrast — see rule #11. */
-  --on-accent: #001018;
+  /* surfaces: plain white */
+  --panel-bg: #ffffff;
+  --panel-bg-strong: #ffffff;
+  --panel-soft: #fafafa;
 
-  --soft-shadow: 0 6px 24px rgba(0, 40, 50, 0.12);
+  /* the "black lines" */
+  --border: rgba(0, 0, 0, 0.82);
+  --border-strong: #0a0a0a;
+
+  /* text */
+  --text-strong: #0a0a0a;
+  --text: #141414;
+  --text-dim: #5c5c5c;
+
+  /* text that sits ON a black (inverted) fill */
+  --on-accent: #ffffff;
+
+  /* the only shadow allowed: a hairline for depth on big panels */
+  --panel-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
 }
 
 /* ============================================================
    GLOBAL — page, overlays, starfield, scanlines, vignette
    ============================================================ */
 
-/* body: light page behind the canvas */
 :root[data-theme="light"] body {
-  background: #eef5f6;
+  background: #ffffff;
   color: var(--text);
 }
 
-/* scanlines: faint on white instead of dark multiply */
+/* scanlines: keep as a faint flat texture on white, no glow */
 :root[data-theme="light"] #scanlines {
-  background: repeating-linear-gradient(0deg, rgba(0, 40, 50, 0.05) 0 1px, transparent 1px 4px);
+  background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.03) 0 1px, transparent 1px 4px);
   mix-blend-mode: multiply;
 }
 
-/* vignette: subtle dark edge, not a heavy black box */
+/* vignette: remove the dark glow entirely */
 :root[data-theme="light"] #vignette {
-  box-shadow: inset 0 0 180px rgba(0, 40, 50, 0.12);
+  box-shadow: none;
 }
 
-/* low-hp warning: keep red but tune for light bg */
+/* low-hp warning: flat red tint, no neon glow */
 :root[data-theme="light"] #lowhp {
-  box-shadow: inset 0 0 160px rgba(196, 43, 43, 0.4);
+  box-shadow: inset 0 0 120px rgba(196, 43, 43, 0.18);
 }
 
-/* live "void" starfield: dark dots + very faint accent glows on white */
+/* live "void" starfield: small DARK dots on white, faint accent wash */
 :root[data-theme="light"] #void-bg {
   background-image:
-    radial-gradient(2px 2px at 25px 35px, rgba(13, 58, 71, 0.5), transparent),
-    radial-gradient(1.5px 1.5px at 90px 140px, rgba(0, 121, 140, 0.35), transparent),
-    radial-gradient(1px 1px at 160px 60px, rgba(13, 58, 71, 0.35), transparent),
-    radial-gradient(circle at 78% 22%, rgba(176, 25, 107, 0.06), transparent 45%),
-    radial-gradient(circle at 18% 82%, rgba(0, 121, 140, 0.06), transparent 45%);
+    radial-gradient(2px 2px at 25px 35px, rgba(0, 0, 0, 0.22), transparent),
+    radial-gradient(1.5px 1.5px at 90px 140px, rgba(0, 0, 0, 0.22), transparent),
+    radial-gradient(1px 1px at 160px 60px, rgba(0, 0, 0, 0.18), transparent),
+    radial-gradient(circle at 78% 22%, rgba(176, 25, 107, 0.04), transparent 45%),
+    radial-gradient(circle at 18% 82%, rgba(0, 121, 140, 0.04), transparent 45%);
 }
 
 /* ============================================================
@@ -849,33 +852,34 @@ body.touch-mode #radar {
 
 :root[data-theme="light"] .title-wrap h1 {
   color: var(--text-strong);
-  text-shadow: 0 1px 2px rgba(0, 121, 140, 0.25);
+  text-shadow: none;
 }
 
 :root[data-theme="light"] .subtitle {
-  color: var(--cy);
-  text-shadow: 0 1px 1px rgba(0, 121, 140, 0.2);
+  color: var(--text-dim);
+  text-shadow: none;
 }
 
-:root[data-theme="light"] .menu-hi,
 :root[data-theme="light"] #menu-hi {
   color: var(--text-dim);
 }
 
 :root[data-theme="light"] .controls-legend {
   border: 1px solid var(--border);
-  background: rgba(255, 255, 255, 0.5);
+  background: var(--panel-soft);
+  box-shadow: none;
 }
 
 :root[data-theme="light"] .legend-title {
-  color: rgba(0, 121, 140, 0.85);
+  color: var(--text-dim);
+  text-shadow: none;
 }
 
 :root[data-theme="light"] .controls {
   color: var(--text-dim);
 }
 :root[data-theme="light"] .controls b {
-  color: var(--or);
+  color: var(--text-strong);
   text-shadow: none;
 }
 
@@ -897,18 +901,19 @@ body.touch-mode #radar {
   background: var(--panel-bg-strong);
   border: 1px solid var(--border);
   border-radius: 14px;
-  box-shadow: var(--soft-shadow);
+  box-shadow: var(--panel-shadow);
 }
 
 :root[data-theme="light"] #story .story-portrait {
-  /* keeps its teal→magenta gradient fill, so #001018 (on-accent) stays legible */
+  /* inverted: solid black fill + white text */
   color: var(--on-accent);
-  background-color: rgba(0, 121, 140, 0.12);
-  box-shadow: 0 0 22px rgba(0, 121, 140, 0.25);
+  background-color: #0a0a0a;
+  background-image: none;
+  box-shadow: none;
 }
 
 :root[data-theme="light"] #story .story-name {
-  color: var(--cy);
+  color: var(--text-strong);
   text-shadow: none;
 }
 
@@ -923,53 +928,51 @@ body.touch-mode #radar {
 :root[data-theme="light"] .settings-body {
   background: var(--panel-bg-strong);
   border: 1px solid var(--border);
-  box-shadow: var(--soft-shadow);
+  box-shadow: var(--panel-shadow);
 }
 
 :root[data-theme="light"] .setting-row label {
   color: var(--text-dim);
 }
 :root[data-theme="light"] .setting-row b {
-  color: var(--cy);
+  color: var(--text-strong);
 }
 :root[data-theme="light"] .setting-note {
   color: var(--text-dim);
 }
 
 :root[data-theme="light"] #set-sens {
-  background: rgba(0, 121, 140, 0.14);
-  border: 1px solid var(--border);
+  background: var(--panel-soft);
+  border: 1px solid var(--border-strong);
 }
 :root[data-theme="light"] #set-sens::-webkit-slider-thumb {
-  background: var(--cy);
-  box-shadow: 0 0 8px rgba(0, 121, 140, 0.4);
+  background: #0a0a0a;
+  box-shadow: none;
 }
 :root[data-theme="light"] #set-sens::-moz-range-thumb {
-  background: var(--cy);
-  box-shadow: 0 0 8px rgba(0, 121, 140, 0.4);
+  background: #0a0a0a;
+  border: none;
+  box-shadow: none;
 }
 
 :root[data-theme="light"] .toggle-btn,
 :root[data-theme="light"] .seg-btn {
-  color: var(--text-dim);
-  background: var(--panel-bg);
-  border: 1px solid var(--border);
+  color: var(--text-strong);
+  background: #ffffff;
+  border: 1px solid #0a0a0a;
 }
 :root[data-theme="light"] .toggle-btn:hover,
 :root[data-theme="light"] .seg-btn:hover {
-  border-color: var(--cy);
+  border-color: #0a0a0a;
   color: var(--text-strong);
 }
 :root[data-theme="light"] .toggle-btn.on,
 :root[data-theme="light"] .seg-btn.active {
-  /* accent fill → keep #001018 on-accent text */
+  /* inverted: black fill + white text */
   color: var(--on-accent);
-  background: var(--cy);
-  border-color: var(--cy);
-  box-shadow: 0 0 12px rgba(0, 121, 140, 0.35);
-}
-:root[data-theme="light"] .seg {
-  /* no color, kept for grouping */
+  background: #0a0a0a;
+  border-color: #0a0a0a;
+  box-shadow: none;
 }
 
 /* ============================================================
@@ -983,14 +986,14 @@ body.touch-mode #radar {
 :root[data-theme="light"] #lb-list {
   background: var(--panel-bg-strong);
   border: 1px solid var(--border);
-  box-shadow: var(--soft-shadow);
+  box-shadow: var(--panel-shadow);
 }
 :root[data-theme="light"] #lb-list .lb-rank {
-  color: var(--or);
+  color: var(--text-strong);
   text-shadow: none;
 }
 :root[data-theme="light"] #lb-list li:nth-child(1) .lb-rank {
-  color: #a05a00; /* deep gold, legible on white */
+  color: var(--text-strong);
 }
 :root[data-theme="light"] #lb-list .lb-name {
   color: var(--text);
@@ -1007,11 +1010,11 @@ body.touch-mode #radar {
   color: var(--text);
   background: var(--panel-bg-strong);
   border: 1px solid var(--border);
-  box-shadow: var(--soft-shadow);
+  box-shadow: var(--panel-shadow);
 }
 :root[data-theme="light"] #wp-text:focus {
-  border-color: var(--cy);
-  box-shadow: 0 0 16px rgba(0, 121, 140, 0.3);
+  border-color: #0a0a0a;
+  box-shadow: var(--panel-shadow);
 }
 :root[data-theme="light"] #wp-status.ok {
   color: var(--gn);
@@ -1035,32 +1038,33 @@ body.touch-mode #radar {
 }
 
 :root[data-theme="light"] .ship-btn {
-  color: var(--text-dim);
-  background: var(--panel-bg);
-  border: 1px solid var(--border);
+  color: var(--text-strong);
+  background: #ffffff;
+  border: 1px solid #0a0a0a;
 }
 :root[data-theme="light"] .ship-btn:hover {
-  border-color: var(--cy);
+  border-color: #0a0a0a;
   color: var(--text-strong);
 }
 :root[data-theme="light"] .ship-btn.active {
+  /* inverted: black fill + white text */
   color: var(--on-accent);
-  background: var(--cy);
-  border-color: var(--cy);
-  box-shadow: 0 0 16px rgba(0, 121, 140, 0.4);
+  background: #0a0a0a;
+  border-color: #0a0a0a;
+  box-shadow: none;
 }
 :root[data-theme="light"] .ship-btn.locked:hover {
-  border-color: rgba(180, 83, 9, 0.6);
+  border-color: rgba(0, 0, 0, 0.5);
   color: var(--text-dim);
 }
 
 :root[data-theme="light"] .skin-btn {
   border: 2px solid var(--border-strong);
-  box-shadow: 0 0 8px rgba(0, 121, 140, 0.25);
+  box-shadow: none;
 }
 :root[data-theme="light"] .skin-btn.active {
-  border-color: var(--cy);
-  box-shadow: 0 0 14px rgba(0, 121, 140, 0.45);
+  border-color: #0a0a0a;
+  box-shadow: none;
 }
 :root[data-theme="light"] .skin-btn.locked {
   filter: grayscale(0.7);
@@ -1071,7 +1075,7 @@ body.touch-mode #radar {
   color: var(--or);
 }
 :root[data-theme="light"] .ship-btn.active .lock-tag {
-  color: #402800;
+  color: #d8d8d8;
 }
 
 /* control-mode selector */
@@ -1079,19 +1083,20 @@ body.touch-mode #radar {
   color: var(--text-dim);
 }
 :root[data-theme="light"] .mode-btn {
-  color: var(--text-dim);
-  background: var(--panel-bg);
-  border: 1px solid var(--border);
+  color: var(--text-strong);
+  background: #ffffff;
+  border: 1px solid #0a0a0a;
 }
 :root[data-theme="light"] .mode-btn:hover {
-  border-color: var(--cy);
+  border-color: #0a0a0a;
   color: var(--text-strong);
 }
 :root[data-theme="light"] .mode-btn.active {
+  /* inverted: black fill + white text */
   color: var(--on-accent);
-  background: var(--cy);
-  border-color: var(--cy);
-  box-shadow: 0 0 16px rgba(0, 121, 140, 0.4);
+  background: #0a0a0a;
+  border-color: #0a0a0a;
+  box-shadow: none;
 }
 
 /* ============================================================
@@ -1099,40 +1104,39 @@ body.touch-mode #radar {
    ============================================================ */
 
 :root[data-theme="light"] .neon-btn {
-  color: var(--cy);
-  background: var(--panel-bg);
-  border: 2px solid var(--cy);
-  box-shadow: var(--soft-shadow);
+  color: var(--text-strong);
+  background: #ffffff;
+  border: 2px solid #0a0a0a;
+  box-shadow: var(--panel-shadow);
 }
 :root[data-theme="light"] .neon-btn:hover {
-  /* accent fill → keep #001018 on-accent text (rule #11) */
-  background: var(--cy);
+  /* inverted: black fill + white text */
+  background: #0a0a0a;
   color: var(--on-accent);
-  box-shadow: 0 0 22px rgba(0, 121, 140, 0.45);
+  box-shadow: none;
 }
 :root[data-theme="light"] .neon-btn:disabled {
   opacity: 0.4;
   cursor: not-allowed;
 }
 :root[data-theme="light"] .neon-btn:disabled:hover {
-  background: var(--panel-bg);
-  color: var(--cy);
-  box-shadow: none;
+  background: #ffffff;
+  color: var(--text-strong);
+  box-shadow: var(--panel-shadow);
 }
 :root[data-theme="light"] .neon-btn.big {
-  /* keep pulse but soften the glow */
-  animation: none; /* rely on subtle static border instead of pulsing neon */
+  /* no pulsing neon glow in light mode */
+  animation: none;
 }
 :root[data-theme="light"] .neon-btn.ghost {
-  border-color: var(--border-strong);
+  border: 1px solid rgba(0, 0, 0, 0.35);
   color: var(--text-dim);
   box-shadow: none;
 }
 :root[data-theme="light"] .neon-btn.ghost:hover {
-  /* accent fill → keep on-accent dark text for consistency */
-  background: var(--cy);
-  color: var(--on-accent);
-  box-shadow: 0 0 14px rgba(0, 121, 140, 0.35);
+  border-color: #0a0a0a;
+  color: var(--text-strong);
+  box-shadow: none;
 }
 
 /* ============================================================
@@ -1140,217 +1144,219 @@ body.touch-mode #radar {
    ============================================================ */
 
 :root[data-theme="light"] #hud {
-  text-shadow: 0 1px 1px rgba(255, 255, 255, 0.5);
+  text-shadow: none;
 }
 
 :root[data-theme="light"] .panel {
   background: var(--panel-bg);
   border: 1px solid var(--border);
-  box-shadow: var(--soft-shadow);
+  box-shadow: none;
 }
 
 :root[data-theme="light"] #panel-tl {
-  color: var(--cy);
+  color: var(--text-strong);
 }
 :root[data-theme="light"] #panel-tl b {
   color: var(--text-strong);
 }
 
 :root[data-theme="light"] #combo {
-  color: var(--or);
-  text-shadow: 0 1px 1px rgba(255, 255, 255, 0.5);
+  color: var(--text-strong);
+  text-shadow: none;
 }
 
-/* crosshair */
+/* crosshair: black dots/lines */
 :root[data-theme="light"] .ch-dot {
-  background: var(--cy);
-  box-shadow: 0 0 4px rgba(0, 121, 140, 0.5);
+  background: #0a0a0a;
+  box-shadow: none;
 }
 :root[data-theme="light"] .ch-l {
-  background: var(--cy);
-  box-shadow: 0 0 3px rgba(0, 121, 140, 0.4);
+  background: #0a0a0a;
+  box-shadow: none;
   opacity: 0.9;
 }
 
-/* hitmarker: white is invisible on white → dark marks */
+/* hitmarker: dark marks on white */
 :root[data-theme="light"] #hitmarker::before,
 :root[data-theme="light"] #hitmarker::after {
   background:
     linear-gradient(45deg, transparent 42%, var(--text-strong) 42%, var(--text-strong) 58%, transparent 58%);
 }
 
-/* lock box */
+/* lock box: black outline, flat */
 :root[data-theme="light"] #lock-box {
-  border: 2px solid var(--rd);
-  box-shadow: 0 0 8px rgba(196, 43, 43, 0.4), inset 0 0 6px rgba(196, 43, 43, 0.25);
+  border: 2px solid #0a0a0a;
+  box-shadow: none;
 }
 
-/* lead / intercept indicator */
+/* lead / intercept indicator: black, flat */
 :root[data-theme="light"] #lead-dot {
-  border: 2px solid var(--or);
-  box-shadow: 0 0 6px rgba(180, 83, 9, 0.4);
+  border: 2px solid #0a0a0a;
+  box-shadow: none;
 }
 :root[data-theme="light"] #lead-dot::after {
-  background: var(--or);
+  background: #0a0a0a;
 }
 :root[data-theme="light"] #lead-dot.assist {
-  border-color: var(--cy);
-  box-shadow: 0 0 10px rgba(0, 121, 140, 0.5);
+  border-color: #0a0a0a;
+  box-shadow: none;
 }
 :root[data-theme="light"] #lead-dot.assist::after {
-  background: var(--cy);
+  background: #0a0a0a;
 }
 :root[data-theme="light"] #crosshair.assist .ch-dot {
-  background: var(--cy);
-  box-shadow: 0 0 8px rgba(0, 121, 140, 0.5);
+  background: #0a0a0a;
+  box-shadow: none;
 }
 :root[data-theme="light"] #crosshair.assist .ch-l {
-  background: var(--text);
+  background: #0a0a0a;
   opacity: 1;
 }
 
 /* boss */
 :root[data-theme="light"] #boss-name {
-  color: #b0196b;
-  text-shadow: 0 1px 2px rgba(176, 25, 107, 0.25);
+  color: var(--text-strong);
+  text-shadow: none;
 }
 :root[data-theme="light"] .bar.boss {
-  border: 1px solid rgba(196, 43, 43, 0.5);
-  background: rgba(255, 255, 255, 0.7);
-  box-shadow: var(--soft-shadow);
+  border: 1px solid #0a0a0a;
+  background: #ffffff;
+  box-shadow: none;
 }
 :root[data-theme="light"] #boss-fill {
   background: linear-gradient(90deg, #ff2040, #ff9060);
-  box-shadow: 0 0 8px rgba(196, 43, 43, 0.4);
+  box-shadow: none;
 }
 
 /* banner */
 :root[data-theme="light"] #banner-main {
   color: var(--text-strong);
-  text-shadow: 0 1px 2px rgba(0, 121, 140, 0.25);
+  text-shadow: none;
 }
 :root[data-theme="light"] #banner-sub {
-  color: var(--cy);
+  color: var(--text-dim);
 }
 
-/* warnings */
+/* warnings: black text, no glow */
 :root[data-theme="light"] #warning {
-  color: var(--rd);
-  text-shadow: 0 1px 2px rgba(196, 43, 43, 0.3);
+  color: var(--text-strong);
+  text-shadow: none;
 }
 :root[data-theme="light"] #missile-warn {
-  color: var(--or);
-  text-shadow: 0 1px 2px rgba(180, 83, 9, 0.3);
+  color: var(--text-strong);
+  text-shadow: none;
 }
 
-/* radar */
+/* radar: white disc + black border */
 :root[data-theme="light"] #radar {
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.82) 0%, rgba(220, 235, 238, 0.9) 100%);
-  border: 1px solid var(--border);
-  box-shadow: var(--soft-shadow), inset 0 0 24px rgba(0, 121, 140, 0.06);
+  background: radial-gradient(circle, #ffffff 0%, #f2f2f2 100%);
+  border: 1px solid var(--border-strong);
+  box-shadow: none;
 }
 
-/* bottom-center bars */
+/* bottom-center bars: white track, flat colored fill */
 :root[data-theme="light"] .bar-row label {
   color: var(--text-dim);
 }
 :root[data-theme="light"] .bar {
-  border: 1px solid var(--border);
-  background: rgba(255, 255, 255, 0.7);
+  border: 1px solid var(--border-strong);
+  background: #ffffff;
 }
 :root[data-theme="light"] .fill.hp {
   background: linear-gradient(90deg, #00b3c4, #29c98a);
-  box-shadow: 0 0 6px rgba(0, 121, 140, 0.35);
+  box-shadow: none;
 }
 :root[data-theme="light"] .fill.hp.low {
   background: linear-gradient(90deg, #ff2040, #ff8040);
-  box-shadow: 0 0 6px rgba(196, 43, 43, 0.35);
+  box-shadow: none;
 }
 :root[data-theme="light"] .fill.shield {
   background: linear-gradient(90deg, #2860ff, #40c8ff);
-  box-shadow: 0 0 6px rgba(40, 96, 255, 0.35);
+  box-shadow: none;
 }
 :root[data-theme="light"] .fill.energy {
   background: linear-gradient(90deg, #9b30e0, #e040c0);
-  box-shadow: 0 0 6px rgba(155, 48, 224, 0.35);
+  box-shadow: none;
 }
 
 /* weapons */
 :root[data-theme="light"] .wpn {
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-strong);
   color: var(--text-dim);
-  background: var(--panel-bg);
+  background: #ffffff;
 }
 :root[data-theme="light"] .wpn b {
   color: var(--text-strong);
 }
 :root[data-theme="light"] .wpn.active {
   color: var(--text-strong);
-  border-color: var(--cy);
-  box-shadow: 0 0 10px rgba(0, 121, 140, 0.3), inset 0 0 8px rgba(0, 121, 140, 0.08);
+  border-color: #0a0a0a;
+  box-shadow: none;
 }
 :root[data-theme="light"] .wpn.pow {
-  border-color: rgba(180, 83, 9, 0.5);
+  border-color: rgba(0, 0, 0, 0.5);
   color: var(--or);
 }
 
 /* skills */
 :root[data-theme="light"] .skill {
-  border: 1px solid var(--border);
-  background: var(--panel-bg);
-  color: var(--cy);
-  box-shadow: var(--soft-shadow);
+  border: 1px solid var(--border-strong);
+  background: #ffffff;
+  color: var(--text-strong);
+  box-shadow: none;
 }
 :root[data-theme="light"] .skill .cd {
-  background: rgba(0, 121, 140, 0.18);
+  background: rgba(0, 0, 0, 0.08);
 }
 :root[data-theme="light"] .skill.oncd {
-  color: rgba(74, 107, 117, 0.5);
+  color: rgba(0, 0, 0, 0.4);
 }
 :root[data-theme="light"] .skill.flash {
-  /* momentary cyan flash keyframe left intact */
+  /* momentary flash keyframe left intact */
 }
 
 /* toasts */
 :root[data-theme="light"] .toast-avatar {
-  background-color: rgba(0, 121, 140, 0.16);
-  border: 1px solid var(--border-strong);
-  box-shadow: 0 0 8px rgba(0, 121, 140, 0.3);
+  background-color: #0a0a0a;
+  border: 1px solid #0a0a0a;
+  box-shadow: none;
 }
 
 /* damage direction markers */
 :root[data-theme="light"] .dmg-marker {
-  border-bottom: 15px solid rgba(196, 43, 43, 0.9);
-  filter: drop-shadow(0 0 6px rgba(196, 43, 43, 0.6));
+  border-bottom: 15px solid rgba(140, 20, 20, 0.9);
+  filter: none;
 }
 
 /* kill score popups */
 :root[data-theme="light"] .pop {
   color: var(--gn);
-  text-shadow: 0 1px 1px rgba(255, 255, 255, 0.5);
+  text-shadow: none;
 }
 
 /* offscreen indicators */
 :root[data-theme="light"] .ind {
   border-bottom: 13px solid var(--mg);
-  filter: drop-shadow(0 0 4px rgba(176, 25, 107, 0.5));
+  filter: none;
 }
 
 /* in-game comms */
 :root[data-theme="light"] #comm {
   background: var(--panel-bg);
   border: 1px solid var(--border);
-  border-left: 3px solid var(--cy);
+  border-left: 3px solid #0a0a0a;
   border-radius: 10px;
-  box-shadow: var(--soft-shadow);
+  box-shadow: var(--panel-shadow);
 }
 :root[data-theme="light"] .comm-avatar {
+  /* inverted: black fill + white text */
   color: var(--on-accent);
-  background-color: rgba(0, 121, 140, 0.15);
-  box-shadow: 0 0 10px rgba(0, 121, 140, 0.3);
+  background-color: #0a0a0a;
+  background-image: none;
+  box-shadow: none;
 }
 :root[data-theme="light"] .comm-name {
-  color: var(--cy);
+  color: var(--text-strong);
   text-shadow: none;
 }
 :root[data-theme="light"] .comm-text {
@@ -1362,33 +1368,30 @@ body.touch-mode #radar {
    ============================================================ */
 
 :root[data-theme="light"] .up-title {
-  text-shadow: 0 1px 2px rgba(0, 121, 140, 0.2) !important;
+  text-shadow: none !important;
 }
 :root[data-theme="light"] .up-sub {
   color: var(--text-dim);
 }
-:root[data-theme="light"] #upgrade-cards {
-  /* layout only */
-}
 :root[data-theme="light"] .up-card {
   background: var(--panel-bg-strong);
   border: 1px solid var(--border);
-  box-shadow: var(--soft-shadow);
+  box-shadow: var(--panel-shadow);
 }
 :root[data-theme="light"] .up-card:hover {
-  border-color: var(--cy);
-  box-shadow: 0 8px 28px rgba(0, 121, 140, 0.25), inset 0 0 22px rgba(0, 121, 140, 0.06);
+  border-color: #0a0a0a;
+  box-shadow: var(--panel-shadow);
 }
 :root[data-theme="light"] .up-card.selected {
-  border-color: var(--cy);
-  box-shadow: 0 10px 34px rgba(0, 121, 140, 0.35), inset 0 0 24px rgba(0, 121, 140, 0.08);
+  border-color: #0a0a0a;
+  box-shadow: var(--panel-shadow);
 }
 :root[data-theme="light"] .up-card .up-icon {
-  color: var(--cy);
+  color: var(--text-strong);
   text-shadow: none;
 }
 :root[data-theme="light"] .up-card .up-icon .ic {
-  filter: drop-shadow(0 0 4px rgba(0, 121, 140, 0.4));
+  filter: none;
 }
 :root[data-theme="light"] .up-card .up-name {
   color: var(--text-strong);
@@ -1403,13 +1406,13 @@ body.touch-mode #radar {
 /* screen headings (game over, pause, upgrade titles) */
 :root[data-theme="light"] .screen h2 {
   color: var(--text-strong);
-  text-shadow: 0 1px 2px rgba(0, 121, 140, 0.2);
+  text-shadow: none;
 }
 :root[data-theme="light"] #pause h2 {
-  text-shadow: 0 1px 2px rgba(0, 121, 140, 0.2);
+  text-shadow: none;
 }
 :root[data-theme="light"] .alt-title {
-  text-shadow: 0 1px 2px rgba(0, 121, 140, 0.2) !important;
+  text-shadow: none !important;
 }
 
 /* game over */
@@ -1423,8 +1426,8 @@ body.touch-mode #radar {
   border: 1px solid var(--border);
 }
 :root[data-theme="light"] #upload-name:focus {
-  border-color: var(--cy);
-  box-shadow: 0 0 12px rgba(0, 121, 140, 0.3);
+  border-color: #0a0a0a;
+  box-shadow: var(--panel-shadow);
 }
 :root[data-theme="light"] #upload-name::placeholder {
   color: var(--text-dim);
@@ -1444,7 +1447,7 @@ body.touch-mode #radar {
   color: var(--text);
 }
 :root[data-theme="light"] .stats b {
-  color: var(--cy);
+  color: var(--text-strong);
   text-shadow: none;
 }
 :root[data-theme="light"] .newhi {
@@ -1457,79 +1460,98 @@ body.touch-mode #radar {
    ============================================================ */
 
 :root[data-theme="light"] #touch-stick {
-  border: 1px solid var(--border);
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.55) 0%, rgba(220, 235, 238, 0.7) 100%);
-  box-shadow: var(--soft-shadow), inset 0 0 22px rgba(0, 121, 140, 0.06);
+  border: 1px solid var(--border-strong);
+  background: radial-gradient(circle, #ffffff 0%, #f0f0f0 100%);
+  box-shadow: var(--panel-shadow);
 }
 :root[data-theme="light"] #touch-knob {
-  background: rgba(0, 121, 140, 0.22);
+  background: rgba(0, 0, 0, 0.08);
   border: 1px solid var(--border-strong);
-  box-shadow: 0 0 10px rgba(0, 121, 140, 0.4);
+  box-shadow: none;
 }
 :root[data-theme="light"] .touch-btn {
-  color: var(--cy);
-  background: var(--panel-bg);
+  color: var(--text-strong);
+  background: #ffffff;
   border: 1px solid var(--border-strong);
-  box-shadow: var(--soft-shadow);
+  box-shadow: var(--panel-shadow);
 }
 :root[data-theme="light"] .touch-btn .touch-cd {
-  background: rgba(0, 121, 140, 0.22);
+  background: rgba(0, 0, 0, 0.08);
 }
 :root[data-theme="light"] .touch-btn.oncd {
-  color: rgba(74, 107, 117, 0.5);
+  color: rgba(0, 0, 0, 0.4);
   border-color: var(--border);
   box-shadow: none;
 }
 :root[data-theme="light"] .touch-btn.held {
-  /* accent fill → keep #001018 on-accent text */
-  background: rgba(0, 121, 140, 0.4);
+  /* inverted: black fill + white text */
+  background: #0a0a0a;
   color: var(--on-accent);
-  box-shadow: 0 0 18px rgba(0, 121, 140, 0.45);
+  box-shadow: none;
 }
 :root[data-theme="light"] .touch-count {
   color: var(--or);
   text-shadow: none;
 }
 :root[data-theme="light"] #touch-pause {
-  color: var(--cy);
-  background: var(--panel-bg);
+  color: var(--text-strong);
+  background: #ffffff;
   border: 1px solid var(--border-strong);
+}
+
+/* ============================================================
+   NEW HOMEPAGE CONTROLS (segmented sliders + toggle switch)
+   ============================================================ */
+
+:root[data-theme="light"] .opt-label {
+  color: var(--text-dim);
+}
+
+:root[data-theme="light"] .seg-slider {
+  background: #ffffff;
+  border: 1px solid #0a0a0a;
+}
+:root[data-theme="light"] .seg-slider .mode-btn,
+:root[data-theme="light"] .seg-slider .theme-btn {
+  color: #0a0a0a;
+  background: transparent;
+  border: none;
+}
+:root[data-theme="light"] .seg-slider .mode-btn:hover,
+:root[data-theme="light"] .seg-slider .theme-btn:hover {
+  color: #0a0a0a;
+}
+:root[data-theme="light"] .seg-slider .mode-btn.active,
+:root[data-theme="light"] .seg-slider .theme-btn.active {
+  /* thumb slides under; text becomes white */
+  color: #ffffff;
+}
+:root[data-theme="light"] .seg-slider .mode-thumb {
+  background: #0a0a0a;
+  box-shadow: none;
+}
+
+:root[data-theme="light"] .switch {
+  background: #ffffff;
+  border: 1px solid #0a0a0a;
+  box-shadow: none;
+}
+:root[data-theme="light"] .switch .switch-thumb {
+  background: #0a0a0a;
+  box-shadow: none;
+}
+:root[data-theme="light"] .switch.on {
+  background: #0a0a0a;
+  border-color: #0a0a0a;
+  box-shadow: none;
+}
+:root[data-theme="light"] .switch.on .switch-thumb {
+  background: #ffffff;
 }
 
 /* ============================================================
    GLOBAL SCREEN BACKDROP
    ============================================================ */
 :root[data-theme="light"] .screen {
-  background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.65) 0%, rgba(225, 238, 240, 0.92) 100%);
+  background: rgba(255, 255, 255, 0.92);
 }
-
-/* ---- light overrides for the NEW homepage controls added in this change ---- */
-:root[data-theme="light"] .opt-label { color: var(--text-dim); }
-:root[data-theme="light"] .seg-slider {
-  background: rgba(255, 255, 255, 0.7);
-  border-color: var(--border);
-}
-:root[data-theme="light"] .seg-slider .mode-btn,
-:root[data-theme="light"] .seg-slider .theme-btn {
-  background: transparent; border: none; color: var(--text-dim);
-}
-:root[data-theme="light"] .seg-slider .mode-btn:hover,
-:root[data-theme="light"] .seg-slider .theme-btn:hover { color: var(--text-strong); }
-:root[data-theme="light"] .seg-slider .mode-btn.active,
-:root[data-theme="light"] .seg-slider .theme-btn.active {
-  background: transparent; border: none; color: var(--on-accent);
-}
-:root[data-theme="light"] .seg-slider .mode-thumb {
-  background: var(--cy);
-  box-shadow: 0 0 14px rgba(0, 121, 140, 0.4);
-}
-:root[data-theme="light"] .switch {
-  background: rgba(255, 255, 255, 0.7);
-  border-color: var(--border);
-}
-:root[data-theme="light"] .switch .switch-thumb { background: var(--text-dim); box-shadow: none; }
-:root[data-theme="light"] .switch.on {
-  background: var(--cy); border-color: var(--cy);
-  box-shadow: 0 0 14px rgba(0, 121, 140, 0.4);
-}
-:root[data-theme="light"] .switch.on .switch-thumb { background: #fff; }
