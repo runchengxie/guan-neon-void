@@ -5,25 +5,29 @@ import { PROLOGUE, EPILOGUE, WINGMAN, BOSS_TAUNTS } from './story-data.js';
 // 全部由剧情开关控制（?story 或菜单按钮），默认不启用，不影响正常玩法与现有 e2e 测试。
 // 不碰任何战斗数学，也不引入新构建依赖。
 //
-// 立绘为 2x2 表情精灵图：neutral / smile / serious / battle，
-// 用 background-position 切到对应表情格，无 portrait 时回退到名字首字。
-const MOOD_CELL = {
-  neutral: '0% 0%',
-  smile: '100% 0%',
-  serious: '0% 100%',
-  battle: '100% 100%',
-};
+// 立绘按「一个表情一张图」组织：portrait 既可以是单张 URL 字符串，
+// 也可以是 { neutral, smile, serious, battle } 的映射（之后补美术即可开启表情切换）。
+// 没有对应图片时回退到名字首字。不再使用 2x2 精灵图的 background-position 切格。
 
 const PROLOGUE_SEEN_KEY = 'neonvoid.prologueSeen';
+
+// 解析某个情绪对应的立绘 URL：支持字符串（单图）或按情绪分发的映射。
+function portraitUrl(portrait, mood) {
+  if (portrait && typeof portrait === 'object') {
+    return portrait[mood] || portrait.neutral || Object.values(portrait)[0] || null;
+  }
+  return portrait || null;
+}
 
 function render(el, beat) {
   el.name.textContent = beat.name || '';
   el.text.textContent = beat.text || '';
-  if (beat.portrait) {
-    const cell = MOOD_CELL[beat.mood] || MOOD_CELL.neutral;
-    el.portrait.style.backgroundImage = `url("${beat.portrait}")`;
-    el.portrait.style.backgroundSize = '200% 200%';
-    el.portrait.style.backgroundPosition = cell;
+  const portrait = portraitUrl(beat.portrait, beat.mood);
+  if (portrait) {
+    // 单图直接用，交给 CSS 的 cover 铺满；情绪映射时自动选对应那张。
+    el.portrait.style.backgroundImage = `url("${portrait}")`;
+    el.portrait.style.backgroundSize = '';
+    el.portrait.style.backgroundPosition = '';
     el.portrait.textContent = '';
     el.portrait.classList.add('has-img');
   } else {

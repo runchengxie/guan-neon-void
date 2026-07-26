@@ -239,10 +239,19 @@ canvas.game { display: block; position: fixed; inset: 0; }
   border-color: var(--cy);
   box-shadow: 0 0 34px rgba(0, 246, 255, 0.55), inset 0 0 30px rgba(0, 246, 255, 0.12);
 }
+/* highlight = current selection (single click / 1-3 key) */
+.up-card.selected {
+  transform: translateY(-8px) scale(1.05);
+  border-color: #fff;
+  box-shadow: 0 0 40px rgba(0, 246, 255, 0.75), inset 0 0 30px rgba(0, 246, 255, 0.16);
+}
 .up-card .up-icon { font-size: 42px; color: var(--cy); text-shadow: 0 0 16px var(--cy); display: block; margin-bottom: 12px; }
 .up-card .up-name { font-size: 19px; font-weight: 700; letter-spacing: 3px; color: #fff; margin-bottom: 10px; }
 .up-card .up-desc { font-size: 13.5px; line-height: 1.6; color: rgba(190, 235, 255, 0.8); }
 .up-card .up-stack { margin-top: 10px; font-size: 12px; letter-spacing: 2px; color: var(--or); }
+
+/* confirm / skip row under the cards */
+.up-actions { display: flex; gap: 14px; margin-top: 18px; justify-content: center; }
 
 /* offscreen indicators */
 .ind {
@@ -321,18 +330,19 @@ canvas.game { display: block; position: fixed; inset: 0; }
 .controls { font-size: 15px; line-height: 2.1; letter-spacing: 1px; color: rgba(190, 235, 255, 0.8); }
 .controls b { color: var(--or); text-shadow: 0 0 8px var(--or); padding: 0 2px; }
 
-/* operation legend on the start menu (moved up so new players see it first) */
+/* operation legend on the start menu (moved up so new players see it first).
+ * kept intentionally light so it reads as secondary help, not competing with
+ * the title / start button. */
 .controls-legend {
-  width: min(640px, 88vw);
-  padding: 12px 18px;
-  border: 1px solid rgba(0, 246, 255, 0.28);
-  border-radius: 12px;
-  background: rgba(2, 12, 22, 0.4);
-  box-shadow: 0 0 22px rgba(0, 246, 255, 0.1);
+  width: min(620px, 88vw);
+  padding: 10px 16px;
+  border: 1px solid rgba(0, 246, 255, 0.18);
+  border-radius: 10px;
+  background: rgba(2, 12, 22, 0.25);
 }
 .legend-title {
-  font-size: 13px; letter-spacing: 6px; color: rgba(0, 246, 255, 0.7);
-  margin-bottom: 6px; text-shadow: 0 0 10px rgba(0, 246, 255, 0.4);
+  font-size: 12px; letter-spacing: 5px; color: rgba(0, 246, 255, 0.6);
+  margin-bottom: 5px; text-shadow: none;
 }
 
 /* persistent next-unlock hint in the hangar */
@@ -664,9 +674,13 @@ body.touch-mode #radar {
   #banner-main { font-size: clamp(26px, 9vw, 52px); letter-spacing: 4px; white-space: normal; }
 
   /* 升级选择：窄屏改为横滑，不再竖向堆叠溢出 */
-  #upgrade-cards { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; gap: 14px; width: 100%; scroll-snap-type: x mandatory; }
-  .up-card { width: min(260px, 78vw); flex: 0 0 auto; padding: 18px 14px 16px; scroll-snap-align: center; }
-  .up-card .up-icon { font-size: 34px; margin-bottom: 8px; }
-  .up-card .up-name { font-size: 16px; margin-bottom: 6px; }
-  .up-card .up-desc { font-size: 12px; line-height: 1.45; }
+  /* 三张卡竖排成紧凑横条，整屏显示完全、无需横向滑动 */
+  #upgrade-cards { flex-direction: column; flex-wrap: nowrap; gap: 10px; width: min(440px, 94vw); overflow: visible; }
+  .up-card { width: 100%; flex-direction: row; align-items: center; gap: 12px; padding: 12px 14px; text-align: left; }
+  .up-card:hover { transform: none; }
+  .up-card.selected { transform: scale(1.02); }
+  .up-card .up-icon { font-size: 30px; margin-bottom: 0; flex: 0 0 auto; }
+  .up-card .up-name { margin-bottom: 2px; font-size: 15px; }
+  .up-card .up-desc { font-size: 11.5px; line-height: 1.4; }
+  .up-card .up-stack { margin-top: 2px; }
 }

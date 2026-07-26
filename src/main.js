@@ -149,8 +149,11 @@ ctx.player = new Player(ctx);
 ctx.hud = new HUD(ctx);
 ctx.enemies.reset();
 
-/* ---------------- story mode (visual-novel overlay, gated by ?story) ---------------- */
-const story = setupStory(ctx, game, { enabled: runtime.story });
+/* ---------------- story mode (visual-novel overlay) ---------------- */
+// 默认开启：新玩家首次进入播放可跳过的序章，之后直接进战斗（不拖沓）。
+// e2e / autotest 下强制关闭，避免序章挡住自动化流程。?story 仍可显式覆盖。
+const storyEnabled = runtime.story ?? !(runtime.e2e || runtime.autotest);
+const story = setupStory(ctx, game, { enabled: storyEnabled });
 
 /* ---------------- ui wiring ---------------- */
 const $ = (id) => document.getElementById(id);
@@ -183,7 +186,8 @@ $('btn-retry').addEventListener('click', () => { ctx.audio.resume(); game.start(
 const btnStory = $('btn-story');
 function syncStoryBtn() {
   const on = !!(runtime.story || (story && story.enabled));
-  btnStory.textContent = on ? '剧情模式：开' : '剧情模式：关';
+  // 用同一开关表达两个入口：开=剧情模式，关=快速开始
+  btnStory.textContent = on ? '剧情模式：开' : '快速开始';
   btnStory.classList.toggle('on', on);
 }
 btnStory.addEventListener('click', () => {

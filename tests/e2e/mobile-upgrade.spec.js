@@ -21,7 +21,7 @@ function watchBrowserErrors(page) {
   return errors;
 }
 
-test('mobile: tapping a skill card returns to play and keeps touch controls alive', async ({ page }) => {
+test('@smoke mobile: tapping a skill card returns to play and keeps touch controls alive', async ({ page }) => {
   const browserErrors = watchBrowserErrors(page);
   await page.goto('/?e2e');
 
@@ -41,8 +41,9 @@ test('mobile: tapping a skill card returns to play and keeps touch controls aliv
   const card = page.locator('#upgrade-cards .up-card').first();
   await card.waitFor({ state: 'visible', timeout: 5_000 });
 
-  // Tap a skill card, exactly like a player would.
+  // Tap a skill card to select (highlights it), then confirm with the button.
   await card.click();
+  await page.locator('#up-confirm').click();
 
   // The freeze regression is caught by these assertions:
   const snap = await page.evaluate(() => globalThis.__NEON_VOID_TEST__.snapshot());
