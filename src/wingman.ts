@@ -46,6 +46,9 @@ export class Wingman {
   respawnT: number;
   fillEl: HTMLElement | null;
   rootEl: HTMLElement | null;
+  engMatBase: THREE.Color | null = null;
+  lineMatBase: THREE.Color | null = null;
+  lastPowerTiers = -1;
   _off: THREE.Vector3;
   _to: THREE.Vector3;
   _dir: THREE.Vector3;
@@ -90,7 +93,30 @@ export class Wingman {
     this.pos.copy(this.ctx.player.pos).add(FORM_OFFSET);
     this.rootEl?.classList.remove('hidden');
     this.ctx.hud.toast('僚机已就位', ALLY_COLOR);
+    this.lineMatBase = (this.model.userData.lineMat?.color as THREE.Color | undefined)?.clone() ?? null;
+    const eng0 = (this.model.userData.engines as THREE.Sprite[] | undefined)?.[0];
+    this.engMatBase = eng0 ? (eng0.material as THREE.SpriteMaterial).color.clone() : null;
+    this.lastPowerTiers = -1;
+    this.updatePowerAura();
     this._syncBars();
+  }
+
+  /* 僚机外观随升级层数轻微变化：线框与引擎光随等级变亮（每级可见、不曝）。 */
+  private updatePowerAura(): void {
+    if (!this.lineMatBase || !this.engMatBase) return;
+    const lineMat = this.model.userData.lineMat as THREE.LineBasicMaterial | undefined;
+    if (!lineMat) return;
+    const tiers = Object.values(this.upStacks).reduce<number>((s, n) => s + (n || 0), 0);
+    if (tiers === this.lastPowerTiers) return;
+    this.lastPowerTiers = tiers;
+    const factor = 1 + Math.min(Math.max(tiers, 0), 16) * 0.06; // cap +96%
+    lineMat.color.copy(this.lineMatBase).multiplyScalar(factor);
+    const engines = this.model.userData.engines as THREE.Sprite[] | undefined;
+    if (engines) {
+      for (const eng of engines) {
+        (eng.material as THREE.SpriteMaterial).color.copy(this.engMatBase).multiplyScalar(factor);
+      }
+    }
   }
 
   reset() {
@@ -115,6 +141,8 @@ export class Wingman {
       return;
     }
     const { player, enemies } = this.ctx;
+
+    this.updatePowerAura();
 
     // formation: hold a slot offset behind/right of the player, rotated by
     // the player's facing so it tracks turns.

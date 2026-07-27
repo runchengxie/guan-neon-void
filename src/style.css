@@ -429,7 +429,7 @@ canvas.game { display: block; position: fixed; inset: 0; }
   flex: 0 0 auto; font-size: 14px; font-weight: 700; letter-spacing: 1px;
   color: var(--cy); text-shadow: 0 0 10px rgba(0, 246, 255, 0.5); margin-top: 1px;
 }
-.comm-text { flex: 1 1 auto; font-size: 14px; line-height: 1.6; color: #dff6ff; }
+.comm-text { flex: 1 1 auto; font-size: 14px; line-height: 1.6; color: #dff6ff; overflow-wrap: anywhere; word-break: break-word; white-space: normal; min-width: 0; }
 
 /* story overlay: skip + continue sit on one row */
 .story-actions { display: flex; gap: 12px; width: 100%; justify-content: flex-end; margin-top: 4px; }
@@ -910,6 +910,25 @@ body.touch-mode #radar {
     gap: 10px;
   }
   body.touch-mode .touch-btn { width: 52px; height: 52px; font-size: 12px; }
+}
+
+/* 竖屏（手机）：对话泡泡放到屏幕底部横条，宽度放宽到接近满屏，
+ * 避免窄屏下长台词被挤成竖排。 */
+@media (orientation: portrait) {
+  #comm {
+    top: auto;
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    bottom: max(12px, env(safe-area-inset-bottom));
+    width: min(92vw, 460px);
+    max-width: 92vw;
+    padding: 8px 12px;
+    gap: 8px;
+  }
+  .comm-avatar { width: 30px; height: 30px; font-size: 14px; }
+  .comm-name { font-size: 13px; }
+  .comm-text { font-size: 13px; line-height: 1.5; }
 }
 
 /* LIGHT THEME OVERRIDES — scoped to :root[data-theme="light"].

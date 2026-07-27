@@ -44,6 +44,7 @@ export class Environment {
   asteroids!: Asteroid[];
   astFillMat!: THREE.MeshBasicMaterial;
   astLineMats!: THREE.LineBasicMaterial[];
+  blackHole!: THREE.Group;
 
   constructor(ctx: RuntimeContext) {
     this.ctx = ctx;
@@ -56,6 +57,7 @@ export class Environment {
     this.buildShards(scene);
     this.buildBoundary(scene);
     this.buildAsteroids(scene);
+    this.buildBlackHole(scene);
   }
 
   /* ---- far starfield (40% concentrated in a tilted galaxy band) ---- */
@@ -356,6 +358,50 @@ export class Environment {
     }
   }
 
+  /* ---- background black hole: visual-only (no lensing shader, keeps it cheap).
+   * A dark event-horizon sphere + a glowing accretion disk + a thin photon ring,
+   * placed far off to one side so it never sits on the player's flight path. ---- */
+  buildBlackHole(scene: THREE.Scene) {
+    const hole = new THREE.Group();
+    hole.position.set(-2600, 380, -2400);
+    hole.rotation.set(0.5, 0.3, 0);
+
+    // event horizon (pure black, occludes the starfield behind it)
+    const horizon = new THREE.Mesh(
+      new THREE.SphereGeometry(120, 32, 24),
+      new THREE.MeshBasicMaterial({ color: 0x000000, fog: false }),
+    );
+    hole.add(horizon);
+
+    // accretion disk: a flat glowing ring, additive, toneMapped off
+    const disk = new THREE.Mesh(
+      new THREE.RingGeometry(150, 300, 64),
+      new THREE.MeshBasicMaterial({
+        color: 0xff7a3c, side: THREE.DoubleSide,
+        transparent: true, opacity: 0.7,
+        blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false,
+      }),
+    );
+    disk.rotation.x = Math.PI / 2;
+    hole.add(disk);
+
+    // photon ring: a thin bright hoop hugging the horizon (cheap lensing hint)
+    const photon = new THREE.Mesh(
+      new THREE.RingGeometry(126, 134, 64),
+      new THREE.MeshBasicMaterial({
+        color: 0x9fd8ff, side: THREE.DoubleSide,
+        transparent: true, opacity: 0.9,
+        blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false,
+      }),
+    );
+    hole.add(photon);
+
+    // slow spin so the disk shimmers
+    hole.userData.spin = 0.06;
+    this.blackHole = hole;
+    scene.add(hole);
+  }
+
   update(dt: number, time: number) {
     const player = this.ctx.player;
     const pp = player.pos;
@@ -415,6 +461,9 @@ export class Environment {
     this.stars.rotation.y += dt * 0.0035;
     this.planet.rotation.y += dt * 0.011;
     (this.planetGrid.material as THREE.LineBasicMaterial).opacity = 0.45 + 0.15 * Math.sin(time * 0.7);
+
+    /* black hole: gentle spin of the accretion disk */
+    this.blackHole.rotation.z += dt * (this.blackHole.userData.spin as number);
 
     /* shards */
     for (const s of this.shards) {

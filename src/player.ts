@@ -44,6 +44,7 @@ export class Player {
   // upgrade tiers, so a fully-kitted ship reads as visibly more energised.
   // Captured base + last tier count avoid per-frame material rewrites.
   lineMatBase: THREE.Color | null = null;
+  engMatBase: THREE.Color | null = null;
   lastPowerTiers = -1;
   pos: THREE.Vector3;
   vel: THREE.Vector3;
@@ -150,6 +151,8 @@ export class Player {
     }
     this.mounts = model.userData.mounts;
     this.lineMatBase = (model.userData.lineMat?.color as THREE.Color | undefined)?.clone() ?? null;
+    const eng0 = (model.userData.engines as THREE.Sprite[] | undefined)?.[0];
+    this.engMatBase = eng0 ? (eng0.material as THREE.SpriteMaterial).color.clone() : null;
     this.lastPowerTiers = -1;
     this.trailColor = new THREE.Color(skinHex).multiplyScalar(0.85).getHex();
   }
@@ -255,7 +258,16 @@ export class Player {
     if (tiers === this.lastPowerTiers) return;
     this.lastPowerTiers = tiers;
     const factor = 1 + Math.min(Math.max(tiers, 0), 16) * 0.06; // cap +96%
+    // 线框霓虹随等级变亮（每级轻微可见）
     lineMat.color.copy(this.lineMatBase).multiplyScalar(factor);
+    // 引擎光晕同步增强：每级让尾焰更浓更亮
+    const engines = this.model?.userData.engines as THREE.Sprite[] | undefined;
+    if (engines && this.engMatBase) {
+      for (const eng of engines) {
+        const m = eng.material as THREE.SpriteMaterial;
+        m.color.copy(this.engMatBase).multiplyScalar(factor);
+      }
+    }
   }
 
   /* rotation from mouse + roll keys, plus cosmetic model bank */
