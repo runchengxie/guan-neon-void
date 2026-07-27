@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { rand, randInt, TMP, makeGlowTexture, neon } from './utils.js';
 import type { RuntimeContext } from './types/runtime.js';
+import { makeGlowTexture, neon, rand, randInt, TMP } from './utils.js';
 
 export const ARENA_R = 1200;
 
@@ -368,31 +368,36 @@ export class Environment {
     hole.position.set(2800, 520, -3200);
     hole.rotation.set(0.5, 0.3, 0);
 
-    // event horizon (pure black, occludes the starfield behind it)
+    const HORIZON_R = 120;
+    // event horizon: pure black, occludes the starfield behind it. The solid
+    // black sphere is what reads as "the hole" — keep it opaque and depth-writing
+    // so the lensing mask treats it as the boundary, not a backdrop.
     const horizon = new THREE.Mesh(
-      new THREE.SphereGeometry(120, 32, 24),
+      new THREE.SphereGeometry(HORIZON_R, 48, 32),
       new THREE.MeshBasicMaterial({ color: 0x000000, fog: false }),
     );
     hole.add(horizon);
 
-    // accretion disk: a flat glowing ring, additive, toneMapped off
+    // accretion disk: warm orange (Interstellar-style), additive so it glows
+    // against the black horizon, toneMapped off to keep the hot color.
     const disk = new THREE.Mesh(
-      new THREE.RingGeometry(150, 300, 64),
+      new THREE.RingGeometry(HORIZON_R + 18, HORIZON_R * 2.6, 96),
       new THREE.MeshBasicMaterial({
-        color: 0xff7a3c, side: THREE.DoubleSide,
-        transparent: true, opacity: 0.7,
+        color: 0xff8a3d, side: THREE.DoubleSide,
+        transparent: true, opacity: 0.78,
         blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false,
       }),
     );
     disk.rotation.x = Math.PI / 2;
     hole.add(disk);
 
-    // photon ring: a thin bright hoop hugging the horizon (cheap lensing hint)
+    // photon ring: thin cold-white hoop hugging the horizon (the bright rim that
+    // lensing would otherwise produce). High opacity so it stays crisp.
     const photon = new THREE.Mesh(
-      new THREE.RingGeometry(126, 134, 64),
+      new THREE.RingGeometry(HORIZON_R + 2, HORIZON_R + 9, 96),
       new THREE.MeshBasicMaterial({
-        color: 0x9fd8ff, side: THREE.DoubleSide,
-        transparent: true, opacity: 0.9,
+        color: 0xdfeeff, side: THREE.DoubleSide,
+        transparent: true, opacity: 0.95,
         blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false,
       }),
     );
@@ -400,6 +405,7 @@ export class Environment {
 
     // slow spin so the disk shimmers
     hole.userData.spin = 0.06;
+    hole.userData.horizonRadius = HORIZON_R;
     this.blackHole = hole;
     scene.add(hole);
   }
@@ -470,7 +476,15 @@ export class Environment {
     _v.copy(this.blackHole.position).project(this.ctx.camera);
     const u = _v.x * 0.5 + 0.5;
     const v = _v.y * 0.5 + 0.5;
-    this.ctx.pipeline.setLensTarget(u, v);
+    // NDC depth [-1,1] -> depth-texture space [0,1] for the foreground mask.
+    const holeDepth = _v.z * 0.5 + 0.5;
+    // Apparent screen radius of the event horizon (120 world units) from the
+    // camera, converted to UV, so the warp hugs the hole, not the whole screen.
+    const cam = this.ctx.camera;
+    const dist = cam.position.distanceTo(this.blackHole.position);
+    const horizonR = this.blackHole.userData.horizonRadius as number;
+    const screenRadius = (horizonR / Math.max(dist, 1)) / Math.tan((cam.fov * Math.PI) / 360) * 0.5;
+    this.ctx.pipeline.setLensTarget(u, v, holeDepth, screenRadius);
 
     /* shards */
     for (const s of this.shards) {

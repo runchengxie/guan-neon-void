@@ -4,13 +4,15 @@
 // so the entry file stays focused on game wiring.
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+
 // Re-exported so RuntimeContext.composer can use the real composer type
 // instead of `unknown`.
 export type { EffectComposer };
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { qualityProfile } from './settings.js';
 import type { Settings } from './types/settings.js';
 
@@ -44,17 +46,21 @@ const InkShader = {
   `,
 };
 
-// Gravitational-lensing approximation: a cheap screen-space radial warp around
-// the black hole's projected position. Real lensing needs per-pixel light
-// bending; this fake bends UVs toward the center within a falloff radius, which
-// reads as a lens distortion without a full ray-traced shader. Runs ONLY on the
-// high-quality profile (see buildComposer / enableLens) to protect weak GPUs.
+// Gravitational-lensing approximation. Real lensing bends background light that
+// passes *behind* the hole; foreground objects in front of it stay put. We fake
+// this in screen space with a depth-aware warp: a depth texture tells us whether
+// each pixel is farther than the black hole, and only those pixels (the
+// background starfield / nebula behind the hole) get bent into an Einstein ring.
+// Foreground ships, asteroids and bullets have a nearer depth and pass through
+// untouched. Runs ONLY on the high-quality profile to protect weak GPUs.
 const LensShader = {
   uniforms: {
     tDiffuse: { value: null as THREE.Texture | null },
+    tDepth: { value: null as THREE.DepthTexture | null }, // scene depth (0 near .. 1 far)
     center: { value: new THREE.Vector2(0.5, 0.5) }, // black hole pos in UV space
-    radius: { value: 0.18 },   // influence radius (UV units)
-    strength: { value: 0.035 }, // max warp toward center
+    holeDepth: { value: 0.5 },  // black hole depth in [0,1] (set each frame)
+    radius: { value: 0.22 },    // influence radius (UV units)
+    strength: { value: 0.06 },  // max angular warp toward the ring
   },
   vertexShader: `
     varying vec2 vUv;
@@ -62,22 +68,38 @@ const LensShader = {
   `,
   fragmentShader: `
     uniform sampler2D tDiffuse;
+    uniform sampler2D tDepth;
     uniform vec2 center;
+    uniform float holeDepth;
     uniform float radius;
     uniform float strength;
     varying vec2 vUv;
     void main() {
       vec2 d = vUv - center;
-      // correct for aspect so the warp stays circular on screen
-      d.x *= 1.0; // (pass already in UV; aspect handled by caller if needed)
       float dist = length(d);
+      // Outside the influence radius: untouched, return scene as-is.
+      if (dist > radius) { gl_FragColor = texture2D(tDiffuse, vUv); return; }
+
+      float pixDepth = texture2D(tDepth, vUv).x;
+      // Depth test: only pixels BEHIND the hole (farther) are lensed. Foreground
+      // objects (ships/asteroids closer than the hole) keep their true shape.
+      float behind = step(holeDepth, pixDepth);
+      if (behind < 0.5) { gl_FragColor = texture2D(tDiffuse, vUv); return; }
+
+      // Smooth falloff: strongest near the photon ring, fading to the rim.
       float fall = 1.0 - smoothstep(0.0, radius, dist);
-      // bend the lookup toward the center: stronger near the horizon
-      vec2 warped = vUv - normalize(d + 1e-5) * fall * strength;
+      // Tangential (Einstein-ring) displacement: swirl the lookup around the
+      // center instead of pulling straight in, so background stars smear into
+      // arcs hugging the horizon rather than a plain pinch.
+      vec2 dir = normalize(d + 1e-5);
+      vec2 tang = vec2(-dir.y, dir.x);
+      vec2 warped = vUv - (dir * 0.6 + tang * 0.8) * fall * strength;
       vec4 c = texture2D(tDiffuse, warped);
-      // brighten the photon-ring rim slightly for the lensing glow
-      float rim = smoothstep(radius * 0.7, radius, dist) * (1.0 - smoothstep(radius, radius * 1.15, dist));
-      c.rgb += rim * strength * 6.0 * vec3(0.6, 0.85, 1.0);
+
+      // Warm photon-ring glow at the inner edge (Interstellar-style rim).
+      float rim = smoothstep(radius * 0.55, radius * 0.8, dist)
+                * (1.0 - smoothstep(radius * 0.8, radius * 0.98, dist));
+      c.rgb += rim * vec3(1.0, 0.82, 0.55) * 0.5;
       gl_FragColor = c;
     }
   `,
@@ -99,6 +121,9 @@ export function createRenderPipeline({ renderer, scene, camera, settings }: Rend
   let composer: EffectComposer | null = null;
   let composerSamples = -1;
   let contextLost = false;
+  // Held separately so the lensing pass can read scene depth regardless of the
+  // composer's ping-pong color buffers (depth only exists on the RenderPass RT).
+  let depthTexture: THREE.DepthTexture | null = null;
   const inkPass = new ShaderPass(InkShader);
   inkPass.enabled = false;
   const lensPass = new ShaderPass(LensShader);
@@ -106,6 +131,8 @@ export function createRenderPipeline({ renderer, scene, camera, settings }: Rend
 
   function buildComposer(samples: number) {
     composer?.dispose();
+    depthTexture?.dispose();
+    depthTexture = null;
     // Low quality (samples <= 0) skips the EffectComposer altogether — one
     // fewer full-screen pass on weak GPUs.
     if (samples <= 0) {
@@ -117,6 +144,12 @@ export function createRenderPipeline({ renderer, scene, camera, settings }: Rend
       type: THREE.HalfFloatType,
       samples,
     });
+    // Attach a depth texture so the lensing pass can tell foreground from
+    // background. The composer clones this RT for its ping-pong buffers, and
+    // the clone shares the same DepthTexture reference.
+    depthTexture = new THREE.DepthTexture(window.innerWidth, window.innerHeight);
+    depthTexture.type = THREE.UnsignedIntType;
+    rt.depthTexture = depthTexture;
     composer = new EffectComposer(renderer, rt);
     composer.addPass(renderPass);
     composer.addPass(bloom);
@@ -137,11 +170,18 @@ export function createRenderPipeline({ renderer, scene, camera, settings }: Rend
   }
 
   // Called each frame by the environment with the black hole's projected UV
-  // position (0..1). The pass stays disabled on non-high quality, so this is a
-  // cheap no-op then.
-  function setLensTarget(x: number, y: number) {
+  // position (0..1), its depth in [0,1] (so the shader can mask foreground), and
+  // its screen radius in UV units (so the warp hugs the hole instead of carving
+  // a second dark patch in the background). The pass stays disabled on non-high
+  // quality, so this is a cheap no-op then.
+  function setLensTarget(x: number, y: number, depth: number, screenRadius: number) {
     if (!lensPass.enabled) return;
     (lensPass.uniforms.center.value as THREE.Vector2).set(x, y);
+    lensPass.uniforms.holeDepth.value = depth;
+    // Keep the warp radius close to the horizon on screen, with a small margin
+    // for the photon-ring glow, so the lens never reads as a separate object.
+    lensPass.uniforms.radius.value = Math.min(0.45, screenRadius * 1.7 + 0.02);
+    lensPass.uniforms.tDepth.value = depthTexture;
   }
 
   // Apply the light ("纯白") vs dark ("霓虹") world treatment. Light forces the
@@ -219,6 +259,6 @@ export interface RenderPipeline {
   handleResize(): void;
   attachContextHandlers(): void;
   render(): void;
-  setLensTarget(x: number, y: number): void;
+  setLensTarget(x: number, y: number, depth: number, screenRadius: number): void;
   readonly composer: EffectComposer | null;
 }
