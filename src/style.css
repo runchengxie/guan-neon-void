@@ -805,23 +805,74 @@ body.touch-mode #radar {
  * right thumb, and the right-rail (pause -> skills) stacked from the TOP so the
  * two can never collide vertically. The centre flight path stays clear. */
 @media (orientation: landscape) and (max-height: 520px) {
-  /* status panel: bottom-left, compact, never shares the centre with weapons */
-  body.touch-mode #panel-bc {
-    left: max(10px, env(safe-area-inset-left));
-    right: auto;
+  /* === Bug #1: keep HUD bars on-screen & visible ===
+     #panel-bc goes BOTTOM-CENTRE. The joystick (#touch-stick, z-index 20)
+     owns bottom-left and the weapon chips own the right edge, so centre is the
+     only clear lane and it never covers the crosshair. (Previously bottom-left,
+     which sat directly under the joystick and hid the 结构/护盾/能量/僚机 bars.) */
+  #panel-bc {
+    /* Centre WITHOUT transform: a transform on this panel would make it the
+     * containing block for its descendant #weapons (position:fixed), trapping
+     * the weapon chips inside the panel instead of letting them anchor to the
+     * viewport right edge. Auto-margins centre it with no containing-block.
+     * transform:none also overrides the base rule's translateX(-50%). */
+    left: 0;
+    right: 0;
+    margin-inline: auto;
     transform: none;
-    width: auto;
-    max-width: min(320px, 40vw);
-    align-items: flex-start;
     bottom: max(8px, env(safe-area-inset-bottom));
+    width: min(320px, 34vw);
+    max-width: none;
+    align-items: stretch;
   }
+  .bar { height: 9px; }
+  .bar-row { margin-bottom: 5px; }
+  .bar-block { margin-bottom: 8px; }
+
+  /* boss bar: explicit top-centre pin, width capped so its right edge clears
+     the top-right pause/skill cluster on common landscape phones. */
+  #boss-ui {
+    top: max(12px, env(safe-area-inset-top));
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(520px, 64vw);
+  }
+
+  /* === Bug #2: upgrade screen fits one short landscape screen ===
+     .screen already has overflow-y:auto; force the cards into a compact,
+     scrollable column so the overlay fits the short height. */
+  #upgrade { gap: 12px; }
+  #upgrade-cards {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    gap: 10px;
+    width: min(440px, 92vw);
+    max-height: calc(100% - 150px);
+    overflow-y: auto;
+  }
+  .up-card {
+    width: 100%;
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    text-align: left;
+  }
+  .up-card:hover { transform: none; }
+  .up-card.selected { transform: scale(1.02); }
+  .up-card .up-icon { font-size: 28px; margin-bottom: 0; flex: 0 0 auto; }
+  .up-card .up-name { margin-bottom: 2px; font-size: 15px; }
+  .up-card .up-desc { font-size: 11.5px; line-height: 1.4; }
+  .up-card .up-stack { margin-top: 2px; }
+
+  /* === touch-control fixes (kept) === */
   body.touch-mode .bar { height: 7px; }
   body.touch-mode .bar-row { margin-bottom: 3px; }
   body.touch-mode .bar-block { margin-bottom: 5px; }
 
-  /* weapons: stay on the RIGHT edge by the right thumb; explicitly un-centred
-   * (no left:50% / translateX) so they cannot sit on the status panel. Wraps to
-   * a second row if space is tight rather than growing into the centre. */
+  /* weapons: stay on the RIGHT edge by the right thumb; un-centred so they
+   * cannot sit on the status panel. max-width:200px leaves a clear lane for the
+   * centred #panel-bc (verified no overlap at 844x390 / 667x375 / 736x414). */
   body.touch-mode #weapons {
     position: fixed;
     left: auto;
@@ -834,7 +885,7 @@ body.touch-mode #radar {
     justify-content: flex-end;
     gap: 6px;
     width: auto;
-    max-width: 240px;
+    max-width: 200px;
     z-index: 16;
   }
   body.touch-mode #weapons .wpn {
@@ -855,9 +906,10 @@ body.touch-mode #radar {
     top: calc(max(14px, env(safe-area-inset-top)) + 44px + 10px);
     bottom: auto;
     right: max(14px, env(safe-area-inset-right));
+    grid-template-columns: repeat(2, 52px);
+    gap: 10px;
   }
   body.touch-mode .touch-btn { width: 52px; height: 52px; font-size: 12px; }
-  body.touch-mode #touch-buttons { grid-template-columns: repeat(2, 52px); gap: 10px; }
 }
 
 /* LIGHT THEME OVERRIDES — scoped to :root[data-theme="light"].
