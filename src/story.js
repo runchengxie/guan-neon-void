@@ -55,20 +55,33 @@ function captainQuip(ctx) {
   emitComms(ctx, `${persona.captain} · 舰长`, line, { colorHex: 0x00f6ff, portrait: persona.portrait });
 }
 
-function wingmanLine(ctx) {
+function wingmanLine(ctx, eventType) {
   const lines = WINGMAN?.lines;
   if (!lines) return;
-  // 按当前战场态势推断僚机表情：敌群密集→battle（俏皮狠话），
-  // 否则轮换 serious / neutral / smile，让对话框随情境换脸。
-  const enemies = ctx.enemies?.list || [];
-  const aliveCount = enemies.filter((e) => e.active && !e.isBoss).length;
+  // 事件钩子优先：游戏关键时刻直接锁定对应台词组与立绘表情。
+  // kill→俏皮狠话 + battle 脸；player-hit→温柔安抚 + neutral 脸。
+  // 这两组是台词分组 key（kill/playerHit），不是立绘 mood key。
+  let groupKey;
   let mood;
-  if (aliveCount >= 5) mood = 'battle';
-  else {
-    const pool = ['serious', 'neutral', 'smile'];
-    mood = pool[Math.floor(Math.random() * pool.length)];
+  if (eventType === 'kill') {
+    groupKey = 'kill';
+    mood = 'battle';
+  } else if (eventType === 'player-hit') {
+    groupKey = 'playerHit';
+    mood = 'neutral';
+  } else {
+    // 氛围闲聊兜底：按当前战场态势推断僚机表情——
+    // 敌群密集→battle（俏皮狠话），否则轮换 serious / neutral / smile，让对话框随情境换脸。
+    const enemies = ctx.enemies?.list || [];
+    const aliveCount = enemies.filter((e) => e.active && !e.isBoss).length;
+    if (aliveCount >= 5) mood = 'battle';
+    else {
+      const pool = ['serious', 'neutral', 'smile'];
+      mood = pool[Math.floor(Math.random() * pool.length)];
+    }
+    groupKey = mood;
   }
-  const group = lines[mood] || lines.neutral;
+  const group = lines[groupKey] || lines.neutral;
   if (!group?.length) return;
   const line = group[Math.floor(Math.random() * group.length)];
   emitComms(ctx, WINGMAN.name, line, { colorHex: 0x3cff7b, portrait: WINGMAN.portrait, mood });
@@ -80,6 +93,13 @@ function bossTaunt(ctx, kind) {
   const boss = BOSS_KINDS[kind] || BOSS_KINDS[0];
   const line = lines[Math.floor(Math.random() * lines.length)];
   emitComms(ctx, boss.persona, line, { colorHex: 0xff2040, portrait: boss.portrait });
+}
+
+// 游戏事件钩子：击杀 / 受击等关键时刻即时触发僚机台词 + 换脸。
+// 受 enabled / game.state 门控，与 setupStory 内部开关保持一致。
+function dispatchWingmanEvent(ctx, game, enabled, type) {
+  if (!enabled || game.state !== 'playing') return;
+  wingmanLine(ctx, type);
 }
 
 export function setupStory(ctx, game, { enabled: initial = false } = {}) {
@@ -171,6 +191,7 @@ export function setupStory(ctx, game, { enabled: initial = false } = {}) {
   // Boss 登场台词：战斗暂停，弹出该 Boss 的舰灵自白，几秒后或点击即继续。
   function playBossIntro(kind) {
     if (!enabled || game.state !== 'playing') return;
+    bossKind = kind; // 记录当前 BOSS 种类，供周期嘲讽使用
     const boss = BOSS_KINDS[kind] || BOSS_KINDS[0];
     wingmanTimer = 14; // 别在 BOSS 登场瞬间插僚机台词
     open(
@@ -208,10 +229,11 @@ export function setupStory(ctx, game, { enabled: initial = false } = {}) {
   }
 
   // 钩子：EnemyManager 在 spawnBoss 末尾调用。
-  game.onBossSpawn = (kind) => {
-    bossKind = kind;
-    playBossIntro(kind);
-  };
+  game.onBossSpawn = (kind) => playBossIntro(kind);
+
+  // 钩子：enemies.ts / player.ts 在击杀、受击关键时刻调用。
+  // 事件触发时即时播出台词 + 换脸，仍受 enabled/state 门控。
+  game.onWingmanEvent = (type) => dispatchWingmanEvent(ctx, game, enabled, type);
 
   return {
     get enabled() {

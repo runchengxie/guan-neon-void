@@ -620,6 +620,7 @@ export class Player {
       fx.sparks(this.pos, 0x40c8ff, 6);
     }
     if (amt > 0) {
+      this.ctx.game.onWingmanEvent?.('player-hit');
       this.hp -= amt;
       hud.damageFlash('dmg');
       audio.playerHit();

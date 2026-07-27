@@ -9,6 +9,7 @@ export class GameSession {
     onGameOver = (_score) => {},
     shouldLockPointer = () => Boolean(true),
     onBossSpawn = () => {},
+    onWingmanEvent = () => {},
   } = {}) {
     this.ctx = ctx;
     this.storage = storage;
@@ -16,6 +17,7 @@ export class GameSession {
     this.onMenuHighScore = onMenuHighScore;
     this.onGameOver = onGameOver;
     this.onBossSpawn = onBossSpawn;
+    this.onWingmanEvent = onWingmanEvent;
     this.shouldLockPointer = shouldLockPointer;
     this.state = 'menu';
     this.score = 0;
