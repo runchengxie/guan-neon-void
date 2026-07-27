@@ -6,10 +6,11 @@
 // (three.js ~140KB gz, game ~43KB gz, css ~6KB gz). Tighten them as the code
 // shrinks. This is intentionally NOT wired into the pre-push gate or CI — it's
 // an on-demand guard you run when you suspect a bundle regression.
-import { gzipSync } from 'node:zlib';
+
 import { readdirSync, readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { gzipSync } from 'node:zlib';
 
 const BUDGET = {
   js: { perFileKb: 180, totalKb: 240 }, // three ~140, game ~43; headroom for growth
