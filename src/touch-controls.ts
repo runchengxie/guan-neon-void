@@ -170,7 +170,7 @@ export class TouchControls {
       }
     };
     const release = (event: PointerEvent) => {
-      const id = event && event.pointerId;
+      const id = event?.pointerId;
       // ignore releases for pointers that never started on this button
       if (id !== undefined && !heldIds.has(id)) return;
       if (id !== undefined) {

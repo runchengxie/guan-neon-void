@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { clamp, damp, neon, rand, randInt } from './utils.js';
 
 afterEach(() => {

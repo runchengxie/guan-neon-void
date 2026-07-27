@@ -1,7 +1,7 @@
-import { applyUpgrade, rollUpgrades, applyWingmanUpgrade, rollWingmanUpgrades, type Upgrade, type WingmanUpgrade } from './upgrades.js';
 import { iconSvg } from './icons.js';
-import type { RuntimeContext } from './types/runtime.js';
 import type { Player } from './player.js';
+import type { RuntimeContext } from './types/runtime.js';
+import { applyUpgrade, applyWingmanUpgrade, rollUpgrades, rollWingmanUpgrades, type Upgrade, type WingmanUpgrade } from './upgrades.js';
 import type { Wingman } from './wingman.js';
 
 interface UpgradableTarget {

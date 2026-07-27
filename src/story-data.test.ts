@@ -1,9 +1,9 @@
-import { describe, it, expect } from 'vitest';
-import { WINGMAN } from './story-data.js';
-// @ts-ignore - node: builtins are not in the tsconfig `types` list (vite/client only)
+// @ts-expect-error - node: builtins are not in the tsconfig `types` list (vite/client only)
 import { existsSync } from 'node:fs';
-// @ts-ignore - node: builtins are not in the tsconfig `types` list (vite/client only)
+// @ts-expect-error - node: builtins are not in the tsconfig `types` list (vite/client only)
 import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+import { WINGMAN } from './story-data.js';
 
 describe('WINGMAN portrait is wired', () => {
   // 立绘只有四种表情（portrait map），与台词分组 key 不同。
@@ -20,7 +20,7 @@ describe('WINGMAN portrait is wired', () => {
 
   it('every portrait asset exists on disk', () => {
     for (const m of PORTRAIT_MOODS) {
-      const url = new URL('../public' + (WINGMAN.portrait as any)[m], import.meta.url);
+      const url = new URL(`../public/${(WINGMAN.portrait as any)[m]}`, import.meta.url);
       expect(existsSync(fileURLToPath(url))).toBe(true);
     }
   });

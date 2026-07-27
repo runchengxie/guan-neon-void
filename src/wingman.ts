@@ -15,9 +15,9 @@
 
 import * as THREE from 'three';
 import { createPlayerShip } from './ships.js';
-import { clamp } from './utils.js';
-import type { RuntimeContext, EnemyEntity } from './types/runtime.js';
 import type { ShipModel } from './types/entities.js';
+import type { EnemyEntity, RuntimeContext } from './types/runtime.js';
+import { clamp } from './utils.js';
 
 const ALLY_SKIN = 0x1f9e7a;
 const ALLY_COLOR = 0x39ffa0;

@@ -1,19 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import {
-  META_KEY,
-  SHIP_UNLOCKS,
-  SKIN_UNLOCKS,
-  UNLOCK_ALL,
   addRunScore,
   isShipUnlocked,
   isSkinUnlocked,
   loadMeta,
+  META_KEY,
   newlyUnlocked,
   nextUnlock,
   normalizeMeta,
+  SHIP_UNLOCKS,
+  SKIN_UNLOCKS,
   saveMeta,
   shipUnlockThreshold,
   skinUnlockThreshold,
+  UNLOCK_ALL,
   unlockProgress,
 } from './progression';
 

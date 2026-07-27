@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
+import { describe, expect, it, vi } from 'vitest';
 
 // The wingman builds a ship mesh; stub the builder so the logic runs headless.
 vi.mock('./ships.js', async (importActual: any) => {
@@ -14,9 +14,8 @@ vi.mock('./ships.js', async (importActual: any) => {
   };
 });
 
-import { Wingman } from './wingman.js';
 import type { RuntimeContext } from './types/runtime.js';
-import type { EnemyEntity } from './types/entities.js';
+import { Wingman } from './wingman.js';
 
 function makeCtx(): RuntimeContext {
   const fill = { style: {} };

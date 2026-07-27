@@ -18,11 +18,16 @@ function makeEl() {
     },
     setPointerCapture: vi.fn(),
     releasePointerCapture: vi.fn(),
-    addEventListener: (t: any, fn: any) => { (listeners[t] ||= []).push(fn); },
+    addEventListener: (t: any, fn: any) => {
+      if (!listeners[t]) listeners[t] = [];
+      listeners[t].push(fn);
+    },
     removeEventListener: () => {},
     appendChild: vi.fn(),
     getBoundingClientRect: () => ({ left: 0, top: 0, width: 100, height: 100 }),
-    dispatch: (t: any, ev: any) => { (listeners[t] || []).forEach((fn: any) => fn(ev)); },
+    dispatch: (t: any, ev: any) => {
+      (listeners[t] || []).forEach((fn: any) => { fn(ev); });
+    },
   };
 }
 

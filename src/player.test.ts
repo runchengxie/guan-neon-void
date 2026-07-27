@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
+import { describe, expect, it, vi } from 'vitest';
 
 // createPlayerShip builds a neon mesh group that needs a 2D canvas (glow
 // texture). Mock only that one builder so the Player logic runs headless.

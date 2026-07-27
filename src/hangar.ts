@@ -1,15 +1,15 @@
 
 import { VARIANT_STATS } from './player.js';
-import { PLAYER_VARIANTS, SKINS } from './ships.js';
 import {
-  UNLOCK_ALL,
   isShipUnlocked,
   isSkinUnlocked,
   nextUnlock,
   shipUnlockThreshold,
   skinUnlockThreshold,
+  UNLOCK_ALL,
   unlockProgress,
 } from './progression.js';
+import { PLAYER_VARIANTS, SKINS } from './ships.js';
 import type { RuntimeContext } from './types/runtime.js';
 
 const fmt = (n: number) => n.toLocaleString('zh-CN');
@@ -20,6 +20,7 @@ interface HangarConfig {
   [key: string]: unknown;
 }
 
+// oxlint-disable-next-line max-lines-per-function -- 机库装配函数，计划拆分为机体/涂装/解锁的初始化子函数
 export function setupHangar(ctx: RuntimeContext, {
   documentRef = document,
   storage = localStorage,

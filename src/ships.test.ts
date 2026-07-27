@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
+import { describe, expect, it, vi } from 'vitest';
 
 // Ship/boss/powerup builders only need a 2D canvas for the additive glow
 // sprite texture. Stub just those texture factories so geometry construction
@@ -9,9 +9,9 @@ vi.mock('./utils.js', async (importActual: any) => {
   return { ...actual, makeGlowTexture: () => ({}), makeRingTexture: () => ({}) };
 });
 
-import {
-  SHIP_COLORS, SKINS, PLAYER_VARIANTS, BOSS_KINDS, POWERUP_DEFS,
-  getAssets, createShip, createBoss, createPowerup, createMissileMesh,
+import {BOSS_KINDS, createBoss, createMissileMesh,createPowerup, createShip, 
+  getAssets, PLAYER_VARIANTS, POWERUP_DEFS,
+  SHIP_COLORS, SKINS, 
 } from './ships.js';
 
 const ENEMY_TYPES = ['scout', 'kamikaze', 'gunship', 'heavy', 'elite'];

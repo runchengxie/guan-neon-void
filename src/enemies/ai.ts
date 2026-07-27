@@ -4,10 +4,11 @@
 // Object.assign in enemies.js — they remain instance methods (this === the
 // manager), so they can call this.faceDir / this.aimAtPlayer / this.fireBullet
 // and read this.ctx exactly as before. No behavior change.
-import { rand, TMP, UP } from '../utils.js';
-import { _v, _v2, _v3 } from './scratch.js';
+
 import type { EnemyManager } from '../enemies.js';
 import type { EnemyEntity } from '../types/entities.js';
+import { rand, TMP, UP } from '../utils.js';
+import { _v, _v2, _v3 } from './scratch.js';
 
 export const enemyAI = {
   /* ------------------------------ per-type AI ------------------------------ */

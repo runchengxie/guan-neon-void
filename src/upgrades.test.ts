@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyUpgrade, rollUpgrades, UPGRADES, applyWingmanUpgrade, rollWingmanUpgrades, WINGMAN_UPGRADES } from './upgrades.js';
+import { applyUpgrade, applyWingmanUpgrade, rollUpgrades, rollWingmanUpgrades, UPGRADES, WINGMAN_UPGRADES } from './upgrades.js';
 
 function makePlayer(): any {
   return {

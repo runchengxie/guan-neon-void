@@ -1,13 +1,13 @@
 import * as THREE from 'three';
-import type { EnemyEntity, BossEntity, Powerup, EnemyType } from './types/entities';
-import type { RuntimeContext } from './types/runtime';
-import { rand, clamp, TMP, UP } from './utils.js';
-import { createShip, createBoss, createPowerup, SHIP_COLORS, POWERUP_DEFS, getAssets, BOSS_KINDS } from './ships.js';
 import { advanceBossPattern, bossHpScale, bossMovementProfile } from './boss-rules';
 import { chooseBossSustainDrop, choosePowerupType, enemyDropChance } from './drops';
-import { createWavePlan, getAimSpread, getAttackCaps } from './waves';
 import { enemyAI } from './enemies/ai.js';
-import { _v, _v2, _v3, _bv, _q, _m } from './enemies/scratch.js';
+import { _bv, _m, _q, _v, _v2, _v3 } from './enemies/scratch.js';
+import { BOSS_KINDS, createBoss, createPowerup, createShip, getAssets, POWERUP_DEFS, SHIP_COLORS } from './ships.js';
+import type { BossEntity, EnemyEntity, EnemyType, Powerup } from './types/entities';
+import type { RuntimeContext } from './types/runtime';
+import { clamp, rand, TMP, UP } from './utils.js';
+import { createWavePlan, getAimSpread, getAttackCaps } from './waves';
 
 // Per-enemy stat sheet (the `def` field on EnemyEntity is typed `unknown` in
 // the contract, so we narrow it locally here without touching the contract).
@@ -306,7 +306,7 @@ export class EnemyManager {
   }
 
   /* ------------------------------ damage / death ------------------------------ */
-  damage(e: EnemyEntity, amt: number, hitPos: THREE.Vector3, fromPlayer = false) {
+  damage(e: EnemyEntity, amt: number, _hitPos: THREE.Vector3, fromPlayer = false) {
     if (!e.active || (e.isBoss && (e as BossEntity).dying)) return;
     e.hp -= amt;
     e.flashT = 1;

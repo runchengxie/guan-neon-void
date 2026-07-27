@@ -295,8 +295,9 @@ export class AudioSys {
   }
 
   upgradeShow() {
-    [660, 880, 1100].forEach((f, i) =>
-      setTimeout(() => this.tone({ type: 'triangle', f0: f, dur: 0.18, vol: 0.09, delaySend: 0.35 }), i * 110));
+    [660, 880, 1100].forEach((f, i) => {
+      setTimeout(() => this.tone({ type: 'triangle', f0: f, dur: 0.18, vol: 0.09, delaySend: 0.35 }), i * 110);
+    });
   }
 
   upgradeSelect() {
@@ -305,8 +306,9 @@ export class AudioSys {
   }
 
   waveClear() {
-    [523, 659, 784, 1046].forEach((f, i) =>
-      setTimeout(() => this.tone({ type: 'triangle', f0: f, dur: 0.16, vol: 0.1, delaySend: 0.3 }), i * 90));
+    [523, 659, 784, 1046].forEach((f, i) => {
+      setTimeout(() => this.tone({ type: 'triangle', f0: f, dur: 0.16, vol: 0.1, delaySend: 0.3 }), i * 90);
+    });
   }
 
   bossAlarm() {
@@ -329,8 +331,9 @@ export class AudioSys {
 
   gameOver() {
     this.laserStop();
-    [392, 330, 262, 196].forEach((f, i) =>
-      setTimeout(() => this.tone({ type: 'sawtooth', f0: f, f1: f * 0.94, dur: 0.42, vol: 0.14, filter: 1300 }), i * 240));
+    [392, 330, 262, 196].forEach((f, i) => {
+      setTimeout(() => this.tone({ type: 'sawtooth', f0: f, f1: f * 0.94, dur: 0.42, vol: 0.14, filter: 1300 }), i * 240);
+    });
   }
 
   /* ------------ music ------------ */
@@ -362,7 +365,7 @@ export class AudioSys {
     }
   }
 
-  mtof(m: number): number { return 440 * Math.pow(2, (m - 69) / 12); }
+  mtof(m: number): number { return 440 * 2 ** ((m - 69) / 12); }
 
   playStep(s: number, t: number, stepDur: number) {
     const bar = Math.floor(s / 16); // 0..3

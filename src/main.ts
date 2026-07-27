@@ -1,27 +1,29 @@
-import * as THREE from 'three';
 import { registerSW } from 'virtual:pwa-register';
-import { createRenderPipeline } from './render-pipeline.js';
-
-import { Input } from './input.js';
+import * as THREE from 'three';
 import { AudioSys } from './audio.js';
-import { Effects } from './effects.js';
-import { Environment } from './environment.js';
-import { Projectiles } from './projectiles';
-import { EnemyManager } from './enemies';
-import { Player } from './player';
-import { HUD } from './hud';
-import { clamp } from './utils.js';
 import { AutotestController } from './autotest.js';
+import { type ControlMode, detectDefaultMode, loadControlMode, saveControlMode } from './control-mode.js';
+import { Effects } from './effects.js';
+import { EnemyManager } from './enemies';
+import { Environment } from './environment.js';
+import { sanitizeFeedback, submitFeedback } from './feedback.js';
 import { GameSession } from './game-session.js';
 import { setupHangar } from './hangar.js';
+import { HUD } from './hud';
+import { Input } from './input.js';
+import {
+  fetchLeaderboard,
+  loadPlayerName,
+  sanitizeScore,
+  savePlayerName,
+  submitScore,
+} from './leaderboard';
 import { RuntimeMetrics } from './metrics.js';
+import { Player } from './player';
+import { addRunScore, loadMeta, newlyUnlocked, saveMeta, UNLOCK_ALL } from './progression';
+import { Projectiles } from './projectiles';
+import { createRenderPipeline } from './render-pipeline.js';
 import { parseRuntimeOptions } from './runtime-options.js';
-import { createUpgradePresenter } from './upgrade-screen.js';
-import { setupStory } from './story.js';
-import { Wingman } from './wingman.js';
-import { detectDefaultMode, loadControlMode, saveControlMode, type ControlMode } from './control-mode.js';
-import { TouchControls } from './touch-controls.js';
-import { PLAYER_VARIANTS, SKINS } from './ships.js';
 import {
   clampSensitivity,
   defaultSettings,
@@ -31,19 +33,15 @@ import {
   THEME_DEFAULT,
   THEME_LEVELS,
 } from './settings';
-import { addRunScore, loadMeta, newlyUnlocked, saveMeta, UNLOCK_ALL } from './progression';
-import {
-  fetchLeaderboard,
-  loadPlayerName,
-  sanitizeScore,
-  savePlayerName,
-  submitScore,
-} from './leaderboard';
-import { sanitizeFeedback, submitFeedback } from './feedback.js';
-
-import type { RuntimeContext } from './types/runtime';
+import { PLAYER_VARIANTS, SKINS } from './ships.js';
+import { setupStory } from './story.js';
+import { TouchControls } from './touch-controls.js';
 import type { PlayerWeapon } from './types/entities';
+import type { RuntimeContext } from './types/runtime';
 import type { QualityLevel, ThemeLevel } from './types/settings';
+import { createUpgradePresenter } from './upgrade-screen.js';
+import { clamp } from './utils.js';
+import { Wingman } from './wingman.js';
 
 registerSW({ immediate: true });
 
@@ -133,7 +131,7 @@ const story = setupStory(ctx, game, { enabled: storyEnabled });
 const _origStart = game.start.bind(game);
 game.start = () => {
   _origStart();
-  if (ctx.wingman && story && story.enabled) ctx.wingman.spawn();
+  if (ctx.wingman && story?.enabled) ctx.wingman.spawn();
 };
 const _origToMenu = game.toMenu.bind(game);
 game.toMenu = () => {
@@ -176,7 +174,7 @@ function startGame(forceStory: boolean = false) {
     story.enabled = forceStory;
     if (runtime && typeof runtime === 'object') runtime.story = forceStory;
   }
-  if (story && story.enabled) story.playPrologue(() => game.start());
+  if (story?.enabled) story.playPrologue(() => game.start());
   else game.start();
 }
 $('btn-start')!.addEventListener('click', () => startGame(false));
@@ -530,6 +528,7 @@ let lastT = performance.now();
 let menuCamA = 0;
 let upgradeToggle = false;
 
+// oxlint-disable-next-line complexity -- 主循环状态机，计划拆分为 updateMenu/updatePlaying/updateDying 子函数
 renderer.setAnimationLoop(() => {
   const now = performance.now();
   const rawDt = (now - lastT) / 1000;
@@ -571,7 +570,7 @@ renderer.setAnimationLoop(() => {
     ctx.dt = dt;
     if (game.pendingUpgrade && state === 'playing' && ctx.enemies.state === 'intermission') {
       game.pendingUpgrade = false;
-      const canWingman = !!(ctx.wingman && story && story.enabled);
+      const canWingman = !!(ctx.wingman && story?.enabled);
       if (canWingman && upgradeToggle) {
         showWingmanUpgrades();
       } else {

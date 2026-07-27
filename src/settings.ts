@@ -2,7 +2,7 @@
 // render quality. Pure logic only - persistence, clamping and quality
 // profiles - so the module stays unit-testable without a DOM or renderer.
 
-import type { Settings, QualityLevel, ThemeLevel } from './types/settings';
+import type { QualityLevel, Settings, ThemeLevel } from './types/settings';
 
 type KeyValueStore = {
   getItem(key: string): string | null;

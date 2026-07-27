@@ -1,9 +1,9 @@
-import { BOSS_KINDS, PLAYER_VARIANTS } from './ships.js';
-import type { PlayerVariant } from './ships.js';
-import { PROLOGUE, EPILOGUE, WINGMAN, BOSS_TAUNTS } from './story-data.js';
-import type { RuntimeContext } from './types/runtime.js';
 import type { GameSession } from './game-session.js';
+import type { PlayerVariant } from './ships.js';
+import { BOSS_KINDS, PLAYER_VARIANTS } from './ships.js';
+import { BOSS_TAUNTS, EPILOGUE, PROLOGUE, WINGMAN } from './story-data.js';
 import type { PortraitMap } from './types/entities.js';
+import type { RuntimeContext } from './types/runtime.js';
 
 // 视觉小说式剧情覆盖层：复用现有 .screen 机制，在战斗间隙弹对话。
 // 全部由剧情开关控制（?story 或菜单按钮），默认不启用，不影响正常玩法与现有 e2e 测试。
@@ -151,6 +151,7 @@ interface StoryOptions {
   enabled?: boolean;
 }
 
+// oxlint-disable-next-line max-lines-per-function -- 剧情装配函数，计划拆分为序章/首领登场/间歇的子流程
 export function setupStory(
   ctx: RuntimeContext,
   game: GameSession,

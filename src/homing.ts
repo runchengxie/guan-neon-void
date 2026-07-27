@@ -1,5 +1,5 @@
 
-import { Vector3 } from 'three';
+import type { Vector3 } from 'three';
 
 export function turnDirectionToward(current: Vector3, target: Vector3, maxRadians: number): Vector3 {
   const angle = current.angleTo(target);

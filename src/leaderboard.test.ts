@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
-  LEADERBOARD_API,
-  PLAYER_NAME_KEY,
   fetchLeaderboard,
+  LEADERBOARD_API,
   loadPlayerName,
   normalizeEntries,
+  PLAYER_NAME_KEY,
   sanitizeName,
   sanitizeScore,
   savePlayerName,

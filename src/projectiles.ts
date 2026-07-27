@@ -1,18 +1,18 @@
 import * as THREE from 'three';
-import { clamp, TMP, neon, makeGlowTexture } from './utils.js';
-import { createMissileMesh } from './ships.js';
 import { raySphereHit, segmentSphereHit } from './collision';
 import { turnDirectionToward } from './homing';
-import type { RuntimeContext } from './types/runtime';
+import type { Player } from './player';
+import { createMissileMesh } from './ships.js';
 import type {
-  SpawnBulletOptions,
-  SpawnMissileOptions,
+  BossEntity,
+  EnemyEntity,
   Flare,
   MissileSlot,
-  EnemyEntity,
-  BossEntity,
+  SpawnBulletOptions,
+  SpawnMissileOptions,
 } from './types/entities';
-import type { Player } from './player';
+import type { RuntimeContext } from './types/runtime';
+import { clamp, makeGlowTexture, neon, TMP } from './utils.js';
 
 const MAX_BULLETS = 640;
 const MAX_MISSILES = 36;
@@ -347,9 +347,10 @@ export class Projectiles {
       this.bLife[i] -= dt;
       const ox = this.bPos[i * 3], oy = this.bPos[i * 3 + 1], oz = this.bPos[i * 3 + 2];
       const sx = this.bVel[i * 3] * dt, sy = this.bVel[i * 3 + 1] * dt, sz = this.bVel[i * 3 + 2] * dt;
-      const px = this.bPos[i * 3] += sx;
-      const py = this.bPos[i * 3 + 1] += sy;
-      const pz = this.bPos[i * 3 + 2] += sz;
+      this.bPos[i * 3] += sx;
+      this.bPos[i * 3 + 1] += sy;
+      this.bPos[i * 3 + 2] += sz;
+      const px = this.bPos[i * 3], py = this.bPos[i * 3 + 1], pz = this.bPos[i * 3 + 2];
       let dead = this.bLife[i] <= 0;
 
       if (!dead) {

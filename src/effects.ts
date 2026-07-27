@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { rand, clamp, makeGlowTexture, makeRingTexture, TMP } from './utils.js';
 import type { RuntimeContext } from './types/runtime.js';
+import { clamp, makeGlowTexture, makeRingTexture, rand, TMP } from './utils.js';
 
 const MAX_PARTICLES = 6000;
 

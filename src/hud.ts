@@ -1,16 +1,16 @@
 import * as THREE from 'three';
-import { clamp } from './utils.js';
-import { SHIP_COLORS } from './ships.js';
 import { iconSvg } from './icons.js';
-import type { RuntimeContext } from './types/runtime';
 import type { Player } from './player';
+import { SHIP_COLORS } from './ships.js';
 import type {
-  EnemyEntity,
-  Powerup,
-  GameStats,
   CommOptions,
+  EnemyEntity,
+  GameStats,
   HudElementMap,
+  Powerup,
 } from './types/entities';
+import type { RuntimeContext } from './types/runtime';
+import { clamp } from './utils.js';
 
 const _v = new THREE.Vector3();
 const _v2 = new THREE.Vector3();

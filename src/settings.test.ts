@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
-  SETTINGS_KEY,
-  SENSITIVITY_MIN,
-  SENSITIVITY_MAX,
   clampSensitivity,
   defaultSettings,
   detectDefaultQuality,
   loadSettings,
   normalizeSettings,
   qualityProfile,
+  SENSITIVITY_MAX,
+  SENSITIVITY_MIN,
+  SETTINGS_KEY,
   saveSettings,
 } from './settings';
 

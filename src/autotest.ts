@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { clamp } from './utils.js';
-import type { RuntimeContext } from './types/runtime.js';
 import type { GameSession } from './game-session.js';
+import type { RuntimeContext } from './types/runtime.js';
+import { clamp } from './utils.js';
 
 // 自动化冒烟测试控制器：仅在 ?autotest 开关下启用，驱动输入、读取子系统
 // 状态并产出快照。纯测试工具，不触碰任何战斗数学。

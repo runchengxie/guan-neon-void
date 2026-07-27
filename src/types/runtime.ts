@@ -1,19 +1,19 @@
 import type * as THREE from 'three';
-import type { Player } from '../player.js';
-import type { EnemyManager } from '../enemies.js';
-import type { Projectiles } from '../projectiles.js';
-import type { HUD } from '../hud.js';
-import type { Effects } from '../effects.js';
-import type { Environment } from '../environment.js';
-import type { AudioSys } from '../audio.js';
-import type { Input } from '../input.js';
-import type { GameSession } from '../game-session.js';
-import type { Wingman } from '../wingman.js';
-import type { RuntimeMetrics } from '../metrics.js';
-import type { setupStory } from '../story.js';
-import type { parseRuntimeOptions } from '../runtime-options.js';
 import type { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import type { AudioSys } from '../audio.js';
+import type { Effects } from '../effects.js';
+import type { EnemyManager } from '../enemies.js';
+import type { Environment } from '../environment.js';
+import type { GameSession } from '../game-session.js';
+import type { HUD } from '../hud.js';
+import type { Input } from '../input.js';
+import type { RuntimeMetrics } from '../metrics.js';
+import type { Player } from '../player.js';
+import type { Projectiles } from '../projectiles.js';
 import type { RenderPipeline } from '../render-pipeline.js';
+import type { parseRuntimeOptions } from '../runtime-options.js';
+import type { setupStory } from '../story.js';
+import type { Wingman } from '../wingman.js';
 
 export type GameState =
   | 'menu'
@@ -60,4 +60,4 @@ export interface RuntimeContext {
   runtime: ReturnType<typeof parseRuntimeOptions>;
 }
 
-export type { EnemyEntity, BossEntity, Powerup, Missile } from './entities.js';
+export type { BossEntity, EnemyEntity, Missile, Powerup } from './entities.js';

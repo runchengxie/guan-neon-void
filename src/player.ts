@@ -1,18 +1,18 @@
 import * as THREE from 'three';
-import { clamp, damp, rand, TMP } from './utils.js';
-import { createPlayerShip, POWERUP_DEFS } from './ships.js';
-import type { RuntimeContext } from './types/runtime';
-import type { Projectiles } from './projectiles.js';
-import type { Effects } from './effects.js';
 import type { AudioSys } from './audio.js';
+import type { Effects } from './effects.js';
+import type { Projectiles } from './projectiles.js';
+import { createPlayerShip, POWERUP_DEFS } from './ships.js';
 import type {
-  VariantStats,
-  ShipModel,
+  EnemyEntity,
   PlayerWeapon,
+  ShipModel,
   SpawnBulletOptions,
   SpawnMissileOptions,
-  EnemyEntity,
+  VariantStats,
 } from './types/entities';
+import type { RuntimeContext } from './types/runtime';
+import { clamp, damp, rand, TMP } from './utils.js';
 
 const _v = new THREE.Vector3();
 const _v2 = new THREE.Vector3();
@@ -494,7 +494,13 @@ export class Player {
     this.fireT = 0.1 / this.fireRateMul;
     const dmg = (6 + (this.power - 1) * 1.7) * this.dmgMul;
     const both = this.power >= 3;
-    const mounts = both ? [0, 1] : [this.mountIdx ^= 1];
+    let mounts: number[];
+    if (both) {
+      mounts = [0, 1];
+    } else {
+      this.mountIdx ^= 1;
+      mounts = [this.mountIdx];
+    }
     for (const mi of mounts) {
       _v.copy(this.mounts[mi]).applyQuaternion(this.ship.quaternion).add(this.pos);
       _v2.copy(this.aimPoint).sub(_v).normalize();
@@ -531,7 +537,8 @@ export class Player {
     }
     this.missileT = this.power >= 4 ? 0.38 : 0.5;
     this.missiles--;
-    _v.copy(this.mounts[this.mountIdx ^= 1]).applyQuaternion(this.ship.quaternion).add(this.pos);
+    this.mountIdx ^= 1;
+    _v.copy(this.mounts[this.mountIdx]).applyQuaternion(this.ship.quaternion).add(this.pos);
     _v2.copy(this.aimPoint).sub(_v).normalize();
     const dmg = (42 + (this.power - 1) * 7) * this.dmgMul;
     const opts: SpawnMissileOptions = { pos: _v, dir: _v2, target: this.target, dmg };

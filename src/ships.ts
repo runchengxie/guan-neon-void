@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { makeGlowTexture, neon } from './utils.js';
 import type { PortraitMap, ShipModel } from './types/entities.js';
+import { makeGlowTexture, neon } from './utils.js';
 
 // Every ship is built from merged primitives: one dark hull mesh + one HDR neon
 // edge-line mesh, so each ship costs only 2 draw calls regardless of part count.
@@ -105,8 +105,8 @@ function buildHull(parts: THREE.BufferGeometry[], edgeAngle = 20): HullGeo {
   const edges = parts.map((g) => new THREE.EdgesGeometry(g, edgeAngle));
   const fill = mergeGeometries(parts.map((g) => (g.index ? g.toNonIndexed() : g)));
   const edge = mergeGeometries(edges);
-  parts.forEach((g) => g.dispose());
-  edges.forEach((g) => g.dispose());
+  parts.forEach((g) => { g.dispose(); });
+  edges.forEach((g) => { g.dispose(); });
   return { fill, edge };
 }
 
