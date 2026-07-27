@@ -44,6 +44,45 @@ const InkShader = {
   `,
 };
 
+// Gravitational-lensing approximation: a cheap screen-space radial warp around
+// the black hole's projected position. Real lensing needs per-pixel light
+// bending; this fake bends UVs toward the center within a falloff radius, which
+// reads as a lens distortion without a full ray-traced shader. Runs ONLY on the
+// high-quality profile (see buildComposer / enableLens) to protect weak GPUs.
+const LensShader = {
+  uniforms: {
+    tDiffuse: { value: null as THREE.Texture | null },
+    center: { value: new THREE.Vector2(0.5, 0.5) }, // black hole pos in UV space
+    radius: { value: 0.18 },   // influence radius (UV units)
+    strength: { value: 0.035 }, // max warp toward center
+  },
+  vertexShader: `
+    varying vec2 vUv;
+    void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
+  `,
+  fragmentShader: `
+    uniform sampler2D tDiffuse;
+    uniform vec2 center;
+    uniform float radius;
+    uniform float strength;
+    varying vec2 vUv;
+    void main() {
+      vec2 d = vUv - center;
+      // correct for aspect so the warp stays circular on screen
+      d.x *= 1.0; // (pass already in UV; aspect handled by caller if needed)
+      float dist = length(d);
+      float fall = 1.0 - smoothstep(0.0, radius, dist);
+      // bend the lookup toward the center: stronger near the horizon
+      vec2 warped = vUv - normalize(d + 1e-5) * fall * strength;
+      vec4 c = texture2D(tDiffuse, warped);
+      // brighten the photon-ring rim slightly for the lensing glow
+      float rim = smoothstep(radius * 0.7, radius, dist) * (1.0 - smoothstep(radius, radius * 1.15, dist));
+      c.rgb += rim * strength * 6.0 * vec3(0.6, 0.85, 1.0);
+      gl_FragColor = c;
+    }
+  `,
+};
+
 export interface RenderPipelineOptions {
   renderer: THREE.WebGLRenderer;
   scene: THREE.Scene;
@@ -62,6 +101,8 @@ export function createRenderPipeline({ renderer, scene, camera, settings }: Rend
   let contextLost = false;
   const inkPass = new ShaderPass(InkShader);
   inkPass.enabled = false;
+  const lensPass = new ShaderPass(LensShader);
+  lensPass.enabled = false; // off unless high quality + black hole visible
 
   function buildComposer(samples: number) {
     composer?.dispose();
@@ -79,6 +120,7 @@ export function createRenderPipeline({ renderer, scene, camera, settings }: Rend
     composer = new EffectComposer(renderer, rt);
     composer.addPass(renderPass);
     composer.addPass(bloom);
+    composer.addPass(lensPass);
     composer.addPass(outputPass);
     // Ink pass is last so it operates on the final tone-mapped LDR image.
     composer.addPass(inkPass);
@@ -90,6 +132,16 @@ export function createRenderPipeline({ renderer, scene, camera, settings }: Rend
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, profile.pixelRatioCap));
     bloom.enabled = profile.bloomEnabled;
     buildComposer(profile.msaaSamples);
+    // Gravitational lensing only on the high-quality profile (weak GPUs skip it).
+    lensPass.enabled = settings.quality === 'high';
+  }
+
+  // Called each frame by the environment with the black hole's projected UV
+  // position (0..1). The pass stays disabled on non-high quality, so this is a
+  // cheap no-op then.
+  function setLensTarget(x: number, y: number) {
+    if (!lensPass.enabled) return;
+    (lensPass.uniforms.center.value as THREE.Vector2).set(x, y);
   }
 
   // Apply the light ("纯白") vs dark ("霓虹") world treatment. Light forces the
@@ -151,5 +203,22 @@ export function createRenderPipeline({ renderer, scene, camera, settings }: Rend
     else renderer.render(scene, camera);
   }
 
-  return { init, setQuality, setWorldTheme, handleResize, attachContextHandlers, render, get composer() { return composer; } };
+  return {
+    init, setQuality, setWorldTheme, handleResize, attachContextHandlers, render,
+    setLensTarget,
+    get composer() { return composer; },
+  };
+}
+
+// Public shape of the render pipeline (used by RuntimeContext so the
+// environment can push the black-hole projection each frame).
+export interface RenderPipeline {
+  init(): void;
+  setQuality(quality: Settings['quality']): void;
+  setWorldTheme(theme: Settings['theme']): void;
+  handleResize(): void;
+  attachContextHandlers(): void;
+  render(): void;
+  setLensTarget(x: number, y: number): void;
+  readonly composer: EffectComposer | null;
 }

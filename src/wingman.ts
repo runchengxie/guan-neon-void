@@ -28,6 +28,16 @@ const BULLET_SPEED = 320;
 const FORM_OFFSET = new THREE.Vector3(16, 2.5, -12); // right-rear of the player
 const FORWARD = new THREE.Vector3(0, 0, -1);
 
+// 僚机外观变体：随升级总层数分档切换涂装底色（每 4 级一档），
+// 叠加每级轻微的亮度成长。颜色从青绿温和系渐进到更醒目的金/品红。
+const WINGMAN_SKINS = [
+  0x1f9e7a, // 初始：青绿（赤羽本体）
+  0x21c7c7, // 4 级：青蓝
+  0x36b0ff, // 8 级：电蓝
+  0xc9a227, // 12 级：金
+  0xff5e9a, // 16 级：品红
+];
+
 export class Wingman {
   ctx: RuntimeContext;
   ship: THREE.Group;
@@ -101,7 +111,7 @@ export class Wingman {
     this._syncBars();
   }
 
-  /* 僚机外观随升级层数轻微变化：线框与引擎光随等级变亮（每级可见、不曝）。 */
+  /* 僚机外观随升级层数变化：分档切换涂装底色（变体）+ 每级轻微提亮。 */
   private updatePowerAura(): void {
     if (!this.lineMatBase || !this.engMatBase) return;
     const lineMat = this.model.userData.lineMat as THREE.LineBasicMaterial | undefined;
@@ -109,6 +119,10 @@ export class Wingman {
     const tiers = Object.values(this.upStacks).reduce<number>((s, n) => s + (n || 0), 0);
     if (tiers === this.lastPowerTiers) return;
     this.lastPowerTiers = tiers;
+    // 变体：每 4 级切一档底色，让僚机随成长肉眼可见地换装
+    const skin = WINGMAN_SKINS[Math.min(Math.floor(tiers / 4), WINGMAN_SKINS.length - 1)];
+    this.lineMatBase = new THREE.Color(skin);
+    this.engMatBase = new THREE.Color(skin).multiplyScalar(0.7);
     const factor = 1 + Math.min(Math.max(tiers, 0), 16) * 0.06; // cap +96%
     lineMat.color.copy(this.lineMatBase).multiplyScalar(factor);
     const engines = this.model.userData.engines as THREE.Sprite[] | undefined;

@@ -140,12 +140,22 @@ export class Player {
     this.model = model;
     this.ship.add(model);
     if (!this.shieldMesh) {
-      const geo = new THREE.SphereGeometry(1, 24, 16);
-      const mat = new THREE.MeshBasicMaterial({
+      // 科幻力场护盾：六边形/多面体能量网格（线框）+ 极淡加法填充，
+      // 不再是普通半透明泡泡。线框用 IcosahedronGeometry 细分，棱角分明。
+      const group = new THREE.Group();
+      const fillMat = new THREE.MeshBasicMaterial({
         color: 0x40c8ff, transparent: true, opacity: 0,
-        blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.BackSide,
       });
-      this.shieldMesh = new THREE.Mesh(geo, mat);
+      const fill = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), fillMat);
+      const gridMat = new THREE.MeshBasicMaterial({
+        color: 0x6fe9ff, wireframe: true, transparent: true, opacity: 0,
+        blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false,
+      });
+      const grid = new THREE.Mesh(new THREE.IcosahedronGeometry(1.02, 1), gridMat);
+      group.add(fill, grid);
+      group.userData = { fillMat, gridMat };
+      this.shieldMesh = group as unknown as THREE.Mesh;
       this.shieldMesh.visible = false;
       this.ship.add(this.shieldMesh);
     }
@@ -230,17 +240,17 @@ export class Player {
   /* live shield bubble: a soft additive aura whose opacity + size track the
    * current shield amount (thickness). Hidden when the shield is down. */
   private updateShieldFx(time: number): void {
-    const mesh = this.shieldMesh;
+    const mesh = this.shieldMesh as unknown as THREE.Group | null;
     if (!mesh) return;
+    const ud = mesh.userData as { fillMat: THREE.MeshBasicMaterial; gridMat: THREE.MeshBasicMaterial };
     if (this.shield > 0 && this.maxShield > 0) {
       const ratio = clamp(this.shield / this.maxShield, 0, 1);
       mesh.visible = true;
       const pulse = 1 + Math.sin(time * 3) * 0.03;
       mesh.scale.setScalar((3.8 + ratio * 1.0) * pulse);
-      // Whisper-thin bubble: only a faint circular boundary, as little glow as
-      // possible. Scales gently with shield so a fuller shield is marginally
-      // more present but never a solid shell.
-      (mesh.material as THREE.MeshBasicMaterial).opacity = 0.02 + ratio * 0.04;
+      // 力场：网格线框随护盾量提亮（棱角能量网），内层填充极淡，保留"护盾"感而非实心壳。
+      ud.gridMat.opacity = 0.12 + ratio * 0.28;
+      ud.fillMat.opacity = 0.015 + ratio * 0.03;
     } else {
       mesh.visible = false;
     }

@@ -4,6 +4,8 @@ import type { RuntimeContext } from './types/runtime.js';
 
 export const ARENA_R = 1200;
 
+const _v = new THREE.Vector3(); // scratch for black-hole screen projection
+
 interface Shard {
   line: THREE.LineSegments;
   rotAxis: THREE.Vector3;
@@ -363,7 +365,7 @@ export class Environment {
    * placed far off to one side so it never sits on the player's flight path. ---- */
   buildBlackHole(scene: THREE.Scene) {
     const hole = new THREE.Group();
-    hole.position.set(-2600, 380, -2400);
+    hole.position.set(2800, 520, -3200);
     hole.rotation.set(0.5, 0.3, 0);
 
     // event horizon (pure black, occludes the starfield behind it)
@@ -464,6 +466,11 @@ export class Environment {
 
     /* black hole: gentle spin of the accretion disk */
     this.blackHole.rotation.z += dt * (this.blackHole.userData.spin as number);
+    // project the hole to screen UV and feed the lensing pass (no-op unless high quality)
+    _v.copy(this.blackHole.position).project(this.ctx.camera);
+    const u = _v.x * 0.5 + 0.5;
+    const v = _v.y * 0.5 + 0.5;
+    this.ctx.pipeline.setLensTarget(u, v);
 
     /* shards */
     for (const s of this.shards) {

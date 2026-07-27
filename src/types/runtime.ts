@@ -13,6 +13,7 @@ import type { RuntimeMetrics } from '../metrics.js';
 import type { setupStory } from '../story.js';
 import type { parseRuntimeOptions } from '../runtime-options.js';
 import type { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import type { RenderPipeline } from '../render-pipeline.js';
 
 export type GameState =
   | 'menu'
@@ -38,6 +39,9 @@ export interface RuntimeContext {
   // EffectComposer from renderPipeline; null when the low-quality path renders
   // straight to the canvas (no post-processing).
   composer: EffectComposer | null;
+  // Render pipeline handle, so the environment can feed the black-hole screen
+  // projection to the lensing pass each frame.
+  pipeline: RenderPipeline;
   time: number;
   dt: number;
   metrics: RuntimeMetrics;

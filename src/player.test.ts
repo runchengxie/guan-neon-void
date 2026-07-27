@@ -229,7 +229,8 @@ describe('Player shield bubble', () => {
     p.maxShield = 60; p.shield = 60;
     p.updateShieldFx(1.23);
     expect(p.shieldMesh.visible).toBe(true);
-    expect((p.shieldMesh.material as any).opacity).toBeCloseTo(0.06, 5);
+    // 力场护盾：网格线框材质随护盾量提亮（满盾 ratio=1 -> 0.12 + 0.28）
+    expect((p.shieldMesh.userData.gridMat as any).opacity).toBeCloseTo(0.40, 5);
     expect(p.shieldMesh.scale.x).toBeGreaterThan(0);
   });
 
