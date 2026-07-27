@@ -11,7 +11,7 @@ vi.mock('./ships.js', async (importActual) => {
       type: 'player',
       radius: 2.4,
       engines: [],
-      lineMat: {},
+      lineMat: { color: new THREE.Color(0.5, 0.5, 0.5) },
       mounts: [new THREE.Vector3(), new THREE.Vector3()],
       dispose() {},
     };
@@ -238,5 +238,46 @@ describe('Player shield bubble', () => {
     const first = p.shieldMesh;
     p.configure('striker', 0xffa030);
     expect(p.shieldMesh).toBe(first);
+  });
+});
+
+describe('Player power aura', () => {
+  it('leaves the hull edges at base brightness with no upgrades', () => {
+    const p = new Player(makeCtx());
+    p.updatePowerAura();
+    const c = p.model.userData.lineMat.color;
+    expect(c.r).toBeCloseTo(0.5, 5);
+    expect(c.g).toBeCloseTo(0.5, 5);
+    expect(c.b).toBeCloseTo(0.5, 5);
+  });
+
+  it('brightens the hull edges in step with total upgrade tiers', () => {
+    const p = new Player(makeCtx());
+    p.upStacks = { dmg: 3, rof: 2, hull: 1 }; // 6 tiers -> factor 1.36
+    p.updatePowerAura();
+    const c = p.model.userData.lineMat.color;
+    expect(c.r).toBeCloseTo(0.5 * 1.36, 5);
+    expect(c.g).toBeCloseTo(0.5 * 1.36, 5);
+    expect(c.b).toBeCloseTo(0.5 * 1.36, 5);
+  });
+
+  it('caps the brightening so a maxed ship never blows out', () => {
+    const p = new Player(makeCtx());
+    p.upStacks = { dmg: 99 }; // far above the 16-tier cap
+    p.updatePowerAura();
+    const c = p.model.userData.lineMat.color;
+    expect(c.r).toBeCloseTo(0.5 * 1.96, 5); // 1 + 16 * 0.06
+  });
+
+  it('rebuilds the base colour when the variant changes', () => {
+    const p = new Player(makeCtx());
+    p.upStacks = { dmg: 4 };
+    p.updatePowerAura();
+    p.configure('striker', 0xffa030);
+    p.upStacks = { dmg: 4 };
+    p.updatePowerAura();
+    // base is re-captured from the new model; brightness still ramps from it
+    const c = p.model.userData.lineMat.color;
+    expect(c.r).toBeGreaterThan(0.5);
   });
 });

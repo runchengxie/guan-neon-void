@@ -43,12 +43,10 @@ test('@smoke landscape: HUD does not overlap (weapons vs status, pause vs skills
   await page.goto('/?e2e');
 
   // Force touch controls (sets body.touch-mode so the landscape touch rules
-  // run). The menu has no scroll container, so in a short landscape viewport
-  // the mode/start buttons sit outside the viewport and Playwright's
-  // actionability check refuses a real click — fire the handlers directly via
-  // JS .click() instead. The overlap assertions below are what we actually guard.
-  await page.evaluate(() => document.querySelector('button.mode-btn[data-mode="touch"]').click());
-  await page.evaluate(() => document.querySelector('#btn-start').click());
+  // run). The menu is now scrollable, so a real click is reachable even in a
+  // short landscape viewport — this also exercises the menu-scroll fix.
+  await page.locator('button.mode-btn[data-mode="touch"]').click();
+  await page.locator('#btn-start').click();
 
   await page.waitForFunction(
     () => globalThis.__NEON_VOID_TEST__?.snapshot().state === 'playing',

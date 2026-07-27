@@ -275,9 +275,17 @@ canvas.game { display: block; position: fixed; inset: 0; }
 /* ---------- screens ---------- */
 .screen {
   position: fixed; inset: 0; z-index: 30;
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  display: flex; flex-direction: column; align-items: center; justify-content: safe center;
   gap: 26px; background: radial-gradient(ellipse at center, rgba(2, 6, 18, 0.32) 0%, rgba(1, 2, 8, 0.8) 100%);
   text-align: center;
+  /* Short landscape phones (and any viewport shorter than the menu) must be
+   * able to scroll the overlay so the bottom controls (mode/theme toggles,
+   * start button) stay reachable. `safe center` keeps centered layout when it
+   * fits but aligns to the start when it overflows, so both ends stay
+   * scrollable instead of being clipped. */
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 

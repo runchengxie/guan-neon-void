@@ -96,6 +96,11 @@ export class Player {
   skinHex: number;
   model: ShipModel | null = null;
   shieldMesh: THREE.Mesh | null = null;
+  // Aggregate "power aura": the hull's neon edge brightness ramps with total
+  // upgrade tiers, so a fully-kitted ship reads as visibly more energised.
+  // Captured base + last tier count avoid per-frame material rewrites.
+  lineMatBase: THREE.Color | null = null;
+  lastPowerTiers = -1;
   pos: THREE.Vector3;
   vel: THREE.Vector3;
   camQuat: THREE.Quaternion;
@@ -200,6 +205,8 @@ export class Player {
       this.ship.add(this.shieldMesh);
     }
     this.mounts = model.userData.mounts;
+    this.lineMatBase = (model.userData.lineMat?.color as THREE.Color | undefined)?.clone() ?? null;
+    this.lastPowerTiers = -1;
     this.trailColor = new THREE.Color(skinHex).multiplyScalar(0.85).getHex();
   }
 
@@ -267,6 +274,7 @@ export class Player {
     this.updateRegen(dt, time);
     this.updateEngineFx(dt, time);
     this.updateShieldFx(time);
+    this.updatePowerAura();
 
     /* low hp alarm */
     this.audio.alarmTick(dt, this.hp < 30);
@@ -286,6 +294,21 @@ export class Player {
     } else {
       mesh.visible = false;
     }
+  }
+
+  /* aggregate power aura: brighten the hull's neon edge material in step with
+   * the total upgrade tiers collected. Factor is capped so a maxed ship is
+   * clearly hotter but never blows out; under the e-ink pass brighter neon
+   * simply reads as darker ink edges, so the effect also survives the 纯白 theme. */
+  private updatePowerAura(): void {
+    if (!this.lineMatBase) return;
+    const lineMat = this.model?.userData.lineMat as THREE.LineBasicMaterial | undefined;
+    if (!lineMat) return;
+    const tiers = Object.values(this.upStacks).reduce<number>((s, n) => s + (n || 0), 0);
+    if (tiers === this.lastPowerTiers) return;
+    this.lastPowerTiers = tiers;
+    const factor = 1 + Math.min(Math.max(tiers, 0), 16) * 0.06; // cap +96%
+    lineMat.color.copy(this.lineMatBase).multiplyScalar(factor);
   }
 
   /* rotation from mouse + roll keys, plus cosmetic model bank */
