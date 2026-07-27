@@ -70,6 +70,7 @@ export class Projectiles {
     this.bIsPlayer = new Uint8Array(MAX_BULLETS);
     this.bIsAlly = new Uint8Array(MAX_BULLETS); // wingman shots: hit enemies, no score
     this.bScale = new Float32Array(MAX_BULLETS);
+    this.bKind = new Uint8Array(MAX_BULLETS); // 0 = bullet (octahedron), 1 = beam (thin/long)
 
     /* ---- missiles ---- */
     this.missiles = [];
@@ -129,7 +130,7 @@ export class Projectiles {
   }
 
   /* ---------------- bullets ---------------- */
-  spawnBullet({ pos, dir, speed = 300, dmg = 6, radius = 1.8, life = 2.4, color = 0x00f6ff, colorIntensity = 2.4, isPlayer = true, ally = false, scale = 1 }: SpawnBulletOptions): boolean {
+  spawnBullet({ pos, dir, speed = 300, dmg = 6, radius = 1.8, life = 2.4, color = 0x00f6ff, colorIntensity = 2.4, isPlayer = true, ally = false, scale = 1, kind = 'bullet' }: SpawnBulletOptions): boolean {
     if (this.n >= MAX_BULLETS) {
       this.ctx.metrics?.recordPoolMiss('bullets');
       return false;
@@ -143,6 +144,7 @@ export class Projectiles {
     this.bIsPlayer[i] = isPlayer ? 1 : 0;
     this.bIsAlly[i] = ally ? 1 : 0;
     this.bScale[i] = scale;
+    this.bKind[i] = kind === 'beam' ? 1 : 0;
     TMP.c1.setHex(color).multiplyScalar(colorIntensity);
     this.mesh.setColorAt(i, TMP.c1);
     this.mesh.instanceColor!.needsUpdate = true;
@@ -160,6 +162,7 @@ export class Projectiles {
       this.bIsPlayer[i] = this.bIsPlayer[n];
       this.bIsAlly[i] = this.bIsAlly[n];
       this.bScale[i] = this.bScale[n];
+      this.bKind[i] = this.bKind[n];
       const ic = this.mesh.instanceColor!.array;
       ic[i * 3] = ic[n * 3]; ic[i * 3 + 1] = ic[n * 3 + 1]; ic[i * 3 + 2] = ic[n * 3 + 2];
       this.mesh.instanceColor!.needsUpdate = true;
@@ -433,7 +436,12 @@ export class Projectiles {
       _v.set(this.bVel[i * 3], this.bVel[i * 3 + 1], this.bVel[i * 3 + 2]).normalize();
       _q.setFromUnitVectors(Z_AXIS, _v);
       const sc = this.bScale[i];
-      _s.set(sc, sc, sc * 3.6);
+      if (this.bKind[i] === 1) {
+        // beam: thin (x0.4) and long (x14) — distinct from the round bullet
+        _s.set(sc * 0.4, sc * 0.4, sc * 14);
+      } else {
+        _s.set(sc, sc, sc * 3.6);
+      }
       _v2.set(this.bPos[i * 3], this.bPos[i * 3 + 1], this.bPos[i * 3 + 2]);
       _m.compose(_v2, _q, _s);
       this.mesh.setMatrixAt(i, _m);

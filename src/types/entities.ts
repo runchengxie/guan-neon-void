@@ -118,6 +118,7 @@ export interface SpawnBulletOptions {
   isPlayer?: boolean;
   ally?: boolean;
   scale?: number;
+  kind?: 'bullet' | 'beam';
 }
 
 // Options accepted by Projectiles.spawnMissile (player.fireMissile builds these).

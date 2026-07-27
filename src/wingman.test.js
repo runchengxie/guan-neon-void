@@ -56,6 +56,8 @@ describe('Wingman', () => {
     expect(call.isPlayer).toBe(true); // hits enemies, never the player
     expect(call.ally).toBe(true);     // exempt from score + player hitmarker
     expect(call.dmg).toBeGreaterThan(0);
+    // distinct AI weapon: a thin/long teal beam bolt, not the player's pulse
+    expect(call.kind).toBe('beam');
   });
 
   it('hides itself when shot down and respawns after the timer', () => {

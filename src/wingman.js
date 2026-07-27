@@ -125,10 +125,13 @@ export class Wingman {
         this.ctx.proj.spawnBullet({
           pos: this._muzzle,
           dir: this._dir.clone(),
-          speed: BULLET_SPEED,
-          dmg: BULLET_DMG * this.dmgMul,
-          radius: 1.6,
-          life: 2.2,
+          // AI wingman fires a distinct thin/long/teal beam bolt: fast and
+          // low-damage (suppression fire) rather than the player's round pulse.
+          kind: 'beam',
+          speed: BULLET_SPEED * 1.7,
+          dmg: BULLET_DMG * 0.6 * this.dmgMul,
+          radius: 0.8,
+          life: 2.4,
           color: ALLY_COLOR,
           colorIntensity: 2.0,
           isPlayer: true,
