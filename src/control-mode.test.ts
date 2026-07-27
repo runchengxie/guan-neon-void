@@ -7,13 +7,13 @@ import {
   steerDelta,
 } from './control-mode.js';
 
-function createStorage(initial = {}) {
+function createStorage(initial = {}): any {
   const values = new Map(Object.entries(initial));
   return {
-    getItem: (key) => (values.has(key) ? values.get(key) : null),
-    setItem: (key, value) => values.set(key, value),
+    getItem: (key: string) => (values.has(key) ? values.get(key) : null),
+    setItem: (key: string, value: string) => values.set(key, value),
     values,
-  };
+  } as any;
 }
 
 describe('detectDefaultMode', () => {
@@ -43,7 +43,7 @@ describe('loadControlMode / saveControlMode', () => {
   it('ignores invalid stored values and invalid saves', () => {
     const storage = createStorage({ [CONTROL_MODE_KEY]: 'gamepad' });
     expect(loadControlMode(storage, 'desktop')).toBe('desktop');
-    saveControlMode(storage, 'gamepad');
+    saveControlMode(storage, 'gamepad' as any);
     expect(storage.values.get(CONTROL_MODE_KEY)).toBe('gamepad');
     expect(loadControlMode(storage, 'touch')).toBe('touch');
   });
@@ -52,7 +52,7 @@ describe('loadControlMode / saveControlMode', () => {
     const broken = {
       getItem() { throw new Error('denied'); },
       setItem() { throw new Error('denied'); },
-    };
+    } as any;
     expect(loadControlMode(broken, 'touch')).toBe('touch');
     expect(() => saveControlMode(broken, 'desktop')).not.toThrow();
   });

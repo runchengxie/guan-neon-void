@@ -12,6 +12,7 @@ import type { Wingman } from '../wingman.js';
 import type { RuntimeMetrics } from '../metrics.js';
 import type { setupStory } from '../story.js';
 import type { parseRuntimeOptions } from '../runtime-options.js';
+import type { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 
 export type GameState =
   | 'menu'
@@ -34,8 +35,9 @@ export interface RuntimeContext {
   renderer: THREE.WebGLRenderer;
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;
-  // EffectComposer from renderPipeline; typed loosely until that module moves to .ts.
-  composer: unknown;
+  // EffectComposer from renderPipeline; null when the low-quality path renders
+  // straight to the canvas (no post-processing).
+  composer: EffectComposer | null;
   time: number;
   dt: number;
   metrics: RuntimeMetrics;

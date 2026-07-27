@@ -6,18 +6,18 @@ const RADIUS_BY_KIND = [16, 13, 17];
 // EnemyManager builds a pool of ship/boss/powerup meshes that need a 2D canvas
 // (glow textures). Stub just the builders so the spawn/damage/boss logic runs
 // headless; geometry content is not under test here.
-vi.mock('./ships.js', async (importActual) => {
+vi.mock('./ships.js', async (importActual: any) => {
   const actual = await importActual();
-  const fakeGroup = (radius, type = 'enemy') => {
+  const fakeGroup = (radius: any, type: any = 'enemy') => {
     const g = new THREE.Group();
     g.userData = { type, radius, engines: [], mounts: [], lineMat: {}, dispose() {} };
     return g;
   };
   return {
     ...actual,
-    createShip: (type) => fakeGroup(2, type),
-    createBoss: (kind) => fakeGroup(RADIUS_BY_KIND[kind], 'boss'),
-    createPowerup: (type) => fakeGroup(1.2, type),
+    createShip: (type: any) => fakeGroup(2, type),
+    createBoss: (kind: any) => fakeGroup(RADIUS_BY_KIND[kind], 'boss'),
+    createPowerup: (type: any) => fakeGroup(1.2, type),
     getAssets: () => ({
       fill: new THREE.BufferGeometry(),
       edge: new THREE.BufferGeometry(),
@@ -54,14 +54,14 @@ function makeCtx() {
     game: { addScore: fn(), registerKill: fn(), gameOver: fn(), pendingUpgrade: false },
     proj: { spawnBullet: fn(), spawnMissile: fn(), laserFrame: fn(), novaBlast: fn() },
     metrics: { recordPoolMiss: fn(), recordSeparationChecks: fn() },
-  };
+  } as any;
 }
 
 // deterministic RNG: high roll => no random powerup drops
 const FIXED_RANDOM = () => 0.99;
 
 describe('EnemyManager spawn pools', () => {
-  let em;
+  let em: any;
   beforeEach(() => {
     vi.spyOn(Math, 'random').mockImplementation(FIXED_RANDOM);
     em = new EnemyManager(makeCtx());
@@ -83,7 +83,7 @@ describe('EnemyManager spawn pools', () => {
 });
 
 describe('EnemyManager.spawnEnemy', () => {
-  let em;
+  let em: any;
   beforeEach(() => {
     vi.spyOn(Math, 'random').mockImplementation(FIXED_RANDOM);
     em = new EnemyManager(makeCtx());
@@ -112,7 +112,7 @@ describe('EnemyManager.spawnEnemy', () => {
 });
 
 describe('EnemyManager.damage / kill', () => {
-  let em;
+  let em: any;
   beforeEach(() => {
     vi.spyOn(Math, 'random').mockImplementation(FIXED_RANDOM);
     em = new EnemyManager(makeCtx());
@@ -138,7 +138,7 @@ describe('EnemyManager.damage / kill', () => {
 });
 
 describe('EnemyManager.spawnBoss', () => {
-  let em;
+  let em: any;
   beforeEach(() => {
     vi.spyOn(Math, 'random').mockImplementation(FIXED_RANDOM);
     em = new EnemyManager(makeCtx());
@@ -165,7 +165,7 @@ describe('EnemyManager.spawnBoss', () => {
 });
 
 describe('EnemyManager boss phase thresholds', () => {
-  let em;
+  let em: any;
   beforeEach(() => {
     vi.spyOn(Math, 'random').mockImplementation(FIXED_RANDOM);
     em = new EnemyManager(makeCtx());
@@ -186,7 +186,7 @@ describe('EnemyManager boss phase thresholds', () => {
 });
 
 describe('EnemyManager.assignTokens', () => {
-  let em;
+  let em: any;
   beforeEach(() => {
     vi.spyOn(Math, 'random').mockImplementation(FIXED_RANDOM);
     em = new EnemyManager(makeCtx());
@@ -197,9 +197,9 @@ describe('EnemyManager.assignTokens', () => {
 
   it('limits attackers to the wave attack cap (2 at wave 0)', () => {
     em.assignTokens();
-    const attackers = em.list.filter((e) => e.canAttack).length;
+    const attackers = em.list.filter((e: any) => e.canAttack).length;
     expect(attackers).toBe(2);
-    const others = em.list.filter((e) => !e.canAttack && !e.canDive).length;
+    const others = em.list.filter((e: any) => !e.canAttack && !e.canDive).length;
     expect(others).toBe(3);
   });
 });

@@ -97,13 +97,11 @@ export interface VariantStats {
 // `extends THREE.Object3D` so it keeps the full Object3D surface the runtime
 // uses (add/traverse/position) while giving the attachment arrays real types.
 export interface ShipModel extends THREE.Object3D {
-  userData: {
-    mounts: THREE.Vector3[];
-    engines: THREE.Object3D[];
-    radius?: number;
-    lineMat?: THREE.LineBasicMaterial;
-    dispose?: () => void;
-  };
+  // THREE.Object3D#userData is typed Record<string, any>, so a constructed
+  // THREE.Group is only assignable here if userData stays Record<string, any>.
+  // createPlayerShip populates it with mounts/engines/lineMat/etc. at runtime;
+  // callers read those fields as any (matching THREE's own loose typing).
+  userData: Record<string, any>;
 }
 
 export type PlayerWeapon = 'pulse' | 'missile' | 'laser';

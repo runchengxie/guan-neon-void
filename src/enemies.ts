@@ -59,6 +59,15 @@ export class EnemyManager {
   aimSpread: number;
   kamPulseT: number;
 
+  // Per-type AI methods are attached via Object.assign from ./enemies/ai.js at
+  // runtime; these stub bodies are overwritten, present only so tsc can see the
+  // dispatch signatures used in updateEnemy(). Do not rely on the empty bodies.
+  updateScout(_e: EnemyEntity, _dt: number): void {}
+  updateKamikaze(_e: EnemyEntity, _dt: number): void {}
+  updateGunship(_e: EnemyEntity, _dt: number): void {}
+  updateHeavy(_e: EnemyEntity, _dt: number): void {}
+  updateElite(_e: EnemyEntity, _dt: number): void {}
+
   // audio / game are still-.js glue modules; their inferred method signatures
   // (default-param `= null` shapes) reject real call args, so we alias them as
   // `any` — untyped .js glue per the migration rules. `this.ctx` stays typed
@@ -739,15 +748,14 @@ export class EnemyManager {
   }
 
   updateEnemy(e: EnemyEntity, dt: number) {
-    // Per-type AI methods are attached via Object.assign in ./enemies/ai.js, so
-    // tsc can't see them on the class type — cast for the dispatch only.
-    const self = this as any;
+    // Per-type AI methods are attached via Object.assign from ./enemies/ai.js;
+    // their signatures are declared above so the dispatch is typed.
     switch (e.type) {
-      case 'scout': self.updateScout(e, dt); break;
-      case 'kamikaze': self.updateKamikaze(e, dt); break;
-      case 'gunship': self.updateGunship(e, dt); break;
-      case 'heavy': self.updateHeavy(e, dt); break;
-      case 'elite': self.updateElite(e, dt); break;
+      case 'scout': this.updateScout(e, dt); break;
+      case 'kamikaze': this.updateKamikaze(e, dt); break;
+      case 'gunship': this.updateGunship(e, dt); break;
+      case 'heavy': this.updateHeavy(e, dt); break;
+      case 'elite': this.updateElite(e, dt); break;
     }
     if (!e.active) return; // may have detonated
 

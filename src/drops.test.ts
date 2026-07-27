@@ -18,7 +18,7 @@ describe('drop rules', () => {
     expect(enemyDropChance('scout')).toBe(0.13);
     expect(enemyDropChance('heavy')).toBe(0.55);
     expect(enemyDropChance('elite')).toBe(0.65);
-    expect(enemyDropChance('unknown')).toBe(0);
+    expect(enemyDropChance('unknown' as any)).toBe(0);
   });
 
   it('chooses a boss sustain drop from a fixed roll', () => {

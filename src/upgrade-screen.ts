@@ -53,7 +53,7 @@ export function createUpgradePresenter(ctx: RuntimeContext, game: RuntimeContext
       card.classList.add('selected');
       selected = upgrade;
       confirmBtn.disabled = false;
-      ctx.audio.tone({ type: 'square', f0: 520, f1: 760, dur: 0.06, vol: 0.06 } as any);
+      ctx.audio.tone({ type: 'square', f0: 520, f1: 760, dur: 0.06, vol: 0.06 });
     };
 
     const applySelected = () => {
@@ -92,7 +92,7 @@ export function createUpgradePresenter(ctx: RuntimeContext, game: RuntimeContext
     confirmBtn.onclick = applySelected;
     if (skipBtn) {
       skipBtn.onclick = () => {
-        ctx.audio.tone({ type: 'square', f0: 320, f1: 220, dur: 0.08, vol: 0.06 } as any);
+        ctx.audio.tone({ type: 'square', f0: 320, f1: 220, dur: 0.08, vol: 0.06 });
         finish();
       };
     }
@@ -108,7 +108,7 @@ export function createUpgradePresenter(ctx: RuntimeContext, game: RuntimeContext
   });
 
   const showWingmanUpgrades = () => present<Wingman, WingmanUpgrade>({
-    target: ctx.wingman as unknown as Wingman,
+    target: ctx.wingman!,
     roll: rollWingmanUpgrades,
     apply: applyWingmanUpgrade,
     toastColor: 0x39ffa0,

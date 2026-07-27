@@ -10,7 +10,7 @@
     "analyze": "ANALYZE=1 vite build",
     "preview": "vite preview",
     "lint": "eslint . --max-warnings 0",
-    "lint:complexity": "eslint -c eslint.complexity.config.js src --max-warnings 0",
+    "lint:complexity": "eslint -c eslint.complexity.config.js . --max-warnings 0",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",

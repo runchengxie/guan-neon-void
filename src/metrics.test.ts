@@ -2,17 +2,17 @@
 import { describe, expect, it, vi } from 'vitest';
 import { RuntimeMetrics } from './metrics.js';
 
-function createContext() {
+function createContext(): any {
   return {
     enemies: { aliveCount: () => 4 },
     proj: { n: 12, missiles: [{ active: true }, { active: false }] },
     fx: { n: 30 },
-  };
+  } as any;
 }
 
 describe('RuntimeMetrics', () => {
   it('records frame percentiles, maxima and pool misses', () => {
-    const metrics = new RuntimeMetrics({ enabled: true, logger: { info: vi.fn() } });
+    const metrics = new RuntimeMetrics({ enabled: true, logger: { info: vi.fn() } as any });
     const ctx = createContext();
     metrics.recordPoolMiss('bullets');
     metrics.recordSeparationChecks(6);

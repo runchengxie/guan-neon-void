@@ -2,12 +2,12 @@ import { describe, expect, it, vi } from 'vitest';
 import { setupStory } from './story.js';
 
 // setupStory 在入口就访问 document.getElementById，Node 测试环境没有 document，给个最小 stub。
-const noopEl = { addEventListener() {}, style: {}, classList: { add() {}, remove() {} }, textContent: '' };
-globalThis.document = { getElementById: () => noopEl };
+const noopEl = { addEventListener() {}, style: {}, classList: { add() {}, remove() {} }, textContent: '' } as any;
+globalThis.document = { getElementById: () => noopEl } as any;
 
 function createStoryFixture() {
-  const comm = vi.fn();
-  const ctx = {
+  const comm = vi.fn() as any;
+  const ctx: any = {
     fx: {},
     proj: {},
     enemies: { list: [] },
@@ -17,7 +17,7 @@ function createStoryFixture() {
     audio: {},
     input: {},
   };
-  const game = { state: 'playing', onBossSpawn: () => {} };
+  const game: any = { state: 'playing', onBossSpawn: () => {} };
   return { ctx, game, comm };
 }
 

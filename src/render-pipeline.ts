@@ -4,6 +4,9 @@
 // so the entry file stays focused on game wiring.
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+// Re-exported so RuntimeContext.composer can use the real composer type
+// instead of `unknown`.
+export type { EffectComposer };
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';

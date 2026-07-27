@@ -3,8 +3,8 @@ import * as THREE from 'three';
 
 // createPlayerShip builds a neon mesh group that needs a 2D canvas (glow
 // texture). Mock only that one builder so the Player logic runs headless.
-vi.mock('./ships.js', async (importActual) => {
-  const actual = await importActual();
+vi.mock('./ships.js', async (importActual: any) => {
+  const actual = await importActual() as any;
   const makeShip = () => {
     const g = new THREE.Group();
     g.userData = {
@@ -22,7 +22,7 @@ vi.mock('./ships.js', async (importActual) => {
 
 import { Player, VARIANT_STATS } from './player';
 
-function makeCtx() {
+function makeCtx(): any {
   const fn = () => vi.fn();
   return {
     scene: { add: vi.fn() },
@@ -56,7 +56,7 @@ function makeCtx() {
     enemies: { list: [] },
     env: { asteroids: [] },
     metrics: { recordPoolMiss: fn(), recordSeparationChecks: fn() },
-  };
+  } as any;
 }
 
 describe('VARIANT_STATS', () => {
@@ -75,7 +75,7 @@ describe('VARIANT_STATS', () => {
 
 describe('Player constructor & reset', () => {
   it('initialises stats from the chosen variant', () => {
-    const p = new Player(makeCtx());
+    const p = new Player(makeCtx()) as any;
     expect(p.variantId).toBe('interceptor');
     expect(p.hp).toBe(100);
     expect(p.maxHp).toBe(100);
@@ -85,7 +85,7 @@ describe('Player constructor & reset', () => {
   });
 
   it('re-reads the stat sheet when the variant changes', () => {
-    const p = new Player(makeCtx());
+    const p = new Player(makeCtx()) as any;
     p.configure('striker', 0xffa030);
     p.reset();
     expect(p.hp).toBe(135);
@@ -97,7 +97,7 @@ describe('Player constructor & reset', () => {
 
 describe('Player.configure', () => {
   it('falls back to the interceptor variant for an unknown id', () => {
-    const p = new Player(makeCtx());
+    const p = new Player(makeCtx()) as any;
     p.configure('does-not-exist', 0xffffff);
     expect(p.variantId).toBe('interceptor');
   });
@@ -105,7 +105,7 @@ describe('Player.configure', () => {
 
 describe('Player.applyPowerup', () => {
   it('heals hull (H) and clamps to maxHp', () => {
-    const p = new Player(makeCtx());
+    const p = new Player(makeCtx()) as any;
     p.hp = 50;
     p.applyPowerup('H');
     expect(p.hp).toBe(85);
@@ -114,7 +114,7 @@ describe('Player.applyPowerup', () => {
   });
 
   it('restores shield (S) and clamps to maxShield', () => {
-    const p = new Player(makeCtx());
+    const p = new Player(makeCtx()) as any;
     p.shield = 10;
     p.applyPowerup('S');
     expect(p.shield).toBe(55);
@@ -124,7 +124,7 @@ describe('Player.applyPowerup', () => {
   });
 
   it('reloads missiles (M) and clamps to maxMissiles', () => {
-    const p = new Player(makeCtx());
+    const p = new Player(makeCtx()) as any;
     p.missiles = 10;
     p.applyPowerup('M');
     expect(p.missiles).toBe(16);
@@ -135,7 +135,7 @@ describe('Player.applyPowerup', () => {
 
   it('increments firepower (W) up to level 5, then grants score', () => {
     const ctx = makeCtx();
-    const p = new Player(ctx);
+    const p = new Player(ctx) as any;
     p.power = 1;
     p.applyPowerup('W');
     expect(p.power).toBe(2);
@@ -149,7 +149,7 @@ describe('Player.applyPowerup', () => {
 describe('Player.takeDamage', () => {
   it('is ignored while invulnerable (iframes > 0)', () => {
     const ctx = makeCtx();
-    const p = new Player(ctx);
+    const p = new Player(ctx) as any;
     p.hp = 80;
     p.shield = 20;
     p.iframes = 1;
@@ -160,7 +160,7 @@ describe('Player.takeDamage', () => {
 
   it('absorbs damage with the shield before the hull', () => {
     const ctx = makeCtx();
-    const p = new Player(ctx);
+    const p = new Player(ctx) as any;
     p.hp = 100;
     p.shield = 20;
     p.iframes = 0;
@@ -172,7 +172,7 @@ describe('Player.takeDamage', () => {
 
   it('drains the hull and triggers death when hp hits zero', () => {
     const ctx = makeCtx();
-    const p = new Player(ctx);
+    const p = new Player(ctx) as any;
     p.hp = 5;
     p.shield = 0;
     p.iframes = 0;
@@ -185,7 +185,7 @@ describe('Player.takeDamage', () => {
 
 describe('Player.onKill', () => {
   it('heals by killHeal when alive', () => {
-    const p = new Player(makeCtx());
+    const p = new Player(makeCtx()) as any;
     p.hp = 50;
     p.killHeal = 10;
     p.onKill();
@@ -196,7 +196,7 @@ describe('Player.onKill', () => {
 describe('Player weapon switching', () => {
   it('cycles through the weapon list', () => {
     const ctx = makeCtx();
-    const p = new Player(ctx);
+    const p = new Player(ctx) as any;
     expect(p.weapon).toBe('pulse');
     p.cycleWeapon(1);
     expect(p.weapon).toBe('missile');
@@ -208,7 +208,7 @@ describe('Player weapon switching', () => {
 
   it('setWeapon notifies the laser frame and plays a tone', () => {
     const ctx = makeCtx();
-    const p = new Player(ctx);
+    const p = new Player(ctx) as any;
     p.setWeapon('laser');
     expect(p.weapon).toBe('laser');
     expect(ctx.proj.laserFrame).toHaveBeenCalled();
@@ -218,23 +218,23 @@ describe('Player weapon switching', () => {
 
 describe('Player shield bubble', () => {
   it('hides the aura when the shield is depleted', () => {
-    const p = new Player(makeCtx());
+    const p = new Player(makeCtx()) as any;
     p.maxShield = 60; p.shield = 0;
     p.updateShieldFx(0);
     expect(p.shieldMesh.visible).toBe(false);
   });
 
   it('shows the aura and scales opacity with shield amount', () => {
-    const p = new Player(makeCtx());
+    const p = new Player(makeCtx()) as any;
     p.maxShield = 60; p.shield = 60;
     p.updateShieldFx(1.23);
     expect(p.shieldMesh.visible).toBe(true);
-    expect(p.shieldMesh.material.opacity).toBeCloseTo(0.06, 5);
+    expect((p.shieldMesh.material as any).opacity).toBeCloseTo(0.06, 5);
     expect(p.shieldMesh.scale.x).toBeGreaterThan(0);
   });
 
   it('reuses a single shield mesh across variant rebuilds', () => {
-    const p = new Player(makeCtx());
+    const p = new Player(makeCtx()) as any;
     const first = p.shieldMesh;
     p.configure('striker', 0xffa030);
     expect(p.shieldMesh).toBe(first);
@@ -243,7 +243,7 @@ describe('Player shield bubble', () => {
 
 describe('Player power aura', () => {
   it('leaves the hull edges at base brightness with no upgrades', () => {
-    const p = new Player(makeCtx());
+    const p = new Player(makeCtx()) as any;
     p.updatePowerAura();
     const c = p.model.userData.lineMat.color;
     expect(c.r).toBeCloseTo(0.5, 5);
@@ -252,7 +252,7 @@ describe('Player power aura', () => {
   });
 
   it('brightens the hull edges in step with total upgrade tiers', () => {
-    const p = new Player(makeCtx());
+    const p = new Player(makeCtx()) as any;
     p.upStacks = { dmg: 3, rof: 2, hull: 1 }; // 6 tiers -> factor 1.36
     p.updatePowerAura();
     const c = p.model.userData.lineMat.color;
@@ -262,7 +262,7 @@ describe('Player power aura', () => {
   });
 
   it('caps the brightening so a maxed ship never blows out', () => {
-    const p = new Player(makeCtx());
+    const p = new Player(makeCtx()) as any;
     p.upStacks = { dmg: 99 }; // far above the 16-tier cap
     p.updatePowerAura();
     const c = p.model.userData.lineMat.color;
@@ -270,7 +270,7 @@ describe('Player power aura', () => {
   });
 
   it('rebuilds the base colour when the variant changes', () => {
-    const p = new Player(makeCtx());
+    const p = new Player(makeCtx()) as any;
     p.upStacks = { dmg: 4 };
     p.updatePowerAura();
     p.configure('striker', 0xffa030);

@@ -11,16 +11,16 @@ import {
   submitScore,
 } from './leaderboard';
 
-function createStorage(initial = {}) {
+function createStorage(initial = {}): any {
   const values = new Map(Object.entries(initial));
   return {
-    getItem: (key) => (values.has(key) ? values.get(key) : null),
-    setItem: (key, value) => values.set(key, String(value)),
+    getItem: (key: string) => (values.has(key) ? values.get(key) : null),
+    setItem: (key: string, value: string) => values.set(key, String(value)),
     values,
-  };
+  } as any;
 }
 
-function jsonResponse(data, ok = true, status = 200) {
+function jsonResponse(data: any, ok = true, status = 200) {
   return { ok, status, json: async () => data };
 }
 
@@ -100,21 +100,21 @@ describe('fetchLeaderboard', () => {
     const fetchFn = vi.fn(async () => jsonResponse({
       game: 'neon-void',
       entries: [{ name: 'ACE', score: 900, at: 'x' }],
-    }));
+    })) as any;
     const entries = await fetchLeaderboard({ limit: 20, fetchFn });
     expect(fetchFn).toHaveBeenCalledWith(`${LEADERBOARD_API}/api/leaderboard?game=neon-void&limit=20`);
     expect(entries).toEqual([{ name: 'ACE', score: 900, at: 'x' }]);
   });
 
   it('throws on http errors so the caller can degrade gracefully', async () => {
-    const fetchFn = vi.fn(async () => jsonResponse({}, false, 503));
+    const fetchFn = vi.fn(async () => jsonResponse({}, false, 503)) as any;
     await expect(fetchLeaderboard({ fetchFn })).rejects.toThrow('leaderboard http 503');
   });
 });
 
 describe('submitScore', () => {
   it('posts the sanitized payload and returns rank info', async () => {
-    const fetchFn = vi.fn(async () => jsonResponse({ ok: true, rank: 3, total: 57 }));
+    const fetchFn = vi.fn(async () => jsonResponse({ ok: true, rank: 3, total: 57 })) as any;
     const result = await submitScore({ name: ' ACE ', score: 900.9, fetchFn });
     expect(result).toEqual({ rank: 3, total: 57 });
     const [url, init] = fetchFn.mock.calls[0];
@@ -123,7 +123,7 @@ describe('submitScore', () => {
   });
 
   it('rejects invalid names and scores before any network call', async () => {
-    const fetchFn = vi.fn();
+    const fetchFn = vi.fn() as any;
     await expect(submitScore({ name: '  ', score: 100, fetchFn })).rejects.toThrow('invalid-name');
     await expect(submitScore({ name: 'ACE', score: 0, fetchFn })).rejects.toThrow('invalid-score');
     expect(fetchFn).not.toHaveBeenCalled();
@@ -132,11 +132,11 @@ describe('submitScore', () => {
   it('throws when the API answers with an error or ok=false', async () => {
     await expect(submitScore({
       name: 'ACE', score: 10,
-      fetchFn: vi.fn(async () => jsonResponse({}, false, 429)),
+      fetchFn: vi.fn(async () => jsonResponse({}, false, 429)) as any,
     })).rejects.toThrow('submit http 429');
     await expect(submitScore({
       name: 'ACE', score: 10,
-      fetchFn: vi.fn(async () => jsonResponse({ ok: false })),
+      fetchFn: vi.fn(async () => jsonResponse({ ok: false })) as any,
     })).rejects.toThrow('submit-rejected');
   });
 });

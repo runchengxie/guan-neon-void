@@ -400,7 +400,7 @@ $('set-sens')!.addEventListener('input', () => {
 
 $('set-fire')!.addEventListener('click', () => {
   settings.alwaysFire = !settings.alwaysFire;
-  ctx.audio.tone({ type: 'square', f0: 620, f1: 880, dur: 0.06, vol: 0.06 } as any);
+  ctx.audio.tone({ type: 'square', f0: 620, f1: 880, dur: 0.06, vol: 0.06 });
   saveSettings(localStorage, settings);
   syncSettingsUi();
 });
@@ -409,7 +409,7 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('.seg-btn')) {
   button.addEventListener('click', () => {
     if (settings.quality === button.dataset.quality) return;
     settings.quality = button.dataset.quality as QualityLevel;
-    ctx.audio.tone({ type: 'square', f0: 620, f1: 880, dur: 0.06, vol: 0.06 } as any);
+    ctx.audio.tone({ type: 'square', f0: 620, f1: 880, dur: 0.06, vol: 0.06 });
     renderPipeline.setQuality(settings.quality);
     ctx.composer = renderPipeline.composer;
     saveSettings(localStorage, settings);
@@ -418,7 +418,7 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('.seg-btn')) {
 }
 
 /* ---------------- control mode: desktop keyboard/mouse vs touch overlay ---------------- */
-const touch = new TouchControls(ctx, { onPause: pauseGame, settings } as any);
+const touch = new TouchControls(ctx, { onPause: pauseGame, settings });
 
 function applyControlMode(mode: ControlMode) {
   controlMode = mode;
@@ -433,7 +433,7 @@ function applyControlMode(mode: ControlMode) {
 
 for (const button of document.querySelectorAll<HTMLButtonElement>('.mode-btn')) {
   button.addEventListener('click', () => {
-    ctx.audio.tone({ type: 'square', f0: 620, f1: 880, dur: 0.06, vol: 0.06 } as any);
+    ctx.audio.tone({ type: 'square', f0: 620, f1: 880, dur: 0.06, vol: 0.06 });
     applyControlMode(button.dataset.mode as ControlMode);
   });
 }
@@ -456,7 +456,7 @@ function applyTheme(theme: string) {
 
 for (const button of document.querySelectorAll<HTMLButtonElement>('.theme-btn')) {
   button.addEventListener('click', () => {
-    ctx.audio.tone({ type: 'square', f0: 620, f1: 880, dur: 0.06, vol: 0.06 } as any);
+    ctx.audio.tone({ type: 'square', f0: 620, f1: 880, dur: 0.06, vol: 0.06 });
     applyTheme(button.dataset.theme as string);
     saveSettings(localStorage, settings);
   });

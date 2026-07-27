@@ -124,12 +124,12 @@ export function setupHangar(ctx: RuntimeContext, {
       : variant.name;
     button.addEventListener('click', () => {
       if (!isShipUnlocked(variant.id, getTotalScore())) {
-        ctx.audio.tone({ type: 'square', f0: 220, f1: 160, dur: 0.1, vol: 0.07 } as any);
+        ctx.audio.tone({ type: 'square', f0: 220, f1: 160, dur: 0.1, vol: 0.07 });
         showLockHint(get('ship-desc')!, threshold);
         return;
       }
       config.ship = variant.id;
-      ctx.audio.tone({ type: 'square', f0: 620, f1: 880, dur: 0.06, vol: 0.06 } as any);
+      ctx.audio.tone({ type: 'square', f0: 620, f1: 880, dur: 0.06, vol: 0.06 });
       apply();
     });
     get('ship-sel')!.appendChild(button);
@@ -143,12 +143,12 @@ export function setupHangar(ctx: RuntimeContext, {
     button.style.setProperty('--sw', `#${skin.hex.toString(16).padStart(6, '0')}`);
     button.addEventListener('click', () => {
       if (!isSkinUnlocked(skin.id, getTotalScore())) {
-        ctx.audio.tone({ type: 'square', f0: 220, f1: 160, dur: 0.1, vol: 0.07 } as any);
+        ctx.audio.tone({ type: 'square', f0: 220, f1: 160, dur: 0.1, vol: 0.07 });
         showLockHint(get('skin-desc')!, skinUnlockThreshold(skin.id));
         return;
       }
       config.skin = skin.id;
-      ctx.audio.tone({ type: 'square', f0: 760, f1: 990, dur: 0.06, vol: 0.06 } as any);
+      ctx.audio.tone({ type: 'square', f0: 760, f1: 990, dur: 0.06, vol: 0.06 });
       apply();
     });
     get('skin-sel')!.appendChild(button);

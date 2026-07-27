@@ -12,13 +12,13 @@ import {
   saveSettings,
 } from './settings';
 
-function createStorage(initial = {}) {
+function createStorage(initial = {}): any {
   const values = new Map(Object.entries(initial));
   return {
-    getItem: (key) => (values.has(key) ? values.get(key) : null),
-    setItem: (key, value) => values.set(key, String(value)),
+    getItem: (key: string) => (values.has(key) ? values.get(key) : null),
+    setItem: (key: string, value: string) => values.set(key, String(value)),
     values,
-  };
+  } as any;
 }
 
 describe('detectDefaultQuality', () => {
@@ -38,7 +38,7 @@ describe('defaultSettings', () => {
   });
 
   it('falls back to high for unknown quality values', () => {
-    expect(defaultSettings('ultra').quality).toBe('high');
+    expect(defaultSettings('ultra' as any).quality).toBe('high');
   });
 });
 
@@ -73,13 +73,13 @@ describe('normalizeSettings', () => {
 describe('loadSettings / saveSettings', () => {
   it('round-trips through storage', () => {
     const storage = createStorage();
-    saveSettings(storage, { sensitivity: 1.8, alwaysFire: true, quality: 'low' });
+    saveSettings(storage, { sensitivity: 1.8, alwaysFire: true, quality: 'low' } as any);
     expect(loadSettings(storage)).toEqual({ sensitivity: 1.8, alwaysFire: true, quality: 'low', theme: 'dark' });
   });
 
   it('normalizes while saving', () => {
     const storage = createStorage();
-    saveSettings(storage, { sensitivity: 99, quality: 'nope' });
+    saveSettings(storage, { sensitivity: 99, quality: 'nope' } as any);
     expect(JSON.parse(storage.values.get(SETTINGS_KEY)))
       .toEqual({ sensitivity: 2, alwaysFire: false, quality: 'high', theme: 'dark' });
   });
@@ -90,7 +90,7 @@ describe('loadSettings / saveSettings', () => {
     const broken = {
       getItem() { throw new Error('denied'); },
       setItem() { throw new Error('denied'); },
-    };
+    } as any;
     expect(loadSettings(broken)).toEqual(defaultSettings());
     expect(() => saveSettings(broken, defaultSettings())).not.toThrow();
   });

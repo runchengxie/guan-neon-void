@@ -2,8 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 
 // The wingman builds a ship mesh; stub the builder so the logic runs headless.
-vi.mock('./ships.js', async (importActual) => {
-  const actual = await importActual();
+vi.mock('./ships.js', async (importActual: any) => {
+  const actual = await importActual() as any;
   return {
     ...actual,
     createPlayerShip: () => {
@@ -15,10 +15,13 @@ vi.mock('./ships.js', async (importActual) => {
 });
 
 import { Wingman } from './wingman.js';
+import type { RuntimeContext } from './types/runtime.js';
+import type { EnemyEntity } from './types/entities.js';
 
-function makeCtx() {
+function makeCtx(): RuntimeContext {
   const fill = { style: {} };
   const root = { classList: { add: vi.fn(), remove: vi.fn() } };
+  // 测试只用到 Wingman 实际访问的字段，其余用断言省略（headless mock）。
   return {
     scene: { add: vi.fn() },
     player: {
@@ -26,9 +29,9 @@ function makeCtx() {
       ship: { quaternion: new THREE.Quaternion(), position: new THREE.Vector3() },
     },
     enemies: { list: [] },
-    proj: { spawnBullet: vi.fn(() => true) },
+    proj: { spawnBullet: vi.fn(() => true) as any },
     hud: { toast: vi.fn(), el: { wingmanFill: fill, wingman: root } },
-  };
+  } as unknown as RuntimeContext;
 }
 
 describe('Wingman', () => {
@@ -46,13 +49,13 @@ describe('Wingman', () => {
   it('fires ally (player-side, no-score) bullets at the nearest enemy', () => {
     const ctx = makeCtx();
     ctx.enemies.list = [
-      { active: true, pos: new THREE.Vector3(0, 0, -50), vel: new THREE.Vector3(), isBoss: false },
+      { active: true, pos: new THREE.Vector3(0, 0, -50), vel: new THREE.Vector3(), isBoss: false } as any,
     ];
     const w = new Wingman(ctx);
     w.spawn();
     for (let i = 0; i < 20; i++) w.update(0.1, 0); // exceed the fire cooldown
     expect(ctx.proj.spawnBullet).toHaveBeenCalled();
-    const call = ctx.proj.spawnBullet.mock.calls[0][0];
+    const call = (ctx.proj.spawnBullet as any).mock.calls[0][0]!;
     expect(call.isPlayer).toBe(true); // hits enemies, never the player
     expect(call.ally).toBe(true);     // exempt from score + player hitmarker
     expect(call.dmg).toBeGreaterThan(0);

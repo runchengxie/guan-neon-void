@@ -301,7 +301,7 @@ export function createPlayerShip(variantId: string, skinHex: number): ShipModel 
     mounts: a.mounts.map((m) => m.clone()),
     dispose: () => { fillMat.dispose(); lineMat.dispose(); engMat.dispose(); },
   };
-  return group as unknown as ShipModel;
+  return group;
 }
 
 function buildScout(): EnemyShipAssets {

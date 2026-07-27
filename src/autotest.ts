@@ -34,7 +34,7 @@ export class AutotestController {
       enabled = false,
       startWave = 0,
       // 仅用于测试的全局挂载点；保留 any 以避免侵入 globalThis 类型。
-      globalObject = globalThis as any,
+      globalObject = globalThis,
     }: { enabled?: boolean; startWave?: number; globalObject?: any } = {},
   ) {
     this.ctx = ctx;

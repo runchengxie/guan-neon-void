@@ -17,13 +17,13 @@ import {
   unlockProgress,
 } from './progression';
 
-function createStorage(initial = {}) {
+function createStorage(initial = {}): any {
   const values = new Map(Object.entries(initial));
   return {
-    getItem: (key) => (values.has(key) ? values.get(key) : null),
-    setItem: (key, value) => values.set(key, String(value)),
+    getItem: (key: string) => (values.has(key) ? values.get(key) : null),
+    setItem: (key: string, value: string) => values.set(key, String(value)),
     values,
-  };
+  } as any;
 }
 
 describe('normalizeMeta', () => {
@@ -48,7 +48,7 @@ describe('loadMeta', () => {
   it('falls back to the migration default on corrupted or throwing storage', () => {
     expect(loadMeta(createStorage({ [META_KEY]: '{oops' }), { legacyHighScore: 7 }))
       .toEqual({ totalScore: 7 });
-    const broken = { getItem() { throw new Error('denied'); } };
+    const broken = { getItem() { throw new Error('denied'); } } as any;
     expect(loadMeta(broken, { legacyHighScore: 9 })).toEqual({ totalScore: 9 });
   });
 });
@@ -70,7 +70,7 @@ describe('saveMeta / addRunScore', () => {
   });
 
   it('does not throw on a broken storage', () => {
-    const broken = { setItem() { throw new Error('denied'); } };
+    const broken = { setItem() { throw new Error('denied'); } } as any;
     expect(() => saveMeta(broken, { totalScore: 5 })).not.toThrow();
   });
 });
@@ -128,9 +128,9 @@ describe('nextUnlock', () => {
     const gold = SKIN_UNLOCKS.gold;
     const striker = SHIP_UNLOCKS.striker;
     expect(nextUnlock(0)).toEqual({ kind: 'skin', id: 'gold', threshold: gold });
-    expect(nextUnlock(gold - 1).id).toBe('gold');
-    expect(nextUnlock(gold).id).toBe('striker');
-    expect(nextUnlock(striker).threshold).toBe(SKIN_UNLOCKS.crimson);
+    expect(nextUnlock(gold - 1)!.id).toBe('gold');
+    expect(nextUnlock(gold)!.id).toBe('striker');
+    expect(nextUnlock(striker)!.threshold).toBe(SKIN_UNLOCKS.crimson);
   });
 
   it('returns null once every reward is unlocked', () => {

@@ -3,26 +3,26 @@ import { Input } from './input.js';
 import { TouchControls } from './touch-controls.js';
 
 function makeEl() {
-  const listeners = {};
-  const classes = new Set();
+  const listeners: Record<string, any[]> = {};
+  const classes = new Set<string>();
   return {
     style: {},
     classList: {
-      add: (c) => classes.add(c),
-      remove: (c) => classes.delete(c),
-      toggle: (c, on) => {
+      add: (c: any) => classes.add(c),
+      remove: (c: any) => classes.delete(c),
+      toggle: (c: any, on: any) => {
         if (on === undefined) classes.has(c) ? classes.delete(c) : classes.add(c);
         else (on ? classes.add(c) : classes.delete(c));
       },
-      contains: (c) => classes.has(c),
+      contains: (c: any) => classes.has(c),
     },
     setPointerCapture: vi.fn(),
     releasePointerCapture: vi.fn(),
-    addEventListener: (t, fn) => { (listeners[t] ||= []).push(fn); },
+    addEventListener: (t: any, fn: any) => { (listeners[t] ||= []).push(fn); },
     removeEventListener: () => {},
     appendChild: vi.fn(),
     getBoundingClientRect: () => ({ left: 0, top: 0, width: 100, height: 100 }),
-    dispatch: (t, ev) => { (listeners[t] || []).forEach((fn) => fn(ev)); },
+    dispatch: (t: any, ev: any) => { (listeners[t] || []).forEach((fn: any) => fn(ev)); },
   };
 }
 
@@ -33,24 +33,24 @@ function makeDoc() {
   };
 }
 
-let originalWindow;
-let originalDocument;
-let wnd;
-let doc;
-let input;
-let ctx;
+let originalWindow: any;
+let originalDocument: any;
+let wnd: any;
+let doc: any;
+let input: any;
+let ctx: any;
 
 beforeEach(() => {
   originalWindow = globalThis.window;
   originalDocument = globalThis.document;
   wnd = new EventTarget();
   doc = new EventTarget();
-  doc.pointerLockElement = null;
-  doc.exitPointerLock = vi.fn();
+  (doc as any).pointerLockElement = null;
+  (doc as any).exitPointerLock = vi.fn();
   globalThis.window = wnd;
   globalThis.document = doc;
 
-  input = new Input({ requestPointerLock: vi.fn() });
+  input = new Input({ requestPointerLock: vi.fn() } as any);
   ctx = {
     input,
     game: { state: 'playing', hi: 0, score: 0, kills: 0 },
@@ -70,10 +70,10 @@ afterEach(() => {
 
 describe('TouchControls joystick', () => {
   it('steers on pointerdown/move and recenters on pointerup', () => {
-    const tc = new TouchControls(ctx, { documentRef: makeDoc(), settings: { sensitivity: 1 } });
+    const tc = new TouchControls(ctx, { documentRef: makeDoc() as any, settings: { sensitivity: 1, alwaysFire: false } });
     tc.enable();
-    const stick = tc.stick;
-    const ev = (type, id, x, y) => stick.dispatch(type, { pointerId: id, clientX: x, clientY: y, preventDefault() {} });
+    const stick: any = tc.stick;
+    const ev = (type?: any, id?: any, x?: any, y?: any) => stick.dispatch(type, { pointerId: id, clientX: x, clientY: y, preventDefault() {} });
 
     ev('pointerdown', 1, 75, 25);
     expect(tc.stickId).toBe(1);
@@ -91,9 +91,9 @@ describe('TouchControls joystick', () => {
   });
 
   it('releases when the gesture is cancelled (e.g. browser swipe)', () => {
-    const tc = new TouchControls(ctx, { documentRef: makeDoc(), settings: { sensitivity: 1 } });
+    const tc = new TouchControls(ctx, { documentRef: makeDoc() as any, settings: { sensitivity: 1, alwaysFire: false } });
     tc.enable();
-    const stick = tc.stick;
+    const stick: any = tc.stick;
 
     stick.dispatch('pointerdown', { pointerId: 2, clientX: 80, clientY: 20, preventDefault() {} });
     expect(tc.axisX).not.toBe(0);
@@ -106,9 +106,9 @@ describe('TouchControls joystick', () => {
   });
 
   it('ignores pointerup from a pointer it never captured', () => {
-    const tc = new TouchControls(ctx, { documentRef: makeDoc(), settings: { sensitivity: 1 } });
+    const tc = new TouchControls(ctx, { documentRef: makeDoc() as any, settings: { sensitivity: 1, alwaysFire: false } });
     tc.enable();
-    const stick = tc.stick;
+    const stick: any = tc.stick;
 
     stick.dispatch('pointerdown', { pointerId: 3, clientX: 70, clientY: 30, preventDefault() {} });
     stick.dispatch('pointerup', { pointerId: 999 }); // unrelated finger lifts
@@ -117,9 +117,9 @@ describe('TouchControls joystick', () => {
   });
 
   it('releases the pointer capture on lift', () => {
-    const tc = new TouchControls(ctx, { documentRef: makeDoc(), settings: { sensitivity: 1 } });
+    const tc = new TouchControls(ctx, { documentRef: makeDoc() as any, settings: { sensitivity: 1, alwaysFire: false } });
     tc.enable();
-    const stick = tc.stick;
+    const stick: any = tc.stick;
 
     stick.dispatch('pointerdown', { pointerId: 4, clientX: 70, clientY: 30, preventDefault() {} });
     stick.dispatch('pointerup', { pointerId: 4 });
@@ -129,9 +129,9 @@ describe('TouchControls joystick', () => {
 
 describe('TouchControls buttons', () => {
   it('presses and releases the mapped key', () => {
-    const tc = new TouchControls(ctx, { documentRef: makeDoc(), settings: { sensitivity: 1 } });
+    const tc = new TouchControls(ctx, { documentRef: makeDoc() as any, settings: { sensitivity: 1, alwaysFire: false } });
     tc.enable();
-    const dash = tc.btns.dash; // maps to KeySpace
+    const dash: any = tc.btns.dash; // maps to KeySpace
 
     dash.dispatch('pointerdown', { pointerId: 5, preventDefault() {} });
     expect(input.down('Space')).toBe(true);
@@ -142,9 +142,9 @@ describe('TouchControls buttons', () => {
   });
 
   it('clears the key if the press is cancelled mid-hold', () => {
-    const tc = new TouchControls(ctx, { documentRef: makeDoc(), settings: { sensitivity: 1 } });
+    const tc = new TouchControls(ctx, { documentRef: makeDoc() as any, settings: { sensitivity: 1, alwaysFire: false } });
     tc.enable();
-    const dash = tc.btns.dash;
+    const dash: any = tc.btns.dash;
 
     dash.dispatch('pointerdown', { pointerId: 6, preventDefault() {} });
     expect(input.down('Space')).toBe(true);
@@ -153,9 +153,9 @@ describe('TouchControls buttons', () => {
   });
 
   it('keeps the key held while a second finger still touches the button', () => {
-    const tc = new TouchControls(ctx, { documentRef: makeDoc(), settings: { sensitivity: 1 } });
+    const tc = new TouchControls(ctx, { documentRef: makeDoc() as any, settings: { sensitivity: 1, alwaysFire: false } });
     tc.enable();
-    const dash = tc.btns.dash;
+    const dash: any = tc.btns.dash;
 
     dash.dispatch('pointerdown', { pointerId: 7, preventDefault() {} });
     dash.dispatch('pointerdown', { pointerId: 8, preventDefault() {} });

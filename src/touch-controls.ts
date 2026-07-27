@@ -12,25 +12,29 @@ interface ButtonCode {
   btn?: number;
 }
 
+// Cooldown field names on Player, drawn as a fill overlay. Typed so the
+// dynamic `player[cd.cur] / player[cd.max]` reads are type-checked.
+type CdKey = 'dashCd' | 'dashCdMax' | 'novaCd' | 'novaCdMax' | 'flareCd' | 'flareCdMax';
+
 interface HoldButtonDef {
   act: string;
   label: string;
   code: ButtonCode;
-  cd?: [string, string];
+  cd?: [CdKey, CdKey];
 }
 
 interface TapButtonDef {
   act: string;
   label: string;
   code: ButtonCode;
-  cd: [string, string];
+  cd: [CdKey, CdKey];
 }
 
 interface CdEntry {
   btn: HTMLButtonElement;
   fill: HTMLDivElement;
-  cur: string;
-  max: string;
+  cur: CdKey;
+  max: CdKey;
 }
 
 interface TouchSettings {
@@ -268,9 +272,8 @@ export class TouchControls {
     }
 
     // cooldown fills + status badges (replaces the desktop skill bar)
-    const p = player as unknown as Record<string, number>;
     for (const cd of this.cds) {
-      const frac = Math.min(Math.max(p[cd.cur] / p[cd.max], 0), 1);
+      const frac = Math.min(Math.max(player[cd.cur] / player[cd.max], 0), 1);
       cd.fill.style.height = `${frac * 100}%`;
       cd.btn.classList.toggle('oncd', frac > 0);
     }

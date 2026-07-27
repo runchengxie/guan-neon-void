@@ -7,7 +7,7 @@ import {
   submitFeedback,
 } from './feedback.js';
 
-function jsonResponse(data, ok = true, status = 200) {
+function jsonResponse(data: any, ok = true, status = 200) {
   return { ok, status, json: async () => data };
 }
 
@@ -26,7 +26,7 @@ describe('sanitizeFeedback', () => {
 
 describe('submitFeedback', () => {
   it('posts the sanitized payload and returns ok', async () => {
-    const fetchFn = vi.fn(async () => jsonResponse({ ok: true }));
+    const fetchFn = vi.fn(async () => jsonResponse({ ok: true })) as any;
     const result = await submitFeedback({ text: ' 加个二周目吧 ', fetchFn });
     expect(result).toEqual({ ok: true });
     const [url, init] = fetchFn.mock.calls[0];
@@ -35,7 +35,7 @@ describe('submitFeedback', () => {
   });
 
   it('rejects empty feedback before any network call', async () => {
-    const fetchFn = vi.fn();
+    const fetchFn = vi.fn() as any;
     await expect(submitFeedback({ text: '   ', fetchFn })).rejects.toThrow('invalid-feedback');
     expect(fetchFn).not.toHaveBeenCalled();
   });
@@ -43,11 +43,11 @@ describe('submitFeedback', () => {
   it('throws when the endpoint answers with an error or ok=false', async () => {
     await expect(submitFeedback({
       text: '反馈内容',
-      fetchFn: vi.fn(async () => jsonResponse({}, false, 503)),
+      fetchFn: vi.fn(async () => jsonResponse({}, false, 503)) as any,
     })).rejects.toThrow('feedback http 503');
     await expect(submitFeedback({
       text: '反馈内容',
-      fetchFn: vi.fn(async () => jsonResponse({ ok: false })),
+      fetchFn: vi.fn(async () => jsonResponse({ ok: false })) as any,
     })).rejects.toThrow('feedback-rejected');
   });
 });

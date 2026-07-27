@@ -16,3 +16,14 @@ declare global {
 }
 
 export {};
+
+// Minimal ambient shims for Node built-ins used by a couple of headless tests
+// (story-data.test.ts reads portrait SVGs from disk). These avoid pulling in
+// @types/node; they only declare the few functions the tests touch.
+declare module 'node:fs' {
+  export function existsSync(path: any): boolean;
+}
+
+declare module 'node:url' {
+  export function fileURLToPath(url: any): string;
+}

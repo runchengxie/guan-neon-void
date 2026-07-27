@@ -255,8 +255,8 @@ export class Projectiles {
 
   /* ---------------- laser ---------------- */
   // dir: normalized world direction. Damages every sphere on the segment (piercing)
-  laserFrame(active: boolean, origin: THREE.Vector3, dir: THREE.Vector3, dps: number, dt: number): void {
-    if (!active) {
+  laserFrame(active: boolean, origin: THREE.Vector3, dir: THREE.Vector3 | null, dps: number, dt: number): void {
+    if (!active || !dir) {
       if (this.laserOn) {
         this.laserOn = false;
         this.laserGroup.visible = false;

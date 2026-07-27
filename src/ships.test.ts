@@ -4,8 +4,8 @@ import * as THREE from 'three';
 // Ship/boss/powerup builders only need a 2D canvas for the additive glow
 // sprite texture. Stub just those texture factories so geometry construction
 // (the real logic) runs headless.
-vi.mock('./utils.js', async (importActual) => {
-  const actual = await importActual();
+vi.mock('./utils.js', async (importActual: any) => {
+  const actual = await importActual() as any;
   return { ...actual, makeGlowTexture: () => ({}), makeRingTexture: () => ({}) };
 });
 

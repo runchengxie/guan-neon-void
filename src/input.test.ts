@@ -1,13 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Input } from './input.js';
 
-let originalWindow;
-let originalDocument;
-let windowTarget;
-let documentTarget;
-let dom;
+let originalWindow: any;
+let originalDocument: any;
+let windowTarget: any;
+let documentTarget: any;
+let dom: any;
 
-function makeEvent(type, properties = {}) {
+function makeEvent(type: any, properties: any = {}) {
   const event = new Event(type, { cancelable: true });
   for (const [key, value] of Object.entries(properties)) {
     Object.defineProperty(event, key, { configurable: true, value });

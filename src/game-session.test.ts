@@ -3,12 +3,12 @@ import { describe, expect, it, vi } from 'vitest';
 import { GameSession } from './game-session.js';
 
 function createFixture() {
-  const calls = [];
-  const method = (name) => vi.fn((...args) => calls.push([name, ...args]));
+  const calls: any[] = [];
+  const method = (name: any) => vi.fn((...args) => calls.push([name, ...args]));
   const storage = {
     values: new Map([['neonvoid.hi', '250']]),
-    getItem(key) { return this.values.get(key) ?? null; },
-    setItem(key, value) { this.values.set(key, value); },
+    getItem(key: any) { return this.values.get(key) ?? null; },
+    setItem(key: any, value: any) { this.values.set(key, value); },
   };
   const ctx = {
     fx: { reset: method('fx.reset') },
@@ -41,7 +41,7 @@ function createFixture() {
 describe('GameSession', () => {
   it('starts a clean run and locks input outside autotest mode', () => {
     const { ctx, storage } = createFixture();
-    const game = new GameSession(ctx, { storage });
+    const game = new GameSession(ctx as any, { storage: storage as any });
     game.score = 500;
     game.start();
     expect(game.state).toBe('playing');
@@ -52,9 +52,9 @@ describe('GameSession', () => {
 
   it('applies combo scoring and player kill effects', () => {
     const { ctx, storage } = createFixture();
-    const game = new GameSession(ctx, { storage });
+    const game = new GameSession(ctx as any, { storage: storage as any });
     game.registerKill(100);
-    game.registerKill(100, { x: 1 });
+    game.registerKill(100, { x: 1 } as any);
     expect(game.score).toBe(225);
     expect(game.kills).toBe(2);
     expect(ctx.hud.comboPop).toHaveBeenCalledOnce();
@@ -63,7 +63,7 @@ describe('GameSession', () => {
 
   it('stores a new high score during game over', () => {
     const { ctx, storage } = createFixture();
-    const game = new GameSession(ctx, { storage });
+    const game = new GameSession(ctx as any, { storage: storage as any });
     game.score = 400;
     game.finishGameOver();
     expect(game.hi).toBe(400);

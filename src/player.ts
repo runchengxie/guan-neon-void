@@ -2,6 +2,9 @@ import * as THREE from 'three';
 import { clamp, damp, rand, TMP } from './utils.js';
 import { createPlayerShip, POWERUP_DEFS } from './ships.js';
 import type { RuntimeContext } from './types/runtime';
+import type { Projectiles } from './projectiles.js';
+import type { Effects } from './effects.js';
+import type { AudioSys } from './audio.js';
 import type {
   VariantStats,
   ShipModel,
@@ -10,65 +13,6 @@ import type {
   SpawnMissileOptions,
   EnemyEntity,
 } from './types/entities';
-
-// Local (non-exported) view of the still-.js Projectiles API. The contract
-// option shapes (SpawnBulletOptions / SpawnMissileOptions) live in
-// ./types/entities; projectiles.js itself is untyped so its inferred method
-// signatures are over-narrow (e.g. `target = null` infers `target?: null`).
-// This facade lets player.ts call proj with the real contract types.
-type PlayerProjectiles = {
-  spawnBullet(opts: SpawnBulletOptions): void;
-  spawnMissile(opts: SpawnMissileOptions): void;
-  laserFrame(active: boolean, origin: THREE.Vector3, dir: THREE.Vector3 | null, dps: number, dt: number): void;
-  novaBlast(pos: THREE.Vector3): void;
-  launchFlares(player: Player): void;
-};
-
-// Local (non-exported) facades for the still-.js Effects / AudioSys APIs.
-// Like Projectiles, these modules are untyped, so their inferred method
-// signatures are over-narrow (object-arg methods like emit/tone infer a
-// `null` param). The facades give the calls real types without touching the
-// contract in ./types/*.
-type FxEmitOptions = {
-  pos: THREE.Vector3;
-  vel: THREE.Vector3;
-  spread: number;
-  count: number;
-  color: number[];
-  life: number;
-  size: number;
-  drag: number;
-};
-
-type FxFacade = {
-  ring(pos: THREE.Vector3, color: number, a: number, b: number, c: number): void;
-  trail(pos: THREE.Vector3, vel: THREE.Vector3, color: number, a: number, b: number): void;
-  sparks(pos: THREE.Vector3, color: number, n: number): void;
-  shake(amt: number): void;
-  nova(pos: THREE.Vector3): void;
-  flash(pos: THREE.Vector3, color: number, n: number): void;
-  explode(pos: THREE.Vector3, color: number, scale: number): void;
-  shakeEuler: THREE.Euler;
-  emit(opts: FxEmitOptions): void;
-};
-
-type AudioToneOptions = { type: string; f0: number; f1: number; dur: number; vol: number };
-
-type AudioFacade = {
-  alarmTick(dt: number, lowHp: boolean): void;
-  dash(): void;
-  nova(): void;
-  flare(): void;
-  tone(opts: AudioToneOptions): void;
-  pickup(): void;
-  shoot(): void;
-  missile(): void;
-  lockOn(): void;
-  shieldHit(): void;
-  playerHit(): void;
-  explosion(mult: number): void;
-  gameOver(): void;
-};
 
 const _v = new THREE.Vector3();
 const _v2 = new THREE.Vector3();
@@ -88,9 +32,9 @@ export const VARIANT_STATS: Record<string, VariantStats> = {
 
 export class Player {
   ctx: RuntimeContext;
-  proj: PlayerProjectiles;
-  fx: FxFacade;
-  audio: AudioFacade;
+  proj: Projectiles;
+  fx: Effects;
+  audio: AudioSys;
   ship: THREE.Group;
   variantId: string;
   skinHex: number;
@@ -156,9 +100,9 @@ export class Player {
 
   constructor(ctx: RuntimeContext) {
     this.ctx = ctx;
-    this.proj = ctx.proj as unknown as PlayerProjectiles;
-    this.fx = ctx.fx as unknown as FxFacade;
-    this.audio = ctx.audio as unknown as AudioFacade;
+    this.proj = ctx.proj;
+    this.fx = ctx.fx;
+    this.audio = ctx.audio;
     this.ship = new THREE.Group();
     this.variantId = 'interceptor';
     this.skinHex = 0x00f6ff;
@@ -191,7 +135,7 @@ export class Player {
     }
     this.variantId = VARIANT_STATS[variantId] ? variantId : 'interceptor';
     this.skinHex = skinHex;
-    const model = createPlayerShip(this.variantId, skinHex) as unknown as ShipModel;
+    const model = createPlayerShip(this.variantId, skinHex);
     this.model = model;
     this.ship.add(model);
     if (!this.shieldMesh) {
