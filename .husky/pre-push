@@ -1,7 +1,7 @@
-echo "[pre-push] ESLint + Vitest + Vite build"
+echo "[pre-push] Biome + Vitest + Vite build"
 npm run check || exit 1
 
-echo "[pre-push] complexity gate (blocking)"
+echo "[pre-push] 函数级复杂度与长函数门禁（oxlint，阻断）"
 npm run lint:complexity || exit 1
 
 echo "[pre-push] Playwright 冒烟（仅快而稳的 smoke）"
