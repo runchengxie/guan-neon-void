@@ -19,9 +19,12 @@ test('@smoke boots into the menu without errors', async ({ page }) => {
 
   await page.goto('/');
   await page
-    .getByRole('button', { name: '开始游戏' })
+    .locator('#btn-start')
     .waitFor({ state: 'visible', timeout: 15_000 });
   await page.waitForSelector('canvas.game', { timeout: 15_000 });
+
+  // Touch controls are gameplay-only: they must not clutter the homepage.
+  expect(await page.locator('#touch-ui').isVisible()).toBe(false);
 
   expect(errors).toEqual([]);
 });

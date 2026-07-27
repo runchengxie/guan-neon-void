@@ -229,7 +229,7 @@ describe('Player shield bubble', () => {
     p.maxShield = 60; p.shield = 60;
     p.updateShieldFx(1.23);
     expect(p.shieldMesh.visible).toBe(true);
-    expect(p.shieldMesh.material.opacity).toBeCloseTo(0.40, 5);
+    expect(p.shieldMesh.material.opacity).toBeCloseTo(0.14, 5);
     expect(p.shieldMesh.scale.x).toBeGreaterThan(0);
   });
 

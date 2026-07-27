@@ -165,8 +165,9 @@ const hangar = setupHangar(ctx, {
   getTotalScore: () => metaState.totalScore,
 });
 
-// 剧情模式现在是独立开始按钮，而非滑块。forceStory 决定本次开局是否进入剧情：
-// 开始游戏 → 普通模式；剧情模式 → 播放序章。两路都先设置 story.enabled，
+// 菜单第一按钮是「剧情模式」(btn-start-story, 带僚机)，第二是「挑战模式」
+// (btn-start, 无队友)。forceStory 决定本次开局是否进入剧情：剧情模式 → 播放
+// 序章并生成僚机；挑战模式 → 普通模式、无僚机。两路都先设置 story.enabled，
 // 僚机只在 story.enabled 为真时生成。
 function startGame(forceStory: boolean = false) {
   ctx.audio.resume();

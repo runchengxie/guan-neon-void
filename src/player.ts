@@ -290,7 +290,9 @@ export class Player {
       mesh.visible = true;
       const pulse = 1 + Math.sin(time * 3) * 0.03;
       mesh.scale.setScalar((3.8 + ratio * 1.0) * pulse);
-      (mesh.material as THREE.MeshBasicMaterial).opacity = 0.10 + ratio * 0.30;
+      // Very faint "bubble": a whisper of additive glow that only hints at the
+      // shield's thickness instead of a solid shell.
+      (mesh.material as THREE.MeshBasicMaterial).opacity = 0.04 + ratio * 0.10;
     } else {
       mesh.visible = false;
     }
