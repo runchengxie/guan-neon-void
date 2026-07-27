@@ -32,8 +32,8 @@ export const EPILOGUE = {
 // 僚机无线电：战斗中不定期飘出，绝不停下游戏（对应 #comm 行）。
 export const WINGMAN = {
   name: '僚机 · 赤羽',
-  // 暂无僚机独立立绘素材（wingman.webp 未提供），立绘回退到名字首字。
-  portrait: null,
+  // 立绘：AI 僚机的机甲头像，无线电框（#comm-avatar）按 .neutral 解析。
+  portrait: { neutral: '/story/wingman-neutral.svg' },
   lines: [
     '左翼已清空，舰长，保持节奏。',
     '能量回充正常，放心过载推进。',

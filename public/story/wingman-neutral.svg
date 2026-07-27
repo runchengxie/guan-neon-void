@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" role="img" aria-label="僚机 · 赤羽 AI 僚机头像">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="42%" r="68%">
+      <stop offset="0%" stop-color="#0a2230"/>
+      <stop offset="100%" stop-color="#04101a"/>
+    </radialGradient>
+    <linearGradient id="visor" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#39ffa0"/>
+      <stop offset="50%" stop-color="#b6ffe2"/>
+      <stop offset="100%" stop-color="#39ffa0"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#00f6ff"/>
+      <stop offset="100%" stop-color="#39ffa0"/>
+    </linearGradient>
+    <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="2.2" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <!-- backing disc -->
+  <circle cx="60" cy="60" r="58" fill="url(#bg)"/>
+  <circle cx="60" cy="60" r="57" fill="none" stroke="url(#rim)" stroke-width="2" opacity="0.85" filter="url(#glow)"/>
+
+  <!-- antenna (crimson tip = 赤羽) -->
+  <line x1="60" y1="30" x2="60" y2="17" stroke="#39ffa0" stroke-width="3" stroke-linecap="round" filter="url(#glow)"/>
+  <circle cx="60" cy="14" r="4.5" fill="#ff4d6d" filter="url(#glow)"/>
+
+  <!-- helmet -->
+  <path d="M36 52 Q36 33 60 33 Q84 33 84 52 L86 78 Q86 93 60 93 Q34 93 34 78 Z"
+        fill="#0c2733" stroke="url(#rim)" stroke-width="3" filter="url(#glow)"/>
+
+  <!-- side panels -->
+  <rect x="31" y="57" width="6" height="22" rx="3" fill="#0c2733" stroke="#00f6ff" stroke-width="1.5" opacity="0.8"/>
+  <rect x="83" y="57" width="6" height="22" rx="3" fill="#0c2733" stroke="#00f6ff" stroke-width="1.5" opacity="0.8"/>
+
+  <!-- visor (AI eye band) -->
+  <rect x="43" y="55" width="34" height="13" rx="6.5" fill="url(#visor)" filter="url(#glow)"/>
+  <circle cx="53" cy="61.5" r="3" fill="#04101a"/>
+  <circle cx="67" cy="61.5" r="3" fill="#04101a"/>
+
+  <!-- jaw line -->
+  <path d="M48 81 Q60 87 72 81" fill="none" stroke="#39ffa0" stroke-width="2" opacity="0.7" filter="url(#glow)"/>
+</svg>
