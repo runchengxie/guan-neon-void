@@ -12,6 +12,11 @@ import { PROLOGUE, EPILOGUE, WINGMAN, BOSS_TAUNTS } from './story-data.js';
 const PROLOGUE_SEEN_KEY = 'neonvoid.prologueSeen';
 
 // 解析某个情绪对应的立绘 URL：支持字符串（单图）或按情绪分发的映射。
+/**
+ * @param {string | import('./types/entities.ts').PortraitMap | null} portrait
+ * @param {keyof import('./types/entities.ts').PortraitMap} [mood]
+ * @returns {string | null}
+ */
 function portraitUrl(portrait, mood) {
   if (portrait && typeof portrait === 'object') {
     return portrait[mood] || portrait.neutral || Object.values(portrait)[0] || null;
@@ -19,6 +24,10 @@ function portraitUrl(portrait, mood) {
   return portrait || null;
 }
 
+/**
+ * @param {{ name: HTMLElement, portrait: HTMLElement, text: HTMLElement }} el
+ * @param {{ name?: string, text?: string, portrait?: any, mood?: string }} beat
+ */
 function render(el, beat) {
   el.name.textContent = beat.name || '';
   el.text.textContent = beat.text || '';
@@ -42,6 +51,12 @@ function render(el, beat) {
 /* ---------------- non-blocking comms (radio chatter) ---------------- */
 // 这些在战斗中飘出，绝不暂停游戏，落在左侧 #comm 行后自动淡出。
 
+/**
+ * @param {any} ctx 运行时注入的 GameContext（hud 等子系统）
+ * @param {string} name
+ * @param {string} text
+ * @param {{ colorHex?: number, portrait?: any, mood?: string }} [opts]
+ */
 function emitComms(ctx, name, text, { colorHex = 0x00f6ff, portrait = null, mood = undefined } = {}) {
   ctx.hud.comm(name, text, { colorHex, portrait, mood });
 }
@@ -55,6 +70,11 @@ function captainQuip(ctx) {
   emitComms(ctx, `${persona.captain} · 舰长`, line, { colorHex: 0x00f6ff, portrait: persona.portrait });
 }
 
+/**
+ * 僚机无线电：按事件类型选台词组与立绘表情。
+ * @param {any} ctx 运行时注入的 GameContext
+ * @param {'kill' | 'player-hit' | undefined} [eventType] 有事件则精准触发，无则走氛围轮询兜底
+ */
 function wingmanLine(ctx, eventType) {
   const lines = WINGMAN?.lines;
   if (!lines) return;
