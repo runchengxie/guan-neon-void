@@ -290,9 +290,10 @@ export class Player {
       mesh.visible = true;
       const pulse = 1 + Math.sin(time * 3) * 0.03;
       mesh.scale.setScalar((3.8 + ratio * 1.0) * pulse);
-      // Very faint "bubble": a whisper of additive glow that only hints at the
-      // shield's thickness instead of a solid shell.
-      (mesh.material as THREE.MeshBasicMaterial).opacity = 0.04 + ratio * 0.10;
+      // Whisper-thin bubble: only a faint circular boundary, as little glow as
+      // possible. Scales gently with shield so a fuller shield is marginally
+      // more present but never a solid shell.
+      (mesh.material as THREE.MeshBasicMaterial).opacity = 0.02 + ratio * 0.04;
     } else {
       mesh.visible = false;
     }
