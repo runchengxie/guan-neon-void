@@ -185,13 +185,14 @@ export class HUD {
    * @param {CommOptions} [opts]
    */
   comm(name: string, text: string, opts: CommOptions = {}): void {
-    const { colorHex, portrait } = opts;
+    const { colorHex, portrait, mood } = opts;
     const el = this.el.comm;
     const avatar = this.el.commAvatar;
     this.el.commName.textContent = name || '';
     this.el.commText.textContent = text || '';
+    // 立绘解析：字符串直接用；对象按 mood 取图，缺省回退 neutral / 首图。
     const portraitUrl = portrait && typeof portrait === 'object'
-      ? (portrait.neutral || Object.values(portrait)[0] || null)
+      ? ((mood && portrait[mood]) || portrait.neutral || Object.values(portrait)[0] || null)
       : (portrait || null);
     if (portraitUrl) {
       avatar.style.backgroundImage = `url("${portraitUrl}")`;

@@ -42,8 +42,8 @@ function render(el, beat) {
 /* ---------------- non-blocking comms (radio chatter) ---------------- */
 // 这些在战斗中飘出，绝不暂停游戏，落在左侧 #comm 行后自动淡出。
 
-function emitComms(ctx, name, text, { colorHex = 0x00f6ff, portrait = null } = {}) {
-  ctx.hud.comm(name, text, { colorHex, portrait });
+function emitComms(ctx, name, text, { colorHex = 0x00f6ff, portrait = null, mood = undefined } = {}) {
+  ctx.hud.comm(name, text, { colorHex, portrait, mood });
 }
 
 function captainQuip(ctx) {
@@ -56,9 +56,22 @@ function captainQuip(ctx) {
 }
 
 function wingmanLine(ctx) {
-  if (!WINGMAN?.lines?.length) return;
-  const line = WINGMAN.lines[Math.floor(Math.random() * WINGMAN.lines.length)];
-  emitComms(ctx, WINGMAN.name, line, { colorHex: 0x3cff7b, portrait: WINGMAN.portrait });
+  const lines = WINGMAN?.lines;
+  if (!lines) return;
+  // 按当前战场态势推断僚机表情：敌群密集→battle（俏皮狠话），
+  // 否则轮换 serious / neutral / smile，让对话框随情境换脸。
+  const enemies = ctx.enemies?.list || [];
+  const aliveCount = enemies.filter((e) => e.active && !e.isBoss).length;
+  let mood;
+  if (aliveCount >= 5) mood = 'battle';
+  else {
+    const pool = ['serious', 'neutral', 'smile'];
+    mood = pool[Math.floor(Math.random() * pool.length)];
+  }
+  const group = lines[mood] || lines.neutral;
+  if (!group?.length) return;
+  const line = group[Math.floor(Math.random() * group.length)];
+  emitComms(ctx, WINGMAN.name, line, { colorHex: 0x3cff7b, portrait: WINGMAN.portrait, mood });
 }
 
 function bossTaunt(ctx, kind) {

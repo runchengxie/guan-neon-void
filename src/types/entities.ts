@@ -165,6 +165,8 @@ export interface PortraitMap {
 export interface CommOptions {
   colorHex?: number;
   portrait?: string | PortraitMap;
+  // 当 portrait 是情绪映射时，按 mood 取对应立绘（缺省回退 neutral / 首图）。
+  mood?: keyof PortraitMap;
 }
 
 // Gameplay stats the HUD reads off the session (ctx.game is still .js/any).
