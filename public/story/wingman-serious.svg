@@ -6,37 +6,47 @@
     </radialGradient>
     <linearGradient id="visor" x1="0" y1="0" x2="1" y2="0">
       <stop offset="0%" stop-color="#39ffa0"/>
-      <stop offset="50%" stop-color="#c7fff0"/>
+      <stop offset="50%" stop-color="#d6fff2"/>
       <stop offset="100%" stop-color="#39ffa0"/>
     </linearGradient>
     <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0%" stop-color="#00f6ff"/>
       <stop offset="100%" stop-color="#39ffa0"/>
     </linearGradient>
+    <radialGradient id="blush" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ff9bb3" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#ff9bb3" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="eye" cx="38%" cy="32%" r="70%">
+      <stop offset="0%" stop-color="#eafff7"/>
+      <stop offset="100%" stop-color="#39ffa0"/>
+    </radialGradient>
     <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
       <feGaussianBlur stdDeviation="2.1" result="b"/>
       <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
     </filter>
   </defs>
 
-  <!-- backing disc -->
   <circle cx="60" cy="60" r="58" fill="url(#bg)"/>
   <circle cx="60" cy="60" r="57" fill="none" stroke="url(#rim)" stroke-width="2.4" opacity="0.95" filter="url(#glow)"/>
 
-  <!-- antenna (crimson tip = 赤羽) -->
-  <line x1="60" y1="32" x2="60" y2="18" stroke="#39ffa0" stroke-width="3" stroke-linecap="round" filter="url(#glow)"/>
-  <circle cx="60" cy="15" r="4.5" fill="#ff4d6d" filter="url(#glow)"/>
+  <path d="M30 50 Q14 64 22 86 Q30 74 36 66 Z" fill="#0c2733" stroke="url(#rim)" stroke-width="2" filter="url(#glow)"/>
+  <path d="M90 50 Q106 64 98 86 Q90 74 84 66 Z" fill="#0c2733" stroke="url(#rim)" stroke-width="2" filter="url(#glow)"/>
+  <path d="M60 30 Q56 18 62 12" fill="none" stroke="#39ffa0" stroke-width="2.6" stroke-linecap="round" filter="url(#glow)"/>
+  <circle cx="62" cy="12" r="4" fill="#ff4d6d" filter="url(#glow)"/>
 
-  <!-- chubby Q-version helmet -->
-  <path d="M30 56 Q30 30 60 30 Q90 30 90 56 L90 80 Q90 96 60 96 Q30 96 30 80 Z"
+  <path d="M32 54 Q32 34 60 34 Q88 34 88 54 L88 78 Q88 94 60 94 Q32 94 32 78 Z"
         fill="#0c2733" stroke="url(#rim)" stroke-width="3" filter="url(#glow)"/>
 
-  <!-- straight visor brow line to read "focused" -->
-  <rect x="38" y="51" width="44" height="20" rx="9" fill="url(#visor)" filter="url(#glow)"/>
-  <!-- focused: flat level eyes -->
-  <line x1="47" y1="61" x2="59" y2="61" stroke="#04101a" stroke-width="2.6" stroke-linecap="round"/>
-  <line x1="61" y1="61" x2="73" y2="61" stroke="#04101a" stroke-width="2.6" stroke-linecap="round"/>
+  <circle cx="43" cy="75" r="8" fill="url(#blush)"/>
+  <circle cx="77" cy="75" r="8" fill="url(#blush)"/>
 
-  <!-- small flat, set mouth -->
-  <path d="M53 81 Q60 80 67 81" fill="none" stroke="#39ffa0" stroke-width="2.2" opacity="0.85" filter="url(#glow)"/>
+  <!-- focused straight eyes -->
+  <circle cx="50" cy="64" r="6.8" fill="url(#eye)" filter="url(#glow)"/>
+  <circle cx="70" cy="64" r="6.8" fill="url(#eye)" filter="url(#glow)"/>
+  <circle cx="52" cy="62" r="1.8" fill="#ffffff"/>
+  <circle cx="72" cy="62" r="1.8" fill="#ffffff"/>
+
+  <!-- small set mouth -->
+  <path d="M55 81 Q60 80 65 81" fill="none" stroke="#39ffa0" stroke-width="2.2" opacity="0.9" filter="url(#glow)"/>
 </svg>

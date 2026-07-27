@@ -653,8 +653,13 @@ export class Player {
     const cam = this.ctx.camera;
     const fx = this.fx;
 
+    // 竖屏（窄高比）下把相机拉远、视野放大，飞机显得小一些，看到更多战场。
+    const portrait = cam.aspect < 1;
+    const followZ = portrait ? 15.5 : 10.2;
+    const followY = portrait ? 3.4 : 2.6;
+
     if (!this.dead) {
-      _v.set(0, 2.6, 10.2).applyQuaternion(this.ship.quaternion);
+      _v.set(0, followY, followZ).applyQuaternion(this.ship.quaternion);
       _v2.copy(this.pos).add(_v);
       cam.position.lerp(_v2, 1 - Math.exp(-20 * dt));
       this.camQuat.slerp(this.ship.quaternion, 1 - Math.exp(-18 * dt));
@@ -667,7 +672,7 @@ export class Player {
     _q.setFromEuler(fx.shakeEuler);
     cam.quaternion.copy(this.camQuat).multiply(_q);
 
-    const targetFov = 72 + (this.boosting ? 10 : 0) + this.dashKick * 12;
+    const targetFov = (portrait ? 82 : 72) + (this.boosting ? 10 : 0) + this.dashKick * 12;
     cam.fov = damp(cam.fov, targetFov, 7, dt);
     cam.updateProjectionMatrix();
   }
