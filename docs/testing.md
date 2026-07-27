@@ -4,7 +4,7 @@
 
 项目使用三层自动检查：
 
-1. ESLint 检查未使用变量、重复导入、可疑表达式和基础代码规范
+1. Biome 检查未使用变量、重复导入、可疑表达式和基础代码规范（覆盖 `src/**/*.ts` 与工具 `.js`/`.mjs`）
 2. Vitest 验证纯规则、状态变更和输入生命周期
 3. Playwright 在 Chromium 中验证 WebGL 页面、自动驾驶、控制台异常和运行指标
 
@@ -83,8 +83,8 @@ npm run check:all
 
 本地 `pre-push` 钩子（`.husky/pre-push`）承担质量门禁，推送前依次运行：
 
-- `npm run check`（ESLint、Vitest、生产构建）
-- `npm run lint:complexity`（复杂度、嵌套深度和长函数，零警告阻断）
+- `npm run check`（Biome 检查、Vitest、生产构建）
+- `npm run lint:complexity`（oxlint 函数级复杂度检查，错误级阻断）
 - `npm run test:e2e:smoke`（仅 `@smoke` 标记的快而稳浏览器用例）
 
 涉及画面、输入、音频、自动测试或玩法节奏的改动，提交前也要跑 `npm run test:e2e` 完成手工回归清单。

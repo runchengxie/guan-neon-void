@@ -4,7 +4,7 @@
 
 ## 项目定位
 
-NEON VOID 是一个基于 Three.js、Vite 和原生浏览器 API 的单页 3D 游戏。项目使用 JavaScript ES 模块，不使用前端框架，也没有服务端运行时。
+NEON VOID 是一个基于 Three.js、Vite 和原生浏览器 API 的单页 3D 游戏。游戏源码使用 TypeScript（`.ts`），导入语句保留 `.js` 扩展名以适配打包器解析。项目不使用前端框架，也没有服务端运行时。
 
 当前实现重视运行时性能，主要手段包括对象池、实例化网格、合并几何体、共享材质和复用临时向量。修改相关代码时需要保留这些约束，避免在每帧更新路径中频繁创建对象。
 
@@ -27,16 +27,16 @@ npm run check:all
 
 ## 代码组织
 
-- `src/main.js` 负责渲染初始化、系统装配、顶层事件和主循环
-- `src/game-session.js`、`src/hangar.js`、`src/upgrade-screen.js` 和 `src/autotest.js` 负责入口文件提取出的浏览器流程
-- `src/waves.js`、`src/boss-rules.js`、`src/drops.js`、`src/scoring.js`、`src/collision.js` 和 `src/homing.js` 保存可独立测试的规则
-- `src/player.js` 负责玩家状态、移动、武器和技能
-- `src/enemies.js` 负责敌机对象池、运行时行为和协调
-- `src/projectiles.js` 负责子弹、导弹、热诱弹、激光和运行时碰撞
-- `src/ships.js` 负责程序化模型、材质和资源缓存
-- `src/environment.js`、`src/effects.js`、`src/audio.js` 和 `src/hud.js` 分别负责场景、特效、声音和界面
-- `src/story.js` 与 `src/story-data.js` 负责剧情覆盖层与台词数据，`src/hud.js` 提供 `comm()` 非阻塞通讯。这些模块面向界面，不进入纯规则层
-- `src/input.js`、`src/upgrades.js` 和 `src/utils.js` 应尽量保持小型、明确并便于单元测试
+- `src/main.ts` 负责渲染初始化、系统装配、顶层事件和主循环
+- `src/game-session.ts`、`src/hangar.ts`、`src/upgrade-screen.ts` 和 `src/autotest.ts` 负责入口文件提取出的浏览器流程
+- `src/waves.ts`、`src/boss-rules.ts`、`src/drops.ts`、`src/scoring.ts`、`src/collision.ts` 和 `src/homing.ts` 保存可独立测试的规则
+- `src/player.ts` 负责玩家状态、移动、武器和技能
+- `src/enemies.ts` 负责敌机对象池、运行时行为和协调
+- `src/projectiles.ts` 负责子弹、导弹、热诱弹、激光和运行时碰撞
+- `src/ships.ts` 负责程序化模型、材质和资源缓存
+- `src/environment.ts`、`src/effects.ts`、`src/audio.ts` 和 `src/hud.ts` 分别负责场景、特效、声音和界面
+- `src/story.ts` 与 `src/story-data.ts` 负责剧情覆盖层与台词数据，`src/hud.ts` 提供 `comm()` 非阻塞通讯。这些模块面向界面，不进入纯规则层
+- `src/input.ts`、`src/upgrades.ts` 和 `src/utils.ts` 应尽量保持小型、明确并便于单元测试
 
 新增功能应放入职责最接近的模块。不要继续把独立功能堆入 `main.js` 或 `EnemyManager`。当一个模块同时承担状态管理、资源创建、规则计算和界面副作用时，应先提取纯逻辑，再拆分运行时对象。
 
@@ -52,7 +52,7 @@ npm run check:all
 - 共享临时对象不能跨函数调用长期保存，也不能作为持久状态引用
 - 不要为了套用设计模式增加通用容器、服务定位器或多层转发
 
-PEP 8 和 basedpyright 面向 Python，本项目不适用。JavaScript 侧的等价质量工具应围绕 ESLint、格式化检查、类型检查、Vitest 和浏览器端测试建设。
+PEP 8 和 basedpyright 面向 Python，本项目不适用。TypeScript 侧的质量工具以 Biome 为主（静态检查、风格统一）、类型检查以 `tsc --noEmit` 为主，配合 Vitest 单元测试与 Playwright 浏览器端测试。Biome 的配置文件是 `biome.json`，格式化当前未启用，只做静态检查。
 
 ## 文档风格
 

@@ -9,7 +9,7 @@ NEON VOID 是一款运行在浏览器中的 3D 霓虹科幻太空狗斗游戏。
 - 3 款可选机体与 9 种霓虹涂装，选择结果保存在浏览器本地存储中
 - 局外成长系统：每局得分累计为累计得分，按阶梯解锁机体（重锤、幻影）和奖励涂装（鎏金、绯红、樱瓣粉）
 - 共享在线排行榜：游戏结束后可上传成绩查看名次，主菜单可查看前 20 名
-- 许愿池：主菜单可提交建议、吐槽或新点子，反馈发往同源的 `functions/api/feedback.js` 并写入绑定的 KV 命名空间
+- 许愿池：主菜单可提交建议、吐槽或新点子，反馈发往同源的 `functions/api/feedback.ts` 并写入绑定的 KV 命名空间
 - 设置面板（主菜单与暂停界面均可进入）：触屏灵敏度、常驻开火、画质高低切换，全部本地持久化
 - 波次生存玩法，每 5 波出现一次首领战
 - 5 类普通敌机，包括侦察机、自爆蜂、炮艇、重型舰和精英导弹艇
@@ -18,8 +18,10 @@ NEON VOID 是一款运行在浏览器中的 3D 霓虹科幻太空狗斗游戏。
 - 闪避冲刺、热诱弹和新星爆弹三种主动技能
 - 12 种可叠加升级，每 2 波及击破首领后提供一次三选一强化
 - 结构修复、护盾充能、火力升级和导弹补给四类掉落物
+- 僚机系统（`Wingman`）：可在战斗中提供火力支援的同伴单位
 - 剧情模式（默认开启，菜单可切快速开始，`?story` 强制开启）与非阻塞通讯唠叨，对话出现在序章、首领登场和战斗间歇，不暂停游戏
 - 锁定提示、提前量指示、辅助瞄准、雷达、方向提示和导弹预警
+- 主题与渲染：霓虹暗场为主，另含墨水屏（E-ink）浅色主题与黑洞引力透镜效果。场景中只有一个黑洞，位于远处的背景空域，不会出现在玩家的飞行路径上。引力透镜只在高画质下开启，且只扭曲黑洞背后的星空背景，前景的飞机、敌机和陨石保持原样不被拉弯，效果接近电影里的爱因斯坦环与暖色吸积盘光弧
 - PWA 支持：手机可添加到主屏幕并离线游玩（Service Worker 自动更新）
 - 基于对象池、合并几何体和实例化网格的性能优化
 
@@ -38,8 +40,9 @@ npm install
 | 命令 | 用途 |
 | --- | --- |
 | `npm run dev` | 启动本地开发服务器 |
-| `npm run lint` | 运行 ESLint 错误检查 |
-| `npm run lint:complexity` | 复杂度、嵌套深度和长函数检查由 pre-push 钩子以零警告阻断。CI 只做构建与部署，不跑测试门禁 |
+| `npm run lint` | 运行 Biome 静态检查（覆盖 `src/**/*.ts` 与工具 `.js`/`.mjs`） |
+| `npm run lint:fix` | 自动修复 Biome 可修复的问题 |
+| `npm run lint:complexity` | 运行 oxlint 做函数级复杂度检查（圈复杂度上限 20、嵌套深度 4、单函数 120 行）。错误级阻断合并，用于防止巨型函数继续膨胀。长文件门禁由 Biome 的 `noExcessiveLinesPerFile` 作为警告提示 |
 | `npm test` | 运行 Vitest 单元测试 |
 | `npm run test:watch` | 监听文件变化并重复运行单元测试 |
 | `npm run test:e2e` | 运行 Playwright 浏览器冒烟测试 |
@@ -49,7 +52,7 @@ npm install
 | `npm run icons` | 由内置 SVG 重新生成 PWA 图标 PNG（依赖 sharp） |
 | `npm run build` | 构建生产版本，输出到 `dist/` |
 | `npm run preview` | 本地预览生产构建 |
-| `npm run check` | 运行 ESLint、单元测试和生产构建 |
+| `npm run check` | 运行 Biome 检查、单元测试和生产构建 |
 | `npm run check:all` | 运行基础检查和浏览器冒烟测试 |
 | `npm run deploy` | 构建并部署到 Cloudflare Pages |
 
@@ -57,9 +60,9 @@ Wrangler 已作为开发依赖固定在锁文件中。执行 `npm run deploy` �
 
 ## 许愿池与后端函数
 
-主菜单可提交反馈（建议、吐槽或新点子），发往同源的 `functions/api/feedback.js` 并写入绑定的 KV 命名空间。查看反馈走部署后的 `/feedback-admin.html`（需查看口令）。
+主菜单可提交反馈（建议、吐槽或新点子），发往同源的 `functions/api/feedback.ts` 并写入绑定的 KV 命名空间。查看反馈走部署后的 `/feedback-admin.html`（需查看口令）。
 
-排行榜（`src/leaderboard.js`）走独立的外部 Worker `guan-arcade-api`，与许愿池互不依赖。KV 命名空间、查看口令的部署与配置步骤见 [docs/maintenance.md](docs/maintenance.md)。
+排行榜（`src/leaderboard.ts`）走独立的外部 Worker `guan-arcade-api`，与许愿池互不依赖。KV 命名空间、查看口令的部署与配置步骤见 [docs/maintenance.md](docs/maintenance.md)。
 
 ## 操作方式
 

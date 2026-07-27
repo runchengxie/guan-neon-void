@@ -4,12 +4,12 @@
 
 本轮完成以下工程改造：
 
-- 引入 ESLint 10 平面配置，启用未使用变量、重复导入和可疑表达式检查
-- 增加独立复杂度报告，标记高复杂度、深层嵌套和长函数
+- 引入 Biome 作为统一的静态检查与格式化工具，覆盖 `src/**/*.ts` 与工具 `.js`/`.mjs`（取代原先只管 `.js` 的 ESLint，补上此前缺失的 TypeScript 源码检查）
+- 长文件门禁（`noExcessiveLinesPerFile`）作为警告提示，标记历史大文件
 - 将 Vite 移入开发依赖
 - 将 Wrangler 固定为开发依赖并更新锁文件
 - 提取得分、波次、首领、掉落、碰撞和导弹转向规则
-- 从 `main.js` 提取游戏状态、机库、升级界面和自动测试
+- 从 `main.ts` 提取游戏状态、机库、升级界面和自动测试
 - 增加 Playwright Chromium 冒烟测试、失败追踪和截图
 - 增加 30 秒稳定性测试入口
 - 增加帧时间、对象池和编队分离统计
@@ -18,9 +18,9 @@
 
 ## 质量门禁
 
-`npm run check` 现在依次执行 ESLint、Vitest 和生产构建。`npm run check:all` 会继续运行 Playwright 浏览器冒烟测试。
+`npm run check` 现在依次执行 Biome 检查、Vitest 和生产构建。`npm run check:all` 会继续运行 Playwright 浏览器冒烟测试。
 
-ESLint 错误规则作为 CI 门禁。复杂度规则通过 `npm run lint:complexity` 单独输出报告，暂时不阻止合并。这样可以暴露历史大函数，同时避免一次 PR 为了消除数字而改写全部战斗逻辑。
+Biome 的推荐规则作为 CI 门禁（错误级别阻断合并）。函数级复杂度检查由 oxlint 承担（`npm run lint:complexity`，圈复杂度上限 20、嵌套深度 4、单函数 120 行，错误级阻断），补足 Biome 不提供圈复杂度指标的缺口。长文件门禁（`noExcessiveLinesPerFile`）在 Biome 侧作为警告提示，暂不阻断，用于暴露历史大文件并推动后续拆分。
 
 Wrangler 已固定在项目依赖中，团队成员不会因全局安装版本不同得到不同部署行为。
 
@@ -47,7 +47,7 @@ Playwright 冒烟测试会检查对象池没有耗尽。30 秒稳定性测试额
 
 ## 许愿池部署
 
-许愿池把玩家反馈发往同源的 Cloudflare Pages Function（`functions/api/feedback.js`），由它写入一个 KV 命名空间。排行榜（`src/leaderboard.js`）走独立的外部 Worker `guan-arcade-api`，二者互不依赖。
+许愿池把玩家反馈发往同源的 Cloudflare Pages Function（`functions/api/feedback.ts`），由它写入一个 KV 命名空间。排行榜（`src/leaderboard.ts`）走独立的外部 Worker `guan-arcade-api`，二者互不依赖。
 
 部署前需要一个 KV 命名空间。仓库已包含 `wrangler.toml`，用 `[[kv_namespaces]]` 把 `FEEDBACK_KV` 绑定到 neonvoid 项目，所以正常 `npm run deploy` 就会自动生效，无需再手动在仪表盘绑定：
 

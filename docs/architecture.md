@@ -3,7 +3,7 @@
 
 ## 总体结构
 
-项目是一个由 Vite 构建的浏览器端单页游戏。`src/main.js` 创建 Three.js 渲染器、场景、相机和后处理管线，实例化运行时系统，并驱动主循环。
+项目是一个由 Vite 构建的浏览器端单页游戏。`src/main.ts` 创建 Three.js 渲染器、场景、相机和后处理管线，实例化运行时系统，并驱动主循环。
 
 游戏规则已逐步从浏览器副作用中分离。纯规则模块不访问 DOM、WebGL、音频或本地存储，可以在 Node.js 中直接测试。运行时模块负责把规则结果应用到 Three.js 对象和界面。
 
@@ -45,7 +45,7 @@
 | `leaderboard.js` | 排行榜昵称与分数校验、响应清洗和 API 封装 |
 | `feedback.js` | 许愿池反馈文本校验与同源 `/api/feedback` 提交封装（fail-soft） |
 
-`functions/api/feedback.js` 是同源 Cloudflare Pages Function：`POST` 写入绑定的 `FEEDBACK_KV` 命名空间，`GET`（需 `FEEDBACK_VIEW_TOKEN` 口令）列出历史反馈供 `/feedback-admin.html` 查看。排行榜的后端 `guan-arcade-api` 是独立外部 Worker，二者互不依赖。
+`functions/api/feedback.ts` 是同源 Cloudflare Pages Function：`POST` 写入绑定的 `FEEDBACK_KV` 命名空间，`GET`（需 `FEEDBACK_VIEW_TOKEN` 口令）列出历史反馈供 `/feedback-admin.html` 查看。排行榜的后端 `guan-arcade-api` 是独立外部 Worker，二者互不依赖。
 
 `EnemyManager` 和 `Projectiles` 仍保存对象池与运行时更新，但数值决策和碰撞数学由规则层提供。
 
