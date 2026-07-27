@@ -205,7 +205,8 @@ export class HUD {
     }
     if (colorHex !== undefined) {
       const hex = `#${colorHex.toString(16).padStart(6, '0')}`;
-      avatar.style.boxShadow = `0 0 12px ${hex}`;
+      // 头像方块用柔和阴影（去霓虹光晕，保留萌妹头像本色）；名字/文字仍带主题色辉光。
+      avatar.style.boxShadow = '0 1px 3px rgba(0, 0, 0, 0.18)';
       this.el.commName.style.color = hex;
       this.el.commName.style.textShadow = `0 0 10px ${hex}`;
     }
