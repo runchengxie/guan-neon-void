@@ -1,13 +1,69 @@
 import * as THREE from 'three';
 import { rand, clamp, makeGlowTexture, makeRingTexture, TMP } from './utils.js';
+import type { RuntimeContext } from './types/runtime.js';
 
 const MAX_PARTICLES = 6000;
+
+interface EmitOptions {
+  pos: THREE.Vector3;
+  vel?: THREE.Vector3 | null;
+  spread?: number;
+  count?: number;
+  color?: number[];
+  life?: number;
+  lifeJitter?: number;
+  size?: number;
+  sizeJitter?: number;
+  drag?: number;
+}
+
+interface SpriteOptions {
+  pos: THREE.Vector3;
+  hex: number;
+  s0: number;
+  s1: number;
+  life: number;
+  ring: boolean;
+  opacity?: number;
+}
+
+interface SpriteSlot {
+  sprite: THREE.Sprite;
+  mat: THREE.SpriteMaterial;
+  ring: boolean;
+  life: number;
+  maxLife: number;
+  s0: number;
+  s1: number;
+  active: boolean;
+  baseOpacity: number;
+}
 
 // One CPU-simulated Points cloud for every spark/explosion/trail particle in the
 // game (single draw call), plus a small pool of additive sprites for flashes and
 // shockwave rings.
 export class Effects {
-  constructor(ctx) {
+  ctx: RuntimeContext;
+  n: number;
+  pos: Float32Array;
+  col: Float32Array;
+  size: Float32Array;
+  vel: Float32Array;
+  life: Float32Array;
+  maxLife: Float32Array;
+  drag: Float32Array;
+  baseCol: Float32Array;
+  points: THREE.Points;
+  glowTex: THREE.Texture;
+  ringTex: THREE.Texture;
+  sprites: SpriteSlot[];
+  novaMesh: THREE.LineSegments;
+  novaT: number;
+  novaPos!: THREE.Vector3;
+  trauma: number;
+  shakeEuler: THREE.Euler;
+
+  constructor(ctx: RuntimeContext) {
     this.ctx = ctx;
     const scene = ctx.scene;
 
@@ -93,7 +149,7 @@ export class Effects {
   }
 
   /* ---------- particles ---------- */
-  emit({ pos, vel = null, spread = 10, count = 10, color = [1, 1, 1], life = 0.7, lifeJitter = 0.5, size = 3, sizeJitter = 0.5, drag = 1.5 }) {
+  emit({ pos, vel = null, spread = 10, count = 10, color = [1, 1, 1], life = 0.7, lifeJitter = 0.5, size = 3, sizeJitter = 0.5, drag = 1.5 }: EmitOptions) {
     for (let k = 0; k < count; k++) {
       if (this.n >= MAX_PARTICLES) {
         this.ctx.metrics?.recordPoolMiss('particles');
@@ -124,7 +180,7 @@ export class Effects {
   }
 
   /* composite effects */
-  explode(pos, hex, power = 1) {
+  explode(pos: THREE.Vector3, hex: number, power = 1) {
     const c = TMP.c1.setHex(hex);
     this.emit({ pos, spread: 26 * power, count: Math.floor(26 * power), color: [c.r * 2.5, c.g * 2.5, c.b * 2.5], life: 0.7, size: 3.4 * power, drag: 2.2 });
     this.emit({ pos, spread: 12 * power, count: Math.floor(10 * power), color: [3, 3, 3], life: 0.35, size: 2.6 * power, drag: 2 });
@@ -134,26 +190,26 @@ export class Effects {
     this.shake(clamp(0.45 * power * (1 - d / 300), 0, 0.5));
   }
 
-  sparks(pos, hex, count = 6) {
+  sparks(pos: THREE.Vector3, hex: number, count = 6) {
     const c = TMP.c1.setHex(hex);
     this.emit({ pos, spread: 16, count, color: [c.r * 2.6, c.g * 2.6, c.b * 2.6], life: 0.3, size: 2, drag: 3 });
   }
 
-  trail(pos, vel, hex, size = 1.6, life = 0.4) {
+  trail(pos: THREE.Vector3, vel: THREE.Vector3, hex: number, size = 1.6, life = 0.4) {
     const c = TMP.c1.setHex(hex);
     this.emit({ pos, vel, spread: 1.5, count: 1, color: [c.r * 1.8, c.g * 1.8, c.b * 1.8], life, size, drag: 1.2 });
   }
 
-  flash(pos, hex, scale) {
+  flash(pos: THREE.Vector3, hex: number, scale: number) {
     this.spawnSprite({ pos, hex, s0: scale * 0.4, s1: scale, life: 0.18, ring: false, opacity: 0.95 });
   }
 
-  ring(pos, hex, s0, s1, life = 0.45) {
+  ring(pos: THREE.Vector3, hex: number, s0: number, s1: number, life = 0.45) {
     this.spawnSprite({ pos, hex, s0, s1, life, ring: true, opacity: 0.85 });
   }
 
-  spawnSprite({ pos, hex, s0, s1, life, ring, opacity = 1 }) {
-    let slot = null;
+  spawnSprite({ pos, hex, s0, s1, life, ring, opacity = 1 }: SpriteOptions) {
+    let slot: SpriteSlot | null = null;
     for (const s of this.sprites) {
       if (!s.active && s.ring === ring) { slot = s; break; }
     }
@@ -169,7 +225,7 @@ export class Effects {
     slot.baseOpacity = opacity;
   }
 
-  nova(pos) {
+  nova(pos: THREE.Vector3) {
     this.novaT = 0;
     this.novaPos = pos.clone();
     this.novaMesh.visible = true;
@@ -180,11 +236,11 @@ export class Effects {
     this.shake(0.55);
   }
 
-  shake(amount) {
+  shake(amount: number) {
     this.trauma = clamp(this.trauma + amount, 0, 1);
   }
 
-  update(dt, time) {
+  update(dt: number, time: number) {
     /* particles */
     let n = this.n;
     for (let i = 0; i < n; i++) {
@@ -247,7 +303,7 @@ export class Effects {
         const t = this.novaT / T_END;
         const e = 1 - (1 - t) * (1 - t) * (1 - t);
         this.novaMesh.scale.setScalar(4 + e * 240);
-        this.novaMesh.material.opacity = 1 - t;
+        (this.novaMesh.material as THREE.LineBasicMaterial).opacity = 1 - t;
       }
     }
 

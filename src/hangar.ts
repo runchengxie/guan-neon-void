@@ -1,5 +1,5 @@
 
-import { VARIANT_STATS } from './player';
+import { VARIANT_STATS } from './player.js';
 import { PLAYER_VARIANTS, SKINS } from './ships.js';
 import {
   UNLOCK_ALL,
@@ -9,27 +9,39 @@ import {
   shipUnlockThreshold,
   skinUnlockThreshold,
   unlockProgress,
-} from './progression';
+} from './progression.js';
+import type { RuntimeContext } from './types/runtime.js';
 
-const fmt = (n) => n.toLocaleString('zh-CN');
+const fmt = (n: number) => n.toLocaleString('zh-CN');
 
-export function setupHangar(ctx, {
+interface HangarConfig {
+  ship: string;
+  skin: string;
+  [key: string]: unknown;
+}
+
+export function setupHangar(ctx: RuntimeContext, {
   documentRef = document,
   storage = localStorage,
   search = location.search,
-  getTotalScore = /** @type {() => number} */ (() => 0),
+  getTotalScore = (): number => 0,
+}: {
+  documentRef?: Document;
+  storage?: Storage;
+  search?: string;
+  getTotalScore?: () => number;
 } = {}) {
-  const get = (id) => documentRef.getElementById(id);
-  let config;
+  const get = (id: string): HTMLElement | null => documentRef.getElementById(id);
+  let config: HangarConfig;
   try {
-    config = JSON.parse(storage.getItem('neonvoid.cfg') || '{}');
+    config = JSON.parse(storage.getItem('neonvoid.cfg') || '{}') as HangarConfig;
   } catch {
-    config = {};
+    config = { ship: 'interceptor', skin: 'cyan' };
   }
 
   const query = new URLSearchParams(search);
-  if (query.get('ship')) config.ship = query.get('ship');
-  if (query.get('skin')) config.skin = query.get('skin');
+  if (query.get('ship')) config.ship = query.get('ship') as string;
+  if (query.get('skin')) config.skin = query.get('skin') as string;
   if (!PLAYER_VARIANTS.some((variant) => variant.id === config.ship)) config.ship = 'interceptor';
   if (!SKINS.some((skin) => skin.id === config.skin)) config.skin = 'cyan';
 
@@ -39,13 +51,13 @@ export function setupHangar(ctx, {
     if (!isSkinUnlocked(config.skin, total)) config.skin = 'cyan';
   };
 
-  const showShipDesc = (variant) => {
+  const showShipDesc = (variant: typeof PLAYER_VARIANTS[number]) => {
     const stats = VARIANT_STATS[variant.id];
-    get('ship-desc').textContent =
+    get('ship-desc')!.textContent =
       `${variant.desc} · 结构 ${stats.hp} · 护盾 ${stats.shield} · 速度 ${Math.round(stats.speed * 100)}% · 火力 ${Math.round(stats.dmg * 100)}%`;
   };
 
-  const showLockHint = (el, threshold) => {
+  const showLockHint = (el: HTMLElement, threshold: number) => {
     const { remaining } = unlockProgress(threshold, getTotalScore());
     el.textContent =
       `未解锁 · 需累计 ${fmt(threshold)} 分（当前 ${fmt(getTotalScore())}，还差 ${fmt(remaining)}）`;
@@ -53,17 +65,17 @@ export function setupHangar(ctx, {
 
   const refresh = () => {
     const total = getTotalScore();
-    for (const button of /** @type {NodeListOf<HTMLButtonElement>} */ (documentRef.querySelectorAll('.ship-btn'))) {
-      const unlocked = isShipUnlocked(button.dataset.id, total);
+    for (const button of documentRef.querySelectorAll<HTMLButtonElement>('.ship-btn')) {
+      const unlocked = isShipUnlocked(button.dataset.id!, total);
       button.classList.toggle('locked', !unlocked);
       button.classList.toggle('active', button.dataset.id === config.ship);
     }
-    for (const button of /** @type {NodeListOf<HTMLButtonElement>} */ (documentRef.querySelectorAll('.skin-btn'))) {
-      const unlocked = isSkinUnlocked(button.dataset.id, total);
+    for (const button of documentRef.querySelectorAll<HTMLButtonElement>('.skin-btn')) {
+      const unlocked = isSkinUnlocked(button.dataset.id!, total);
       button.classList.toggle('locked', !unlocked);
       button.classList.toggle('active', button.dataset.id === config.skin);
       const skin = SKINS.find((item) => item.id === button.dataset.id);
-      button.title = unlocked ? skin.name : `${skin.name} · 累计 ${fmt(skinUnlockThreshold(skin.id))} 分解锁`;
+      button.title = unlocked ? skin!.name : `${skin!.name} · 累计 ${fmt(skinUnlockThreshold(skin!.id))} 分解锁`;
     }
     refreshUnlockHint(total);
   };
@@ -71,7 +83,7 @@ export function setupHangar(ctx, {
   // Persistent "next unlock" line so the meta loop stays visible without
   // forcing the player to click a locked item. Shows a debug note while the
   // temporary UNLOCK_ALL bypass is on.
-  const refreshUnlockHint = (total) => {
+  const refreshUnlockHint = (total: number) => {
     const el = get('unlock-hint');
     if (!el) return;
     if (UNLOCK_ALL) {
@@ -95,10 +107,10 @@ export function setupHangar(ctx, {
   const apply = () => {
     ensureUnlockedSelection();
     const skin = SKINS.find((item) => item.id === config.skin);
-    ctx.player.configure(config.ship, skin.hex);
+    ctx.player.configure(config.ship, skin!.hex);
     storage.setItem('neonvoid.cfg', JSON.stringify(config));
-    showShipDesc(PLAYER_VARIANTS.find((item) => item.id === config.ship));
-    get('skin-desc').textContent = '';
+    showShipDesc(PLAYER_VARIANTS.find((item) => item.id === config.ship)!);
+    get('skin-desc')!.textContent = '';
     refresh();
   };
 
@@ -112,15 +124,15 @@ export function setupHangar(ctx, {
       : variant.name;
     button.addEventListener('click', () => {
       if (!isShipUnlocked(variant.id, getTotalScore())) {
-        ctx.audio.tone({ type: 'square', f0: 220, f1: 160, dur: 0.1, vol: 0.07 });
-        showLockHint(get('ship-desc'), threshold);
+        ctx.audio.tone({ type: 'square', f0: 220, f1: 160, dur: 0.1, vol: 0.07 } as any);
+        showLockHint(get('ship-desc')!, threshold);
         return;
       }
       config.ship = variant.id;
-      ctx.audio.tone({ type: 'square', f0: 620, f1: 880, dur: 0.06, vol: 0.06 });
+      ctx.audio.tone({ type: 'square', f0: 620, f1: 880, dur: 0.06, vol: 0.06 } as any);
       apply();
     });
-    get('ship-sel').appendChild(button);
+    get('ship-sel')!.appendChild(button);
   }
 
   for (const skin of SKINS) {
@@ -131,15 +143,15 @@ export function setupHangar(ctx, {
     button.style.setProperty('--sw', `#${skin.hex.toString(16).padStart(6, '0')}`);
     button.addEventListener('click', () => {
       if (!isSkinUnlocked(skin.id, getTotalScore())) {
-        ctx.audio.tone({ type: 'square', f0: 220, f1: 160, dur: 0.1, vol: 0.07 });
-        showLockHint(get('skin-desc'), skinUnlockThreshold(skin.id));
+        ctx.audio.tone({ type: 'square', f0: 220, f1: 160, dur: 0.1, vol: 0.07 } as any);
+        showLockHint(get('skin-desc')!, skinUnlockThreshold(skin.id));
         return;
       }
       config.skin = skin.id;
-      ctx.audio.tone({ type: 'square', f0: 760, f1: 990, dur: 0.06, vol: 0.06 });
+      ctx.audio.tone({ type: 'square', f0: 760, f1: 990, dur: 0.06, vol: 0.06 } as any);
       apply();
     });
-    get('skin-sel').appendChild(button);
+    get('skin-sel')!.appendChild(button);
   }
 
   apply();

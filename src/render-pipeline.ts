@@ -8,7 +8,8 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { qualityProfile } from './settings';
+import { qualityProfile } from './settings.js';
+import type { Settings } from './types/settings.js';
 
 // E-ink ("墨水屏") world shader. The 3D scene is still rendered neon-on-dark;
 // this pass converts luminance to ink-on-paper AFTER tone-mapping so a near-white
@@ -17,7 +18,7 @@ import { qualityProfile } from './settings';
 // the light theme and only while the composer exists.
 const InkShader = {
   uniforms: {
-    tDiffuse: { value: null },
+    tDiffuse: { value: null as THREE.Texture | null },
     paper: { value: new THREE.Color(0xf3f1ea) }, // warm paper white
     ink: { value: new THREE.Color(0x121519) },   // near-black ink
   },
@@ -40,19 +41,26 @@ const InkShader = {
   `,
 };
 
-export function createRenderPipeline({ renderer, scene, camera, settings }) {
+export interface RenderPipelineOptions {
+  renderer: THREE.WebGLRenderer;
+  scene: THREE.Scene;
+  camera: THREE.PerspectiveCamera;
+  settings: Settings;
+}
+
+export function createRenderPipeline({ renderer, scene, camera, settings }: RenderPipelineOptions) {
   const renderPass = new RenderPass(scene, camera);
   const bloom = new UnrealBloomPass(
     new THREE.Vector2(window.innerWidth, window.innerHeight), 1.25, 0.6, 0.5);
   const outputPass = new OutputPass();
   // null on low quality / non-light theme: the loop then renders straight to the canvas.
-  let composer = null;
+  let composer: EffectComposer | null = null;
   let composerSamples = -1;
   let contextLost = false;
   const inkPass = new ShaderPass(InkShader);
   inkPass.enabled = false;
 
-  function buildComposer(samples) {
+  function buildComposer(samples: number) {
     composer?.dispose();
     // Low quality (samples <= 0) skips the EffectComposer altogether — one
     // fewer full-screen pass on weak GPUs.
@@ -84,7 +92,7 @@ export function createRenderPipeline({ renderer, scene, camera, settings }) {
   // Apply the light ("纯白") vs dark ("霓虹") world treatment. Light forces the
   // composer (so the ink pass exists) even on low quality; dark restores the
   // quality-driven bloom path and drops the composer on low quality.
-  function setWorldTheme(theme) {
+  function setWorldTheme(theme: Settings['theme']) {
     const light = theme === 'light';
     if (light) {
       if (!composer) buildComposer(Math.max(2, qualityProfile(settings.quality).msaaSamples || 2));
@@ -101,7 +109,7 @@ export function createRenderPipeline({ renderer, scene, camera, settings }) {
     }
   }
 
-  function setQuality(quality) {
+  function setQuality(quality: Settings['quality']) {
     const profile = qualityProfile(quality);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, profile.pixelRatioCap));
     renderer.setSize(window.innerWidth, window.innerHeight);

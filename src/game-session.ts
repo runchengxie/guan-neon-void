@@ -1,15 +1,43 @@
 
-import { scoreForKill } from './scoring';
+import { scoreForKill } from './scoring.js';
+import type { RuntimeContext } from './types/runtime.js';
 
 export class GameSession {
-  constructor(ctx, {
+  ctx: RuntimeContext;
+  storage: Storage;
+  autoTest: boolean;
+  onMenuHighScore: () => void;
+  onGameOver: (score: number) => void;
+  // 运行时 EnemyManager.spawnBoss 以 (kind, name) 调用，与 runtime.ts 中保持一致。
+  onBossSpawn: (kind: number, name?: string) => void;
+  onWingmanEvent: (event: string) => void;
+  shouldLockPointer: () => boolean;
+  state: string;
+  score: number;
+  kills: number;
+  combo: number;
+  comboT: number;
+  hi: number;
+  dieT: number;
+  pendingResume: boolean;
+  pendingUpgrade: boolean;
+
+  constructor(ctx: RuntimeContext, {
     storage = globalThis.localStorage,
     autoTest = false,
     onMenuHighScore = () => {},
-    onGameOver = (_score) => {},
+    onGameOver = (_score: number) => {},
     shouldLockPointer = () => Boolean(true),
-    onBossSpawn = () => {},
-    onWingmanEvent = () => {},
+    onBossSpawn = (_kind: number, _name?: string) => {},
+    onWingmanEvent = (_event: string) => {},
+  }: {
+    storage?: Storage;
+    autoTest?: boolean;
+    onMenuHighScore?: () => void;
+    onGameOver?: (score: number) => void;
+    shouldLockPointer?: () => boolean;
+    onBossSpawn?: (kind: number, name?: string) => void;
+    onWingmanEvent?: (event: string) => void;
   } = {}) {
     this.ctx = ctx;
     this.storage = storage;
@@ -30,11 +58,11 @@ export class GameSession {
     this.pendingUpgrade = false;
   }
 
-  addScore(amount) {
+  addScore(amount: number) {
     this.score += amount;
   }
 
-  registerKill(baseScore, pos = null) {
+  registerKill(baseScore: number, pos: import('three').Vector3 | null = null) {
     this.combo++;
     this.comboT = 4;
     const gained = scoreForKill(baseScore, this.combo);
@@ -45,7 +73,7 @@ export class GameSession {
     this.ctx.player.onKill();
   }
 
-  updateCombo(dt) {
+  updateCombo(dt: number) {
     if (this.comboT <= 0) return;
     this.comboT -= dt;
     if (this.comboT <= 0) this.combo = 0;

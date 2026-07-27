@@ -1,7 +1,40 @@
 // 剧情覆盖层的文本数据，全部走 ?story 开关，默认不加载。
 // 先放序章与终章样例，章节以 Boss 为单位在 ships.js 的 BOSS_KINDS 里扩展。
 
-export const PROLOGUE = {
+import type { PortraitMap } from './types/entities.js';
+
+type WingmanMood = 'serious' | 'neutral' | 'smile' | 'battle' | 'kill' | 'playerHit';
+
+interface StoryBeat {
+  name: string;
+  mood: string;
+  text: string;
+  // 单 beat 可覆盖序章级立绘；缺省时回落到序章 portrait。
+  portrait?: PortraitMap;
+}
+
+interface PrologueData {
+  name: string;
+  portrait: PortraitMap;
+  mood: string;
+  text: string;
+  beats: StoryBeat[];
+}
+
+interface EpilogueData {
+  name: string;
+  portrait: PortraitMap;
+  mood: string;
+  text: string;
+}
+
+interface WingmanData {
+  name: string;
+  portrait: PortraitMap;
+  lines: Record<WingmanMood, string[]>;
+}
+
+export const PROLOGUE: PrologueData = {
   name: '领航员 · 星',
   portrait: {
     neutral: '/story/navigator-neutral.webp',
@@ -17,7 +50,7 @@ export const PROLOGUE = {
   ],
 };
 
-export const EPILOGUE = {
+export const EPILOGUE: EpilogueData = {
   name: '领航员 · 星',
   portrait: {
     neutral: '/story/navigator-neutral.webp',
@@ -32,7 +65,7 @@ export const EPILOGUE = {
 // 僚机无线电：战斗中不定期飘出，绝不停下游戏（对应 #comm 行）。
 // 人设：表面温柔体贴的 AI 僚机，话语像在"安抚"，实则高效冷酷、下手干净；
 // 偶尔对舰长轻轻毒舌，并蹦出 AI 自指彩蛋。纯随机池，结构保持数组不变。
-export const WINGMAN = {
+export const WINGMAN: WingmanData = {
   name: '僚机 · 赤羽',
   // 立绘：Q 版机甲头像，四种情绪各一张；无线电框（#comm-avatar）按 mood 取对应图，缺省回退 neutral。
   portrait: {
@@ -97,7 +130,7 @@ export const WINGMAN = {
 };
 
 // BOSS 战中的嘲讽台词，按 BOSS_KINDS 的 kind 索引抽取，叠在登场狠话之外周期播放。
-export const BOSS_TAUNTS = {
+export const BOSS_TAUNTS: Record<number, string[]> = {
   0: [
     '钢铁不灭，你的火光只是点缀。',
     '靠近我的环阵，你就成了零件。',

@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { makeGlowTexture, neon } from './utils.js';
+import type { PortraitMap, ShipModel } from './types/entities.js';
 
 // Every ship is built from merged primitives: one dark hull mesh + one HDR neon
 // edge-line mesh, so each ship costs only 2 draw calls regardless of part count.
 
-export const SHIP_COLORS = {
+export const SHIP_COLORS: Record<string, number> = {
   player: 0x00f6ff,
   scout: 0xff2fd6,
   kamikaze: 0xff3050,
@@ -15,7 +16,13 @@ export const SHIP_COLORS = {
   boss: 0xff2040,
 };
 
-export const SKINS = [
+export interface SkinDef {
+  id: string;
+  name: string;
+  hex: number;
+}
+
+export const SKINS: SkinDef[] = [
   { id: 'cyan', name: '离子青', hex: 0x00f6ff },
   { id: 'magenta', name: '霓虹粉', hex: 0xff2fd6 },
   { id: 'green', name: '翡翠绿', hex: 0x3cff7b },
@@ -28,20 +35,62 @@ export const SKINS = [
   { id: 'sakura', name: '樱瓣粉', hex: 0xff9ec6 },
 ];
 
-let glowTex = null;
-function getGlowTex() {
+interface ShipMats {
+  fill: THREE.MeshBasicMaterial;
+  line: THREE.LineBasicMaterial;
+}
+
+interface HullGeo {
+  fill: THREE.BufferGeometry;
+  edge: THREE.BufferGeometry;
+}
+
+interface PlayerShipAssets extends HullGeo {
+  radius: number;
+  mounts: THREE.Vector3[];
+  engines: THREE.Vector3[];
+  engineScale: number;
+}
+
+interface EnemyShipAssets extends HullGeo {
+  radius: number;
+  engines: THREE.Vector3[];
+  engineScale: number;
+  mats: ShipMats;
+  engineMatShared?: THREE.SpriteMaterial;
+}
+
+interface Persona {
+  captain: string;
+  portrait: PortraitMap;
+  quips: string[];
+}
+
+export interface PlayerVariant {
+  id: string;
+  name: string;
+  desc: string;
+  build: () => PlayerShipAssets;
+  persona: Persona;
+}
+
+interface BossKind {
+  name: string;
+  color: number;
+  persona: string;
+  portrait: PortraitMap;
+  mood: string;
+  intro: string;
+}
+
+let glowTex: THREE.Texture | null = null;
+function getGlowTex(): THREE.Texture {
   if (!glowTex) glowTex = makeGlowTexture();
   return glowTex;
 }
 
 // transform a geometry in place
-/**
- * @param {THREE.BufferGeometry} geo
- * @param {number[]} [p]
- * @param {number[]} [r]
- * @param {number | number[]} [s]
- */
-function T(geo, p = [0, 0, 0], r = [0, 0, 0], s = 1) {
+function T(geo: THREE.BufferGeometry, p: number[] = [0, 0, 0], r: number[] = [0, 0, 0], s: number | number[] = 1): THREE.BufferGeometry {
   const sc = Array.isArray(s) ? s : [s, s, s];
   const m = new THREE.Matrix4().compose(
     new THREE.Vector3(...p),
@@ -52,7 +101,7 @@ function T(geo, p = [0, 0, 0], r = [0, 0, 0], s = 1) {
   return geo;
 }
 
-function buildHull(parts, edgeAngle = 20) {
+function buildHull(parts: THREE.BufferGeometry[], edgeAngle = 20): HullGeo {
   const edges = parts.map((g) => new THREE.EdgesGeometry(g, edgeAngle));
   const fill = mergeGeometries(parts.map((g) => (g.index ? g.toNonIndexed() : g)));
   const edge = mergeGeometries(edges);
@@ -61,7 +110,7 @@ function buildHull(parts, edgeAngle = 20) {
   return { fill, edge };
 }
 
-function makeMats(hex, tintHex, lineIntensity = 1.9) {
+function makeMats(hex: number, tintHex: number, lineIntensity = 1.9): ShipMats {
   return {
     fill: new THREE.MeshBasicMaterial({
       color: tintHex,
@@ -81,7 +130,7 @@ const HPI = Math.PI / 2;
 
 // 疾风 - balanced multirole fighter: slender nose, canards, swept wings,
 // wingtip fins, twin engines, dorsal spine and antenna mast
-function buildInterceptor() {
+function buildInterceptor(): PlayerShipAssets {
   const parts = [
     T(new THREE.ConeGeometry(0.45, 3.2, 6), [0, 0, -2.6], [-HPI, 0, 0]),                 // nose
     T(new THREE.CylinderGeometry(0.55, 0.68, 3.6, 6), [0, 0, -0.4], [-HPI, 0, 0]),       // fuselage
@@ -110,7 +159,7 @@ function buildInterceptor() {
 
 // 重锤 - heavy twin-hull strike gunship: side hulls with forward cannons,
 // thick delta wings, twin tails, four engines
-function buildStriker() {
+function buildStriker(): PlayerShipAssets {
   const parts = [
     T(new THREE.BoxGeometry(1.5, 0.8, 4.2)),                                              // central hull
     T(new THREE.ConeGeometry(0.72, 1.8, 4), [0, 0, -2.9], [-HPI, 0, Math.PI / 4]),        // nose wedge
@@ -142,7 +191,7 @@ function buildStriker() {
 
 // 幻影 - sleek stealth delta wing: blended body, needle nose, canted rudders,
 // wide wing extensions with upturned tips, one main + two mini engines
-function buildPhantom() {
+function buildPhantom(): PlayerShipAssets {
   const parts = [
     T(new THREE.OctahedronGeometry(1, 0), [0, 0, 0.3], [0, 0, 0], [2.5, 0.38, 2.3]),      // blended delta body
     T(new THREE.ConeGeometry(0.3, 2.8, 5), [0, 0.02, -2.6], [-HPI, 0, 0]),                // needle nose
@@ -169,7 +218,7 @@ function buildPhantom() {
   };
 }
 
-export const PLAYER_VARIANTS = [
+export const PLAYER_VARIANTS: PlayerVariant[] = [
   {
     id: 'interceptor',
     name: '疾风',
@@ -220,9 +269,9 @@ export const PLAYER_VARIANTS = [
   },
 ];
 
-const playerCache = {};
+const playerCache: Record<string, PlayerShipAssets> = {};
 
-export function createPlayerShip(variantId, skinHex) {
+export function createPlayerShip(variantId: string, skinHex: number): ShipModel {
   const variant = PLAYER_VARIANTS.find((v) => v.id === variantId) || PLAYER_VARIANTS[0];
   if (!playerCache[variant.id]) playerCache[variant.id] = variant.build();
   const a = playerCache[variant.id];
@@ -252,10 +301,10 @@ export function createPlayerShip(variantId, skinHex) {
     mounts: a.mounts.map((m) => m.clone()),
     dispose: () => { fillMat.dispose(); lineMat.dispose(); engMat.dispose(); },
   };
-  return group;
+  return group as unknown as ShipModel;
 }
 
-function buildScout() {
+function buildScout(): EnemyShipAssets {
   const parts = [
     T(new THREE.OctahedronGeometry(0.78, 0), [0, 0, 0], [0, 0, 0], [0.8, 0.55, 2.5]),
   ];
@@ -273,7 +322,7 @@ function buildScout() {
   };
 }
 
-function buildKamikaze() {
+function buildKamikaze(): EnemyShipAssets {
   const parts = [T(new THREE.OctahedronGeometry(0.9, 0))];
   const dirs = [
     [[0, 0, -HPI], [0.98, 0, 0]], [[0, 0, HPI], [-0.98, 0, 0]],
@@ -281,7 +330,7 @@ function buildKamikaze() {
     [[HPI, 0, 0], [0, 0, 0.98]], [[-HPI, 0, 0], [0, 0, -0.98]],
   ];
   for (const [rot, pos] of dirs) {
-    parts.push(T(new THREE.ConeGeometry(0.24, 1.55, 4), pos, rot));
+    parts.push(T(new THREE.ConeGeometry(0.24, 1.55, 4), pos as number[], rot as number[]));
   }
   return {
     ...buildHull(parts),
@@ -292,7 +341,7 @@ function buildKamikaze() {
   };
 }
 
-function buildGunship() {
+function buildGunship(): EnemyShipAssets {
   const parts = [
     T(new THREE.BoxGeometry(2.6, 0.78, 2.5)),
     T(new THREE.ConeGeometry(0.58, 1.7, 4), [0, 0, -2.0], [-HPI, 0, Math.PI / 4]),
@@ -311,7 +360,7 @@ function buildGunship() {
   };
 }
 
-function buildHeavy() {
+function buildHeavy(): EnemyShipAssets {
   const parts = [
     T(new THREE.CylinderGeometry(1.05, 1.4, 6.6, 6), [0, 0, 0], [-HPI, 0, 0]),
     T(new THREE.ConeGeometry(0.55, 2.2, 6), [0, 0, -4.3], [-HPI, 0, 0]),
@@ -333,7 +382,7 @@ function buildHeavy() {
 
 // 精英导弹艇 - angular missile frigate: long hull, twin missile pods,
 // radar mast, dorsal/ventral fins
-function buildElite() {
+function buildElite(): EnemyShipAssets {
   const parts = [
     T(new THREE.BoxGeometry(1.0, 0.7, 3.8)),                                             // hull
     T(new THREE.ConeGeometry(0.55, 1.5, 4), [0, 0, -2.55], [-HPI, 0, Math.PI / 4]),      // prow wedge
@@ -355,8 +404,8 @@ function buildElite() {
   };
 }
 
-const cache = {};
-const BUILDERS = {
+const cache: Record<string, EnemyShipAssets> = {};
+const BUILDERS: Record<string, () => EnemyShipAssets> = {
   scout: buildScout,
   kamikaze: buildKamikaze,
   gunship: buildGunship,
@@ -364,12 +413,12 @@ const BUILDERS = {
   elite: buildElite,
 };
 
-export function getAssets(type) {
+export function getAssets(type: string): EnemyShipAssets {
   if (!cache[type]) cache[type] = BUILDERS[type]();
   return cache[type];
 }
 
-export function createShip(type, ownEngineMat = false) {
+export function createShip(type: string, ownEngineMat = false): THREE.Group {
   const a = getAssets(type);
   const group = new THREE.Group();
   const fill = new THREE.Mesh(a.fill, a.mats.fill);
@@ -401,7 +450,7 @@ export function createShip(type, ownEngineMat = false) {
 
 /* ---------------- bosses (3 kinds) ---------------- */
 
-export const BOSS_KINDS = [
+export const BOSS_KINDS: BossKind[] = [
   {
     name: 'DREADNOUGHT · 无畏级',
     color: 0xff2040,
@@ -443,7 +492,7 @@ export const BOSS_KINDS = [
   },
 ];
 
-function bossGlow(hex, scale) {
+function bossGlow(hex: number, scale: number): THREE.Sprite {
   const glow = new THREE.Sprite(new THREE.SpriteMaterial({
     map: getGlowTex(), color: neon(hex, 1.3),
     blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false,
@@ -452,7 +501,7 @@ function bossGlow(hex, scale) {
   return glow;
 }
 
-function subGroup(parts, mats, edgeAngle = 15) {
+function subGroup(parts: THREE.BufferGeometry[], mats: ShipMats, edgeAngle = 15): THREE.Group {
   const g = new THREE.Group();
   const { fill, edge } = buildHull(parts, edgeAngle);
   g.add(new THREE.Mesh(fill, mats.fill), new THREE.LineSegments(edge, mats.line));
@@ -460,7 +509,7 @@ function subGroup(parts, mats, edgeAngle = 15) {
 }
 
 // kind 0: ring dreadnought (spiral barrages)
-function buildBossDreadnought() {
+function buildBossDreadnought(): THREE.Group {
   const hex = BOSS_KINDS[0].color;
   const group = new THREE.Group();
   const coreMats = makeMats(hex, 0x180205, 2.2);
@@ -493,7 +542,7 @@ function buildBossDreadnought() {
 }
 
 // kind 1: triple rotating claw hunter (shotgun bursts + homing missiles)
-function buildBossAnnihilator() {
+function buildBossAnnihilator(): THREE.Group {
   const hex = BOSS_KINDS[1].color;
   const group = new THREE.Group();
   const coreMats = makeMats(hex, 0x180a02, 2.2);
@@ -526,7 +575,7 @@ function buildBossAnnihilator() {
 }
 
 // kind 2: hive carrier (radial pulses + drone broods)
-function buildBossHive() {
+function buildBossHive(): THREE.Group {
   const hex = BOSS_KINDS[2].color;
   const group = new THREE.Group();
   const coreMats = makeMats(hex, 0x16021a, 2.2);
@@ -559,16 +608,22 @@ function buildBossHive() {
   return group;
 }
 
-const BOSS_BUILDERS = [buildBossDreadnought, buildBossAnnihilator, buildBossHive];
+const BOSS_BUILDERS: Array<() => THREE.Group> = [buildBossDreadnought, buildBossAnnihilator, buildBossHive];
 
-export function createBoss(kind = 0) {
+export function createBoss(kind = 0): THREE.Group {
   return BOSS_BUILDERS[kind % BOSS_BUILDERS.length]();
 }
 
 /* ---------------- missiles & powerups ---------------- */
 
-let missileAssets = null;
-export function createMissileMesh() {
+interface MissileAssets {
+  fill: THREE.BufferGeometry;
+  edge: THREE.BufferGeometry;
+  mats: ShipMats;
+}
+
+let missileAssets: MissileAssets | null = null;
+export function createMissileMesh(): THREE.Group {
   if (!missileAssets) {
     const { fill, edge } = buildHull([
       T(new THREE.ConeGeometry(0.28, 1.0, 5), [0, 0, -0.8], [-HPI, 0, 0]),
@@ -582,17 +637,24 @@ export function createMissileMesh() {
   return g;
 }
 
-export const POWERUP_DEFS = {
+export const POWERUP_DEFS: Record<string, { color: number; label: string }> = {
   H: { color: 0x3cff7b, label: '结构修复' },
   S: { color: 0x40c8ff, label: '护盾充能' },
   W: { color: 0x00f6ff, label: '火力升级' },
   M: { color: 0xffa030, label: '导弹补给' },
 };
 
-const puCache = {};
-function getPowerupAssets(type) {
+interface PowerupAssets {
+  fill: THREE.BufferGeometry;
+  edge: THREE.BufferGeometry;
+  mats: ShipMats;
+  engMat: THREE.SpriteMaterial;
+}
+
+const puCache: Record<string, PowerupAssets> = {};
+function getPowerupAssets(type: string): PowerupAssets {
   if (puCache[type]) return puCache[type];
-  let parts;
+  let parts: THREE.BufferGeometry[];
   if (type === 'H') {
     parts = [
       T(new THREE.BoxGeometry(1.5, 0.5, 0.5)),
@@ -625,7 +687,7 @@ function getPowerupAssets(type) {
   return puCache[type];
 }
 
-export function createPowerup(type) {
+export function createPowerup(type: string): THREE.Group {
   const a = getPowerupAssets(type);
   const g = new THREE.Group();
   g.add(new THREE.Mesh(a.fill, a.mats.fill), new THREE.LineSegments(a.edge, a.mats.line));

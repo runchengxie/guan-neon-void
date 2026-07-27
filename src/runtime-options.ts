@@ -1,14 +1,13 @@
 
-/**
- * @returns {{
- *   autotest: boolean,
- *   autoWave: number,
- *   metrics: boolean,
- *   e2e: boolean,
- *   story: boolean,
- * }}
- */
-export function parseRuntimeOptions(search) {
+export interface RuntimeOptions {
+  autotest: boolean;
+  autoWave: number;
+  metrics: boolean;
+  e2e: boolean;
+  story: boolean;
+}
+
+export function parseRuntimeOptions(search: string): RuntimeOptions {
   const query = new URLSearchParams(search);
   const requestedWave = Number(query.get('wave') || 0);
   const autoWave = Number.isFinite(requestedWave) && requestedWave > 0

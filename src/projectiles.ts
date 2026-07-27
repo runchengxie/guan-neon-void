@@ -37,6 +37,7 @@ export class Projectiles {
   bIsPlayer: Uint8Array;
   bIsAlly: Uint8Array; // wingman shots: hit enemies, no score
   bScale: Float32Array;
+  bKind: Uint8Array; // 0 = bullet (octahedron), 1 = beam (thin/long)
   missiles: MissileSlot[];
   flares: Flare[];
   laserGroup: THREE.Group;

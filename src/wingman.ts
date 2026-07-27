@@ -16,6 +16,8 @@
 import * as THREE from 'three';
 import { createPlayerShip } from './ships.js';
 import { clamp } from './utils.js';
+import type { RuntimeContext, EnemyEntity } from './types/runtime.js';
+import type { ShipModel } from './types/entities.js';
 
 const ALLY_SKIN = 0x1f9e7a;
 const ALLY_COLOR = 0x39ffa0;
@@ -27,7 +29,30 @@ const FORM_OFFSET = new THREE.Vector3(16, 2.5, -12); // right-rear of the player
 const FORWARD = new THREE.Vector3(0, 0, -1);
 
 export class Wingman {
-  constructor(ctx) {
+  ctx: RuntimeContext;
+  ship: THREE.Group;
+  model: ShipModel;
+  pos: THREE.Vector3;
+  vel: THREE.Vector3;
+  maxHp: number;
+  dmgMul: number;
+  fireRateMul: number;
+  respawnMul: number;
+  upStacks: Record<string, number>;
+  hp: number;
+  fireT: number;
+  dmgT: number;
+  alive: boolean;
+  respawnT: number;
+  fillEl: HTMLElement | null;
+  rootEl: HTMLElement | null;
+  _off: THREE.Vector3;
+  _to: THREE.Vector3;
+  _dir: THREE.Vector3;
+  _aim: THREE.Vector3;
+  _muzzle: THREE.Vector3;
+
+  constructor(ctx: RuntimeContext) {
     this.ctx = ctx;
     this.ship = new THREE.Group();
     this.model = createPlayerShip('interceptor', ALLY_SKIN);
@@ -81,7 +106,7 @@ export class Wingman {
     this._syncBars();
   }
 
-  update(dt, _time) {
+  update(dt: number, _time: number) {
     if (!this.alive) {
       if (this.respawnT > 0) {
         this.respawnT -= dt;
@@ -103,7 +128,7 @@ export class Wingman {
     this.pos.addScaledVector(this.vel, dt);
 
     // pick nearest active enemy
-    let target = null;
+    let target: EnemyEntity | null = null;
     let best = Infinity;
     for (const e of enemies.list) {
       if (!e.active) continue;

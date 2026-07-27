@@ -1,21 +1,42 @@
-
 import * as THREE from 'three';
 import { clamp } from './utils.js';
+import type { RuntimeContext } from './types/runtime.js';
+import type { GameSession } from './game-session.js';
 
+// 自动化冒烟测试控制器：仅在 ?autotest 开关下启用，驱动输入、读取子系统
+// 状态并产出快照。纯测试工具，不触碰任何战斗数学。
 export class AutotestController {
+  ctx: RuntimeContext;
+  game: GameSession;
+  enabled: boolean;
+  startWave: number;
+  elapsed: number;
+  wallStartedAt: number;
+  wallElapsed: number;
+  frames: number;
+  lastLog: number;
+  started: boolean;
+  passed: boolean;
+  failure: string | null;
+  aimVector: THREE.Vector3;
+
   /**
-   * @param {any} ctx
-   * @param {any} game
-   * @param {object} [opts]
-   * @param {boolean} [opts.enabled]
-   * @param {number} [opts.startWave]
-   * @param {any} [opts.globalObject]
+   * @param ctx 运行时注入的 GameContext
+   * @param game 游戏会话（GameSession）
+   * @param opts.enabled 是否启用自动测试
+   * @param opts.startWave 指定起始波次（1-based，0 表示从第 1 波）
+   * @param opts.globalObject 注入测试快照的全局对象（默认 globalThis）
    */
-  constructor(ctx, game, {
-    enabled = false,
-    startWave = 0,
-    globalObject = globalThis,
-  } = {}) {
+  constructor(
+    ctx: RuntimeContext,
+    game: GameSession,
+    {
+      enabled = false,
+      startWave = 0,
+      // 仅用于测试的全局挂载点；保留 any 以避免侵入 globalThis 类型。
+      globalObject = globalThis as any,
+    }: { enabled?: boolean; startWave?: number; globalObject?: any } = {},
+  ) {
     this.ctx = ctx;
     this.game = game;
     this.enabled = enabled;
@@ -37,7 +58,7 @@ export class AutotestController {
     };
   }
 
-  tick(dt) {
+  tick(dt: number): void {
     if (!this.enabled) return;
     this.elapsed += dt;
     this.wallElapsed = (performance.now() - this.wallStartedAt) / 1000;
@@ -49,7 +70,7 @@ export class AutotestController {
     this.evaluateOutcome();
   }
 
-  autoStart() {
+  autoStart(): void {
     this.game.start();
     if (this.startWave >= 1) {
       this.ctx.enemies.wave = this.startWave - 1;
@@ -59,7 +80,7 @@ export class AutotestController {
     console.log('[autotest] started');
   }
 
-  autoPilot() {
+  autoPilot(): void {
     this.ctx.input.buttons.add(0);
     const enemy = this.ctx.enemies.nearestTo(this.ctx.player.pos, 2000);
     if (enemy) {
@@ -79,7 +100,7 @@ export class AutotestController {
     }
   }
 
-  logProgress() {
+  logProgress(): void {
     const logTick = Math.floor(this.elapsed * 10);
     if (logTick % 20 === 0 && logTick !== this.lastLog) {
       this.lastLog = logTick;
@@ -87,7 +108,7 @@ export class AutotestController {
     }
   }
 
-  evaluateOutcome() {
+  evaluateOutcome(): void {
     if (!this.passed && this.wallElapsed >= 4 && this.started && this.frames >= 10
       && this.game.state !== 'menu' && this.ctx.enemies.wave >= Math.max(1, this.startWave)) {
       this.passed = true;

@@ -1,6 +1,6 @@
 // 统一描边图标集（stroke + currentColor），用于升级卡与界面。
 // 用一套一致的线性语言替代原先混杂的 Unicode 符号，整体更锐利。
-const PATHS = {
+const PATHS: Record<string, string> = {
   dmg: '<path d="M12 3 L14 10 L21 12 L14 14 L12 21 L10 14 L3 12 L10 10 Z"/>',
   rof: '<path d="M4 8 H20 M4 12 H20 M4 16 H20"/>',
   shield: '<path d="M12 3 L19 6 V11 C19 15.5 16 18.5 12 20 C8 18.5 5 15.5 5 11 V6 Z"/>',
@@ -23,7 +23,11 @@ const PATHS = {
   'w-rof': '<path d="M4 8 H20 M4 12 H20 M4 16 H20"/>',
 };
 
-export function iconSvg(name, { size = 40 } = {}) {
+interface IconOptions {
+  size?: number;
+}
+
+export function iconSvg(name: string, { size = 40 }: IconOptions = {}): string {
   const inner = PATHS[name] || PATHS.dmg;
   return `<svg class="ic" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
 }

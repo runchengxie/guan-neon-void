@@ -1,12 +1,51 @@
 import * as THREE from 'three';
 import { rand, randInt, TMP, makeGlowTexture, neon } from './utils.js';
+import type { RuntimeContext } from './types/runtime.js';
 
 export const ARENA_R = 1200;
+
+interface Shard {
+  line: THREE.LineSegments;
+  rotAxis: THREE.Vector3;
+  rotSpeed: number;
+  bobPhase: number;
+}
+
+interface Asteroid {
+  group: THREE.Group;
+  scale: number;
+  radius: number;
+  hp: number;
+  rotAxis: THREE.Vector3;
+  rotSpeed: number;
+  vel: THREE.Vector3;
+  active: boolean;
+  respawnT: number;
+  hitCd: number;
+}
+
+interface GeoVariant {
+  fill: THREE.BufferGeometry;
+  edge: THREE.EdgesGeometry;
+}
 
 // Starfield dome, drifting dust (speed cue), nebula billboards, destructible
 // wireframe asteroids and the arena boundary sphere.
 export class Environment {
-  constructor(ctx) {
+  ctx: RuntimeContext;
+  stars!: THREE.Points;
+  planet!: THREE.Group;
+  planetGrid!: THREE.LineSegments;
+  dust!: THREE.Points;
+  dustN!: number;
+  dustBox!: number;
+  shards!: Shard[];
+  boundary!: THREE.LineSegments;
+  asteroids!: Asteroid[];
+  astFillMat!: THREE.MeshBasicMaterial;
+  astLineMats!: THREE.LineBasicMaterial[];
+
+  constructor(ctx: RuntimeContext) {
     this.ctx = ctx;
     const scene = ctx.scene;
     this.buildStarfield(scene);
@@ -20,7 +59,7 @@ export class Environment {
   }
 
   /* ---- far starfield (40% concentrated in a tilted galaxy band) ---- */
-  buildStarfield(scene) {
+  buildStarfield(scene: THREE.Scene) {
     const N = 3400;
     const pos = new Float32Array(N * 3);
     const col = new Float32Array(N * 3);
@@ -59,12 +98,12 @@ export class Environment {
   }
 
   /* ---- holographic gas giant + rings ---- */
-  buildPlanet(scene) {
+  buildPlanet(scene: THREE.Scene) {
     const planet = new THREE.Group();
     const R = 760;
     // lat/long neon graticule
-    const verts = [];
-    const ringPt = (rr, a, y) => [Math.cos(a) * rr, y, Math.sin(a) * rr];
+    const verts: number[] = [];
+    const ringPt = (rr: number, a: number, y: number): [number, number, number] => [Math.cos(a) * rr, y, Math.sin(a) * rr];
     for (let lat = 1; lat < 10; lat++) {
       const phi = (lat / 10) * Math.PI;
       const y = Math.cos(phi) * R;
@@ -104,8 +143,8 @@ export class Environment {
     atmo.scale.setScalar(R * 3.1);
     // planetary rings
     const ringGroup = new THREE.Group();
-    for (const [rr, hex, op] of [[R * 1.45, 0x00c8e8, 0.5], [R * 1.62, 0xd050ff, 0.4], [R * 1.78, 0x00c8e8, 0.25]]) {
-      const rverts = [];
+    for (const [rr, hex, op] of [[R * 1.45, 0x00c8e8, 0.5], [R * 1.62, 0xd050ff, 0.4], [R * 1.78, 0x00c8e8, 0.25]] as Array<[number, number, number]>) {
+      const rverts: number[] = [];
       const SEG = 96;
       for (let s = 0; s < SEG; s++) {
         const a0 = (s / SEG) * Math.PI * 2, a1 = ((s + 1) / SEG) * Math.PI * 2;
@@ -127,7 +166,7 @@ export class Environment {
   }
 
   /* ---- distant sun with halo ---- */
-  buildSun(scene) {
+  buildSun(scene: THREE.Scene) {
     const sun = new THREE.Group();
     const core = new THREE.Sprite(new THREE.SpriteMaterial({
       map: makeGlowTexture(), color: neon(0xfff2d0, 2.6),
@@ -145,7 +184,7 @@ export class Environment {
   }
 
   /* ---- near dust (parallax / speed feel) ---- */
-  buildDust(scene) {
+  buildDust(scene: THREE.Scene) {
     const N = 900;
     this.dustN = N;
     this.dustBox = 460;
@@ -163,7 +202,7 @@ export class Environment {
   }
 
   /* ---- nebula billboards ---- */
-  buildNebulas(scene) {
+  buildNebulas(scene: THREE.Scene) {
     const colors = [
       ['#5a1a86', '#2a0a50'], ['#0e5a72', '#083048'], ['#7a1660', '#3a0a30'],
     ];
@@ -186,7 +225,7 @@ export class Environment {
   }
 
   /* ---- floating neon shards (ambient decoration) ---- */
-  buildShards(scene) {
+  buildShards(scene: THREE.Scene) {
     this.shards = [];
     const shardGeos = [
       new THREE.EdgesGeometry(new THREE.OctahedronGeometry(1, 0)),
@@ -212,7 +251,7 @@ export class Environment {
   }
 
   /* ---- arena boundary ---- */
-  buildBoundary(scene) {
+  buildBoundary(scene: THREE.Scene) {
     const geo = new THREE.EdgesGeometry(new THREE.IcosahedronGeometry(ARENA_R, 2));
     this.boundary = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({
       color: 0x1a5f8a, transparent: true, opacity: 0.1, fog: false,
@@ -221,7 +260,7 @@ export class Environment {
   }
 
   /* ---- asteroids ---- */
-  buildAsteroids(scene) {
+  buildAsteroids(scene: THREE.Scene) {
     this.asteroids = [];
     this.astFillMat = new THREE.MeshBasicMaterial({
       color: 0x04060c, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 1,
@@ -231,13 +270,13 @@ export class Environment {
       new THREE.LineBasicMaterial({ color: 0x3ba8a0 }),
       new THREE.LineBasicMaterial({ color: 0x6a55c8 }),
     ];
-    const geoVariants = [];
+    const geoVariants: GeoVariant[] = [];
     for (let v = 0; v < 4; v++) {
       const g = new THREE.IcosahedronGeometry(1, v % 2);
       const p = g.attributes.position;
       // displace radially for irregular rock silhouettes (weld by direction key
       // so shared corners move together)
-      const seen = {};
+      const seen: Record<string, number> = {};
       for (let i = 0; i < p.count; i++) {
         const key = `${p.getX(i).toFixed(3)},${p.getY(i).toFixed(3)},${p.getZ(i).toFixed(3)}`;
         if (!(key in seen)) seen[key] = rand(0.72, 1.34);
@@ -250,7 +289,7 @@ export class Environment {
       const v = geoVariants[i % 4];
       const group = new THREE.Group();
       group.add(new THREE.Mesh(v.fill, this.astFillMat), new THREE.LineSegments(v.edge, this.astLineMats[i % 3]));
-      const a = {
+      const a: Asteroid = {
         group,
         scale: 1, radius: 1, hp: 1,
         rotAxis: new THREE.Vector3().randomDirection(),
@@ -266,11 +305,11 @@ export class Environment {
     }
   }
 
-  makeNebulaTexture(c1, c2) {
+  makeNebulaTexture(c1: string, c2: string): THREE.Texture {
     const s = 256;
     const c = document.createElement('canvas');
     c.width = c.height = s;
-    const g = c.getContext('2d');
+    const g = c.getContext('2d')!;
     for (let i = 0; i < 5; i++) {
       const x = rand(s * 0.25, s * 0.75), y = rand(s * 0.25, s * 0.75), r = rand(s * 0.2, s * 0.45);
       const grad = g.createRadialGradient(x, y, 0, x, y, r);
@@ -285,7 +324,7 @@ export class Environment {
     return tex;
   }
 
-  spawnAsteroid(a, initial = false) {
+  spawnAsteroid(a: Asteroid, initial = false) {
     const p = this.ctx.player ? this.ctx.player.pos : TMP.v1.set(0, 0, 0);
     let ok = false;
     for (let tries = 0; tries < 12 && !ok; tries++) {
@@ -302,7 +341,7 @@ export class Environment {
     if (initial) a.respawnT = 0;
   }
 
-  damageAsteroid(a, dmg, hitPos) {
+  damageAsteroid(a: Asteroid, dmg: number, hitPos: THREE.Vector3 | THREE.Vector3) {
     if (!a.active) return;
     a.hp -= dmg;
     this.ctx.fx.sparks(hitPos || a.group.position, 0x88aaff, 4);
@@ -317,13 +356,13 @@ export class Environment {
     }
   }
 
-  update(dt, time) {
+  update(dt: number, time: number) {
     const player = this.ctx.player;
     const pp = player.pos;
 
     /* dust wrap-around */
     const dp = this.dust.geometry.attributes.position;
-    const arr = dp.array;
+    const arr = dp.array as Float32Array;
     const B = this.dustBox, H = B / 2;
     for (let i = 0; i < this.dustN; i++) {
       const x = arr[i * 3] - pp.x, y = arr[i * 3 + 1] - pp.y, z = arr[i * 3 + 2] - pp.z;
@@ -362,7 +401,7 @@ export class Environment {
     /* boundary pulse + warning */
     const distFromCenter = pp.length();
     const near = distFromCenter > ARENA_R * 0.86;
-    this.boundary.material.opacity = near ? 0.12 + 0.28 * (0.5 + 0.5 * Math.sin(time * 6)) : 0.1;
+    (this.boundary.material as THREE.LineBasicMaterial).opacity = near ? 0.12 + 0.28 * (0.5 + 0.5 * Math.sin(time * 6)) : 0.1;
     this.ctx.hud.setWarning(distFromCenter > ARENA_R * 0.92 && !player.dead);
     if (distFromCenter > ARENA_R) {
       TMP.v1.copy(pp).normalize();
@@ -375,7 +414,7 @@ export class Environment {
     /* slow starfield drift for life */
     this.stars.rotation.y += dt * 0.0035;
     this.planet.rotation.y += dt * 0.011;
-    this.planetGrid.material.opacity = 0.45 + 0.15 * Math.sin(time * 0.7);
+    (this.planetGrid.material as THREE.LineBasicMaterial).opacity = 0.45 + 0.15 * Math.sin(time * 0.7);
 
     /* shards */
     for (const s of this.shards) {

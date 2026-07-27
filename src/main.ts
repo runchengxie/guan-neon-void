@@ -19,7 +19,7 @@ import { parseRuntimeOptions } from './runtime-options.js';
 import { createUpgradePresenter } from './upgrade-screen.js';
 import { setupStory } from './story.js';
 import { Wingman } from './wingman.js';
-import { detectDefaultMode, loadControlMode, saveControlMode } from './control-mode.js';
+import { detectDefaultMode, loadControlMode, saveControlMode, type ControlMode } from './control-mode.js';
 import { TouchControls } from './touch-controls.js';
 import { PLAYER_VARIANTS, SKINS } from './ships.js';
 import {
@@ -420,7 +420,7 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('.seg-btn')) {
 /* ---------------- control mode: desktop keyboard/mouse vs touch overlay ---------------- */
 const touch = new TouchControls(ctx, { onPause: pauseGame, settings } as any);
 
-function applyControlMode(mode: string) {
+function applyControlMode(mode: ControlMode) {
   controlMode = mode;
   saveControlMode(localStorage, mode);
   document.body.classList.toggle('touch-mode', mode === 'touch');
@@ -434,7 +434,7 @@ function applyControlMode(mode: string) {
 for (const button of document.querySelectorAll<HTMLButtonElement>('.mode-btn')) {
   button.addEventListener('click', () => {
     ctx.audio.tone({ type: 'square', f0: 620, f1: 880, dur: 0.06, vol: 0.06 } as any);
-    applyControlMode(button.dataset.mode as string);
+    applyControlMode(button.dataset.mode as ControlMode);
   });
 }
 applyControlMode(controlMode);

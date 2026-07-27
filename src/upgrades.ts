@@ -1,5 +1,26 @@
 // Roguelite upgrade cards offered every couple of waves.
-export const UPGRADES = [
+import type { Player } from './player.js';
+import type { Wingman } from './wingman.js';
+
+export interface Upgrade {
+  id: string;
+  icon: string;
+  name: string;
+  desc: string;
+  max: number;
+  apply: (p: Player) => void;
+}
+
+export interface WingmanUpgrade {
+  id: string;
+  icon: string;
+  name: string;
+  desc: string;
+  max: number;
+  apply: (w: Wingman) => void;
+}
+
+export const UPGRADES: Upgrade[] = [
   { id: 'dmg',     icon: '✸', name: '超载弹头',   desc: '所有武器伤害 +15%',            max: 5, apply: (p) => { p.dmgMul *= 1.15; } },
   { id: 'rof',     icon: '≡', name: '速射机构',   desc: '脉冲炮射速 +14%',              max: 4, apply: (p) => { p.fireRateMul *= 1.14; } },
   { id: 'shield',  icon: '◈', name: '偏导护盾',   desc: '护盾上限 +30，立即充满',        max: 3, apply: (p) => { p.maxShield += 30; p.shield = p.maxShield; } },
@@ -14,8 +35,8 @@ export const UPGRADES = [
   { id: 'aim',     icon: '◎', name: '瞄准芯片',   desc: '辅助瞄准锥角 +35%',            max: 2, apply: (p) => { p.assistCos = 1 - (1 - p.assistCos) * 1.35; } },
 ];
 
-export function rollUpgrades(player, n = 3, random = Math.random) {
-  const pool = UPGRADES.filter((upgrade) => (player.upStacks[upgrade.id] || 0) < upgrade.max);
+export function rollUpgrades(player: Player, n = 3, random = Math.random): Upgrade[] {
+  const pool = UPGRADES.filter((upgrade) => ((player.upStacks as Record<string, number>)[upgrade.id] || 0) < upgrade.max);
   for (let i = pool.length - 1; i > 0; i--) {
     const j = Math.floor(random() * (i + 1));
     [pool[i], pool[j]] = [pool[j], pool[i]];
@@ -24,10 +45,10 @@ export function rollUpgrades(player, n = 3, random = Math.random) {
   return pool.slice(0, Math.min(count, pool.length));
 }
 
-export function applyUpgrade(player, upgrade) {
-  const stacks = player.upStacks[upgrade.id] || 0;
+export function applyUpgrade(player: Player, upgrade: Upgrade): boolean {
+  const stacks = (player.upStacks as Record<string, number>)[upgrade.id] || 0;
   if (stacks >= upgrade.max) return false;
-  player.upStacks[upgrade.id] = stacks + 1;
+  (player.upStacks as Record<string, number>)[upgrade.id] = stacks + 1;
   upgrade.apply(player);
   return true;
 }
@@ -35,15 +56,15 @@ export function applyUpgrade(player, upgrade) {
 // Separate upgrade track for the story-mode wingman (僚机). Kept in its own
 // array so the 12 player upgrades above and their unique-id contract are
 // untouched. Each `apply(w)` mutates the wingman instance instead of the player.
-export const WINGMAN_UPGRADES = [
+export const WINGMAN_UPGRADES: WingmanUpgrade[] = [
   { id: 'w-dmg',  icon: '✸', name: '僚机增幅弹', desc: '僚机伤害 +20%',          max: 4, apply: (w) => { w.dmgMul *= 1.2; } },
   { id: 'w-hull', icon: '⬡', name: '僚机装甲',   desc: '僚机结构上限 +40，立即补满', max: 3, apply: (w) => { w.maxHp += 40; if (w.alive) w.hp += 40; } },
   { id: 'w-resp', icon: '↻', name: '快速重组',   desc: '僚机重组时间 -25%',        max: 3, apply: (w) => { w.respawnMul *= 0.75; } },
   { id: 'w-rof',  icon: '≡', name: '僚机速射',   desc: '僚机射速 +15%',            max: 3, apply: (w) => { w.fireRateMul *= 1.15; } },
 ];
 
-export function rollWingmanUpgrades(wingman, n = 3, random = Math.random) {
-  const pool = WINGMAN_UPGRADES.filter((upgrade) => (wingman.upStacks[upgrade.id] || 0) < upgrade.max);
+export function rollWingmanUpgrades(wingman: Wingman, n = 3, random = Math.random): WingmanUpgrade[] {
+  const pool = WINGMAN_UPGRADES.filter((upgrade) => ((wingman.upStacks as Record<string, number>)[upgrade.id] || 0) < upgrade.max);
   for (let i = pool.length - 1; i > 0; i--) {
     const j = Math.floor(random() * (i + 1));
     [pool[i], pool[j]] = [pool[j], pool[i]];
@@ -52,10 +73,10 @@ export function rollWingmanUpgrades(wingman, n = 3, random = Math.random) {
   return pool.slice(0, Math.min(count, pool.length));
 }
 
-export function applyWingmanUpgrade(wingman, upgrade) {
-  const stacks = wingman.upStacks[upgrade.id] || 0;
+export function applyWingmanUpgrade(wingman: Wingman, upgrade: WingmanUpgrade): boolean {
+  const stacks = (wingman.upStacks as Record<string, number>)[upgrade.id] || 0;
   if (stacks >= upgrade.max) return false;
-  wingman.upStacks[upgrade.id] = stacks + 1;
+  (wingman.upStacks as Record<string, number>)[upgrade.id] = stacks + 1;
   upgrade.apply(wingman);
   return true;
 }

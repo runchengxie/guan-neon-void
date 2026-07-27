@@ -1,11 +1,24 @@
-
-import { applyUpgrade, rollUpgrades, applyWingmanUpgrade, rollWingmanUpgrades } from './upgrades.js';
+import { applyUpgrade, rollUpgrades, applyWingmanUpgrade, rollWingmanUpgrades, type Upgrade, type WingmanUpgrade } from './upgrades.js';
 import { iconSvg } from './icons.js';
+import type { RuntimeContext } from './types/runtime.js';
+import type { Player } from './player.js';
+import type { Wingman } from './wingman.js';
 
-export function createUpgradePresenter(ctx, game, { autoTest = false } = {}) {
+interface UpgradableTarget {
+  upStacks: Record<string, number>;
+}
+
+interface PresentOptions<T extends UpgradableTarget, U extends { id: string; name: string; desc: string; max: number }> {
+  target: T;
+  roll: (target: T, n: number) => U[];
+  apply: (target: T, upgrade: U) => boolean;
+  toastColor: number;
+}
+
+export function createUpgradePresenter(ctx: RuntimeContext, game: RuntimeContext['game'], { autoTest = false }: { autoTest?: boolean } = {}) {
   // Shared presenter for both the player track and the wingman track.
   // `target` is the entity being upgraded; `roll`/`apply` operate on it.
-  function present({ target, roll, apply, toastColor }) {
+  function present<T extends UpgradableTarget, U extends { id: string; name: string; desc: string; max: number }>({ target, roll, apply, toastColor }: PresentOptions<T, U>) {
     const picks = roll(target, 3);
     if (picks.length === 0) return;
     if (autoTest) {
@@ -20,12 +33,12 @@ export function createUpgradePresenter(ctx, game, { autoTest = false } = {}) {
     if (game.shouldLockPointer()) ctx.input.unlock();
 
     const wrap = ctx.hud.el.upgradeCards;
-    const confirmBtn = /** @type {HTMLButtonElement} */ (document.getElementById('up-confirm'));
+    const confirmBtn = document.getElementById('up-confirm') as HTMLButtonElement;
     const skipBtn = document.getElementById('up-skip');
     wrap.innerHTML = '';
 
-    const cards = [];
-    let selected = null;
+    const cards: HTMLDivElement[] = [];
+    let selected: U | null = null;
 
     const finish = () => {
       if (game.state !== 'upgrade') return;
@@ -35,12 +48,12 @@ export function createUpgradePresenter(ctx, game, { autoTest = false } = {}) {
       if (game.shouldLockPointer()) ctx.input.lock();
     };
 
-    const select = (upgrade, card) => {
+    const select = (upgrade: U, card: HTMLDivElement) => {
       for (const c of cards) c.classList.remove('selected');
       card.classList.add('selected');
       selected = upgrade;
       confirmBtn.disabled = false;
-      ctx.audio.tone({ type: 'square', f0: 520, f1: 760, dur: 0.06, vol: 0.06 });
+      ctx.audio.tone({ type: 'square', f0: 520, f1: 760, dur: 0.06, vol: 0.06 } as any);
     };
 
     const applySelected = () => {
@@ -53,7 +66,7 @@ export function createUpgradePresenter(ctx, game, { autoTest = false } = {}) {
 
     for (const upgrade of picks) {
       const stack = target.upStacks[upgrade.id] || 0;
-      const card = document.createElement('div');
+      const card = document.createElement('div') as HTMLDivElement;
       card.className = 'up-card';
       card.innerHTML = `<span class="up-icon">${iconSvg(upgrade.id)}</span>`
         + `<div class="up-name">${upgrade.name}</div>`
@@ -65,7 +78,7 @@ export function createUpgradePresenter(ctx, game, { autoTest = false } = {}) {
     }
 
     // 高亮选中 + 底部「装备」确认；键盘 1/2/3 选、Enter 确认、Esc 跳过
-    const onKey = (e) => {
+    const onKey = (e: KeyboardEvent) => {
       if (game.state !== 'upgrade') return;
       if (e.code === 'Digit1' && cards[0]) select(picks[0], cards[0]);
       else if (e.code === 'Digit2' && cards[1]) select(picks[1], cards[1]);
@@ -79,7 +92,7 @@ export function createUpgradePresenter(ctx, game, { autoTest = false } = {}) {
     confirmBtn.onclick = applySelected;
     if (skipBtn) {
       skipBtn.onclick = () => {
-        ctx.audio.tone({ type: 'square', f0: 320, f1: 220, dur: 0.08, vol: 0.06 });
+        ctx.audio.tone({ type: 'square', f0: 320, f1: 220, dur: 0.08, vol: 0.06 } as any);
         finish();
       };
     }
@@ -87,15 +100,15 @@ export function createUpgradePresenter(ctx, game, { autoTest = false } = {}) {
     ctx.hud.showScreen('upgrade');
   }
 
-  const showUpgrades = () => present({
+  const showUpgrades = () => present<Player, Upgrade>({
     target: ctx.player,
     roll: rollUpgrades,
     apply: applyUpgrade,
     toastColor: 0x00f6ff,
   });
 
-  const showWingmanUpgrades = () => present({
-    target: ctx.wingman,
+  const showWingmanUpgrades = () => present<Wingman, WingmanUpgrade>({
+    target: ctx.wingman as unknown as Wingman,
     roll: rollWingmanUpgrades,
     apply: applyWingmanUpgrade,
     toastColor: 0x39ffa0,

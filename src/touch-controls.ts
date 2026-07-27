@@ -1,18 +1,50 @@
 import { STEER_RATE, steerDelta } from './control-mode.js';
 import { iconSvg } from './icons.js';
+import type { RuntimeContext } from './types/runtime.js';
 
 /* Touch overlay: a virtual joystick steers the ship (fed into the same
  * Input mouse-delta path as pointer-lock aiming) and a button cluster maps
  * to the existing key/button codes, so Player logic stays input-agnostic.
  * Firing is automatic while a target sits inside the crosshair cone. */
 
-const HOLD_BUTTONS = [
+interface ButtonCode {
+  key?: string;
+  btn?: number;
+}
+
+interface HoldButtonDef {
+  act: string;
+  label: string;
+  code: ButtonCode;
+  cd?: [string, string];
+}
+
+interface TapButtonDef {
+  act: string;
+  label: string;
+  code: ButtonCode;
+  cd: [string, string];
+}
+
+interface CdEntry {
+  btn: HTMLButtonElement;
+  fill: HTMLDivElement;
+  cur: string;
+  max: string;
+}
+
+interface TouchSettings {
+  sensitivity: number;
+  alwaysFire: boolean;
+}
+
+const HOLD_BUTTONS: HoldButtonDef[] = [
   { act: 'boost', label: '推进', code: { key: 'ShiftLeft' } },
   { act: 'missile', label: '导弹', code: { btn: 2 } },
 ];
 
 // cd: [current cooldown, max cooldown] fields on Player, drawn as a fill overlay
-const TAP_BUTTONS = [
+const TAP_BUTTONS: TapButtonDef[] = [
   { act: 'dash', label: '闪避', code: { key: 'Space' }, cd: ['dashCd', 'dashCdMax'] },
   { act: 'flare', label: '热诱', code: { key: 'KeyC' }, cd: ['flareCd', 'flareCdMax'] },
   { act: 'nova', label: '新星', code: { key: 'KeyR' }, cd: ['novaCd', 'novaCdMax'] },
@@ -20,7 +52,28 @@ const TAP_BUTTONS = [
 
 export class TouchControls {
   // settings: live object owned by main.js ({ sensitivity, alwaysFire, ... })
-  constructor(ctx, { documentRef = document, onPause = () => {}, settings = null } = {}) {
+  ctx: RuntimeContext;
+  doc: Document;
+  onPause: () => void;
+  settings: TouchSettings;
+  enabled: boolean;
+  stickId: number | null;
+  axisX: number;
+  axisY: number;
+  autoFiring: boolean;
+  root: HTMLElement | null;
+  stick!: HTMLDivElement;
+  knob!: HTMLDivElement;
+  btns: Record<string, HTMLButtonElement>;
+  cds: CdEntry[];
+  missileCount!: HTMLElement;
+  pauseBtn!: HTMLButtonElement;
+
+  constructor(ctx: RuntimeContext, { documentRef = document, onPause = () => {}, settings = null }: {
+    documentRef?: Document;
+    onPause?: () => void;
+    settings?: TouchSettings | null;
+  } = {}) {
     this.ctx = ctx;
     this.doc = documentRef;
     this.onPause = onPause;
@@ -31,6 +84,8 @@ export class TouchControls {
     this.axisY = 0;
     this.autoFiring = false;
     this.root = null;
+    this.btns = {};
+    this.cds = [];
   }
 
   build() {
@@ -49,9 +104,7 @@ export class TouchControls {
 
     const cluster = doc.createElement('div');
     cluster.id = 'touch-buttons';
-    this.btns = {};
-    this.cds = [];
-    const ICON = { boost: 'engine', missile: 'missile', dash: 'dash', flare: 'flare', nova: 'nova' };
+    const ICON: Record<string, string> = { boost: 'engine', missile: 'missile', dash: 'dash', flare: 'flare', nova: 'nova' };
     for (const def of [...TAP_BUTTONS, ...HOLD_BUTTONS]) {
       const btn = doc.createElement('button');
       btn.type = 'button';
@@ -96,10 +149,10 @@ export class TouchControls {
     this.root = root;
   }
 
-  bindButton(btn, code) {
+  bindButton(btn: HTMLButtonElement, code: ButtonCode) {
     const input = this.ctx.input;
-    const heldIds = new Set();
-    const press = (event) => {
+    const heldIds = new Set<number>();
+    const press = (event: PointerEvent) => {
       event.preventDefault();
       heldIds.add(event.pointerId);
       btn.setPointerCapture?.(event.pointerId);
@@ -108,11 +161,11 @@ export class TouchControls {
         if (!input.keys.has(code.key)) input.justKeys.add(code.key);
         input.keys.add(code.key);
       } else {
-        if (!input.buttons.has(code.btn)) input.justButtons.add(code.btn);
-        input.buttons.add(code.btn);
+        if (!input.buttons.has(code.btn as number)) input.justButtons.add(code.btn as number);
+        input.buttons.add(code.btn as number);
       }
     };
-    const release = (event) => {
+    const release = (event: PointerEvent) => {
       const id = event && event.pointerId;
       // ignore releases for pointers that never started on this button
       if (id !== undefined && !heldIds.has(id)) return;
@@ -126,7 +179,7 @@ export class TouchControls {
       if (heldIds.size > 0) return;
       btn.classList.remove('held');
       if (code.key !== undefined) input.keys.delete(code.key);
-      else input.buttons.delete(code.btn);
+      else input.buttons.delete(code.btn as number);
     };
     btn.addEventListener('pointerdown', press);
     btn.addEventListener('pointerup', release);
@@ -135,7 +188,7 @@ export class TouchControls {
 
   bindStick() {
     const stick = this.stick;
-    const setAxes = (event) => {
+    const setAxes = (event: PointerEvent) => {
       const rect = stick.getBoundingClientRect();
       const radius = rect.width / 2;
       const dx = event.clientX - (rect.left + radius);
@@ -156,7 +209,7 @@ export class TouchControls {
     stick.addEventListener('pointermove', (event) => {
       if (event.pointerId === this.stickId) setAxes(event);
     });
-    const releaseStick = (event) => {
+    const releaseStick = (event: PointerEvent) => {
       if (event.pointerId !== this.stickId) return;
       this.stickId = null;
       this.axisX = 0;
@@ -171,7 +224,7 @@ export class TouchControls {
   enable() {
     this.build();
     this.enabled = true;
-    this.root.classList.remove('hidden');
+    this.root!.classList.remove('hidden');
   }
 
   disable() {
@@ -190,7 +243,7 @@ export class TouchControls {
   }
 
   /* feed steering + auto-fire into Input; call once per frame before Player.update */
-  update(dt) {
+  update(dt: number) {
     if (!this.enabled) return;
     const { input, game, player } = this.ctx;
     const playing = game.state === 'playing';
@@ -215,8 +268,9 @@ export class TouchControls {
     }
 
     // cooldown fills + status badges (replaces the desktop skill bar)
+    const p = player as unknown as Record<string, number>;
     for (const cd of this.cds) {
-      const frac = Math.min(Math.max(player[cd.cur] / player[cd.max], 0), 1);
+      const frac = Math.min(Math.max(p[cd.cur] / p[cd.max], 0), 1);
       cd.fill.style.height = `${frac * 100}%`;
       cd.btn.classList.toggle('oncd', frac > 0);
     }

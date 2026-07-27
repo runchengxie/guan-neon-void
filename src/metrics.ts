@@ -1,6 +1,20 @@
 
+import type { RuntimeContext } from './types/runtime.js';
+
 export class RuntimeMetrics {
-  constructor({ enabled = false, logger = console } = {}) {
+  enabled: boolean;
+  logger: Console;
+  frames: number;
+  elapsed: number;
+  frameTimes: number[];
+  maxFrameMs: number;
+  poolMisses: Record<string, number>;
+  separationChecks: number;
+  peakSeparationChecks: number;
+  maxima: { enemies: number; bullets: number; missiles: number; particles: number };
+  nextLog: number;
+
+  constructor({ enabled = false, logger = console }: { enabled?: boolean; logger?: Console } = {}) {
     this.enabled = enabled;
     this.logger = logger;
     this.frames = 0;
@@ -19,18 +33,18 @@ export class RuntimeMetrics {
     this.nextLog = 10;
   }
 
-  recordPoolMiss(pool) {
+  recordPoolMiss(pool: string): void {
     if (!this.enabled) return;
     this.poolMisses[pool] = (this.poolMisses[pool] || 0) + 1;
   }
 
-  recordSeparationChecks(count) {
+  recordSeparationChecks(count: number): void {
     if (!this.enabled) return;
     this.separationChecks += count;
     this.peakSeparationChecks = Math.max(this.peakSeparationChecks, count);
   }
 
-  frame(dt, ctx) {
+  frame(dt: number, ctx: RuntimeContext): void {
     if (!this.enabled) return;
     const frameMs = dt * 1000;
     this.frames++;

@@ -12,7 +12,7 @@ export type EnemyType = 'scout' | 'kamikaze' | 'gunship' | 'heavy' | 'elite' | '
 // every type; boss-only fields live on BossEntity.
 export interface EnemyEntity {
   type: EnemyType;
-  def: unknown;
+  def: { speed: number; [k: string]: unknown } | null;
   group: THREE.Object3D;
   pos: THREE.Vector3;
   vel: THREE.Vector3;
@@ -21,6 +21,8 @@ export interface EnemyEntity {
   radius: number;
   active: boolean;
   isBoss: boolean;
+  canAttack?: boolean;
+  canDive?: boolean;
   fireT: number;
   burst: number;
   burstT: number;
@@ -99,6 +101,7 @@ export interface ShipModel extends THREE.Object3D {
     mounts: THREE.Vector3[];
     engines: THREE.Object3D[];
     radius?: number;
+    lineMat?: THREE.LineBasicMaterial;
     dispose?: () => void;
   };
 }

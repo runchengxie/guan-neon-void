@@ -11,12 +11,18 @@ export const FEEDBACK_MAX_LENGTH = 280;
 
 // Trim and clamp to the max length; returns '' for non-strings or blanks so
 // the caller can reject empty submissions without a separate check.
-export function sanitizeFeedback(raw) {
+export function sanitizeFeedback(raw: unknown): string {
   if (typeof raw !== 'string') return '';
   return raw.trim().slice(0, FEEDBACK_MAX_LENGTH);
 }
 
-export async function submitFeedback({ text, game = FEEDBACK_GAME, fetchFn = globalThis.fetch }) {
+interface SubmitFeedbackArgs {
+  text: unknown;
+  game?: string;
+  fetchFn?: typeof globalThis.fetch;
+}
+
+export async function submitFeedback({ text, game = FEEDBACK_GAME, fetchFn = globalThis.fetch }: SubmitFeedbackArgs): Promise<{ ok: boolean }> {
   const clean = sanitizeFeedback(text);
   if (!clean) throw new Error('invalid-feedback');
   const res = await fetchFn(FEEDBACK_API, {

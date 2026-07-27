@@ -6,10 +6,12 @@
 // and read this.ctx exactly as before. No behavior change.
 import { rand, TMP, UP } from '../utils.js';
 import { _v, _v2, _v3 } from './scratch.js';
+import type { EnemyManager } from '../enemies.js';
+import type { EnemyEntity } from '../types/entities.js';
 
 export const enemyAI = {
   /* ------------------------------ per-type AI ------------------------------ */
-  updateScout(e, dt) {
+  updateScout(this: EnemyManager, e: EnemyEntity, dt: number) {
     const p = this.ctx.player;
     e.wanderT -= dt;
     if (e.wanderT <= 0) {
@@ -27,7 +29,7 @@ export const enemyAI = {
       const approach = d > 340 ? 0.9 : d < 200 ? -0.9 : 0;
       _v.multiplyScalar(approach).addScaledVector(_v2, 0.85).normalize();
     }
-    _v.multiplyScalar(e.def.speed);
+    _v.multiplyScalar(e.def!.speed);
     e.vel.lerp(_v, 1 - Math.exp(-1.7 * dt));
     this.faceDir(e, e.vel.lengthSq() > 1 ? _v.copy(e.vel).normalize() : _v.set(0, 0, -1), 5, dt);
 
@@ -51,12 +53,12 @@ export const enemyAI = {
     }
   },
 
-  updateKamikaze(e, dt) {
+  updateKamikaze(this: EnemyManager, e: EnemyEntity, dt: number) {
     const p = this.ctx.player;
     const d = e.pos.distanceTo(p.pos);
     if (e.canDive) {
       this.aimAtPlayer(_v, e, 130, 0.6);
-      const speed = e.def.speed + Math.min(50, d * 0.1);
+      const speed = e.def!.speed + Math.min(50, d * 0.1);
       _v.multiplyScalar(speed);
       // proximity warning while diving
       if (d < 130 && !p.dead) this.ctx.audio.kamikazeWarn();
@@ -65,7 +67,7 @@ export const enemyAI = {
       _v.copy(p.pos).sub(e.pos).normalize();
       _v2.crossVectors(_v, UP).normalize().multiplyScalar(e.strafeDir);
       const approach = d > 260 ? 0.8 : d < 150 ? -1 : 0;
-      _v.multiplyScalar(approach).addScaledVector(_v2, 0.9).normalize().multiplyScalar(e.def.speed * 0.55);
+      _v.multiplyScalar(approach).addScaledVector(_v2, 0.9).normalize().multiplyScalar(e.def!.speed * 0.55);
     }
     e.vel.lerp(_v, 1 - Math.exp(-3 * dt));
     this.faceDir(e, _v.copy(e.vel).normalize(), 8, dt);
@@ -83,7 +85,7 @@ export const enemyAI = {
     }
   },
 
-  updateGunship(e, dt) {
+  updateGunship(this: EnemyManager, e: EnemyEntity, dt: number) {
     const p = this.ctx.player;
     const d = e.pos.distanceTo(p.pos);
     // hold range while strafing sideways; unengaged gunships stay much farther
@@ -93,7 +95,7 @@ export const enemyAI = {
     _v2.crossVectors(_v, UP).normalize().multiplyScalar(e.strafeDir);
     let approach = 0;
     if (d > far) approach = 1; else if (d < near) approach = -0.8;
-    _v.multiplyScalar(approach).addScaledVector(_v2, 0.7).normalize().multiplyScalar(e.def.speed);
+    _v.multiplyScalar(approach).addScaledVector(_v2, 0.7).normalize().multiplyScalar(e.def!.speed);
     e.vel.lerp(_v, 1 - Math.exp(-1.6 * dt));
     this.faceDir(e, this.aimAtPlayer(_v, e, 130), 3, dt);
     if (Math.random() < dt * 0.15) e.strafeDir *= -1;
@@ -113,13 +115,13 @@ export const enemyAI = {
     }
   },
 
-  updateHeavy(e, dt) {
+  updateHeavy(this: EnemyManager, e: EnemyEntity, dt: number) {
     const p = this.ctx.player;
     const d = e.pos.distanceTo(p.pos);
     _v.copy(p.pos).sub(e.pos).normalize();
     const wantD = e.canAttack ? 300 : 430;
     const approach = d > wantD ? 1 : d < wantD * 0.66 ? -0.5 : 0.15;
-    _v.multiplyScalar(approach * e.def.speed);
+    _v.multiplyScalar(approach * e.def!.speed);
     e.vel.lerp(_v, 1 - Math.exp(-1.2 * dt));
     this.faceDir(e, this.aimAtPlayer(_v, e, 150), 1.6, dt);
 
@@ -153,7 +155,7 @@ export const enemyAI = {
   },
 
   // 精英导弹艇: keeps long range, launches homing missiles, light suppressive fire
-  updateElite(e, dt) {
+  updateElite(this: EnemyManager, e: EnemyEntity, dt: number) {
     const p = this.ctx.player;
     const d = e.pos.distanceTo(p.pos);
     const near = e.canAttack ? 260 : 340;
@@ -162,7 +164,7 @@ export const enemyAI = {
     _v2.crossVectors(_v, UP).normalize().multiplyScalar(e.strafeDir);
     let approach = 0;
     if (d > far) approach = 1; else if (d < near) approach = -0.9;
-    _v.multiplyScalar(approach).addScaledVector(_v2, 0.6).normalize().multiplyScalar(e.def.speed);
+    _v.multiplyScalar(approach).addScaledVector(_v2, 0.6).normalize().multiplyScalar(e.def!.speed);
     e.vel.lerp(_v, 1 - Math.exp(-1.5 * dt));
     this.faceDir(e, this.aimAtPlayer(_v, e, 150), 2.5, dt);
     if (Math.random() < dt * 0.12) e.strafeDir *= -1;

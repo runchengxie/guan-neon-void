@@ -1,5 +1,9 @@
 import { BOSS_KINDS, PLAYER_VARIANTS } from './ships.js';
+import type { PlayerVariant } from './ships.js';
 import { PROLOGUE, EPILOGUE, WINGMAN, BOSS_TAUNTS } from './story-data.js';
+import type { RuntimeContext } from './types/runtime.js';
+import type { GameSession } from './game-session.js';
+import type { PortraitMap } from './types/entities.js';
 
 // 视觉小说式剧情覆盖层：复用现有 .screen 机制，在战斗间隙弹对话。
 // 全部由剧情开关控制（?story 或菜单按钮），默认不启用，不影响正常玩法与现有 e2e 测试。
@@ -11,58 +15,75 @@ import { PROLOGUE, EPILOGUE, WINGMAN, BOSS_TAUNTS } from './story-data.js';
 
 const PROLOGUE_SEEN_KEY = 'neonvoid.prologueSeen';
 
+// WINGMAN.lines 的键集合：PortraitMap 的四种情绪 + kill/playerHit 两组事件台词。
+type WingmanGroupKey = keyof PortraitMap | 'kill' | 'playerHit';
+
 // 解析某个情绪对应的立绘 URL：支持字符串（单图）或按情绪分发的映射。
-/**
- * @param {string | import('./types/entities.ts').PortraitMap | null} portrait
- * @param {keyof import('./types/entities.ts').PortraitMap} [mood]
- * @returns {string | null}
- */
-function portraitUrl(portrait, mood) {
+function portraitUrl(portrait: string | PortraitMap | null, mood?: keyof PortraitMap): string | null {
   if (portrait && typeof portrait === 'object') {
-    return portrait[mood] || portrait.neutral || Object.values(portrait)[0] || null;
+    return (mood ? portrait[mood] : undefined) || portrait.neutral || Object.values(portrait)[0] || null;
   }
   return portrait || null;
 }
 
-/**
- * @param {{ name: HTMLElement, portrait: HTMLElement, text: HTMLElement }} el
- * @param {{ name?: string, text?: string, portrait?: any, mood?: string }} beat
- */
-function render(el, beat) {
-  el.name.textContent = beat.name || '';
-  el.text.textContent = beat.text || '';
-  const portrait = portraitUrl(beat.portrait, beat.mood);
-  if (portrait) {
-    // 单图立绘：按情绪取对应文件，直接铺满容器。
-    el.portrait.style.backgroundImage = `url("${portrait}")`;
-    el.portrait.style.backgroundSize = 'cover';
-    el.portrait.style.backgroundPosition = 'center';
-    el.portrait.textContent = '';
-    el.portrait.classList.add('has-img');
-  } else {
-    el.portrait.style.backgroundImage = '';
-    el.portrait.style.backgroundSize = '';
-    el.portrait.style.backgroundPosition = '';
-    el.portrait.textContent = (beat.name || '？').slice(0, 1);
-    el.portrait.classList.remove('has-img');
+interface StoryEl {
+  root: HTMLElement | null;
+  portrait: HTMLElement | null;
+  name: HTMLElement | null;
+  text: HTMLElement | null;
+  cont: HTMLElement | null;
+  skip: HTMLElement | null;
+}
+
+interface StoryBeat {
+  name?: string;
+  text?: string;
+  portrait?: string | PortraitMap | null;
+  mood?: keyof PortraitMap;
+}
+
+function render(el: StoryEl, beat: StoryBeat): void {
+  if (el.name) el.name.textContent = beat.name || '';
+  if (el.text) el.text.textContent = beat.text || '';
+  const portrait = portraitUrl(beat.portrait ?? null, beat.mood);
+  if (el.portrait) {
+    if (portrait) {
+      // 单图立绘：按情绪取对应文件，直接铺满容器。
+      el.portrait.style.backgroundImage = `url("${portrait}")`;
+      el.portrait.style.backgroundSize = 'cover';
+      el.portrait.style.backgroundPosition = 'center';
+      el.portrait.textContent = '';
+      el.portrait.classList.add('has-img');
+    } else {
+      el.portrait.style.backgroundImage = '';
+      el.portrait.style.backgroundSize = '';
+      el.portrait.style.backgroundPosition = '';
+      el.portrait.textContent = (beat.name || '？').slice(0, 1);
+      el.portrait.classList.remove('has-img');
+    }
   }
 }
 
 /* ---------------- non-blocking comms (radio chatter) ---------------- */
 // 这些在战斗中飘出，绝不暂停游戏，落在左侧 #comm 行后自动淡出。
 
-/**
- * @param {any} ctx 运行时注入的 GameContext（hud 等子系统）
- * @param {string} name
- * @param {string} text
- * @param {{ colorHex?: number, portrait?: any, mood?: string }} [opts]
- */
-function emitComms(ctx, name, text, { colorHex = 0x00f6ff, portrait = null, mood = undefined } = {}) {
-  ctx.hud.comm(name, text, { colorHex, portrait, mood });
+interface CommEmitOptions {
+  colorHex?: number;
+  portrait?: string | PortraitMap | null;
+  mood?: keyof PortraitMap;
 }
 
-function captainQuip(ctx) {
-  const variant = PLAYER_VARIANTS.find((v) => v.id === ctx.player.variantId);
+function emitComms(
+  ctx: RuntimeContext,
+  name: string,
+  text: string,
+  { colorHex = 0x00f6ff, portrait = null, mood = undefined }: CommEmitOptions = {},
+): void {
+  ctx.hud.comm(name, text, { colorHex, portrait: portrait ?? undefined, mood });
+}
+
+function captainQuip(ctx: RuntimeContext): void {
+  const variant = PLAYER_VARIANTS.find((v: PlayerVariant) => v.id === ctx.player.variantId);
   const persona = variant?.persona;
   const quips = persona?.quips;
   if (!quips || quips.length === 0) return;
@@ -72,17 +93,16 @@ function captainQuip(ctx) {
 
 /**
  * 僚机无线电：按事件类型选台词组与立绘表情。
- * @param {any} ctx 运行时注入的 GameContext
- * @param {'kill' | 'player-hit' | undefined} [eventType] 有事件则精准触发，无则走氛围轮询兜底
+ * @param eventType 有事件则精准触发，无则走氛围轮询兜底
  */
-function wingmanLine(ctx, eventType) {
+function wingmanLine(ctx: RuntimeContext, eventType?: 'kill' | 'player-hit'): void {
   const lines = WINGMAN?.lines;
   if (!lines) return;
   // 事件钩子优先：游戏关键时刻直接锁定对应台词组与立绘表情。
   // kill→俏皮狠话 + battle 脸；player-hit→温柔安抚 + neutral 脸。
   // 这两组是台词分组 key（kill/playerHit），不是立绘 mood key。
-  let groupKey;
-  let mood;
+  let groupKey: WingmanGroupKey;
+  let mood: keyof PortraitMap;
   if (eventType === 'kill') {
     groupKey = 'kill';
     mood = 'battle';
@@ -92,11 +112,11 @@ function wingmanLine(ctx, eventType) {
   } else {
     // 氛围闲聊兜底：按当前战场态势推断僚机表情——
     // 敌群密集→battle（俏皮狠话），否则轮换 serious / neutral / smile，让对话框随情境换脸。
-    const enemies = ctx.enemies?.list || [];
+    const enemies = ctx.enemies.list;
     const aliveCount = enemies.filter((e) => e.active && !e.isBoss).length;
     if (aliveCount >= 5) mood = 'battle';
     else {
-      const pool = ['serious', 'neutral', 'smile'];
+      const pool: Array<keyof PortraitMap> = ['serious', 'neutral', 'smile'];
       mood = pool[Math.floor(Math.random() * pool.length)];
     }
     groupKey = mood;
@@ -107,7 +127,7 @@ function wingmanLine(ctx, eventType) {
   emitComms(ctx, WINGMAN.name, line, { colorHex: 0x3cff7b, portrait: WINGMAN.portrait, mood });
 }
 
-function bossTaunt(ctx, kind) {
+function bossTaunt(ctx: RuntimeContext, kind: number): void {
   const lines = BOSS_TAUNTS[kind];
   if (!lines || lines.length === 0) return;
   const boss = BOSS_KINDS[kind] || BOSS_KINDS[0];
@@ -117,13 +137,33 @@ function bossTaunt(ctx, kind) {
 
 // 游戏事件钩子：击杀 / 受击等关键时刻即时触发僚机台词 + 换脸。
 // 受 enabled / game.state 门控，与 setupStory 内部开关保持一致。
-function dispatchWingmanEvent(ctx, game, enabled, type) {
+function dispatchWingmanEvent(
+  ctx: RuntimeContext,
+  game: GameSession,
+  enabled: boolean,
+  type: string,
+): void {
   if (!enabled || game.state !== 'playing') return;
-  wingmanLine(ctx, type);
+  wingmanLine(ctx, type as 'kill' | 'player-hit' | undefined);
 }
 
-export function setupStory(ctx, game, { enabled: initial = false } = {}) {
-  const el = {
+interface StoryOptions {
+  enabled?: boolean;
+}
+
+export function setupStory(
+  ctx: RuntimeContext,
+  game: GameSession,
+  { enabled: initial = false }: StoryOptions = {},
+): {
+  enabled: boolean;
+  playPrologue: (done?: () => void) => void;
+  playBossIntro: (kind: number) => void;
+  playEpilogue: () => void;
+  quip: () => void;
+  tick: (dt: number) => void;
+} {
+  const el: StoryEl = {
     root: document.getElementById('story'),
     portrait: document.getElementById('story-portrait'),
     name: document.getElementById('story-name'),
@@ -133,8 +173,8 @@ export function setupStory(ctx, game, { enabled: initial = false } = {}) {
   };
 
   let enabled = initial;
-  let queue = [];
-  let onClose = null;
+  let queue: StoryBeat[] = [];
+  let onClose: (() => void) | null = null;
   let returnScreen = 'none';
   let returnState = 'playing';
   let autoT = 0;
@@ -148,26 +188,30 @@ export function setupStory(ctx, game, { enabled: initial = false } = {}) {
 
   // beats：本轮对话的若干句；returnScreen/returnState：关闭后回到的界面与状态。
   // autoAdvance：>0 时若干秒后自动推进/关闭（用于 BOSS 登场等短狠话）。
-  /**
-   * @param {Array} beats
-   * @param {{ onDone?: Function, screen?: string, state?: string, autoAdvance?: number }} [opts]
-   */
-  function open(beats, { onDone, screen, state, autoAdvance = 0 } = {}) {
+  interface OpenOptions {
+    onDone?: () => void;
+    screen?: string;
+    state?: string;
+    autoAdvance?: number;
+  }
+  function open(beats: StoryBeat[], { onDone, screen, state, autoAdvance = 0 }: OpenOptions = {}): void {
     queue = beats.slice();
     onClose = onDone || null;
     returnScreen = screen || 'none';
     returnState = state || 'playing';
     game.state = 'story';
     ctx.hud.showScreen('story');
-    render(el, queue.shift());
+    const first = queue.shift();
+    if (first) render(el, first);
     clearTimeout(autoT);
-    if (autoAdvance > 0) autoT = setTimeout(advance, autoAdvance * 1000);
+    if (autoAdvance > 0) autoT = window.setTimeout(advance, autoAdvance * 1000);
   }
 
-  function advance() {
+  function advance(): void {
     clearTimeout(autoT);
     if (queue.length > 0) {
-      render(el, queue.shift());
+      const next = queue.shift();
+      if (next) render(el, next);
       return;
     }
     ctx.hud.showScreen(returnScreen);
@@ -178,59 +222,59 @@ export function setupStory(ctx, game, { enabled: initial = false } = {}) {
   }
 
   // skip the current dialogue entirely (prologue and boss intros both honour it)
-  function skip() {
+  function skip(): void {
     clearTimeout(autoT);
     queue = [];
     advance();
   }
 
-  el.cont.addEventListener('click', advance);
-  el.skip.addEventListener('click', skip);
-  el.root.addEventListener('click', (e) => {
+  el.cont?.addEventListener('click', advance);
+  el.skip?.addEventListener('click', skip);
+  el.root?.addEventListener('click', (e: MouseEvent) => {
     if (e.target === el.root) advance();
   });
 
   // 序章：仅首次启动播放，看完或跳过都记到 localStorage，之后直接进战斗。
-  function playPrologue(done) {
+  function playPrologue(done?: () => void): void {
     if (!enabled) { if (done) done(); return; }
     if (prologueSeen) { if (done) done(); return; }
     try { localStorage.setItem(PROLOGUE_SEEN_KEY, '1'); } catch { /* no storage */ }
     const portrait = PROLOGUE.portrait;
-    const beats = [
-      { name: PROLOGUE.name, text: PROLOGUE.text, portrait, mood: PROLOGUE.mood || 'neutral' },
+    const beats: StoryBeat[] = [
+      { name: PROLOGUE.name, text: PROLOGUE.text, portrait, mood: (PROLOGUE.mood || 'neutral') as keyof PortraitMap },
       ...PROLOGUE.beats.map((b) => ({
         name: b.name,
         text: b.text,
         portrait: b.portrait || portrait,
-        mood: b.mood || 'neutral',
+        mood: (b.mood || 'neutral') as keyof PortraitMap,
       })),
     ];
     open(beats, { onDone: done, screen: 'none', state: 'playing' });
   }
 
   // Boss 登场台词：战斗暂停，弹出该 Boss 的舰灵自白，几秒后或点击即继续。
-  function playBossIntro(kind) {
+  function playBossIntro(kind: number): void {
     if (!enabled || game.state !== 'playing') return;
     bossKind = kind; // 记录当前 BOSS 种类，供周期嘲讽使用
     const boss = BOSS_KINDS[kind] || BOSS_KINDS[0];
     wingmanTimer = 14; // 别在 BOSS 登场瞬间插僚机台词
     open(
-      [{ name: boss.persona, text: boss.intro, portrait: boss.portrait, mood: boss.mood || 'serious' }],
+      [{ name: boss.persona, text: boss.intro, portrait: boss.portrait, mood: (boss.mood || 'serious') as keyof PortraitMap }],
       { screen: 'none', state: 'playing', autoAdvance: 3.5 },
     );
   }
 
   // 终章：结算界面之上叠一段收尾，确认后回到结算界面。
-  function playEpilogue() {
+  function playEpilogue(): void {
     if (!enabled) return;
     open(
-      [{ name: EPILOGUE.name, text: EPILOGUE.text, portrait: EPILOGUE.portrait, mood: EPILOGUE.mood || 'neutral' }],
+      [{ name: EPILOGUE.name, text: EPILOGUE.text, portrait: EPILOGUE.portrait, mood: (EPILOGUE.mood || 'neutral') as keyof PortraitMap }],
       { screen: 'gameover', state: 'gameover' },
     );
   }
 
   // 每帧推进：仅在剧情开启且正在战斗时，按节奏喷出僚机/BOSS 通讯。
-  function tick(dt) {
+  function tick(dt: number): void {
     if (!enabled || game.state !== 'playing') return;
     const boss = ctx.enemies.list.find((e) => e.active && e.isBoss);
     if (boss) {
@@ -259,7 +303,7 @@ export function setupStory(ctx, game, { enabled: initial = false } = {}) {
     get enabled() {
       return enabled;
     },
-    set enabled(value) {
+    set enabled(value: boolean) {
       enabled = !!value;
     },
     playPrologue,

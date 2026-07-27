@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 
-export const rand = (a, b) => a + Math.random() * (b - a);
-export const randInt = (a, b) => Math.floor(a + Math.random() * (b - a + 1));
-export const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+export const rand = (a: number, b: number): number => a + Math.random() * (b - a);
+export const randInt = (a: number, b: number): number => Math.floor(a + Math.random() * (b - a + 1));
+export const clamp = (v: number, a: number, b: number): number => (v < a ? a : v > b ? b : v);
 // frame-rate independent exponential smoothing
-export const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
+export const damp = (a: number, b: number, k: number, dt: number): number => a + (b - a) * (1 - Math.exp(-k * dt));
 
 export const UP = new THREE.Vector3(0, 1, 0);
 
@@ -16,10 +16,10 @@ export const TMP = {
   e1: new THREE.Euler(), m1: new THREE.Matrix4(), c1: new THREE.Color(),
 };
 
-export function makeGlowTexture(size = 128) {
+export function makeGlowTexture(size = 128): THREE.Texture {
   const c = document.createElement('canvas');
   c.width = c.height = size;
-  const g = c.getContext('2d');
+  const g = c.getContext('2d')!;
   const grad = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
   grad.addColorStop(0, 'rgba(255,255,255,1)');
   grad.addColorStop(0.25, 'rgba(255,255,255,0.75)');
@@ -32,10 +32,10 @@ export function makeGlowTexture(size = 128) {
   return tex;
 }
 
-export function makeRingTexture(size = 128) {
+export function makeRingTexture(size = 128): THREE.Texture {
   const c = document.createElement('canvas');
   c.width = c.height = size;
-  const g = c.getContext('2d');
+  const g = c.getContext('2d')!;
   const grad = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
   grad.addColorStop(0.55, 'rgba(255,255,255,0)');
   grad.addColorStop(0.72, 'rgba(255,255,255,0.9)');
@@ -49,4 +49,4 @@ export function makeRingTexture(size = 128) {
 }
 
 // hdr neon color helper
-export const neon = (hex, intensity = 2) => new THREE.Color(hex).multiplyScalar(intensity);
+export const neon = (hex: number, intensity = 2): THREE.Color => new THREE.Color(hex).multiplyScalar(intensity);

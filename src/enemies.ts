@@ -18,6 +18,8 @@ interface EnemyDef {
   cost: number;
   contactDmg: number;
   pool: number;
+  // 运行时字段挂在 EnemyEntity.def 上（与 entities.ts 的结构类型对齐）。
+  [k: string]: unknown;
 }
 
 // Extra bookkeeping fields the runtime attaches onto pooled enemies at runtime

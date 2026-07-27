@@ -1,5 +1,26 @@
 export class Input {
-  constructor(dom) {
+  dom: HTMLElement;
+  keys: Set<string>;
+  justKeys: Set<string>;
+  buttons: Set<number>;
+  justButtons: Set<number>;
+  dx: number;
+  dy: number;
+  wheel: number;
+  onLockChange: ((locked: boolean) => void) | null;
+  handlers: {
+    keydown: (event: KeyboardEvent) => void;
+    keyup: (event: KeyboardEvent) => void;
+    blur: () => void;
+    mousemove: (event: MouseEvent) => void;
+    mousedown: (event: MouseEvent) => void;
+    mouseup: (event: MouseEvent) => void;
+    wheel: (event: WheelEvent) => void;
+    contextmenu: (event: Event) => void;
+    pointerlockchange: () => void;
+  };
+
+  constructor(dom: HTMLElement) {
     this.dom = dom;
     this.keys = new Set();
     this.justKeys = new Set();
@@ -52,7 +73,7 @@ export class Input {
     document.addEventListener('pointerlockchange', this.handlers.pointerlockchange);
   }
 
-  get locked() {
+  get locked(): boolean {
     return document.pointerLockElement === this.dom;
   }
 
@@ -80,10 +101,10 @@ export class Input {
     if (this.locked) document.exitPointerLock();
   }
 
-  down(code) { return this.keys.has(code); }
-  pressed(code) { return this.justKeys.has(code); }
-  btn(button) { return this.buttons.has(button); }
-  btnPressed(button) { return this.justButtons.has(button); }
+  down(code: string) { return this.keys.has(code); }
+  pressed(code: string) { return this.justKeys.has(code); }
+  btn(button: number) { return this.buttons.has(button); }
+  btnPressed(button: number) { return this.justButtons.has(button); }
 
   consumeMouse() {
     const movement = { dx: this.dx, dy: this.dy };
