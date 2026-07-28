@@ -282,7 +282,7 @@ export const PLAYER_VARIANTS: PlayerVariant[] = [
     desc: '重装 · 强袭炮艇',
     build: buildStriker,
     persona: {
-      captain: '雷钧',
+      captain: '雷瑾',
       portrait: {
         neutral: '/story/leijun-neutral.webp',
         smile: '/story/leijun-smile.webp',
@@ -357,29 +357,34 @@ let wingmanAssets: PlayerShipAssets | null = null;
 
 function buildWingmanFighter(): PlayerShipAssets {
   const parts = [
-    T(new THREE.OctahedronGeometry(0.8, 0), [0, 0, 0], [0, 0, 0], [0.8, 0.46, 2.1]),
-    T(new THREE.ConeGeometry(0.28, 2.3, 6), [0, 0, -2.2], [-HPI, 0, 0]),
-    T(new THREE.OctahedronGeometry(0.34, 0), [0, 0.42, -0.75], [0, 0, 0], [0.75, 0.52, 1.25]),
-    // Layered swept wings make a light "swallow tail" silhouette, distinct
-    // from all three player hulls.
-    T(new THREE.BoxGeometry(2.6, 0.07, 0.72), [1.55, 0, 0.45], [0, -0.48, 0.08]),
-    T(new THREE.BoxGeometry(2.6, 0.07, 0.72), [-1.55, 0, 0.45], [0, 0.48, -0.08]),
-    T(new THREE.BoxGeometry(1.55, 0.06, 0.46), [2.15, 0.08, 1.15], [0, -0.72, 0.12]),
-    T(new THREE.BoxGeometry(1.55, 0.06, 0.46), [-2.15, 0.08, 1.15], [0, 0.72, -0.12]),
-    T(new THREE.ConeGeometry(0.2, 1.35, 4), [1.05, 0.42, 1.55], [0.2, 0, -0.22]),
-    T(new THREE.ConeGeometry(0.2, 1.35, 4), [-1.05, 0.42, 1.55], [0.2, 0, 0.22]),
-    T(new THREE.CylinderGeometry(0.3, 0.4, 1.25, 7), [0, -0.08, 1.8], [-HPI, 0, 0]),
+    // 无座舱中央核心。环形传感器朝向机首，轮廓与玩家飞机完全分开。
+    T(new THREE.OctahedronGeometry(0.82, 0), [0, 0, 0.1], [0, 0, 0], [1.2, 0.5, 1.55]),
+    T(new THREE.TorusGeometry(0.68, 0.1, 6, 20), [0, 0, -0.72]),
+    T(new THREE.ConeGeometry(0.34, 1.2, 8), [0, 0, -1.55], [-HPI, 0, 0]),
+    // 四片分离式翼面围绕核心布置，形成机器人无人机的机械花瓣轮廓。
+    T(new THREE.BoxGeometry(2.15, 0.08, 0.7), [1.38, 0, 0.15], [0, -0.48, 0.08]),
+    T(new THREE.BoxGeometry(2.15, 0.08, 0.7), [-1.38, 0, 0.15], [0, 0.48, -0.08]),
+    T(new THREE.BoxGeometry(1.5, 0.07, 0.5), [2.15, 0.12, 0.88], [0.08, -0.72, 0.18]),
+    T(new THREE.BoxGeometry(1.5, 0.07, 0.5), [-2.15, 0.12, 0.88], [0.08, 0.72, -0.18]),
+    T(new THREE.OctahedronGeometry(0.42, 0), [2.05, 0, 0.45], [0, 0, 0], [1.15, 0.42, 1.4]),
+    T(new THREE.OctahedronGeometry(0.42, 0), [-2.05, 0, 0.45], [0, 0, 0], [1.15, 0.42, 1.4]),
+    // 短天线、尾叉和三组推进器让它看起来像自主战斗机器人。
+    T(new THREE.ConeGeometry(0.11, 0.85, 5), [0.55, 0.45, -0.18], [0.2, 0, -0.18]),
+    T(new THREE.ConeGeometry(0.11, 0.85, 5), [-0.55, 0.45, -0.18], [0.2, 0, 0.18]),
+    T(new THREE.BoxGeometry(0.42, 0.07, 1.2), [0.72, 0, 1.25], [0, -0.28, 0.04]),
+    T(new THREE.BoxGeometry(0.42, 0.07, 1.2), [-0.72, 0, 1.25], [0, 0.28, -0.04]),
+    T(new THREE.CylinderGeometry(0.28, 0.38, 1.1, 7), [0, -0.08, 1.55], [-HPI, 0, 0]),
   ];
   return {
     ...buildHull(parts),
-    radius: 2.1,
-    mounts: [new THREE.Vector3(1.45, -0.12, -0.25), new THREE.Vector3(-1.45, -0.12, -0.25)],
+    radius: 2.2,
+    mounts: [new THREE.Vector3(1.82, -0.08, -0.1), new THREE.Vector3(-1.82, -0.08, -0.1)],
     engines: [
-      new THREE.Vector3(0, -0.08, 2.55),
-      new THREE.Vector3(1.3, 0, 1.9),
-      new THREE.Vector3(-1.3, 0, 1.9),
+      new THREE.Vector3(0, -0.08, 2.15),
+      new THREE.Vector3(2.05, 0, 1.5),
+      new THREE.Vector3(-2.05, 0, 1.5),
     ],
-    engineScale: 1.15,
+    engineScale: 1.05,
   };
 }
 
@@ -402,6 +407,23 @@ export function createWingmanShip(skinHex: number): ShipModel {
   });
   const group = new THREE.Group();
   group.add(new THREE.Mesh(a.fill, fillMat), new THREE.LineSegments(a.edge, lineMat));
+  const sensorMat = new THREE.MeshBasicMaterial({
+    color: neon(0x7af7ff, 2.5),
+    toneMapped: false,
+  });
+  const sensorHaloMat = new THREE.MeshBasicMaterial({
+    color: neon(skinHex, 1.7),
+    transparent: true,
+    opacity: 0.78,
+    side: THREE.DoubleSide,
+    toneMapped: false,
+  });
+  const sensorCore = new THREE.Mesh(new THREE.SphereGeometry(0.25, 12, 8), sensorMat);
+  sensorCore.position.set(0, 0, -1.42);
+  sensorCore.scale.set(1, 0.72, 0.55);
+  const sensorHalo = new THREE.Mesh(new THREE.TorusGeometry(0.47, 0.035, 6, 24), sensorHaloMat);
+  sensorHalo.position.set(0, 0, -1.43);
+  group.add(sensorCore, sensorHalo);
   const engines: THREE.Sprite[] = [];
   for (const p of a.engines) {
     const engine = new THREE.Sprite(engMat);
@@ -412,6 +434,8 @@ export function createWingmanShip(skinHex: number): ShipModel {
   }
   group.userData = {
     type: 'wingman',
+    autonomous: true,
+    pilotPersona: '赤羽',
     radius: a.radius,
     engines,
     lineMat,
@@ -420,6 +444,10 @@ export function createWingmanShip(skinHex: number): ShipModel {
       fillMat.dispose();
       lineMat.dispose();
       engMat.dispose();
+      sensorMat.dispose();
+      sensorHaloMat.dispose();
+      sensorCore.geometry.dispose();
+      sensorHalo.geometry.dispose();
     },
   };
   return group;
@@ -573,7 +601,7 @@ export function createShip(type: string, ownEngineMat = false): THREE.Group {
 
 export const BOSS_KINDS: BossKind[] = [
   {
-    name: 'DREADNOUGHT · 无畏级',
+    name: '无畏级 · 环带关卡',
     color: 0xff2040,
     persona: '青蛙提督 · 诺娃',
     portrait: {
@@ -583,10 +611,10 @@ export const BOSS_KINDS: BossKind[] = [
       battle: '/story/nova-battle.webp',
     },
     mood: 'serious',
-    intro: '呱。这里是诺娃提督的航道——要么出示通行证，要么陪我打一场。',
+    intro: '呱。这里归我管。交出航标碎片，或者陪我打完这一轮。',
   },
   {
-    name: 'ANNIHILATOR · 歼灭爪',
+    name: '歼灭爪 · 橙羽游侠',
     color: 0xff6020,
     persona: '鸭子游侠 · 赤喙',
     portrait: {
@@ -596,12 +624,12 @@ export const BOSS_KINDS: BossKind[] = [
       battle: '/story/scorpion-battle.webp',
     },
     mood: 'battle',
-    intro: '嘎！终于等到会飞的对手了。赢过我的尾旋，这枚坐标就归你。',
+    intro: '嘎！总算等到对手了。追上我的尾旋，坐标碎片就归你。',
   },
   {
-    name: 'HIVE TYRANT · 虚空母巢',
+    name: '虚空巢主 · 星丝之环',
     color: 0xff20a0,
-    persona: '星丝女王 · 织梦',
+    persona: '珠颈斑鸠 · 织梦',
     portrait: {
       neutral: '/story/weaver-neutral.webp',
       smile: '/story/weaver-smile.webp',
@@ -609,7 +637,7 @@ export const BOSS_KINDS: BossKind[] = [
       battle: '/story/weaver-battle.webp',
     },
     mood: 'serious',
-    intro: '你们终于来了。别再向前……母巢正在用我们的声音，呼唤更多旅人。',
+    intro: '咕咕。黑洞已经占了我的窝。想过去，就先让我看看你飞得稳不稳。',
   },
 ];
 

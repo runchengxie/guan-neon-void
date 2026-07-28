@@ -88,6 +88,7 @@ window.addEventListener('resize', () => renderPipeline.handleResize());
 // hud are the migrated classes.
 const ctx = {
   renderer, scene, camera, composer: renderPipeline.composer,
+  settings,
   pipeline: renderPipeline,
   time: 0, dt: 0,
 } as RuntimeContext;

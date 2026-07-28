@@ -105,6 +105,8 @@ describe('friendly ship silhouettes', () => {
   it('uses a dedicated wingman model', () => {
     const ship = createWingmanShip(0x39ffa0);
     expect(ship.userData.type).toBe('wingman');
+    expect(ship.userData.autonomous).toBe(true);
+    expect(ship.userData.pilotPersona).toBe('赤羽');
     expect(ship.userData.engines).toHaveLength(3);
     expect(ship.userData.radius).toBeGreaterThan(0);
   });

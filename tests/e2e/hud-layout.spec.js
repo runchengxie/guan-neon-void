@@ -42,9 +42,18 @@ test('@smoke landscape: HUD does not overlap (weapons vs status, pause vs skills
 
   await page.goto('/?e2e');
 
+  const menuFit = await page.locator('#menu').evaluate((element) => ({
+    clientHeight: element.clientHeight,
+    scrollHeight: element.scrollHeight,
+  }));
+  expect(menuFit.scrollHeight, 'landscape menu should fit without vertical scrolling')
+    .toBeLessThanOrEqual(menuFit.clientHeight + 1);
+  const themeSelector = await page.locator('#theme-sel').boundingBox();
+  expect(themeSelector, 'visual style selector should be visible in the first screen').not.toBeNull();
+  expect(themeSelector.y + themeSelector.height).toBeLessThanOrEqual(390);
+
   // Force touch controls (sets body.touch-mode so the landscape touch rules
-  // run). The menu is now scrollable, so a real click is reachable even in a
-  // short landscape viewport — this also exercises the menu-scroll fix.
+  // run). The compact launch deck keeps every menu option in this first screen.
   await page.locator('button.mode-btn[data-mode="touch"]').click();
   await page.locator('#btn-start').click();
 

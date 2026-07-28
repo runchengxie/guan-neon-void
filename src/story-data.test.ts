@@ -3,7 +3,13 @@ import { existsSync } from 'node:fs';
 // @ts-expect-error - node: builtins are not in the tsconfig `types` list (vite/client only)
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { WINGMAN } from './story-data.js';
+import {
+  BOSS_TAUNTS,
+  CHAPTER_COMMS,
+  EPILOGUE,
+  PROLOGUE,
+  WINGMAN,
+} from './story-data.js';
 
 describe('WINGMAN portrait is wired', () => {
   // 立绘只有四种表情（portrait map），与台词分组 key 不同。
@@ -30,5 +36,25 @@ describe('WINGMAN portrait is wired', () => {
     for (const m of LINE_GROUPS) {
       expect(Array.isArray((WINGMAN.lines as any)[m]) && (WINGMAN.lines as any)[m].length > 0, `lines.${m}`).toBe(true);
     }
+  });
+
+  it('keeps every radio context varied', () => {
+    for (const mood of LINE_GROUPS) {
+      expect(WINGMAN.lines[mood].length, `lines.${mood}`).toBeGreaterThanOrEqual(8);
+    }
+  });
+
+  it('uses concise Chinese punctuation in player-facing story copy', () => {
+    const copy = [
+      PROLOGUE.text,
+      ...PROLOGUE.beats.map((beat) => beat.text),
+      EPILOGUE.text,
+      ...Object.values(WINGMAN.lines).flat(),
+      ...Object.values(BOSS_TAUNTS).flat(),
+      ...Object.values(CHAPTER_COMMS).map((comm) => comm.text),
+    ].join('\n');
+
+    expect(copy).not.toMatch(/[“”；]|——/);
+    expect(copy).not.toMatch(/不是[^。！？\n]*而是/);
   });
 });

@@ -14,6 +14,7 @@ import type { RenderPipeline } from '../render-pipeline.js';
 import type { parseRuntimeOptions } from '../runtime-options.js';
 import type { setupStory } from '../story.js';
 import type { Wingman } from '../wingman.js';
+import type { Settings } from './settings.js';
 
 export type GameState =
   | 'menu'
@@ -42,6 +43,7 @@ export interface RuntimeContext {
   // Render pipeline handle, so the environment can feed the black-hole screen
   // projection to the lensing pass each frame.
   pipeline: RenderPipeline;
+  settings: Settings;
   time: number;
   dt: number;
   metrics: RuntimeMetrics;
