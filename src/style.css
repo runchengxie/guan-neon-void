@@ -1325,6 +1325,150 @@ body.touch-mode #radar {
   .menu-footer .controls-legend { display: none; }
 }
 
+/* 窄屏竖屏首页采用紧凑甲板。所有选择项保持可见，并把原先纵向堆叠的
+ * 模式按钮和底部选项改成双列，覆盖 375 × 667 一类的小尺寸设备。 */
+@media (max-width: 430px) and (orientation: portrait) {
+  #menu {
+    justify-content: safe center;
+    gap: 7px;
+    padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right))
+      max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  }
+  .menu-header {
+    width: 100%;
+    min-height: 0;
+    justify-content: center;
+    text-align: center;
+  }
+  .title-kicker, #menu .subtitle, #menu-hi { display: none; }
+  #menu .title-wrap h1 {
+    font-size: clamp(31px, 10.5vw, 42px);
+    line-height: 0.88;
+  }
+  .menu-deck {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .menu-card {
+    width: 100%;
+    padding: 8px 10px;
+  }
+  .menu-card-head {
+    gap: 7px;
+    margin-bottom: 6px;
+    padding-bottom: 5px;
+  }
+  .menu-card-head > span {
+    width: 24px;
+    height: 24px;
+    font-size: 9px;
+  }
+  .menu-card-head b {
+    font-size: 12px;
+    letter-spacing: 3px;
+  }
+  #hangar {
+    gap: 4px;
+    margin: 0;
+  }
+  .hangar-card .sel-label {
+    padding-left: 10px;
+    font-size: 8px;
+    line-height: 1;
+    letter-spacing: 3px;
+  }
+  .hangar-card .sel-label::before { width: 5px; }
+  .hangar-card .sel-row {
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+  .ship-btn {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 5px 4px;
+    font-size: 11px;
+    letter-spacing: 1.5px;
+  }
+  .lock-tag {
+    margin-top: 2px;
+    font-size: 7px;
+    letter-spacing: 0;
+  }
+  .skin-btn {
+    width: 21px;
+    height: 21px;
+    border-width: 1.5px;
+  }
+  .hangar-card .sel-desc,
+  .hangar-card .unlock-hint {
+    min-height: 11px;
+    margin-top: 0;
+    overflow: hidden;
+    font-size: 9px;
+    line-height: 1.25;
+    letter-spacing: 0.2px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  #menu-start {
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  #menu-start .mode-launch {
+    min-height: 52px;
+    padding: 7px 9px;
+  }
+  #menu-start .mode-launch::after {
+    right: 8px;
+    font-size: 25px;
+  }
+  #menu-start .mode-launch > span { font-size: 6px; }
+  #menu-start .mode-launch > strong {
+    margin-top: 4px;
+    font-size: 14px;
+    letter-spacing: 0.14em;
+  }
+  #menu-start .mode-launch > small { display: none; }
+  #menu-links { margin-top: 5px; }
+  #menu-links .neon-btn.ghost {
+    padding: 4px 9px;
+    font-size: 9px;
+  }
+  .menu-footer {
+    width: 100%;
+    flex-direction: row;
+    gap: 0;
+    padding-top: 4px;
+  }
+  #menu-options {
+    width: 100%;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  #menu-options .opt-row {
+    flex: 1 1 0;
+    min-width: 0;
+    gap: 4px;
+  }
+  #menu-options .opt-label {
+    font-size: 8px;
+    letter-spacing: 1px;
+    white-space: nowrap;
+  }
+  #menu-options .seg-slider .mode-btn,
+  #menu-options .seg-slider .theme-btn {
+    min-width: 34px;
+    padding: 3px 0;
+    font-size: 9px;
+    letter-spacing: 1px;
+  }
+  .menu-footer .controls-legend { display: none; }
+}
+
 /* ============================================================
    COCKPIT HUD — desktop + touch-safe responsive polish
    ============================================================ */

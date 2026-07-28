@@ -82,3 +82,32 @@ test('@smoke landscape: HUD does not overlap (weapons vs status, pause vs skills
 
   expect(errors).toEqual([]);
 });
+
+test('portrait: compact launch deck keeps every menu control in the first screen', async ({ page }) => {
+  for (const viewport of [
+    { width: 390, height: 844 },
+    { width: 375, height: 667 },
+  ]) {
+    await page.setViewportSize(viewport);
+    await page.goto('/?e2e');
+
+    const menuFit = await page.locator('#menu').evaluate((element) => ({
+      clientHeight: element.clientHeight,
+      scrollHeight: element.scrollHeight,
+    }));
+    expect(
+      menuFit.scrollHeight,
+      `${viewport.width}x${viewport.height} portrait menu should fit without vertical scrolling`,
+    ).toBeLessThanOrEqual(menuFit.clientHeight + 1);
+
+    for (const selector of ['.hangar-card', '.launch-card', '#mode-sel', '#theme-sel']) {
+      const box = await page.locator(selector).boundingBox();
+      expect(box, `${selector} should be visible`).not.toBeNull();
+      expect(box.y, `${selector} should begin inside the viewport`).toBeGreaterThanOrEqual(0);
+      expect(
+        box.y + box.height,
+        `${selector} should end inside the ${viewport.height}px viewport`,
+      ).toBeLessThanOrEqual(viewport.height);
+    }
+  }
+});
