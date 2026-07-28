@@ -145,15 +145,20 @@ describe('EnemyManager.spawnBoss', () => {
   });
   afterEach(() => vi.restoreAllMocks());
 
-  it('computes maxHp from level and kind hp scale', () => {
-    em.spawnBoss(1); // kind 0, level 1
+  it('computes maxHp from level, kind hp scale and variant override', () => {
+    em.spawnBoss(1); // kind 0, level 1, variant 0 (no override) -> 1x
     expect(em.boss.kind).toBe(0);
+    expect(em.boss.variantIndex).toBe(0);
     expect(em.boss.maxHp).toBe(850);
 
-    em.spawnBoss(2); // kind 1, level 2 -> 0.85 scale
-    expect(em.boss.maxHp).toBeCloseTo(850 * 1.5 * 0.85);
+    em.spawnBoss(2); // kind 1, level 2, variant 1 (疾袭, hpScaleOverride 0.75)
+    expect(em.boss.kind).toBe(1);
+    expect(em.boss.variantIndex).toBe(1);
+    expect(em.boss.maxHp).toBeCloseTo(850 * 1.5 * 0.75);
 
-    em.spawnBoss(3); // kind 2, level 3 -> 1.25 scale
+    em.spawnBoss(3); // kind 2, level 3, variant 2 (静渊, no override) -> 1.25
+    expect(em.boss.kind).toBe(2);
+    expect(em.boss.variantIndex).toBe(2);
     expect(em.boss.maxHp).toBeCloseTo(850 * 2 * 1.25);
   });
 

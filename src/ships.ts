@@ -74,6 +74,16 @@ export interface PlayerVariant {
   persona: Persona;
 }
 
+interface BossVariant {
+  variantName: string;
+  color: number;
+  // 指向 BOSS_PATTERN_CYCLES 的行，决定该变体用哪套弹幕组合。
+  patternCycleIndex: number;
+  // 可选数值覆盖；缺省时回退 BossKind 基础值。
+  hpScaleOverride?: number;
+  movementOverride?: { far: number; near: number; speed: number };
+}
+
 interface BossKind {
   name: string;
   color: number;
@@ -81,6 +91,7 @@ interface BossKind {
   portrait: PortraitMap;
   mood: string;
   intro: string;
+  variants: BossVariant[];
 }
 
 let glowTex: THREE.Texture | null = null;
@@ -612,6 +623,11 @@ export const BOSS_KINDS: BossKind[] = [
     },
     mood: 'serious',
     intro: '呱。这里归我管。交出航标碎片，或者陪我打完这一轮。',
+    variants: [
+      { variantName: '环带关卡 · 标准', color: 0xff2040, patternCycleIndex: 0 },
+      { variantName: '环带关卡 · 炽核', color: 0xff5a00, patternCycleIndex: 0, hpScaleOverride: 1.2, movementOverride: { far: 260, near: 175, speed: 13 } },
+      { variantName: '环带关卡 · 霜环', color: 0x40c8ff, patternCycleIndex: 1, movementOverride: { far: 300, near: 200, speed: 12 } },
+    ],
   },
   {
     name: '歼灭爪 · 橙羽游侠',
@@ -625,6 +641,11 @@ export const BOSS_KINDS: BossKind[] = [
     },
     mood: 'battle',
     intro: '嘎！总算等到对手了。追上我的尾旋，坐标碎片就归你。',
+    variants: [
+      { variantName: '橙羽游侠 · 标准', color: 0xff6020, patternCycleIndex: 1 },
+      { variantName: '橙羽游侠 · 疾袭', color: 0xffd042, patternCycleIndex: 1, hpScaleOverride: 0.75, movementOverride: { far: 200, near: 120, speed: 22 } },
+      { variantName: '橙羽游侠 · 幽鸣', color: 0x9d4dff, patternCycleIndex: 2 },
+    ],
   },
   {
     name: '虚空巢主 · 星丝之环',
@@ -638,6 +659,11 @@ export const BOSS_KINDS: BossKind[] = [
     },
     mood: 'serious',
     intro: '咕咕。黑洞已经占了我的窝。想过去，就先让我看看你飞得稳不稳。',
+    variants: [
+      { variantName: '星丝之环 · 标准', color: 0xff20a0, patternCycleIndex: 2 },
+      { variantName: '星丝之环 · 重巢', color: 0xff3860, patternCycleIndex: 2, hpScaleOverride: 1.4, movementOverride: { far: 350, near: 250, speed: 7 } },
+      { variantName: '星丝之环 · 静渊', color: 0x3cff7b, patternCycleIndex: 0 },
+    ],
   },
 ];
 

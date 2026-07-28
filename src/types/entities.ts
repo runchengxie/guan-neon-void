@@ -41,6 +41,8 @@ export interface BossEntity extends EnemyEntity {
   isBoss: true;
   maxHp: number;
   kind: number;
+  variantIndex: number;
+  patternCycleIndex: number;
   level: number;
   phase: number;
   patT: number;

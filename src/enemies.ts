@@ -119,6 +119,7 @@ export class EnemyManager {
       quat: this.bossGroups[0].quaternion,
       hp: 0, maxHp: 1, radius: this.bossGroups[0].userData.radius, def: null,
       active: false, isBoss: true,
+      variantIndex: 0, patternCycleIndex: 0,
       fireT: 0, burst: 0, burstT: 0,
       strafeDir: 1, wanderT: 0, wander: new THREE.Vector3(),
       spawnT: 0, hitCd: 0, flashT: 0, score: 5000,
@@ -261,7 +262,12 @@ export class EnemyManager {
   spawnBoss(level: number) {
     const b = this.boss;
     const kind = (level - 1) % BOSS_KINDS.length;
+    const base = BOSS_KINDS[kind];
+    const variantIndex = (level - 1) % base.variants.length;
+    const variant = base.variants[variantIndex];
     b.kind = kind;
+    b.variantIndex = variantIndex;
+    b.patternCycleIndex = variant.patternCycleIndex;
     b.group = this.bossGroups[kind];
     b.pos = b.group.position;
     b.quat = b.group.quaternion;
@@ -270,8 +276,9 @@ export class EnemyManager {
     b.dying = false;
     b.level = level;
     b.group.visible = true;
-    // hive is tankier, annihilator is fragile but aggressive
-    b.maxHp = 850 * (1 + (level - 1) * 0.5) * bossHpScale(kind);
+    // hive is tankier, annihilator is fragile but aggressive;
+    // 变体的 hpScaleOverride 优先于 base boss 的缩放。
+    b.maxHp = 850 * (1 + (level - 1) * 0.5) * bossHpScale(kind, variant);
     b.hp = b.maxHp;
     b.phase = 1;
     b.pattern = 'approach';
@@ -282,8 +289,8 @@ export class EnemyManager {
     b.vel.set(0, 0, 0);
     this.spawnPos(b.pos, 420, 520);
     if (!this.list.includes(b)) this.list.push(b);
-    this.ctx.hud.showBoss(BOSS_KINDS[kind].name);
-    this.game.onBossSpawn?.(kind, BOSS_KINDS[kind].name);
+    this.ctx.hud.showBoss(variant.variantName);
+    this.game.onBossSpawn?.(kind, variant.variantName);
   }
 
   spawnPowerup(pos: THREE.Vector3, forceType: string | null = null) {
@@ -464,7 +471,8 @@ export class EnemyManager {
   // movement: annihilator hunts close & fast, hive lumbers at long range
   updateBossMovement(b: BossEntity, dt: number) {
     const p = this.ctx.player;
-    const { far: holdFar, near: holdNear, speed: moveSpd } = bossMovementProfile(b.kind, b.phase);
+    const variant = BOSS_KINDS[b.kind].variants[b.variantIndex];
+    const { far: holdFar, near: holdNear, speed: moveSpd } = bossMovementProfile(b.kind, b.phase, variant);
     const d = b.pos.distanceTo(p.pos);
     _v.copy(p.pos).sub(b.pos).normalize();
     const approach = d > holdFar ? 1 : d < holdNear ? -0.7 : 0;
@@ -525,7 +533,7 @@ export class EnemyManager {
 
     // pattern switching: rest windows between attacks are the punish opportunity
     if (b.patT <= 0) {
-      const next = advanceBossPattern(b.kind, b.patIdx, b.phase, b.level);
+      const next = advanceBossPattern(b.kind, b.patIdx, b.phase, b.level, b.patternCycleIndex);
       b.patIdx = next.index;
       b.pattern = next.pattern;
       b.patT = next.duration;
