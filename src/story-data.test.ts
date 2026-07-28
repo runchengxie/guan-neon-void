@@ -3,6 +3,7 @@ import { existsSync } from 'node:fs';
 // @ts-expect-error - node: builtins are not in the tsconfig `types` list (vite/client only)
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { BOSS_KINDS } from './ships.js';
 import {
   BOSS_TAUNTS,
   CHAPTER_COMMS,
@@ -11,7 +12,6 @@ import {
   WINGMAN,
   WINGMAN_BOSS_LINES,
 } from './story-data.js';
-import { BOSS_KINDS } from './ships.js';
 
 describe('WINGMAN portrait is wired', () => {
   // 立绘只有四种表情（portrait map），与台词分组 key 不同。
