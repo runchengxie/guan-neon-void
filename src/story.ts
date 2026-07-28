@@ -1,7 +1,7 @@
 import type { GameSession } from './game-session.js';
 import type { PlayerVariant } from './ships.js';
 import { BOSS_KINDS, PLAYER_VARIANTS } from './ships.js';
-import { BOSS_TAUNTS, CHAPTER_COMMS, EPILOGUE, PROLOGUE, WINGMAN } from './story-data.js';
+import { BOSS_TAUNTS, CHAPTER_COMMS, EPILOGUE, PROLOGUE, WINGMAN, WINGMAN_BOSS_LINES } from './story-data.js';
 import type { PortraitMap } from './types/entities.js';
 import type { RuntimeContext } from './types/runtime.js';
 
@@ -155,16 +155,6 @@ function chapterComm(ctx: RuntimeContext, wave: number): void {
 
 // 游戏事件钩子：击杀 / 受击等关键时刻即时触发僚机台词 + 换脸。
 // 受 enabled / game.state 门控，与 setupStory 内部开关保持一致。
-function dispatchWingmanEvent(
-  ctx: RuntimeContext,
-  game: GameSession,
-  enabled: boolean,
-  type: string,
-): void {
-  if (!enabled || game.state !== 'playing') return;
-  wingmanLine(ctx, type as 'kill' | 'player-hit' | undefined);
-}
-
 interface StoryOptions {
   enabled?: boolean;
 }
@@ -201,8 +191,9 @@ export function setupStory(
   try { prologueSeen = localStorage.getItem(PROLOGUE_SEEN_KEY) === '1'; } catch { /* no storage */ }
 
   // in-game comms timers (only advance while actually playing)
-  let wingmanTimer = 10 + Math.random() * 8; // first wingman line ~10-18s in
+  let wingmanTimer = 16 + Math.random() * 10; // first wingman line ~16-26s in
   let bossTimer = 12;
+  let eventCdT = 0; // 事件钩子（击杀/受击）冷却，避免连杀时刷屏
   let bossKind = -1;
   let lastChapterWave = 0;
 
@@ -293,9 +284,19 @@ export function setupStory(
     );
   }
 
+  // 游戏事件钩子：击杀 / 受击等关键时刻即时触发僚机台词 + 换脸。
+  // 作为内部闭包，可直接访问本作用域的 eventCdT 冷却计时。
+  function dispatchWingmanEvent(type: string): void {
+    if (!enabled || game.state !== 'playing') return;
+    if (eventCdT > 0) return; // 冷却中，跳过本次事件触发
+    wingmanLine(ctx, type as 'kill' | 'player-hit' | undefined);
+    eventCdT = 6; // 事件台词 6 秒内不再因击杀/受击触发
+  }
+
   // 每帧推进：仅在剧情开启且正在战斗时，按节奏喷出僚机/BOSS 通讯。
   function tick(dt: number): void {
     if (!enabled || game.state !== 'playing') return;
+    if (eventCdT > 0) eventCdT -= dt;
     const wave = ctx.enemies.wave;
     if (wave !== lastChapterWave) {
       lastChapterWave = wave;
@@ -308,15 +309,23 @@ export function setupStory(
     if (boss) {
       bossTimer -= dt;
       if (bossTimer <= 0) {
-        bossTaunt(ctx, bossKind >= 0 ? bossKind : 0);
-        bossTimer = 10 + Math.random() * 4;
+        // Boss 战里以 Boss 嘲讽为主，僚机专属台词按概率穿插，
+        // 且两者共用一个计时器，避免同一时刻两条通讯挤在一起。
+        const wingLines = WINGMAN_BOSS_LINES[bossKind >= 0 ? bossKind : 0];
+        if (wingLines && wingLines.length > 0 && Math.random() < 0.4) {
+          const line = wingLines[Math.floor(Math.random() * wingLines.length)];
+          emitComms(ctx, WINGMAN.name, line, { colorHex: 0x3cff7b, portrait: WINGMAN.portrait, mood: 'battle' });
+        } else {
+          bossTaunt(ctx, bossKind >= 0 ? bossKind : 0);
+        }
+        bossTimer = 12 + Math.random() * 6;
       }
-      return; // BOSS 战里不插僚机闲聊
+      return; // BOSS 战里不插普通僚机闲聊
     }
     wingmanTimer -= dt;
     if (wingmanTimer <= 0) {
       wingmanLine(ctx);
-      wingmanTimer = 16 + Math.random() * 10;
+      wingmanTimer = 32 + Math.random() * 16;
     }
   }
 
@@ -325,7 +334,7 @@ export function setupStory(
 
   // 钩子：enemies.ts / player.ts 在击杀、受击关键时刻调用。
   // 事件触发时即时播出台词 + 换脸，仍受 enabled/state 门控。
-  game.onWingmanEvent = (type) => dispatchWingmanEvent(ctx, game, enabled, type);
+  game.onWingmanEvent = (type) => dispatchWingmanEvent(type);
 
   return {
     get enabled() {

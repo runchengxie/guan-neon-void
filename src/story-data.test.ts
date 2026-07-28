@@ -9,6 +9,7 @@ import {
   EPILOGUE,
   PROLOGUE,
   WINGMAN,
+  WINGMAN_BOSS_LINES,
 } from './story-data.js';
 
 describe('WINGMAN portrait is wired', () => {
@@ -51,10 +52,20 @@ describe('WINGMAN portrait is wired', () => {
       EPILOGUE.text,
       ...Object.values(WINGMAN.lines).flat(),
       ...Object.values(BOSS_TAUNTS).flat(),
+      ...Object.values(WINGMAN_BOSS_LINES).flat(),
       ...Object.values(CHAPTER_COMMS).map((comm) => comm.text),
     ].join('\n');
 
     expect(copy).not.toMatch(/[“”；]|——/);
     expect(copy).not.toMatch(/不是[^。！？\n]*而是/);
+  });
+
+  it('indexes boss-specific wingman lines by boss kind', () => {
+    expect(WINGMAN_BOSS_LINES).toBeTypeOf('object');
+    // 三种 Boss（kind 0/1/2）各有一组非空专属台词
+    for (const kind of [0, 1, 2]) {
+      const group = (WINGMAN_BOSS_LINES as Record<number, string[]>)[kind];
+      expect(Array.isArray(group) && group.length > 0, `WINGMAN_BOSS_LINES[${kind}]`).toBe(true);
+    }
   });
 });
