@@ -38,10 +38,14 @@ const TYPES: Record<string, EnemyDef> = {
   gunship:  { hp: 60,  speed: 28, score: 260, cost: 5,  contactDmg: 15, pool: 10 },
   heavy:    { hp: 170, speed: 16, score: 520, cost: 9,  contactDmg: 20, pool: 6 },
   elite:    { hp: 95,  speed: 34, score: 750, cost: 12, contactDmg: 15, pool: 4 },
+  charger:  { hp: 26,  speed: 96, score: 160, cost: 3,  contactDmg: 26, pool: 10 },
+  turret:   { hp: 120, speed: 0,  score: 300, cost: 6,  contactDmg: 14, pool: 6 },
+  healer:   { hp: 70,  speed: 22, score: 360, cost: 7,  contactDmg: 8,  pool: 5, healRate: 6, healRange: 140 },
 };
 
 const TRAIL_COLORS: Record<string, number> = {
   scout: 0xff2fd6, kamikaze: 0xff3050, gunship: 0xffa030, heavy: 0xb44dff, elite: 0xaaff20,
+  charger: 0xff486a, turret: 0x39c0ff, healer: 0x6cff8a,
 };
 
 export class EnemyManager {
@@ -67,6 +71,9 @@ export class EnemyManager {
   updateGunship(_e: EnemyEntity, _dt: number): void {}
   updateHeavy(_e: EnemyEntity, _dt: number): void {}
   updateElite(_e: EnemyEntity, _dt: number): void {}
+  updateCharger(_e: EnemyEntity, _dt: number): void {}
+  updateTurret(_e: EnemyEntity, _dt: number): void {}
+  updateHealer(_e: EnemyEntity, _dt: number): void {}
 
   // audio / game are still-.js glue modules; their inferred method signatures
   // (default-param `= null` shapes) reject real call args, so we alias them as
@@ -94,7 +101,7 @@ export class EnemyManager {
           pos: group.position,
           vel: new THREE.Vector3(),
           quat: group.quaternion,
-          hp: 0, radius: group.userData.radius,
+          hp: 0, maxHp: 1, radius: group.userData.radius,
           active: false, isBoss: false,
           fireT: 0, burst: 0, burstT: 0,
           strafeDir: 1, wanderT: 0, wander: new THREE.Vector3(),
@@ -240,7 +247,8 @@ export class EnemyManager {
     const def = e.def as EnemyDef;
     e.active = true;
     e.group.visible = true;
-    e.hp = def.hp * (1 + this.wave * 0.03);
+    e.maxHp = def.hp * (1 + this.wave * 0.03);
+    e.hp = e.maxHp;
     e.spawnT = 0.6;
     e.hitCd = 0;
     e.fireT = type === 'elite' ? rand(3.5, 5) : rand(1, 2.5);
@@ -764,6 +772,9 @@ export class EnemyManager {
       case 'gunship': this.updateGunship(e, dt); break;
       case 'heavy': this.updateHeavy(e, dt); break;
       case 'elite': this.updateElite(e, dt); break;
+      case 'charger': this.updateCharger(e, dt); break;
+      case 'turret': this.updateTurret(e, dt); break;
+      case 'healer': this.updateHealer(e, dt); break;
     }
     if (!e.active) return; // may have detonated
 

@@ -198,4 +198,59 @@ export const enemyAI = {
       e.burstT = 0;
     }
   },
+
+  // 冲锋型：朝玩家全速直冲，不保持距离，靠接触高伤。
+  updateCharger(this: EnemyManager, e: EnemyEntity, dt: number) {
+    const p = this.ctx.player;
+    if (p.dead) { e.vel.multiplyScalar(1 - Math.exp(-3 * dt)); return; }
+    this.aimAtPlayer(_v, e, 160, 1.1);
+    _v.multiplyScalar(e.def!.speed);
+    e.vel.lerp(_v, 1 - Math.exp(-4 * dt));
+    this.faceDir(e, _v.copy(e.vel).normalize(), 9, dt);
+    e.group.rotateZ(dt * 3);
+  },
+
+  // 炮台型：原地不动，持续朝玩家开火（受攻击令牌约束）。
+  updateTurret(this: EnemyManager, e: EnemyEntity, dt: number) {
+    const p = this.ctx.player;
+    const d = e.pos.distanceTo(p.pos);
+    e.vel.set(0, 0, 0); // 固定炮位
+    this.faceDir(e, this.aimAtPlayer(_v, e, 150), 3, dt);
+
+    e.fireT -= dt;
+    if (e.canAttack && e.fireT <= 0 && d < 560 && !p.dead) {
+      e.fireT = rand(1.1, 1.8);
+      // 3-way aimed burst
+      this.aimAtPlayer(_v, e, 150);
+      _v2.crossVectors(_v, UP).normalize();
+      for (let i = -1; i <= 1; i++) {
+        const a = i * 0.13;
+        TMP.v5.copy(_v).addScaledVector(_v2, Math.sin(a)).normalize();
+        this.fireBullet(e, TMP.v5, 150, 8, 0x39c0ff);
+      }
+    }
+  },
+
+  // 治疗型：缓慢游弋，给附近受伤友方回血（不攻击玩家）。
+  updateHealer(this: EnemyManager, e: EnemyEntity, dt: number) {
+    const p = this.ctx.player;
+    const d = e.pos.distanceTo(p.pos);
+    // 与玩家保持中距，避免被顺手清掉
+    _v.copy(p.pos).sub(e.pos).normalize();
+    _v2.crossVectors(_v, UP).normalize().multiplyScalar(e.strafeDir);
+    const approach = d > 320 ? 1 : d < 200 ? -0.9 : 0;
+    _v.multiplyScalar(approach).addScaledVector(_v2, 0.6).normalize().multiplyScalar(e.def!.speed);
+    e.vel.lerp(_v, 1 - Math.exp(-1.4 * dt));
+    this.faceDir(e, _v.copy(e.vel).lengthSq() > 1 ? _v.normalize() : _v.set(0, 0, -1), 3, dt);
+    if (Math.random() < dt * 0.1) e.strafeDir *= -1;
+
+    const healRate = (e.def!.healRate as number) || 0;
+    const healRange = (e.def!.healRange as number) || 120;
+    for (const ally of this.list) {
+      if (!ally.active || ally.isBoss || ally === e) continue;
+      if (ally.hp >= ally.maxHp) continue;
+      if (ally.pos.distanceTo(e.pos) > healRange) continue;
+      ally.hp = Math.min(ally.maxHp, ally.hp + healRate * dt);
+    }
+  },
 };

@@ -24,12 +24,12 @@ import {
   SKINS,
 } from './ships.js';
 
-const ENEMY_TYPES = ['scout', 'kamikaze', 'gunship', 'heavy', 'elite'];
+const ENEMY_TYPES = ['scout', 'kamikaze', 'gunship', 'heavy', 'elite', 'charger', 'turret', 'healer'];
 
 describe('ship data tables', () => {
   it('SHIP_COLORS covers every ship type', () => {
     expect(Object.keys(SHIP_COLORS).sort()).toEqual([
-      'boss', 'elite', 'gunship', 'heavy', 'kamikaze', 'player', 'scout',
+      'boss', 'charger', 'elite', 'gunship', 'healer', 'heavy', 'kamikaze', 'player', 'scout', 'turret',
     ]);
   });
 

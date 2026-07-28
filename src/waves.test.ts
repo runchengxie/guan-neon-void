@@ -28,7 +28,8 @@ describe('wave rules', () => {
   it('unlocks enemy types by wave', () => {
     expect(getUnlockedEnemyTypes(2)).toEqual(['scout']);
     expect(getUnlockedEnemyTypes(4)).toEqual(['scout', 'kamikaze', 'gunship']);
-    expect(getUnlockedEnemyTypes(6)).toEqual(['scout', 'kamikaze', 'gunship', 'heavy']);
+    expect(getUnlockedEnemyTypes(6)).toEqual(['scout', 'kamikaze', 'gunship', 'charger', 'turret', 'heavy']);
+    expect(getUnlockedEnemyTypes(8)).toEqual(['scout', 'kamikaze', 'gunship', 'charger', 'turret', 'heavy', 'healer']);
   });
 
   it('uses an injected random source and adds elite ships', () => {
@@ -38,7 +39,8 @@ describe('wave rules', () => {
 
     const wave17 = createWavePlan(17, () => 0.999);
     expect(wave17.queue.filter((type) => type === 'elite')).toHaveLength(2);
-    expect(wave17.queue.some((type) => type === 'heavy')).toBe(true);
+    // 高波次应混入高级敌种（charger/turret/heavy/healer 之一），而非只有 scout
+    expect(wave17.queue.some((type) => ['charger', 'turret', 'heavy', 'healer'].includes(type))).toBe(true);
   });
 
   it('caps aim accuracy and simultaneous attackers', () => {

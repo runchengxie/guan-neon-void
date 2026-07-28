@@ -13,6 +13,9 @@ export const SHIP_COLORS: Record<string, number> = {
   gunship: 0xffa030,
   heavy: 0xb44dff,
   elite: 0xaaff20,
+  charger: 0xff486a,
+  turret: 0x39c0ff,
+  healer: 0x6cff8a,
   boss: 0xff2040,
 };
 
@@ -564,6 +567,59 @@ function buildElite(): EnemyShipAssets {
   };
 }
 
+// 冲锋型：尖刺箭头造型，朝玩家直冲，接触高伤。
+function buildCharger(): EnemyShipAssets {
+  const parts = [
+    T(new THREE.ConeGeometry(0.6, 3.0, 5), [0, 0, 1.0], [-HPI, 0, 0]),
+    T(new THREE.OctahedronGeometry(0.7, 0), [0, 0, -0.6]),
+    T(new THREE.BoxGeometry(0.1, 1.2, 0.7), [0.55, 0, -0.4], [0, 0, 0.5]),
+    T(new THREE.BoxGeometry(0.1, 1.2, 0.7), [-0.55, 0, -0.4], [0, 0, -0.5]),
+  ];
+  return {
+    ...buildHull(parts),
+    mats: makeMats(SHIP_COLORS.charger, 0x180409, 2.1),
+    radius: 1.9,
+    engines: [new THREE.Vector3(0, 0, -1.4)],
+    engineScale: 1.8,
+  };
+}
+
+// 炮台型：固定不动，环形炮座，只朝玩家开火。
+function buildTurret(): EnemyShipAssets {
+  const parts = [
+    T(new THREE.CylinderGeometry(1.3, 1.6, 1.1, 7), [0, 0, 0], [HPI, 0, 0]),
+    T(new THREE.OctahedronGeometry(0.9, 0), [0, 0, 0.4]),
+    T(new THREE.BoxGeometry(0.18, 0.18, 1.6), [0.5, 0, 0.9]),
+    T(new THREE.BoxGeometry(0.18, 0.18, 1.6), [-0.5, 0, 0.9]),
+    T(new THREE.BoxGeometry(0.18, 0.18, 1.6), [0, 0.5, 0.9]),
+    T(new THREE.BoxGeometry(0.18, 0.18, 1.6), [0, -0.5, 0.9]),
+  ];
+  return {
+    ...buildHull(parts),
+    mats: makeMats(SHIP_COLORS.turret, 0x041820, 2.0),
+    radius: 2.0,
+    engines: [new THREE.Vector3(0, 0, 0)],
+    engineScale: 1.4,
+  };
+}
+
+// 治疗型：碟形机体，缓慢游弋，给附近友方回血。
+function buildHealer(): EnemyShipAssets {
+  const parts = [
+    T(new THREE.CylinderGeometry(1.5, 1.1, 0.5, 8), [0, 0, 0], [HPI, 0, 0]),
+    T(new THREE.OctahedronGeometry(0.8, 0), [0, 0, 0.35]),
+    T(new THREE.TorusGeometry(1.5, 0.12, 4, 18), [0, 0, 0.1], [HPI, 0, 0]),
+    T(new THREE.BoxGeometry(0.1, 0.1, 0.9), [0, 0, 1.0], [0, 0, 0]),
+  ];
+  return {
+    ...buildHull(parts),
+    mats: makeMats(SHIP_COLORS.healer, 0x03160a, 2.0),
+    radius: 1.9,
+    engines: [new THREE.Vector3(0, 0, 1.0)],
+    engineScale: 1.5,
+  };
+}
+
 const cache: Record<string, EnemyShipAssets> = {};
 const BUILDERS: Record<string, () => EnemyShipAssets> = {
   scout: buildScout,
@@ -571,6 +627,9 @@ const BUILDERS: Record<string, () => EnemyShipAssets> = {
   gunship: buildGunship,
   heavy: buildHeavy,
   elite: buildElite,
+  charger: buildCharger,
+  turret: buildTurret,
+  healer: buildHealer,
 };
 
 export function getAssets(type: string): EnemyShipAssets {

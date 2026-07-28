@@ -6,6 +6,9 @@ const ENEMY_COSTS: Record<string, number> = {
   kamikaze: 2,
   gunship: 5,
   heavy: 9,
+  charger: 3,
+  turret: 6,
+  healer: 7,
 };
 
 export interface WavePlanBoss {
@@ -37,7 +40,9 @@ export function getUnlockedEnemyTypes(wave: number): EnemyType[] {
   const unlocked: EnemyType[] = ['scout'];
   if (wave >= 3) unlocked.push('kamikaze');
   if (wave >= 4) unlocked.push('gunship');
+  if (wave >= 5) unlocked.push('charger', 'turret');
   if (wave >= 6) unlocked.push('heavy');
+  if (wave >= 8) unlocked.push('healer');
   return unlocked;
 }
 

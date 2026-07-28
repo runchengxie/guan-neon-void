@@ -74,6 +74,9 @@ describe('EnemyManager spawn pools', () => {
     expect(em.pools.gunship).toHaveLength(10);
     expect(em.pools.heavy).toHaveLength(6);
     expect(em.pools.elite).toHaveLength(4);
+    expect(em.pools.charger).toHaveLength(10);
+    expect(em.pools.turret).toHaveLength(6);
+    expect(em.pools.healer).toHaveLength(5);
   });
 
   it('builds one boss group per kind and a ring of powerups', () => {

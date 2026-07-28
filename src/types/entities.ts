@@ -6,7 +6,7 @@ import type * as THREE from 'three';
 // EnemyManager / Projectiles migrate to .ts these interfaces become the
 // single source of truth and catch field typos / missing fields early.
 
-export type EnemyType = 'scout' | 'kamikaze' | 'gunship' | 'heavy' | 'elite' | 'boss';
+export type EnemyType = 'scout' | 'kamikaze' | 'gunship' | 'heavy' | 'elite' | 'charger' | 'turret' | 'healer' | 'boss';
 
 // Shared per-enemy shape (pooled fighters). Not every field is meaningful on
 // every type; boss-only fields live on BossEntity.
@@ -18,6 +18,7 @@ export interface EnemyEntity {
   vel: THREE.Vector3;
   quat: THREE.Quaternion;
   hp: number;
+  maxHp: number;
   radius: number;
   active: boolean;
   isBoss: boolean;
