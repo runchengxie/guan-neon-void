@@ -1,7 +1,7 @@
 import type { GameSession } from './game-session.js';
 import type { PlayerVariant } from './ships.js';
 import { BOSS_KINDS, PLAYER_VARIANTS } from './ships.js';
-import { BOSS_TAUNTS, EPILOGUE, PROLOGUE, WINGMAN } from './story-data.js';
+import { BOSS_TAUNTS, CHAPTER_COMMS, EPILOGUE, PROLOGUE, WINGMAN } from './story-data.js';
 import type { PortraitMap } from './types/entities.js';
 import type { RuntimeContext } from './types/runtime.js';
 
@@ -135,6 +135,24 @@ function bossTaunt(ctx: RuntimeContext, kind: number): void {
   emitComms(ctx, boss.persona, line, { colorHex: 0xff2040, portrait: boss.portrait });
 }
 
+function chapterComm(ctx: RuntimeContext, wave: number): void {
+  const beat = CHAPTER_COMMS[wave];
+  if (!beat) return;
+  if (beat.speaker === 'wingman') {
+    emitComms(ctx, WINGMAN.name, beat.text, {
+      colorHex: 0x3cff7b,
+      portrait: WINGMAN.portrait,
+      mood: beat.mood,
+    });
+    return;
+  }
+  emitComms(ctx, PROLOGUE.name, beat.text, {
+    colorHex: 0x00f6ff,
+    portrait: PROLOGUE.portrait,
+    mood: beat.mood,
+  });
+}
+
 // 游戏事件钩子：击杀 / 受击等关键时刻即时触发僚机台词 + 换脸。
 // 受 enabled / game.state 门控，与 setupStory 内部开关保持一致。
 function dispatchWingmanEvent(
@@ -186,6 +204,7 @@ export function setupStory(
   let wingmanTimer = 10 + Math.random() * 8; // first wingman line ~10-18s in
   let bossTimer = 12;
   let bossKind = -1;
+  let lastChapterWave = 0;
 
   // beats：本轮对话的若干句；returnScreen/returnState：关闭后回到的界面与状态。
   // autoAdvance：>0 时若干秒后自动推进/关闭（用于 BOSS 登场等短狠话）。
@@ -277,6 +296,14 @@ export function setupStory(
   // 每帧推进：仅在剧情开启且正在战斗时，按节奏喷出僚机/BOSS 通讯。
   function tick(dt: number): void {
     if (!enabled || game.state !== 'playing') return;
+    const wave = ctx.enemies.wave;
+    if (wave !== lastChapterWave) {
+      lastChapterWave = wave;
+      if (!ctx.enemies.list.some((e) => e.active && e.isBoss)) {
+        chapterComm(ctx, wave);
+        wingmanTimer = 12;
+      }
+    }
     const boss = ctx.enemies.list.find((e) => e.active && e.isBoss);
     if (boss) {
       bossTimer -= dt;

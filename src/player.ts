@@ -209,6 +209,8 @@ export class Player {
     this.ship.visible = true;
     this.smx = this.smy = this.rollVel = 0;
     this.aimPoint.set(0, 0, -700);
+    this.lastPowerTiers = -1;
+    this.updatePowerAura();
   }
 
   get forward(): THREE.Vector3 {
@@ -276,6 +278,13 @@ export class Player {
       for (const eng of engines) {
         const m = eng.material as THREE.SpriteMaterial;
         m.color.copy(this.engMatBase).multiplyScalar(factor);
+      }
+    }
+    const modules = this.model?.userData.upgradeModules as THREE.Group[] | undefined;
+    const thresholds = this.model?.userData.upgradeThresholds as number[] | undefined;
+    if (modules && thresholds) {
+      for (let i = 0; i < modules.length; i++) {
+        modules[i].visible = tiers >= thresholds[i];
       }
     }
   }

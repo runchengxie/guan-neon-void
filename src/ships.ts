@@ -124,6 +124,47 @@ function makeMats(hex: number, tintHex: number, lineIntensity = 1.9): ShipMats {
 
 const HPI = Math.PI / 2;
 
+function addPlayerUpgradeModules(
+  group: THREE.Group,
+  fillMat: THREE.MeshBasicMaterial,
+  lineMat: THREE.LineBasicMaterial,
+): { modules: THREE.Group[]; dispose: () => void } {
+  const modules: THREE.Group[] = [];
+  const moduleGeometries: THREE.BufferGeometry[] = [];
+  const addModule = (parts: THREE.BufferGeometry[]) => {
+    const { fill, edge } = buildHull(parts, 18);
+    const module = new THREE.Group();
+    module.add(new THREE.Mesh(fill, fillMat), new THREE.LineSegments(edge, lineMat));
+    module.visible = false;
+    group.add(module);
+    modules.push(module);
+    moduleGeometries.push(fill, edge);
+  };
+
+  // Geometry is allocated with the hull, then revealed at upgrade milestones.
+  addModule([
+    T(new THREE.OctahedronGeometry(0.34, 0), [0, 0.72, 0.35], [0, 0, 0], [0.8, 0.55, 1.5]),
+  ]);
+  addModule([
+    T(new THREE.ConeGeometry(0.18, 1.15, 4), [2.85, 0.28, 0.65], [0, 0, -0.28]),
+    T(new THREE.ConeGeometry(0.18, 1.15, 4), [-2.85, 0.28, 0.65], [0, 0, 0.28]),
+  ]);
+  addModule([
+    T(new THREE.CylinderGeometry(0.11, 0.16, 1.8, 6), [1.75, -0.25, -1.05], [-HPI, 0, 0]),
+    T(new THREE.CylinderGeometry(0.11, 0.16, 1.8, 6), [-1.75, -0.25, -1.05], [-HPI, 0, 0]),
+  ]);
+  addModule([
+    T(new THREE.TorusGeometry(1.0, 0.07, 5, 28), [0, 0.05, 2.25]),
+  ]);
+
+  return {
+    modules,
+    dispose: () => moduleGeometries.forEach((geo) => {
+      geo.dispose();
+    }),
+  };
+}
+
 /* ---------------- builders (forward = -Z) ---------------- */
 
 /* ===== player variants: detailed fighter hulls ===== */
@@ -288,6 +329,7 @@ export function createPlayerShip(variantId: string, skinHex: number): ShipModel 
 
   const group = new THREE.Group();
   group.add(new THREE.Mesh(a.fill, fillMat), new THREE.LineSegments(a.edge, lineMat));
+  const upgradeVisuals = addPlayerUpgradeModules(group, fillMat, lineMat);
   const engines = [];
   for (const p of a.engines) {
     const s = new THREE.Sprite(engMat);
@@ -299,7 +341,86 @@ export function createPlayerShip(variantId: string, skinHex: number): ShipModel 
   group.userData = {
     type: 'player', radius: a.radius, engines, lineMat,
     mounts: a.mounts.map((m) => m.clone()),
-    dispose: () => { fillMat.dispose(); lineMat.dispose(); engMat.dispose(); },
+    upgradeModules: upgradeVisuals.modules,
+    upgradeThresholds: [1, 3, 6, 10],
+    dispose: () => {
+      upgradeVisuals.dispose();
+      fillMat.dispose();
+      lineMat.dispose();
+      engMat.dispose();
+    },
+  };
+  return group;
+}
+
+let wingmanAssets: PlayerShipAssets | null = null;
+
+function buildWingmanFighter(): PlayerShipAssets {
+  const parts = [
+    T(new THREE.OctahedronGeometry(0.8, 0), [0, 0, 0], [0, 0, 0], [0.8, 0.46, 2.1]),
+    T(new THREE.ConeGeometry(0.28, 2.3, 6), [0, 0, -2.2], [-HPI, 0, 0]),
+    T(new THREE.OctahedronGeometry(0.34, 0), [0, 0.42, -0.75], [0, 0, 0], [0.75, 0.52, 1.25]),
+    // Layered swept wings make a light "swallow tail" silhouette, distinct
+    // from all three player hulls.
+    T(new THREE.BoxGeometry(2.6, 0.07, 0.72), [1.55, 0, 0.45], [0, -0.48, 0.08]),
+    T(new THREE.BoxGeometry(2.6, 0.07, 0.72), [-1.55, 0, 0.45], [0, 0.48, -0.08]),
+    T(new THREE.BoxGeometry(1.55, 0.06, 0.46), [2.15, 0.08, 1.15], [0, -0.72, 0.12]),
+    T(new THREE.BoxGeometry(1.55, 0.06, 0.46), [-2.15, 0.08, 1.15], [0, 0.72, -0.12]),
+    T(new THREE.ConeGeometry(0.2, 1.35, 4), [1.05, 0.42, 1.55], [0.2, 0, -0.22]),
+    T(new THREE.ConeGeometry(0.2, 1.35, 4), [-1.05, 0.42, 1.55], [0.2, 0, 0.22]),
+    T(new THREE.CylinderGeometry(0.3, 0.4, 1.25, 7), [0, -0.08, 1.8], [-HPI, 0, 0]),
+  ];
+  return {
+    ...buildHull(parts),
+    radius: 2.1,
+    mounts: [new THREE.Vector3(1.45, -0.12, -0.25), new THREE.Vector3(-1.45, -0.12, -0.25)],
+    engines: [
+      new THREE.Vector3(0, -0.08, 2.55),
+      new THREE.Vector3(1.3, 0, 1.9),
+      new THREE.Vector3(-1.3, 0, 1.9),
+    ],
+    engineScale: 1.15,
+  };
+}
+
+export function createWingmanShip(skinHex: number): ShipModel {
+  if (!wingmanAssets) wingmanAssets = buildWingmanFighter();
+  const a = wingmanAssets;
+  const fillMat = new THREE.MeshBasicMaterial({
+    color: new THREE.Color(skinHex).multiplyScalar(0.06),
+    polygonOffset: true,
+    polygonOffsetFactor: 2,
+    polygonOffsetUnits: 1,
+  });
+  const lineMat = new THREE.LineBasicMaterial({ color: neon(skinHex, 2.1), toneMapped: false });
+  const engMat = new THREE.SpriteMaterial({
+    map: getGlowTex(),
+    color: neon(skinHex, 1.4),
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    toneMapped: false,
+  });
+  const group = new THREE.Group();
+  group.add(new THREE.Mesh(a.fill, fillMat), new THREE.LineSegments(a.edge, lineMat));
+  const engines: THREE.Sprite[] = [];
+  for (const p of a.engines) {
+    const engine = new THREE.Sprite(engMat);
+    engine.position.copy(p);
+    engine.scale.setScalar(a.engineScale);
+    group.add(engine);
+    engines.push(engine);
+  }
+  group.userData = {
+    type: 'wingman',
+    radius: a.radius,
+    engines,
+    lineMat,
+    mounts: a.mounts.map((mount) => mount.clone()),
+    dispose: () => {
+      fillMat.dispose();
+      lineMat.dispose();
+      engMat.dispose();
+    },
   };
   return group;
 }
@@ -454,7 +575,7 @@ export const BOSS_KINDS: BossKind[] = [
   {
     name: 'DREADNOUGHT · 无畏级',
     color: 0xff2040,
-    persona: '无畏级舰灵 · 诺娃',
+    persona: '青蛙提督 · 诺娃',
     portrait: {
       neutral: '/story/nova-neutral.webp',
       smile: '/story/nova-smile.webp',
@@ -462,12 +583,12 @@ export const BOSS_KINDS: BossKind[] = [
       battle: '/story/nova-battle.webp',
     },
     mood: 'serious',
-    intro: '我是不灭的钢铁壁垒，你的炮火不过是挠痒。',
+    intro: '呱。这里是诺娃提督的航道——要么出示通行证，要么陪我打一场。',
   },
   {
     name: 'ANNIHILATOR · 歼灭爪',
     color: 0xff6020,
-    persona: '歼灭爪 · 赤蝎',
+    persona: '鸭子游侠 · 赤喙',
     portrait: {
       neutral: '/story/scorpion-neutral.webp',
       smile: '/story/scorpion-smile.webp',
@@ -475,12 +596,12 @@ export const BOSS_KINDS: BossKind[] = [
       battle: '/story/scorpion-battle.webp',
     },
     mood: 'battle',
-    intro: '敢靠近我，是你的荣幸，也是你的终点。',
+    intro: '嘎！终于等到会飞的对手了。赢过我的尾旋，这枚坐标就归你。',
   },
   {
     name: 'HIVE TYRANT · 虚空母巢',
     color: 0xff20a0,
-    persona: '虚空母巢 · 织茧者',
+    persona: '星丝女王 · 织梦',
     portrait: {
       neutral: '/story/weaver-neutral.webp',
       smile: '/story/weaver-smile.webp',
@@ -488,7 +609,7 @@ export const BOSS_KINDS: BossKind[] = [
       battle: '/story/weaver-battle.webp',
     },
     mood: 'serious',
-    intro: '别挣扎了，我把你也织进巢里。',
+    intro: '你们终于来了。别再向前……母巢正在用我们的声音，呼唤更多旅人。',
   },
 ];
 

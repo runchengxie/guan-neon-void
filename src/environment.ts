@@ -6,6 +6,102 @@ export const ARENA_R = 1200;
 
 const _v = new THREE.Vector3(); // scratch for black-hole screen projection
 
+function canvasTexture(size: number, draw: (g: CanvasRenderingContext2D, size: number) => void): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const g = canvas.getContext('2d')!;
+  draw(g, size);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+function makeGasGiantTexture(): THREE.CanvasTexture {
+  return canvasTexture(768, (g, size) => {
+    const sky = g.createLinearGradient(0, 0, 0, size);
+    sky.addColorStop(0, '#18395d');
+    sky.addColorStop(0.28, '#3c6d88');
+    sky.addColorStop(0.5, '#d69a68');
+    sky.addColorStop(0.72, '#385f7b');
+    sky.addColorStop(1, '#102641');
+    g.fillStyle = sky;
+    g.fillRect(0, 0, size, size);
+
+    for (let y = 12; y < size; y += 12) {
+      const warm = Math.sin(y * 0.06) > 0;
+      g.strokeStyle = warm ? 'rgba(255, 197, 138, 0.26)' : 'rgba(76, 205, 226, 0.2)';
+      g.lineWidth = 5 + (y % 29) * 0.16;
+      g.beginPath();
+      for (let x = 0; x <= size; x += 10) {
+        const yy = y + Math.sin(x * 0.022 + y * 0.08) * 5 + Math.sin(x * 0.061) * 2;
+        if (x === 0) g.moveTo(x, yy);
+        else g.lineTo(x, yy);
+      }
+      g.stroke();
+    }
+
+    const storm = g.createRadialGradient(size * 0.7, size * 0.61, 2, size * 0.7, size * 0.61, size * 0.1);
+    storm.addColorStop(0, 'rgba(255, 218, 168, 0.88)');
+    storm.addColorStop(0.48, 'rgba(225, 100, 83, 0.72)');
+    storm.addColorStop(1, 'rgba(117, 35, 67, 0)');
+    g.save();
+    g.scale(1.8, 0.7);
+    g.fillStyle = storm;
+    g.beginPath();
+    g.arc(size * 0.39, size * 0.87, size * 0.11, 0, Math.PI * 2);
+    g.fill();
+    g.restore();
+  });
+}
+
+function makePlanetRingTexture(): THREE.CanvasTexture {
+  return canvasTexture(512, (g, size) => {
+    const r = size / 2;
+    const ring = g.createRadialGradient(r, r, r * 0.35, r, r, r);
+    ring.addColorStop(0, 'rgba(0,0,0,0)');
+    ring.addColorStop(0.46, 'rgba(0,0,0,0)');
+    ring.addColorStop(0.49, 'rgba(100,230,255,0.18)');
+    ring.addColorStop(0.56, 'rgba(239,181,132,0.55)');
+    ring.addColorStop(0.59, 'rgba(15,26,50,0.12)');
+    ring.addColorStop(0.66, 'rgba(107,220,255,0.44)');
+    ring.addColorStop(0.73, 'rgba(228,145,205,0.28)');
+    ring.addColorStop(0.8, 'rgba(255,210,164,0.34)');
+    ring.addColorStop(0.92, 'rgba(64,170,220,0.08)');
+    ring.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = ring;
+    g.fillRect(0, 0, size, size);
+  });
+}
+
+function makeAccretionTexture(): THREE.CanvasTexture {
+  return canvasTexture(768, (g, size) => {
+    const r = size / 2;
+    const heat = g.createRadialGradient(r, r, r * 0.19, r, r, r * 0.5);
+    heat.addColorStop(0, 'rgba(0,0,0,0)');
+    heat.addColorStop(0.36, 'rgba(0,0,0,0)');
+    heat.addColorStop(0.4, 'rgba(255,246,220,0.98)');
+    heat.addColorStop(0.44, 'rgba(255,181,91,0.92)');
+    heat.addColorStop(0.56, 'rgba(255,100,39,0.7)');
+    heat.addColorStop(0.72, 'rgba(210,43,39,0.42)');
+    heat.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = heat;
+    g.fillRect(0, 0, size, size);
+
+    g.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 140; i++) {
+      const rr = r * (0.22 + (i % 70) / 130);
+      const start = (i * 2.399) % (Math.PI * 2);
+      const arc = 0.12 + (i % 9) * 0.035;
+      g.strokeStyle = i % 4 === 0 ? 'rgba(255,245,213,0.42)' : 'rgba(255,105,48,0.2)';
+      g.lineWidth = 0.8 + (i % 5) * 0.45;
+      g.beginPath();
+      g.arc(r, r, rr, start, start + arc);
+      g.stroke();
+    }
+    g.globalCompositeOperation = 'source-over';
+  });
+}
+
 interface Shard {
   line: THREE.LineSegments;
   rotAxis: THREE.Vector3;
@@ -94,8 +190,9 @@ export class Environment {
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
     this.stars = new THREE.Points(geo, new THREE.PointsMaterial({
-      size: 2.4, sizeAttenuation: false, vertexColors: true,
-      fog: false, transparent: true, opacity: 0.95, depthWrite: false,
+      size: 5.2, sizeAttenuation: false, vertexColors: true, map: makeGlowTexture(),
+      fog: false, transparent: true, opacity: 0.82, depthWrite: false,
+      alphaTest: 0.015, blending: THREE.AdditiveBlending,
     }));
     this.stars.frustumCulled = false;
     scene.add(this.stars);
@@ -137,7 +234,7 @@ export class Environment {
     // dark occluder sphere so the far side of the graticule is hidden
     const body = new THREE.Mesh(
       new THREE.SphereGeometry(R * 0.995, 32, 20),
-      new THREE.MeshBasicMaterial({ color: 0x030612, fog: false }),
+      new THREE.MeshBasicMaterial({ map: makeGasGiantTexture(), color: 0xa8d7e8, fog: false }),
     );
     // atmosphere glow
     const atmo = new THREE.Sprite(new THREE.SpriteMaterial({
@@ -147,6 +244,19 @@ export class Environment {
     atmo.scale.setScalar(R * 3.1);
     // planetary rings
     const ringGroup = new THREE.Group();
+    const broadRings = new THREE.Mesh(
+      new THREE.RingGeometry(R * 1.18, R * 1.96, 160),
+      new THREE.MeshBasicMaterial({
+        map: makePlanetRingTexture(),
+        transparent: true,
+        opacity: 0.82,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+        fog: false,
+      }),
+    );
+    broadRings.rotation.x = Math.PI / 2;
+    ringGroup.add(broadRings);
     for (const [rr, hex, op] of [[R * 1.45, 0x00c8e8, 0.5], [R * 1.62, 0xd050ff, 0.4], [R * 1.78, 0x00c8e8, 0.25]] as Array<[number, number, number]>) {
       const rverts: number[] = [];
       const SEG = 96;
@@ -360,52 +470,94 @@ export class Environment {
     }
   }
 
-  /* ---- background black hole: visual-only (no lensing shader, keeps it cheap).
-   * A dark event-horizon sphere + a glowing accretion disk + a thin photon ring,
-   * placed far off to one side so it never sits on the player's flight path. ---- */
+  /* ---- background black hole.
+   * The mesh supplies a convincing silhouette even on low quality; high
+   * quality layers the depth-aware screen-space lensing pass on top. ---- */
   buildBlackHole(scene: THREE.Scene) {
     const hole = new THREE.Group();
-    hole.position.set(2800, 520, -3200);
-    hole.rotation.set(0.5, 0.3, 0);
+    hole.position.set(2350, 480, -2800);
+    hole.rotation.set(0.38, 0.24, -0.04);
 
-    const HORIZON_R = 120;
+    const HORIZON_R = 210;
     // event horizon: pure black, occludes the starfield behind it. The solid
     // black sphere is what reads as "the hole" — keep it opaque and depth-writing
     // so the lensing mask treats it as the boundary, not a backdrop.
     const horizon = new THREE.Mesh(
-      new THREE.SphereGeometry(HORIZON_R, 48, 32),
+      new THREE.SphereGeometry(HORIZON_R, 64, 40),
       new THREE.MeshBasicMaterial({ color: 0x000000, fog: false }),
     );
     hole.add(horizon);
 
-    // accretion disk: warm orange (Interstellar-style), additive so it glows
-    // against the black horizon, toneMapped off to keep the hot color.
+    // Hot, filamented disk. The texture contains hundreds of short orbiting
+    // light streaks so it reads as turbulent plasma instead of a flat ring.
+    const accretionTexture = makeAccretionTexture();
     const disk = new THREE.Mesh(
-      new THREE.RingGeometry(HORIZON_R + 18, HORIZON_R * 2.6, 96),
+      new THREE.RingGeometry(HORIZON_R * 1.03, HORIZON_R * 3.15, 192),
       new THREE.MeshBasicMaterial({
-        color: 0xff8a3d, side: THREE.DoubleSide,
-        transparent: true, opacity: 0.78,
+        map: accretionTexture,
+        color: 0xffd0a0, side: THREE.DoubleSide,
+        transparent: true, opacity: 0.96,
         blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false,
       }),
     );
     disk.rotation.x = Math.PI / 2;
     hole.add(disk);
 
-    // photon ring: thin cold-white hoop hugging the horizon (the bright rim that
-    // lensing would otherwise produce). High opacity so it stays crisp.
-    const photon = new THREE.Mesh(
-      new THREE.RingGeometry(HORIZON_R + 2, HORIZON_R + 9, 96),
+    // A second, slightly misaligned layer gives the disk depth and asymmetric
+    // hot/cold sides without an extra full-screen pass.
+    const diskEcho = new THREE.Mesh(
+      new THREE.RingGeometry(HORIZON_R * 1.08, HORIZON_R * 2.55, 160),
       new THREE.MeshBasicMaterial({
-        color: 0xdfeeff, side: THREE.DoubleSide,
+        map: accretionTexture,
+        color: 0xff6438,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.36,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        toneMapped: false,
+        fog: false,
+      }),
+    );
+    diskEcho.rotation.set(Math.PI / 2 + 0.035, 0.08, 0);
+    hole.add(diskEcho);
+
+    // Photon ring and lensed caps: the caps mimic light from the far side of
+    // the disk wrapping over and under the event horizon.
+    const photon = new THREE.Mesh(
+      new THREE.RingGeometry(HORIZON_R + 1, HORIZON_R + 10, 160),
+      new THREE.MeshBasicMaterial({
+        color: 0xfff6df, side: THREE.DoubleSide,
         transparent: true, opacity: 0.95,
         blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false,
       }),
     );
     hole.add(photon);
 
-    // slow spin so the disk shimmers
+    const arcMat = new THREE.MeshBasicMaterial({
+      color: 0xffc47a,
+      transparent: true,
+      opacity: 0.78,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      toneMapped: false,
+      fog: false,
+    });
+    const upperArc = new THREE.Mesh(
+      new THREE.TorusGeometry(HORIZON_R * 1.24, 5.5, 8, 96, Math.PI * 0.92),
+      arcMat,
+    );
+    upperArc.position.y = HORIZON_R * 0.52;
+    upperArc.rotation.z = Math.PI * 0.04;
+    const lowerArc = upperArc.clone();
+    lowerArc.position.y = -HORIZON_R * 0.52;
+    lowerArc.rotation.z = Math.PI * 1.04;
+    hole.add(upperArc, lowerArc);
+
     hole.userData.spin = 0.06;
     hole.userData.horizonRadius = HORIZON_R;
+    hole.userData.disk = disk;
+    hole.userData.diskEcho = diskEcho;
     this.blackHole = hole;
     scene.add(hole);
   }
@@ -470,8 +622,12 @@ export class Environment {
     this.planet.rotation.y += dt * 0.011;
     (this.planetGrid.material as THREE.LineBasicMaterial).opacity = 0.45 + 0.15 * Math.sin(time * 0.7);
 
-    /* black hole: gentle spin of the accretion disk */
-    this.blackHole.rotation.z += dt * (this.blackHole.userData.spin as number);
+    /* black hole: counter-rotating plasma layers, while the lensing arcs stay
+     * anchored to the event horizon. */
+    const disk = this.blackHole.userData.disk as THREE.Mesh;
+    const diskEcho = this.blackHole.userData.diskEcho as THREE.Mesh;
+    disk.rotation.z += dt * (this.blackHole.userData.spin as number);
+    diskEcho.rotation.z -= dt * (this.blackHole.userData.spin as number) * 0.55;
     // project the hole to screen UV and feed the lensing pass (no-op unless high quality)
     _v.copy(this.blackHole.position).project(this.ctx.camera);
     const u = _v.x * 0.5 + 0.5;

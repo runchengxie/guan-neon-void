@@ -6,7 +6,7 @@ vi.mock('./ships.js', async (importActual: any) => {
   const actual = await importActual() as any;
   return {
     ...actual,
-    createPlayerShip: () => {
+    createWingmanShip: () => {
       const g = new THREE.Group();
       g.userData = { engines: [], mounts: [] };
       return g;

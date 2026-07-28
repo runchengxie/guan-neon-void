@@ -14,7 +14,7 @@ describe('WINGMAN portrait is wired', () => {
   it('exposes a 4-expression portrait map under /story/', () => {
     expect(WINGMAN.portrait).toBeTypeOf('object');
     for (const m of PORTRAIT_MOODS) {
-      expect((WINGMAN.portrait as any)[m]).toMatch(/^\/story\/.+\.svg$/);
+      expect((WINGMAN.portrait as any)[m]).toMatch(/^\/story\/.+\.webp$/);
     }
   });
 

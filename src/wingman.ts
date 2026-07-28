@@ -14,7 +14,7 @@
 //   leaderboard.
 
 import * as THREE from 'three';
-import { createPlayerShip } from './ships.js';
+import { createWingmanShip } from './ships.js';
 import type { ShipModel } from './types/entities.js';
 import type { EnemyEntity, RuntimeContext } from './types/runtime.js';
 import { clamp } from './utils.js';
@@ -68,7 +68,7 @@ export class Wingman {
   constructor(ctx: RuntimeContext) {
     this.ctx = ctx;
     this.ship = new THREE.Group();
-    this.model = createPlayerShip('interceptor', ALLY_SKIN);
+    this.model = createWingmanShip(ALLY_SKIN);
     this.ship.add(this.model);
     this.ship.visible = false;
     ctx.scene.add(this.ship);

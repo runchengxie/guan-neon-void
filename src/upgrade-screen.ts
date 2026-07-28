@@ -1,5 +1,6 @@
 import { iconSvg } from './icons.js';
 import type { Player } from './player.js';
+import { WINGMAN } from './story-data.js';
 import type { RuntimeContext } from './types/runtime.js';
 import { applyUpgrade, applyWingmanUpgrade, rollUpgrades, rollWingmanUpgrades, type Upgrade, type WingmanUpgrade } from './upgrades.js';
 import type { Wingman } from './wingman.js';
@@ -13,12 +14,19 @@ interface PresentOptions<T extends UpgradableTarget, U extends { id: string; nam
   roll: (target: T, n: number) => U[];
   apply: (target: T, upgrade: U) => boolean;
   toastColor: number;
+  toastAvatar?: string | null;
 }
 
 export function createUpgradePresenter(ctx: RuntimeContext, game: RuntimeContext['game'], { autoTest = false }: { autoTest?: boolean } = {}) {
   // Shared presenter for both the player track and the wingman track.
   // `target` is the entity being upgraded; `roll`/`apply` operate on it.
-  function present<T extends UpgradableTarget, U extends { id: string; name: string; desc: string; max: number }>({ target, roll, apply, toastColor }: PresentOptions<T, U>) {
+  function present<T extends UpgradableTarget, U extends { id: string; name: string; desc: string; max: number }>({
+    target,
+    roll,
+    apply,
+    toastColor,
+    toastAvatar = null,
+  }: PresentOptions<T, U>) {
     const picks = roll(target, 3);
     if (picks.length === 0) return;
     if (autoTest) {
@@ -60,7 +68,7 @@ export function createUpgradePresenter(ctx: RuntimeContext, game: RuntimeContext
       if (!selected || game.state !== 'upgrade') return;
       if (!apply(target, selected)) return;
       ctx.audio.upgradeSelect();
-      ctx.hud.toast(`${selected.name} 已装备`, toastColor);
+      ctx.hud.toast(`${selected.name} 已装备`, toastColor, toastAvatar);
       finish();
     };
 
@@ -112,6 +120,7 @@ export function createUpgradePresenter(ctx: RuntimeContext, game: RuntimeContext
     roll: rollWingmanUpgrades,
     apply: applyWingmanUpgrade,
     toastColor: 0x39ffa0,
+    toastAvatar: WINGMAN.portrait.smile,
   });
 
   return { showUpgrades, showWingmanUpgrades };

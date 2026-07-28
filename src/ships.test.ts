@@ -9,9 +9,19 @@ vi.mock('./utils.js', async (importActual: any) => {
   return { ...actual, makeGlowTexture: () => ({}), makeRingTexture: () => ({}) };
 });
 
-import {BOSS_KINDS, createBoss, createMissileMesh,createPowerup, createShip, 
-  getAssets, PLAYER_VARIANTS, POWERUP_DEFS,
-  SHIP_COLORS, SKINS, 
+import {
+  BOSS_KINDS,
+  createBoss,
+  createMissileMesh,
+  createPlayerShip,
+  createPowerup,
+  createShip,
+  createWingmanShip,
+  getAssets,
+  PLAYER_VARIANTS,
+  POWERUP_DEFS,
+  SHIP_COLORS,
+  SKINS,
 } from './ships.js';
 
 const ENEMY_TYPES = ['scout', 'kamikaze', 'gunship', 'heavy', 'elite'];
@@ -81,6 +91,22 @@ describe('createShip', () => {
       expect(g.userData.type).toBe(type);
       expect(g.userData.radius).toBeGreaterThan(0);
     }
+  });
+});
+
+describe('friendly ship silhouettes', () => {
+  it('prebuilds four hidden player upgrade modules', () => {
+    const ship = createPlayerShip('interceptor', 0x00f6ff);
+    expect(ship.userData.upgradeModules).toHaveLength(4);
+    expect(ship.userData.upgradeThresholds).toEqual([1, 3, 6, 10]);
+    expect(ship.userData.upgradeModules.every((module: THREE.Group) => !module.visible)).toBe(true);
+  });
+
+  it('uses a dedicated wingman model', () => {
+    const ship = createWingmanShip(0x39ffa0);
+    expect(ship.userData.type).toBe('wingman');
+    expect(ship.userData.engines).toHaveLength(3);
+    expect(ship.userData.radius).toBeGreaterThan(0);
   });
 });
 
