@@ -11,6 +11,7 @@ import {
   WINGMAN,
   WINGMAN_BOSS_LINES,
 } from './story-data.js';
+import { BOSS_KINDS } from './ships.js';
 
 describe('WINGMAN portrait is wired', () => {
   // 立绘只有四种表情（portrait map），与台词分组 key 不同。
@@ -62,10 +63,15 @@ describe('WINGMAN portrait is wired', () => {
 
   it('indexes boss-specific wingman lines by boss kind', () => {
     expect(WINGMAN_BOSS_LINES).toBeTypeOf('object');
-    // 三种 Boss（kind 0/1/2）各有一组非空专属台词
-    for (const kind of [0, 1, 2]) {
+    // 每种 Boss（按 BOSS_KINDS 数量）各有一组非空专属台词
+    for (let kind = 0; kind < BOSS_KINDS.length; kind++) {
       const group = (WINGMAN_BOSS_LINES as Record<number, string[]>)[kind];
       expect(Array.isArray(group) && group.length > 0, `WINGMAN_BOSS_LINES[${kind}]`).toBe(true);
+    }
+    // BOSS_TAUNTS 也覆盖全部 Boss
+    for (let kind = 0; kind < BOSS_KINDS.length; kind++) {
+      const group = (BOSS_TAUNTS as Record<number, string[]>)[kind];
+      expect(Array.isArray(group) && group.length > 0, `BOSS_TAUNTS[${kind}]`).toBe(true);
     }
   });
 });

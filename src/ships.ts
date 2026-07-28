@@ -724,6 +724,60 @@ export const BOSS_KINDS: BossKind[] = [
       { variantName: '星丝之环 · 静渊', color: 0x3cff7b, patternCycleIndex: 0 },
     ],
   },
+  {
+    name: '棱晶要塞 · 霜辉之冠',
+    color: 0x40c8ff,
+    persona: '冰晶执政 · 霜辉',
+    portrait: {
+      neutral: '/story/nova-neutral.webp',
+      smile: '/story/nova-smile.webp',
+      serious: '/story/nova-serious.webp',
+      battle: '/story/nova-battle.webp',
+    },
+    mood: 'serious',
+    intro: '航标在我手里结成了冰。想取回，先融化我的棱镜。',
+    variants: [
+      { variantName: '霜辉之冠 · 标准', color: 0x40c8ff, patternCycleIndex: 3 },
+      { variantName: '霜辉之冠 · 棱爆', color: 0x80f0ff, patternCycleIndex: 3, hpScaleOverride: 1.25, movementOverride: { far: 280, near: 180, speed: 15 } },
+      { variantName: '霜辉之冠 · 寒啸', color: 0x9d4dff, patternCycleIndex: 4 },
+    ],
+  },
+  {
+    name: '虚空游隼 · 残翼信使',
+    color: 0xff9ec6,
+    persona: '游隼信使 · 残羽',
+    portrait: {
+      neutral: '/story/scorpion-neutral.webp',
+      smile: '/story/scorpion-smile.webp',
+      serious: '/story/scorpion-serious.webp',
+      battle: '/story/scorpion-battle.webp',
+    },
+    mood: 'battle',
+    intro: '你追不上我的残翼。坐标碎片，只在我的尾迹里闪一下。',
+    variants: [
+      { variantName: '残翼信使 · 标准', color: 0xff9ec6, patternCycleIndex: 4 },
+      { variantName: '残翼信使 · 疾羽', color: 0xff5e9a, patternCycleIndex: 4, hpScaleOverride: 0.8, movementOverride: { far: 230, near: 150, speed: 20 } },
+      { variantName: '残翼信使 · 幽环', color: 0x3cff7b, patternCycleIndex: 0 },
+    ],
+  },
+  {
+    name: '熔炉暴君 · 余烬之主',
+    color: 0xffa030,
+    persona: '余烬之主 · 炽核',
+    portrait: {
+      neutral: '/story/weaver-neutral.webp',
+      smile: '/story/weaver-smile.webp',
+      serious: '/story/weaver-serious.webp',
+      battle: '/story/weaver-battle.webp',
+    },
+    mood: 'serious',
+    intro: '黑洞吞不掉我。我是它吐出来的余烬，来讨债了。',
+    variants: [
+      { variantName: '余烬之主 · 标准', color: 0xffa030, patternCycleIndex: 5 },
+      { variantName: '余烬之主 · 炽怒', color: 0xff5a00, patternCycleIndex: 5, hpScaleOverride: 1.5, movementOverride: { far: 360, near: 260, speed: 10 } },
+      { variantName: '余烬之主 · 灰烬', color: 0xb44dff, patternCycleIndex: 2 },
+    ],
+  },
 ];
 
 function bossGlow(hex: number, scale: number): THREE.Sprite {
@@ -842,7 +896,103 @@ function buildBossHive(): THREE.Group {
   return group;
 }
 
-const BOSS_BUILDERS: Array<() => THREE.Group> = [buildBossDreadnought, buildBossAnnihilator, buildBossHive];
+// kind 3: prism fortress (aimed volleys + shotgun sweeps)
+function buildBossPrism(): THREE.Group {
+  const hex = BOSS_KINDS[3].color;
+  const group = new THREE.Group();
+  const coreMats = makeMats(hex, 0x101828, 2.2);
+  const shardMats = makeMats(0x9fe8ff, 0x0a1018, 1.6);
+
+  const core = subGroup([
+    T(new THREE.IcosahedronGeometry(6, 0), [0, 0, 0], [0.5, 0.5, 0]),
+    T(new THREE.OctahedronGeometry(3, 0), [0, 0, 0], [0, 0, 0], [1, 1, 1.8]),
+  ], coreMats, 12);
+
+  const shardParts = [];
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    shardParts.push(T(new THREE.ConeGeometry(1.1, 6, 4),
+      [Math.cos(a) * 9.5, Math.sin(a) * 9.5, 0], [0, 0, a - HPI]));
+  }
+  const shards = subGroup(shardParts, shardMats, 16);
+  const halo = subGroup([T(new THREE.TorusGeometry(11, 0.45, 5, 26))], coreMats, 18);
+
+  const glow = bossGlow(hex, 16);
+  group.add(core, shards, halo, glow);
+  group.userData = {
+    type: 'boss', radius: 15, glow, pulseObj: core,
+    spinners: [{ obj: shards, axis: 'z', speed: 0.7 }, { obj: halo, axis: 'x', speed: -0.6 }],
+    coreLineMat: coreMats.line, coreBase: coreMats.line.color.clone(),
+  };
+  return group;
+}
+
+// kind 4: void falcon (radial pulses + spiral arms)
+function buildBossFalcon(): THREE.Group {
+  const hex = BOSS_KINDS[4].color;
+  const group = new THREE.Group();
+  const coreMats = makeMats(hex, 0x1a0820, 2.2);
+  const wingMats = makeMats(0xff9ec6, 0x140a14, 1.6);
+
+  const core = subGroup([
+    T(new THREE.OctahedronGeometry(4.5, 0), [0, 0, 0], [0, 0, 0], [1.2, 0.7, 1.2]),
+    T(new THREE.ConeGeometry(1.4, 6, 6), [0, 0, -6.5], [-HPI, 0, 0]),
+  ], coreMats, 12);
+
+  const wingParts = [];
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2;
+    wingParts.push(T(new THREE.BoxGeometry(2.4, 0.5, 7),
+      [Math.cos(a) * 8, Math.sin(a) * 8, 0], [0, 0, a], [1, 1, 1]));
+  }
+  const wings = subGroup(wingParts, wingMats, 14);
+  const ring = subGroup([T(new THREE.TorusGeometry(9.5, 0.4, 5, 24))], coreMats, 18);
+
+  const glow = bossGlow(hex, 16);
+  group.add(core, wings, ring, glow);
+  group.userData = {
+    type: 'boss', radius: 16, glow, pulseObj: core,
+    spinners: [{ obj: wings, axis: 'z', speed: 0.55 }, { obj: ring, axis: 'y', speed: 0.9 }],
+    coreLineMat: coreMats.line, coreBase: coreMats.line.color.clone(),
+  };
+  return group;
+}
+
+// kind 5: forge tyrant (homing missiles + drone broods, heaviest)
+function buildBossForge(): THREE.Group {
+  const hex = BOSS_KINDS[5].color;
+  const group = new THREE.Group();
+  const coreMats = makeMats(hex, 0x180a02, 2.2);
+  const forgeMats = makeMats(0xffc060, 0x140a04, 1.6);
+
+  const core = subGroup([
+    T(new THREE.DodecahedronGeometry(6.5, 0)),
+    T(new THREE.CylinderGeometry(2.4, 2.4, 7, 8), [0, 0, 0], [HPI, 0, 0]),
+    T(new THREE.ConeGeometry(2, 5, 6), [0, 0, -6.5], [-HPI, 0, 0]),
+  ], coreMats, 12);
+
+  const forgeParts = [T(new THREE.TorusGeometry(12, 0.6, 5, 28))];
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * Math.PI * 2;
+    forgeParts.push(T(new THREE.OctahedronGeometry(1.6, 0),
+      [Math.cos(a) * 12.5, Math.sin(a) * 12.5, 0], [0, -a, 0], [1, 1.5, 1]));
+  }
+  const forge = subGroup(forgeParts, forgeMats, 14);
+
+  const glow = bossGlow(hex, 19);
+  group.add(core, forge, glow);
+  group.userData = {
+    type: 'boss', radius: 18, glow, pulseObj: core,
+    spinners: [{ obj: forge, axis: 'z', speed: 0.5 }],
+    coreLineMat: coreMats.line, coreBase: coreMats.line.color.clone(),
+  };
+  return group;
+}
+
+const BOSS_BUILDERS: Array<() => THREE.Group> = [
+  buildBossDreadnought, buildBossAnnihilator, buildBossHive,
+  buildBossPrism, buildBossFalcon, buildBossForge,
+];
 
 export function createBoss(kind = 0): THREE.Group {
   return BOSS_BUILDERS[kind % BOSS_BUILDERS.length]();

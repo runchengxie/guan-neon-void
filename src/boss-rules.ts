@@ -3,13 +3,24 @@ export const BOSS_PATTERN_CYCLES: string[][] = [
   ['spiral', 'rest', 'volley', 'rest'],
   ['shotgun', 'rest', 'missiles', 'rest'],
   ['pulse', 'rest', 'brood', 'rest'],
+  ['volley', 'rest', 'shotgun', 'rest'],
+  ['pulse', 'rest', 'spiral', 'rest'],
+  ['missiles', 'rest', 'brood', 'rest'],
+];
+
+// 各 boss 基础数值（变体可覆盖）。index = boss kind。
+const BOSS_STATS: Array<{ hpScale: number; far: number; near: number; speed: number }> = [
+  { hpScale: 1,    far: 280, near: 190, speed: 11 },
+  { hpScale: 0.85, far: 220, near: 140, speed: 17 },
+  { hpScale: 1.25, far: 330, near: 240, speed: 8 },
+  { hpScale: 1.1,  far: 300, near: 200, speed: 13 },
+  { hpScale: 1.15, far: 260, near: 170, speed: 14 },
+  { hpScale: 1.35, far: 350, near: 250, speed: 9 },
 ];
 
 export function bossHpScale(kind: number, variant?: { hpScaleOverride?: number }): number {
   if (variant?.hpScaleOverride !== undefined) return variant.hpScaleOverride;
-  if (kind === 2) return 1.25;
-  if (kind === 1) return 0.85;
-  return 1;
+  return BOSS_STATS[kind % BOSS_STATS.length]?.hpScale ?? 1;
 }
 
 export function bossMovementProfile(
@@ -18,10 +29,11 @@ export function bossMovementProfile(
   variant?: { movementOverride?: { far: number; near: number; speed: number } },
 ): { far: number; near: number; speed: number } {
   if (variant?.movementOverride) return variant.movementOverride;
+  const s = BOSS_STATS[kind % BOSS_STATS.length] ?? BOSS_STATS[0];
   return {
-    far: kind === 1 ? 220 : kind === 2 ? 330 : 280,
-    near: kind === 1 ? 140 : kind === 2 ? 240 : 190,
-    speed: (kind === 1 ? 17 : kind === 2 ? 8 : 11) + phase * 3,
+    far: s.far,
+    near: s.near,
+    speed: s.speed + phase * 3,
   };
 }
 

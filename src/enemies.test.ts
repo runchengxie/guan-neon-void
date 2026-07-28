@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const RADIUS_BY_KIND = [16, 13, 17];
+const RADIUS_BY_KIND = [16, 13, 17, 15, 16, 18];
 
 // EnemyManager builds a pool of ship/boss/powerup meshes that need a 2D canvas
 // (glow textures). Stub just the builders so the spawn/damage/boss logic runs
@@ -80,7 +80,7 @@ describe('EnemyManager spawn pools', () => {
   });
 
   it('builds one boss group per kind and a ring of powerups', () => {
-    expect(em.bossGroups).toHaveLength(3);
+    expect(em.bossGroups).toHaveLength(6);
     expect(em.powerups).toHaveLength(20); // 4 types x 5
   });
 });

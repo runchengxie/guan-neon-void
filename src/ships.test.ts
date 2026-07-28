@@ -50,11 +50,12 @@ describe('ship data tables', () => {
     }
   });
 
-  it('BOSS_KINDS defines three bosses', () => {
-    expect(BOSS_KINDS).toHaveLength(3);
+  it('BOSS_KINDS defines six bosses, each with variants', () => {
+    expect(BOSS_KINDS).toHaveLength(6);
     for (const b of BOSS_KINDS) {
       expect(typeof b.name).toBe('string');
       expect(typeof b.color).toBe('number');
+      expect(Array.isArray(b.variants) && b.variants.length > 0).toBe(true);
     }
   });
 
@@ -113,10 +114,10 @@ describe('friendly ship silhouettes', () => {
 });
 
 describe('createBoss', () => {
-  const RADII = [16, 13, 17];
+  const RADII = [16, 13, 17, 15, 16, 18];
 
   it('returns a boss group with the expected radius per kind', () => {
-    for (let k = 0; k < 3; k++) {
+    for (let k = 0; k < RADII.length; k++) {
       const g = createBoss(k);
       expect(g.userData.type).toBe('boss');
       expect(g.userData.radius).toBe(RADII[k]);
@@ -124,7 +125,7 @@ describe('createBoss', () => {
   });
 
   it('wraps the kind index', () => {
-    expect(createBoss(3).userData.radius).toBe(RADII[0]);
+    expect(createBoss(6).userData.radius).toBe(RADII[0]);
   });
 });
 
