@@ -210,6 +210,23 @@
       <button id="set-fire" class="toggle-btn" type="button">关</button>
     </div>
     <div class="setting-row">
+      <label>触控布局</label>
+      <div class="seg touch-hand-seg">
+        <button class="touch-hand-btn" data-touch-hand="right" type="button">右手技能</button>
+        <button class="touch-hand-btn" data-touch-hand="left" type="button">左手技能</button>
+      </div>
+    </div>
+    <div class="setting-row">
+      <label for="set-touch-size">按钮尺寸</label>
+      <input id="set-touch-size" class="setting-range" type="range" min="0.85" max="1.15" step="0.05" value="1" />
+      <b id="set-touch-size-val">100%</b>
+    </div>
+    <div class="setting-row">
+      <label for="set-touch-opacity">控件透明度</label>
+      <input id="set-touch-opacity" class="setting-range" type="range" min="0.5" max="1" step="0.05" value="1" />
+      <b id="set-touch-opacity-val">100%</b>
+    </div>
+    <div class="setting-row">
       <label>画质</label>
       <div class="seg">
         <button class="seg-btn" data-quality="high" type="button">高</button>

@@ -39,6 +39,7 @@ function makeCtx(): RuntimeContext {
       maxHp: 100,
       shield: 100,
       maxShield: 100,
+      lastHit: -10,
       dead: false,
       applyPowerup: vi.fn(),
     },
@@ -46,7 +47,7 @@ function makeCtx(): RuntimeContext {
     proj: { spawnBullet: vi.fn(() => true) as any },
     hud: { toast: vi.fn(), el: { wingmanFill: fill, wingman: root } },
     settings: { wingmanMode: 'assault' },
-    fx: { ring: vi.fn(), flash: vi.fn() },
+    fx: { ring: vi.fn(), flash: vi.fn(), sparks: vi.fn() },
     audio: { tone: vi.fn(), pickup: vi.fn() },
     game: { onWingmanEvent: vi.fn() },
   } as unknown as RuntimeContext;
@@ -92,9 +93,29 @@ describe('Wingman', () => {
     expect(w.mode).toBe('repair');
     expect(w.hp).toBe(47);
     expect(w.upStacks.damage).toBe(3);
+    expect(w.models.assault!.visible).toBe(true);
+    expect(w.models.repair!.visible).toBe(false);
+    w.update(0.3, 0.3);
     expect(w.models.repair!.visible).toBe(true);
     expect(w.models.assault!.visible).toBe(false);
+    w.update(0.5, 0.8);
+    expect(w.models.repair!.scale.x).toBe(1);
     expect(ctx.game.onWingmanEvent).toHaveBeenCalledWith('mode-switch');
+  });
+});
+
+describe('Wingman support roles', () => {
+  it('normalizes cached models when a run resets during reconstruction', () => {
+    const ctx = makeCtx();
+    const w = new Wingman(ctx);
+    w.spawn();
+    w.setMode('repair');
+    w.update(0.12, 0.12);
+    w.reset();
+    w.spawn();
+    expect(w.model.visible).toBe(true);
+    expect(w.model.scale.x).toBe(1);
+    expect(w.transitionT).toBe(0);
   });
 
   it('repair mode restores bounded shield and hull on cooldown', () => {
@@ -102,14 +123,30 @@ describe('Wingman', () => {
     const w = new Wingman(ctx);
     w.spawn();
     w.setMode('repair');
+    w.update(0.8, 0.8);
     ctx.player.hp = 40;
     ctx.player.shield = 20;
+    ctx.player.lastHit = 0.8;
     w.repairT = 0;
-    w.update(0.1, 0);
+    w.update(0.1, 0.9);
     expect(ctx.player.hp).toBe(50);
     expect(ctx.player.shield).toBe(48);
     expect(w.repairT).toBeGreaterThan(30);
     expect(ctx.game.onWingmanEvent).toHaveBeenCalledWith('repair');
+  });
+
+  it('repair mode accelerates shield recovery after the hit delay', () => {
+    const ctx = makeCtx();
+    const w = new Wingman(ctx);
+    w.spawn();
+    w.setMode('repair');
+    w.update(0.8, 0.8);
+    ctx.player.shield = 50;
+    ctx.player.lastHit = 0;
+    w.repairT = 20;
+    w.update(1, 4);
+    expect(ctx.player.shield).toBe(60);
+    expect(w.repairAura.group.visible).toBe(true);
   });
 
   it('salvage mode magnetizes and collects a nearby powerup', () => {
@@ -117,6 +154,7 @@ describe('Wingman', () => {
     const w = new Wingman(ctx);
     w.spawn();
     w.setMode('salvage');
+    w.update(0.8, 0.8);
     const group = new THREE.Group();
     const powerup = {
       type: 'S',
@@ -131,6 +169,29 @@ describe('Wingman', () => {
     expect(powerup.active).toBe(false);
     expect(ctx.player.applyPowerup).toHaveBeenCalledWith('S');
     expect(ctx.game.onWingmanEvent).toHaveBeenCalledWith('salvage');
+  });
+
+  it('keeps repair and salvage support-only while assault owns all gunfire', () => {
+    const ctx = makeCtx();
+    ctx.enemies.list = [
+      { active: true, pos: new THREE.Vector3(0, 0, -50), vel: new THREE.Vector3(), isBoss: false } as any,
+    ];
+    const w = new Wingman(ctx);
+    w.spawn();
+    w.setMode('repair');
+    w.update(0.8, 0.8);
+    for (let i = 0; i < 12; i++) w.update(0.1, 1 + i * 0.1);
+    expect(ctx.proj.spawnBullet).not.toHaveBeenCalled();
+
+    w.setMode('salvage');
+    w.update(0.8, 3);
+    for (let i = 0; i < 12; i++) w.update(0.1, 4 + i * 0.1);
+    expect(ctx.proj.spawnBullet).not.toHaveBeenCalled();
+
+    w.setMode('assault');
+    w.update(0.8, 6);
+    w.update(0.2, 6.2);
+    expect(ctx.proj.spawnBullet).toHaveBeenCalled();
   });
 
   it('hides itself when shot down and respawns after the timer', () => {

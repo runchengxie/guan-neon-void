@@ -8,15 +8,14 @@ import {
   type TouchButtonDef,
 } from './touch-control-buttons.js';
 import { TouchMissileChip } from './touch-missile-chip.js';
+import {
+  applyTouchPreferences,
+  type TouchControlSettings,
+} from './touch-preferences.js';
 import { TouchWingmanSelector } from './touch-wingman-selector.js';
 import type { PlayerWeapon } from './types/entities.js';
 import type { RuntimeContext } from './types/runtime.js';
 import type { WingmanMode } from './types/settings.js';
-
-/* Touch overlay: a virtual joystick steers the ship (fed into the same
- * Input mouse-delta path as pointer-lock aiming) and a button cluster maps
- * to the existing key/button codes, so Player logic stays input-agnostic.
- * Firing is automatic while a target sits inside the crosshair cone. */
 
 interface CdEntry {
   btn: HTMLButtonElement;
@@ -25,18 +24,12 @@ interface CdEntry {
   max: CdKey;
 }
 
-interface TouchSettings {
-  sensitivity: number;
-  alwaysFire: boolean;
-  wingmanMode?: WingmanMode;
-}
-
 export class TouchControls {
   // settings: live object owned by main.js ({ sensitivity, alwaysFire, ... })
   ctx: RuntimeContext;
   doc: Document;
   onPause: () => void;
-  settings: TouchSettings;
+  settings: TouchControlSettings;
   enabled: boolean;
   stickId: number | null;
   axisX: number;
@@ -60,7 +53,7 @@ export class TouchControls {
     documentRef?: Document;
     onPause?: () => void;
     onWingmanMode?: (mode: WingmanMode) => void;
-    settings?: TouchSettings | null;
+    settings?: TouchControlSettings | null;
   } = {}) {
     this.ctx = ctx;
     this.doc = documentRef;
@@ -230,8 +223,13 @@ export class TouchControls {
 
   enable() {
     this.build();
+    this.applyPreferences();
     this.enabled = true;
     this.root!.classList.remove('hidden');
+  }
+
+  applyPreferences(): void {
+    applyTouchPreferences(this.doc, this.settings);
   }
 
   disable() {

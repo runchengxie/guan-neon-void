@@ -119,7 +119,17 @@ describe('applyUpgrade', () => {
 
 describe('WINGMAN_UPGRADES', () => {
   function makeWingman(): any {
-    return { upStacks: {}, dmgMul: 1, maxHp: 80, respawnMul: 1, fireRateMul: 1, alive: false, hp: 0 };
+    return {
+      upStacks: {},
+      dmgMul: 1,
+      maxHp: 80,
+      respawnMul: 1,
+      fireRateMul: 1,
+      repairMul: 1,
+      salvageMul: 1,
+      alive: false,
+      hp: 0,
+    };
   }
 
   it('uses unique ids and positive stack limits, separate from the player track', () => {
@@ -135,6 +145,14 @@ describe('WINGMAN_UPGRADES', () => {
     applyWingmanUpgrade(w, dmg);
     expect(w.dmgMul).toBeCloseTo(1.2);
     expect(w.upStacks['w-dmg']).toBe(1);
+  });
+
+  it('provides dedicated repair and salvage upgrades', () => {
+    const w = makeWingman();
+    applyWingmanUpgrade(w, WINGMAN_UPGRADES.find((u: any) => u.id === 'w-repair') as any);
+    applyWingmanUpgrade(w, WINGMAN_UPGRADES.find((u: any) => u.id === 'w-salvage') as any);
+    expect(w.repairMul).toBeCloseTo(1.18);
+    expect(w.salvageMul).toBeCloseTo(1.18);
   });
 
   it('rolls available wingman upgrades and respects the stack limit', () => {

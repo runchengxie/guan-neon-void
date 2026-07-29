@@ -40,7 +40,7 @@ function makeEl() {
 function makeDoc() {
   return {
     createElement: () => makeEl(),
-    body: { appendChild: vi.fn() },
+    body: makeEl(),
   };
 }
 
@@ -139,6 +139,33 @@ describe('TouchControls joystick', () => {
     stick.dispatch('pointerdown', { pointerId: 4, clientX: 70, clientY: 30, preventDefault() {} });
     stick.dispatch('pointerup', { pointerId: 4 });
     expect(stick.releasePointerCapture).toHaveBeenCalledWith(4);
+  });
+});
+
+describe('TouchControls preferences', () => {
+  it('applies handedness, button scale and opacity to the live touch layout', () => {
+    const documentRef: any = makeDoc();
+    const settings = {
+      sensitivity: 1,
+      alwaysFire: false,
+      touchHand: 'left' as 'left' | 'right',
+      touchButtonScale: 1.15,
+      touchButtonOpacity: 0.6,
+    };
+    const tc = new TouchControls(ctx, { documentRef, settings });
+    tc.enable();
+
+    expect(documentRef.body.dataset.touchHand).toBe('left');
+    expect(documentRef.body.style['--touch-button-scale']).toBe('1.15');
+    expect(documentRef.body.style['--touch-control-opacity']).toBe('0.6');
+
+    settings.touchHand = 'right';
+    settings.touchButtonScale = 0.85;
+    settings.touchButtonOpacity = 1;
+    tc.applyPreferences();
+    expect(documentRef.body.dataset.touchHand).toBe('right');
+    expect(documentRef.body.style['--touch-button-scale']).toBe('0.85');
+    expect(documentRef.body.style['--touch-control-opacity']).toBe('1');
   });
 });
 

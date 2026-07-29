@@ -21,6 +21,8 @@ const PATHS: Record<string, string> = {
   'w-hull': '<path d="M12 3 L20 7.5 V15 L12 21 L4 15 V7.5 Z"/>',
   'w-resp': '<path d="M12 4 a8 8 0 1 1 -5.7 2.4 M12 4 V10"/>',
   'w-rof': '<path d="M4 8 H20 M4 12 H20 M4 16 H20"/>',
+  'w-repair': '<circle cx="12" cy="12" r="8"/><path d="M12 7 V17 M7 12 H17"/>',
+  'w-salvage': '<path d="M5 7 C8 3 16 3 19 7 M5 17 C8 21 16 21 19 17 M8 9 V15 M16 9 V15"/>',
 };
 
 interface IconOptions {

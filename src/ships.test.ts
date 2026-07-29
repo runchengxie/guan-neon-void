@@ -145,6 +145,14 @@ describe('createBoss', () => {
   it('wraps the kind index', () => {
     expect(createBoss(6).userData.radius).toBe(RADII[0]);
   });
+
+  it('keeps long fish and whale silhouettes visible while facing the player', () => {
+    for (const kind of [3, 4, 5]) {
+      const boss = createBoss(kind);
+      expect(boss.userData.silhouette).toBeInstanceOf(THREE.Group);
+      expect(Math.abs(boss.userData.silhouette.rotation.y)).toBeGreaterThan(0.1);
+    }
+  });
 });
 
 describe('createPowerup / createMissileMesh', () => {

@@ -2,7 +2,13 @@
 // render quality. Pure logic only - persistence, clamping and quality
 // profiles - so the module stays unit-testable without a DOM or renderer.
 
-import type { QualityLevel, Settings, ThemeLevel, WingmanMode } from './types/settings';
+import type {
+  QualityLevel,
+  Settings,
+  ThemeLevel,
+  TouchHand,
+  WingmanMode,
+} from './types/settings';
 import { isWingmanMode, WINGMAN_MODE_ORDER } from './wingman-modes.js';
 
 type KeyValueStore = {
@@ -15,6 +21,15 @@ export const SETTINGS_KEY = 'neonvoid.settings';
 export const SENSITIVITY_MIN = 0.5;
 export const SENSITIVITY_MAX = 2;
 export const SENSITIVITY_DEFAULT = 1;
+
+export const TOUCH_HANDS: TouchHand[] = ['right', 'left'];
+export const TOUCH_HAND_DEFAULT: TouchHand = 'right';
+export const TOUCH_BUTTON_SCALE_MIN = 0.85;
+export const TOUCH_BUTTON_SCALE_MAX = 1.15;
+export const TOUCH_BUTTON_SCALE_DEFAULT = 1;
+export const TOUCH_BUTTON_OPACITY_MIN = 0.5;
+export const TOUCH_BUTTON_OPACITY_MAX = 1;
+export const TOUCH_BUTTON_OPACITY_DEFAULT = 1;
 
 export const QUALITY_LEVELS = ['high', 'low'];
 
@@ -34,6 +49,9 @@ export function defaultSettings(quality: QualityLevel = 'high', theme: ThemeLeve
   return {
     sensitivity: SENSITIVITY_DEFAULT,
     alwaysFire: false,
+    touchHand: TOUCH_HAND_DEFAULT,
+    touchButtonScale: TOUCH_BUTTON_SCALE_DEFAULT,
+    touchButtonOpacity: TOUCH_BUTTON_OPACITY_DEFAULT,
     quality: QUALITY_LEVELS.includes(quality) ? quality : 'high',
     theme: THEME_LEVELS.includes(theme) ? theme : THEME_DEFAULT,
     wingmanMode: WINGMAN_MODE_DEFAULT,
@@ -44,6 +62,30 @@ export function clampSensitivity(value: unknown): number {
   const n = Number(value);
   if (!Number.isFinite(n)) return SENSITIVITY_DEFAULT;
   return Math.min(SENSITIVITY_MAX, Math.max(SENSITIVITY_MIN, n));
+}
+
+function clampNumeric(value: unknown, min: number, max: number, fallback: number): number {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, n));
+}
+
+export function clampTouchButtonScale(value: unknown): number {
+  return clampNumeric(
+    value,
+    TOUCH_BUTTON_SCALE_MIN,
+    TOUCH_BUTTON_SCALE_MAX,
+    TOUCH_BUTTON_SCALE_DEFAULT,
+  );
+}
+
+export function clampTouchButtonOpacity(value: unknown): number {
+  return clampNumeric(
+    value,
+    TOUCH_BUTTON_OPACITY_MIN,
+    TOUCH_BUTTON_OPACITY_MAX,
+    TOUCH_BUTTON_OPACITY_DEFAULT,
+  );
 }
 
 // Coerce anything (stored JSON, UI input) into a valid settings object.
@@ -62,6 +104,18 @@ export function normalizeSettings(raw: unknown, defaults: Settings = defaultSett
   return {
     sensitivity: 'sensitivity' in src ? clampSensitivity(src.sensitivity) : defaults.sensitivity,
     alwaysFire: 'alwaysFire' in src ? Boolean(src.alwaysFire) : defaults.alwaysFire,
+    touchHand:
+      typeof src.touchHand === 'string' && TOUCH_HANDS.includes(src.touchHand as TouchHand)
+        ? src.touchHand as TouchHand
+        : defaults.touchHand,
+    touchButtonScale:
+      'touchButtonScale' in src
+        ? clampTouchButtonScale(src.touchButtonScale)
+        : defaults.touchButtonScale,
+    touchButtonOpacity:
+      'touchButtonOpacity' in src
+        ? clampTouchButtonOpacity(src.touchButtonOpacity)
+        : defaults.touchButtonOpacity,
     quality:
       typeof src.quality === 'string' && (QUALITY_LEVELS as string[]).includes(src.quality)
         ? (src.quality as QualityLevel)

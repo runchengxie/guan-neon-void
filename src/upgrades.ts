@@ -57,10 +57,12 @@ export function applyUpgrade(player: Player, upgrade: Upgrade): boolean {
 // array so the 12 player upgrades above and their unique-id contract are
 // untouched. Each `apply(w)` mutates the wingman instance instead of the player.
 export const WINGMAN_UPGRADES: WingmanUpgrade[] = [
-  { id: 'w-dmg',  icon: '✸', name: '僚机增幅弹', desc: '僚机伤害 +20%',          max: 4, apply: (w) => { w.dmgMul *= 1.2; } },
+  { id: 'w-dmg',  icon: '✸', name: '星羽增幅弹', desc: '强袭化身伤害 +20%',        max: 4, apply: (w) => { w.dmgMul *= 1.2; } },
   { id: 'w-hull', icon: '⬡', name: '僚机装甲',   desc: '僚机结构上限 +40，立即补满', max: 3, apply: (w) => { w.maxHp += 40; if (w.alive) w.hp += 40; } },
   { id: 'w-resp', icon: '↻', name: '快速重组',   desc: '僚机重组时间 -25%',        max: 3, apply: (w) => { w.respawnMul *= 0.75; } },
-  { id: 'w-rof',  icon: '≡', name: '僚机速射',   desc: '僚机射速 +15%',            max: 3, apply: (w) => { w.fireRateMul *= 1.15; } },
+  { id: 'w-rof',  icon: '≡', name: '星羽速射',   desc: '强袭化身射速 +15%',        max: 3, apply: (w) => { w.fireRateMul *= 1.15; } },
+  { id: 'w-repair', icon: '+', name: '月澜精修', desc: '修复量与护盾增益 +18%',     max: 3, apply: (w) => { w.repairMul *= 1.18; } },
+  { id: 'w-salvage', icon: '⌁', name: '露可磁场', desc: '回收半径与牵引力 +18%',    max: 3, apply: (w) => { w.salvageMul *= 1.18; } },
 ];
 
 export function rollWingmanUpgrades(wingman: Wingman, n = 3, random = Math.random): WingmanUpgrade[] {

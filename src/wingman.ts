@@ -1,7 +1,7 @@
 // Story-mode AI companion. Tactical mode changes are real gameplay loadouts,
-// not voice-only skins: assault supplies dual suppression fire, repair restores
-// a bounded amount of shield/hull on a long cooldown, and salvage expands the
-// pickup field. All three share one durable AI core, upgrades and HP state.
+// not voice-only skins: assault owns all offensive fire, repair restores and
+// accelerates shields, and salvage exclusively retrieves pickups. All three
+// share one durable AI core, upgrades and HP state.
 
 import * as THREE from 'three';
 import { createWingmanShip } from './ships.js';
@@ -10,13 +10,18 @@ import type { EnemyEntity, RuntimeContext } from './types/runtime.js';
 import type { WingmanMode } from './types/settings.js';
 import { clamp } from './utils.js';
 import { WINGMAN_MODE_ORDER, WINGMAN_MODE_SPECS } from './wingman-modes.js';
+import { WingmanRepairAura } from './wingman-repair-aura.js';
 
 const FORWARD = new THREE.Vector3(0, 0, -1);
 const REPAIR_COOLDOWN = 38;
 const REPAIR_SHIELD = 28;
 const REPAIR_HULL = 10;
+const REPAIR_SHIELD_REGEN = 10;
+const REPAIR_REGEN_DELAY = 2.4;
 const SALVAGE_RADIUS = 245;
 const SALVAGE_COLLECT_RADIUS = 8;
+const MODE_TRANSITION_DURATION = 0.72;
+const MODE_TRANSITION_OUT = 0.28;
 
 export interface SetWingmanModeOptions {
   announce?: boolean;
@@ -34,18 +39,23 @@ export class Wingman {
   dmgMul: number;
   fireRateMul: number;
   respawnMul: number;
+  repairMul: number;
+  salvageMul: number;
   upStacks: Record<string, number>;
   hp: number;
   fireT: number;
   dmgT: number;
   repairT: number;
   transitionT: number;
+  transitionOutModel: ShipModel | null;
+  transitionSwapped: boolean;
   alive: boolean;
   respawnT: number;
   fillEl: HTMLElement | null;
   rootEl: HTMLElement | null;
   lastPowerTiers = -1;
   lastSalvageQuipT = 0;
+  repairAura: WingmanRepairAura;
   _off: THREE.Vector3;
   _to: THREE.Vector3;
   _dir: THREE.Vector3;
@@ -68,12 +78,16 @@ export class Wingman {
     this.dmgMul = 1;
     this.fireRateMul = 1;
     this.respawnMul = 1;
+    this.repairMul = 1;
+    this.salvageMul = 1;
     this.upStacks = {};
     this.hp = 0;
     this.fireT = 0;
     this.dmgT = 0;
     this.repairT = 8;
     this.transitionT = 0;
+    this.transitionOutModel = null;
+    this.transitionSwapped = false;
     this.alive = false;
     this.respawnT = 0;
     this.fillEl = ctx.hud?.el?.wingmanFill || null;
@@ -84,6 +98,7 @@ export class Wingman {
     this._aim = new THREE.Vector3();
     this._muzzle = new THREE.Vector3();
     this._color = new THREE.Color();
+    this.repairAura = new WingmanRepairAura(ctx.scene);
     this.syncModeHud();
   }
 
@@ -102,12 +117,28 @@ export class Wingman {
     if (!WINGMAN_MODE_ORDER.includes(mode)) return;
     const changed = mode !== this.mode;
     if (changed) {
-      this.model.visible = false;
+      const outgoing = Object.values(this.models).find((model) => model?.visible) ?? this.model;
+      for (const model of Object.values(this.models)) {
+        if (!model) continue;
+        model.visible = false;
+        model.scale.setScalar(1);
+      }
       this.mode = mode;
+      this.repairAura.hide();
       this.model = this.ensureModel(mode);
-      this.model.visible = true;
       this.fireT = 0;
-      this.transitionT = 0.5;
+      if (this.alive && outgoing !== this.model) {
+        outgoing.visible = true;
+        this.model.visible = false;
+        this.transitionOutModel = outgoing;
+        this.transitionT = MODE_TRANSITION_DURATION;
+        this.transitionSwapped = false;
+      } else {
+        this.model.visible = true;
+        this.transitionOutModel = null;
+        this.transitionT = 0;
+        this.transitionSwapped = true;
+      }
       this.lastPowerTiers = -1;
       this.updatePowerAura();
     }
@@ -116,8 +147,8 @@ export class Wingman {
       const spec = WINGMAN_MODE_SPECS[mode];
       this.ctx.audio?.tone?.({ type: 'sine', f0: 620, f1: 1180, dur: 0.12, vol: 0.06 });
       if (this.alive) {
-        this.ctx.fx?.ring?.(this.pos, spec.color, 2, 22, 0.5);
-        this.ctx.fx?.flash?.(this.pos, spec.accent, 8);
+        this.ctx.fx?.ring?.(this.pos, spec.color, 3, 18, 0.34);
+        this.ctx.fx?.sparks?.(this.pos, spec.accent, 12);
       }
       this.ctx.hud.toast(`${spec.persona} · ${spec.label}化身就位`, spec.color);
       this.ctx.game.onWingmanEvent?.('mode-switch');
@@ -139,6 +170,16 @@ export class Wingman {
 
   spawn(): void {
     this.setMode(this.ctx.settings?.wingmanMode ?? 'assault');
+    for (const model of Object.values(this.models)) {
+      if (!model) continue;
+      model.visible = false;
+      model.scale.setScalar(1);
+    }
+    this.model = this.ensureModel(this.mode);
+    this.model.visible = true;
+    this.transitionT = 0;
+    this.transitionOutModel = null;
+    this.transitionSwapped = true;
     this.alive = true;
     this.hp = this.maxHp;
     this.fireT = 0;
@@ -180,9 +221,15 @@ export class Wingman {
     this.dmgMul = 1;
     this.fireRateMul = 1;
     this.respawnMul = 1;
+    this.repairMul = 1;
+    this.salvageMul = 1;
     this.upStacks = {};
     this.repairT = 8;
+    this.transitionT = 0;
+    this.transitionOutModel = null;
+    this.transitionSwapped = false;
     this.ship.visible = false;
+    this.repairAura.hide();
     this.rootEl?.classList.add('hidden');
     this._syncBars();
   }
@@ -248,22 +295,37 @@ export class Wingman {
     }
   }
 
-  private updateRepair(dt: number): void {
+  private updateRepair(dt: number, time: number): void {
     this.repairT = Math.max(0, this.repairT - dt);
-    if (this.mode !== 'repair' || this.repairT > 0) return;
+    if (this.mode !== 'repair') {
+      this.repairAura.update(dt, time, this.ctx.player.pos, false);
+      return;
+    }
     const player = this.ctx.player;
+    const regenReady = time - player.lastHit > REPAIR_REGEN_DELAY;
+    if (regenReady && player.shield < player.maxShield) {
+      player.shield = clamp(
+        player.shield + REPAIR_SHIELD_REGEN * this.repairMul * dt,
+        0,
+        player.maxShield,
+      );
+    }
+    const needsAura = regenReady && player.shield < player.maxShield;
+    this.repairAura.update(dt, time, player.pos, needsAura);
+    if (this.repairT > 0) return;
     const shieldNeed = player.maxShield > 0 && player.shield < player.maxShield * 0.62;
     const hullNeed = player.maxHp > 0 && player.hp < player.maxHp * 0.82;
     if (!shieldNeed && !hullNeed) return;
     const oldShield = player.shield;
     const oldHp = player.hp;
-    player.shield = clamp(player.shield + REPAIR_SHIELD, 0, player.maxShield);
-    player.hp = clamp(player.hp + REPAIR_HULL, 0, player.maxHp);
+    player.shield = clamp(player.shield + REPAIR_SHIELD * this.repairMul, 0, player.maxShield);
+    player.hp = clamp(player.hp + REPAIR_HULL * this.repairMul, 0, player.maxHp);
     this.repairT = REPAIR_COOLDOWN;
     const shieldGain = Math.round(player.shield - oldShield);
     const hullGain = Math.round(player.hp - oldHp);
     this.ctx.fx?.ring?.(player.pos, WINGMAN_MODE_SPECS.repair.color, 3, 32, 0.75);
     this.ctx.fx?.ring?.(this.pos, WINGMAN_MODE_SPECS.repair.accent, 2, 18, 0.55);
+    this.repairAura.pulse();
     this.ctx.audio?.pickup?.();
     this.ctx.hud.toast(`月澜修复脉冲 · 护盾 +${shieldGain} · 结构 +${hullGain}`, WINGMAN_MODE_SPECS.repair.color);
     this.ctx.game.onWingmanEvent?.('repair');
@@ -274,7 +336,8 @@ export class Wingman {
     this.lastSalvageQuipT = Math.max(0, this.lastSalvageQuipT - dt);
     const powerups = this.ctx.enemies.powerups;
     if (!powerups) return;
-    const radiusSq = SALVAGE_RADIUS * SALVAGE_RADIUS;
+    const radius = SALVAGE_RADIUS * this.salvageMul;
+    const radiusSq = radius * radius;
     for (const powerup of powerups) {
       if (!powerup.active) continue;
       const nearPlayer = powerup.pos.distanceToSquared(this.ctx.player.pos) < radiusSq;
@@ -285,6 +348,8 @@ export class Wingman {
       if (dist <= SALVAGE_COLLECT_RADIUS) {
         powerup.active = false;
         powerup.group.visible = false;
+        this.ctx.fx?.ring?.(powerup.pos, WINGMAN_MODE_SPECS.salvage.color, 1, 9, 0.38);
+        this.ctx.fx?.flash?.(this.pos, WINGMAN_MODE_SPECS.salvage.accent, 4);
         this.ctx.player.applyPowerup(powerup.type);
         if (this.lastSalvageQuipT <= 0) {
           this.lastSalvageQuipT = 8;
@@ -293,12 +358,50 @@ export class Wingman {
         continue;
       }
       if (dist > 1e-4) this._dir.divideScalar(dist);
-      powerup.pos.addScaledVector(this._dir, dt * Math.max(55, (SALVAGE_RADIUS - dist) * 2.2));
+      powerup.pos.addScaledVector(this._dir, dt * Math.max(55, (radius - dist) * 2.2));
       powerup.life = Math.max(powerup.life, 5);
     }
   }
 
-  update(dt: number, _time: number): void {
+  private updateTransition(dt: number): boolean {
+    if (this.transitionT <= 0) return false;
+    this.transitionT = Math.max(0, this.transitionT - dt);
+    const elapsed = MODE_TRANSITION_DURATION - this.transitionT;
+    if (elapsed < MODE_TRANSITION_OUT) {
+      const out = this.transitionOutModel;
+      if (out) {
+        const t = elapsed / MODE_TRANSITION_OUT;
+        out.scale.setScalar(Math.max(0.04, 1 - t * t));
+      }
+      return true;
+    }
+    if (!this.transitionSwapped) {
+      if (this.transitionOutModel) {
+        this.transitionOutModel.visible = false;
+        this.transitionOutModel.scale.setScalar(1);
+      }
+      this.model.visible = true;
+      this.model.scale.setScalar(0.08);
+      this.transitionSwapped = true;
+      const spec = WINGMAN_MODE_SPECS[this.mode];
+      this.ctx.fx?.flash?.(this.pos, spec.accent, 10);
+      this.ctx.fx?.ring?.(this.pos, spec.color, 2, 24, 0.45);
+      this.ctx.fx?.sparks?.(this.pos, spec.color, 16);
+    }
+    const t = clamp(
+      (elapsed - MODE_TRANSITION_OUT) / (MODE_TRANSITION_DURATION - MODE_TRANSITION_OUT),
+      0,
+      1,
+    );
+    this.model.scale.setScalar(0.08 + (1 - (1 - t) ** 3) * 0.92);
+    if (this.transitionT <= 0) {
+      this.model.scale.setScalar(1);
+      this.transitionOutModel = null;
+    }
+    return true;
+  }
+
+  update(dt: number, time: number): void {
     if (!this.alive) {
       if (this.respawnT > 0) {
         this.respawnT -= dt;
@@ -308,19 +411,17 @@ export class Wingman {
     }
     this.updatePowerAura();
     this.updateFormation(dt);
-    this.updateRepair(dt);
-    this.updateSalvage(dt);
-    if (this.transitionT > 0) {
-      this.transitionT = Math.max(0, this.transitionT - dt);
-      const progress = 1 - this.transitionT / 0.5;
-      this.model.scale.setScalar(0.55 + Math.sin(progress * Math.PI * 0.5) * 0.45);
-    } else if (this.model.scale.x !== 1) {
-      this.model.scale.setScalar(1);
+    if (this.updateTransition(dt)) {
+      this.repairAura.update(dt, time, this.ctx.player.pos, false);
+      this._syncBars();
+      return;
     }
+    this.updateRepair(dt, time);
+    this.updateSalvage(dt);
 
     const target = this.nearestTarget();
     if (target) {
-      this.fireAt(target, dt);
+      if (WINGMAN_MODE_SPECS[this.mode].attacks) this.fireAt(target, dt);
       this.dmgT -= dt;
       if (target.pos.distanceTo(this.pos) < 9 && this.dmgT <= 0) {
         this.dmgT = 0.4;
@@ -335,6 +436,7 @@ export class Wingman {
       this.alive = false;
       this.respawnT = 9 * this.respawnMul;
       this.ship.visible = false;
+      this.repairAura.hide();
       this.rootEl?.classList.add('hidden');
       this.ctx.hud.toast('AI 僚机被击落，战术化身重组中…', WINGMAN_MODE_SPECS[this.mode].color);
     }

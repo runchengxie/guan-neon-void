@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   clampSensitivity,
+  clampTouchButtonOpacity,
+  clampTouchButtonScale,
   defaultSettings,
   detectDefaultQuality,
   loadSettings,
@@ -38,6 +40,9 @@ describe('defaultSettings', () => {
     expect(defaultSettings('low')).toEqual({
       sensitivity: 1,
       alwaysFire: false,
+      touchHand: 'right',
+      touchButtonScale: 1,
+      touchButtonOpacity: 1,
       quality: 'low',
       theme: 'dark',
       wingmanMode: 'assault',
@@ -63,12 +68,28 @@ describe('clampSensitivity', () => {
   });
 });
 
+describe('touch presentation settings', () => {
+  it('clamps scale and opacity into their supported ranges', () => {
+    expect(clampTouchButtonScale(0.2)).toBe(0.85);
+    expect(clampTouchButtonScale(2)).toBe(1.15);
+    expect(clampTouchButtonScale('1.1')).toBe(1.1);
+    expect(clampTouchButtonScale('nope')).toBe(1);
+    expect(clampTouchButtonOpacity(0.1)).toBe(0.5);
+    expect(clampTouchButtonOpacity(2)).toBe(1);
+    expect(clampTouchButtonOpacity('0.7')).toBe(0.7);
+    expect(clampTouchButtonOpacity(undefined)).toBe(1);
+  });
+});
+
 describe('normalizeSettings', () => {
   it('coerces partial and malformed objects', () => {
     expect(normalizeSettings({ sensitivity: '1.5', alwaysFire: 1, quality: 'low' }))
       .toEqual({
         sensitivity: 1.5,
         alwaysFire: true,
+        touchHand: 'right',
+        touchButtonScale: 1,
+        touchButtonOpacity: 1,
         quality: 'low',
         theme: 'dark',
         wingmanMode: WINGMAN_MODE_DEFAULT,
@@ -77,6 +98,16 @@ describe('normalizeSettings', () => {
     expect(normalizeSettings({ quality: 'ultra' }).quality).toBe('high');
     expect(normalizeSettings({ wingmanMode: 'repair' }).wingmanMode).toBe('repair');
     expect(normalizeSettings({ wingmanMode: 'unknown' }).wingmanMode).toBe('assault');
+    expect(normalizeSettings({
+      touchHand: 'left',
+      touchButtonScale: 9,
+      touchButtonOpacity: 0.2,
+    })).toMatchObject({
+      touchHand: 'left',
+      touchButtonScale: 1.15,
+      touchButtonOpacity: 0.5,
+    });
+    expect(normalizeSettings({ touchHand: 'up' }).touchHand).toBe('right');
   });
 
   it('migrates the old voice-only setting into the closest tactical mode', () => {
@@ -97,6 +128,9 @@ describe('loadSettings / saveSettings', () => {
     expect(loadSettings(storage)).toEqual({
       sensitivity: 1.8,
       alwaysFire: true,
+      touchHand: 'right',
+      touchButtonScale: 1,
+      touchButtonOpacity: 1,
       quality: 'low',
       theme: 'dark',
       wingmanMode: 'assault',
@@ -110,6 +144,9 @@ describe('loadSettings / saveSettings', () => {
       .toEqual({
         sensitivity: 2,
         alwaysFire: false,
+        touchHand: 'right',
+        touchButtonScale: 1,
+        touchButtonOpacity: 1,
         quality: 'high',
         theme: 'dark',
         wingmanMode: 'assault',

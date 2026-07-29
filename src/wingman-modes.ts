@@ -10,6 +10,7 @@ export interface WingmanModeSpec {
   fireCooldown: number;
   damage: number;
   bulletSpeed: number;
+  attacks: boolean;
   description: string;
   switchLine: string;
   portrait: string;
@@ -28,6 +29,7 @@ export const WINGMAN_MODE_SPECS: Record<WingmanMode, WingmanModeSpec> = {
     fireCooldown: 0.15,
     damage: 4.4,
     bulletSpeed: 544,
+    attacks: true,
     description: '元气甜妹 · 双联火力与导弹协同',
     switchLine: '星羽强袭上线！前面的交给我们一起拿下。',
     portrait: '/story/wingman-smile-v4.webp',
@@ -42,7 +44,8 @@ export const WINGMAN_MODE_SPECS: Record<WingmanMode, WingmanModeSpec> = {
     fireCooldown: 0.36,
     damage: 2.8,
     bulletSpeed: 450,
-    description: '温柔腹黑大姐姐 · 自动修复护盾与少量结构',
+    attacks: false,
+    description: '温柔腹黑大姐姐 · 专职修复结构并加速护盾恢复',
     switchLine: '月澜接管修复阵列。放心，我会尽量赶在你把机体拆完前修好。',
     portrait: '/story/wingman-repair-smile-v1.webp',
   },
@@ -56,7 +59,8 @@ export const WINGMAN_MODE_SPECS: Record<WingmanMode, WingmanModeSpec> = {
     fireCooldown: 0.3,
     damage: 3.1,
     bulletSpeed: 470,
-    description: '无口少女 · 扩大拾取磁场并静默代收补给',
+    attacks: false,
+    description: '无口少女 · 专职扩大拾取磁场并静默代收补给',
     switchLine: '露可。回收。磁场展开。',
     portrait: '/story/wingman-salvage-smile-v2.webp',
   },

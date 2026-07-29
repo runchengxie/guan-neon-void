@@ -184,8 +184,8 @@ test('portrait: compact launch deck keeps every menu control in the first screen
   }
 });
 
-test('mobile settings: AI incarnation switch fits one screen and persists', async ({ page }) => {
-  test.setTimeout(60_000);
+test('mobile settings: AI and touch layout controls fit, persist, and mirror safely', async ({ page }) => {
+  test.setTimeout(90_000);
   await page.goto('/?e2e');
   await page.locator('#btn-settings').click();
 
@@ -207,7 +207,14 @@ test('mobile settings: AI incarnation switch fits one screen and persists', asyn
       `${viewport.width}x${viewport.height} settings should fit without vertical scrolling`,
     ).toBeLessThanOrEqual(settingsFit.clientHeight + 1);
 
-    for (const selector of ['.settings-body', '.wingman-mode-btn[data-wingman-mode="assault"]', '#btn-settings-back']) {
+    for (const selector of [
+      '.settings-body',
+      '.touch-hand-btn[data-touch-hand="left"]',
+      '#set-touch-size',
+      '#set-touch-opacity',
+      '.wingman-mode-btn[data-wingman-mode="assault"]',
+      '#btn-settings-back',
+    ]) {
       const box = await page.locator(selector).boundingBox();
       expect(box, `${selector} should be visible`).not.toBeNull();
       expect(box.y).toBeGreaterThanOrEqual(0);
@@ -220,15 +227,72 @@ test('mobile settings: AI incarnation switch fits one screen and persists', asyn
       await expect(assault).toHaveClass(/active/);
       await salvage.click();
       await expect(salvage).toHaveClass(/active/);
+      await page.locator('.touch-hand-btn[data-touch-hand="left"]').click();
+      await page.locator('#set-touch-size').evaluate((element) => {
+        element.value = '1.15';
+        element.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+      await page.locator('#set-touch-opacity').evaluate((element) => {
+        element.value = '0.65';
+        element.dispatchEvent(new Event('input', { bubbles: true }));
+      });
     } else {
       await expect(salvage).toHaveClass(/active/);
+      await expect(page.locator('.touch-hand-btn[data-touch-hand="left"]')).toHaveClass(/active/);
     }
   }
 
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('neonvoid.settings')));
   expect(stored.wingmanMode).toBe('salvage');
+  expect(stored.touchHand).toBe('left');
+  expect(stored.touchButtonScale).toBe(1.15);
+  expect(stored.touchButtonOpacity).toBe(0.65);
 
   await page.reload();
   await page.locator('#btn-settings').click();
   await expect(page.locator('.wingman-mode-btn[data-wingman-mode="salvage"]')).toHaveClass(/active/);
+  await expect(page.locator('.touch-hand-btn[data-touch-hand="left"]')).toHaveClass(/active/);
+  await expect(page.locator('#set-touch-size')).toHaveValue('1.15');
+  await expect(page.locator('#set-touch-opacity')).toHaveValue('0.65');
+
+  await page.locator('#btn-settings-back').click();
+  await page.locator('button.mode-btn[data-mode="touch"]').click();
+  await page.locator('#btn-start').click();
+  await page.waitForFunction(
+    () => globalThis.__NEON_VOID_TEST__?.snapshot().state === 'playing',
+    null,
+    { timeout: 15_000 },
+  );
+
+  for (const viewport of [
+    { width: 390, height: 844 },
+    { width: 844, height: 390 },
+    { width: 667, height: 300 },
+  ]) {
+    await page.setViewportSize(viewport);
+    const stick = await page.locator('#touch-stick').boundingBox();
+    const skillCluster = await page.locator('#touch-buttons').boundingBox();
+    const pause = await page.locator('#touch-pause').boundingBox();
+    const weapons = await page.locator('#weapons').boundingBox();
+    const radar = await page.locator('#radar').boundingBox();
+    const panelBc = await page.locator('#panel-bc').boundingBox();
+
+    expect(stick.x + stick.width / 2, 'left-hand actions should move the stick right')
+      .toBeGreaterThan(viewport.width / 2);
+    expect(skillCluster.x + skillCluster.width / 2, 'left-hand actions should sit left')
+      .toBeLessThan(viewport.width / 2);
+    expect(pause.x + pause.width / 2, 'pause should follow the left action rail')
+      .toBeLessThan(viewport.width / 2);
+    expect(weapons.x + weapons.width / 2, 'weapon selectors should follow the left action rail')
+      .toBeLessThan(viewport.width / 2);
+    expect(boxesOverlap(radar, stick), 'mirrored radar should clear the right-side stick').toBe(false);
+    expect(boxesOverlap(pause, skillCluster), 'mirrored pause should clear the skill cluster').toBe(false);
+    expect(boxesOverlap(weapons, panelBc), 'mirrored weapons should clear the status panel').toBe(false);
+  }
+
+  await expect(page.locator('body')).toHaveAttribute('data-touch-hand', 'left');
+  expect(await page.locator('body').evaluate((body) => ({
+    scale: body.style.getPropertyValue('--touch-button-scale'),
+    opacity: body.style.getPropertyValue('--touch-control-opacity'),
+  }))).toEqual({ scale: '1.15', opacity: '0.65' });
 });

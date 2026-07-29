@@ -26,6 +26,8 @@ import { createRenderPipeline } from './render-pipeline.js';
 import { parseRuntimeOptions } from './runtime-options.js';
 import {
   clampSensitivity,
+  clampTouchButtonOpacity,
+  clampTouchButtonScale,
   defaultSettings,
   detectDefaultQuality,
   loadSettings,
@@ -38,7 +40,7 @@ import { setupStory } from './story.js';
 import { TouchControls } from './touch-controls.js';
 import type { PlayerWeapon } from './types/entities';
 import type { RuntimeContext } from './types/runtime';
-import type { QualityLevel, ThemeLevel, WingmanMode } from './types/settings';
+import type { QualityLevel, ThemeLevel, TouchHand, WingmanMode } from './types/settings';
 import { createUpgradePresenter } from './upgrade-screen.js';
 import { clamp } from './utils.js';
 import { Wingman } from './wingman.js';
@@ -379,6 +381,10 @@ let settingsReturn = 'menu';
 function syncSettingsUi() {
   ($('set-sens')! as HTMLInputElement).value = String(settings.sensitivity);
   $('set-sens-val')!.textContent = `${Number(settings.sensitivity.toFixed(2))}x`;
+  ($('set-touch-size')! as HTMLInputElement).value = String(settings.touchButtonScale);
+  $('set-touch-size-val')!.textContent = `${Math.round(settings.touchButtonScale * 100)}%`;
+  ($('set-touch-opacity')! as HTMLInputElement).value = String(settings.touchButtonOpacity);
+  $('set-touch-opacity-val')!.textContent = `${Math.round(settings.touchButtonOpacity * 100)}%`;
   const fire = $('set-fire')!;
   fire.textContent = settings.alwaysFire ? '开' : '关';
   fire.classList.toggle('on', settings.alwaysFire);
@@ -387,6 +393,9 @@ function syncSettingsUi() {
   }
   for (const button of document.querySelectorAll<HTMLButtonElement>('.wingman-mode-btn')) {
     button.classList.toggle('active', button.dataset.wingmanMode === settings.wingmanMode);
+  }
+  for (const button of document.querySelectorAll<HTMLButtonElement>('.touch-hand-btn')) {
+    button.classList.toggle('active', button.dataset.touchHand === settings.touchHand);
   }
   const wingmanNote = $('wingman-mode-note');
   if (wingmanNote) wingmanNote.textContent = WINGMAN_MODE_SPECS[settings.wingmanMode].description;
@@ -447,6 +456,34 @@ const touch = new TouchControls(ctx, {
   onPause: pauseGame,
   onWingmanMode: (mode) => applyWingmanMode(mode),
   settings,
+});
+
+function persistTouchPreferences(): void {
+  touch.applyPreferences();
+  saveSettings(localStorage, settings);
+  syncSettingsUi();
+}
+
+for (const button of document.querySelectorAll<HTMLButtonElement>('.touch-hand-btn')) {
+  button.addEventListener('click', () => {
+    settings.touchHand = button.dataset.touchHand as TouchHand;
+    ctx.audio.tone({ type: 'square', f0: 620, f1: 880, dur: 0.06, vol: 0.06 });
+    persistTouchPreferences();
+  });
+}
+
+$('set-touch-size')!.addEventListener('input', () => {
+  settings.touchButtonScale = clampTouchButtonScale(
+    ($('set-touch-size')! as HTMLInputElement).value,
+  );
+  persistTouchPreferences();
+});
+
+$('set-touch-opacity')!.addEventListener('input', () => {
+  settings.touchButtonOpacity = clampTouchButtonOpacity(
+    ($('set-touch-opacity')! as HTMLInputElement).value,
+  );
+  persistTouchPreferences();
 });
 
 function applyControlMode(mode: ControlMode) {

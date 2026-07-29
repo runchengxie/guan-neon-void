@@ -882,13 +882,20 @@ function buildBossHorseshoeCrab(): THREE.Group {
   const limbMats = makeMats(0xffd0c0, 0x101018, 1.6);
 
   const core = subGroup([
+    // Low domed prosoma: a broad horseshoe shield rather than a generic orb.
+    T(new THREE.CylinderGeometry(7.8, 6.6, 1.6, 14), [0, 0.3, -1.5], [0, 0, 0], [1.35, 1, 1.05]),
     T(new THREE.SphereGeometry(7, 12, 7), [0, 0, 0], [0, 0, 0], [1.65, 0.46, 1.15]),
     T(new THREE.TorusGeometry(7.2, 0.65, 5, 24), [0, 0, -2.25], [0, 0, 0], [1.35, 0.62, 1]),
     T(new THREE.OctahedronGeometry(2.6, 0), [0, -2.4, -2.2], [0.2, 0, 0], [1.5, 0.65, 1.2]),
+    // Segmented opisthosoma narrows into the long telson.
+    T(new THREE.CylinderGeometry(5.4, 4.4, 1.2, 10), [0, -0.25, 4.5], [0, 0, 0], [1.2, 1, 0.82]),
+    T(new THREE.CylinderGeometry(4.4, 2.4, 1.1, 9), [0, -0.2, 7.1], [0, 0, 0], [1.05, 1, 0.72]),
   ], coreMats, 12);
 
   const limbParts = [
     T(new THREE.ConeGeometry(0.62, 14, 6), [0, 0, 11.5], [HPI, 0, 0], [1, 1, 1]),
+    T(new THREE.SphereGeometry(0.62, 6, 4), [3.0, 1.15, -5.3], [0, 0, 0], [1.2, 0.6, 1]),
+    T(new THREE.SphereGeometry(0.62, 6, 4), [-3.0, 1.15, -5.3], [0, 0, 0], [1.2, 0.6, 1]),
   ];
   for (let side = -1; side <= 1; side += 2) {
     for (let i = 0; i < 4; i++) {
@@ -922,9 +929,11 @@ function buildBossWildGoose(): THREE.Group {
 
   const core = subGroup([
     T(new THREE.SphereGeometry(4.2, 10, 6), [0, 0, 0.5], [0, 0, 0], [0.7, 0.52, 1.75]),
-    T(new THREE.CylinderGeometry(1.05, 1.5, 7.5, 7), [0, 1.0, -6.2], [-HPI, 0.18, 0]),
-    T(new THREE.SphereGeometry(1.7, 8, 6), [0, 2.1, -9.4], [0, 0, 0], [1, 0.78, 1.2]),
-    T(new THREE.ConeGeometry(0.7, 3.3, 5), [0, 2.0, -11.6], [-HPI, 0, 0]),
+    // Two offset neck sections form a readable goose S-curve.
+    T(new THREE.CylinderGeometry(1.1, 1.45, 4.8, 7), [0, 0.75, -4.8], [-HPI, 0.18, 0]),
+    T(new THREE.CylinderGeometry(0.82, 1.08, 4.5, 7), [0.72, 1.75, -8.1], [-HPI, -0.28, 0]),
+    T(new THREE.SphereGeometry(1.75, 8, 6), [0.1, 2.35, -10.4], [0, 0, 0], [1, 0.78, 1.2]),
+    T(new THREE.ConeGeometry(0.72, 3.6, 5), [0.1, 2.25, -12.8], [-HPI, 0, 0]),
   ], coreMats, 12);
 
   const wingParts = [];
@@ -935,10 +944,18 @@ function buildBossWildGoose(): THREE.Group {
       [side * 13.5, -0.15, 4.8], [0.08, side * -0.68, side * 0.06]));
     wingParts.push(T(new THREE.ConeGeometry(0.8, 4.2, 5),
       [side * 17.2, -0.2, 7.0], [HPI, 0, side * 0.3]));
+    // Layered primary feathers break the box-wing silhouette into a bird fan.
+    for (let feather = 0; feather < 3; feather++) {
+      wingParts.push(T(new THREE.ConeGeometry(0.52, 5.5 - feather * 0.65, 4),
+        [side * (11.6 + feather * 2.3), -0.35, 4.2 + feather * 1.35],
+        [0, 0, side * -HPI], [1, 0.72, 1]));
+    }
   }
   wingParts.push(
     T(new THREE.BoxGeometry(3.5, 0.35, 4.5), [2.0, 0, 7.3], [0, -0.32, 0]),
     T(new THREE.BoxGeometry(3.5, 0.35, 4.5), [-2.0, 0, 7.3], [0, 0.32, 0]),
+    T(new THREE.SphereGeometry(0.34, 6, 4), [1.15, 2.55, -11.05]),
+    T(new THREE.SphereGeometry(0.34, 6, 4), [-0.95, 2.55, -11.05]),
   );
   const wings = subGroup(wingParts, wingMats, 18);
   const beacon = subGroup([T(new THREE.TorusGeometry(3.2, 0.28, 5, 20), [0, 0, -1.5])], wingMats, 18);
@@ -976,6 +993,14 @@ function buildBossJellyfish(): THREE.Group {
       [x, y, 4.5 + length * 0.35], [HPI, 0, 0]));
     tendrilParts.push(T(new THREE.OctahedronGeometry(1.05, 0),
       [x, y, 2.3], [0, -a, 0], [0.8, 0.8, 1.35]));
+    // Scalloped bell skirt makes the rim organic from every view angle.
+    tendrilParts.push(T(new THREE.SphereGeometry(1.25, 7, 4),
+      [Math.cos(a) * 7.5, Math.sin(a) * 7.5, 0.8], [0, 0, 0], [1.35, 0.8, 0.65]));
+  }
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2;
+    tendrilParts.push(T(new THREE.CylinderGeometry(0.35, 0.72, 8.5, 5),
+      [Math.cos(a) * 2.6, Math.sin(a) * 2.6, 6.4], [HPI, 0, 0]));
   }
   const tendrils = subGroup(tendrilParts, tendrilMats, 14);
   const pulseRing = subGroup([T(new THREE.TorusGeometry(11.2, 0.35, 5, 28))], tendrilMats, 18);
@@ -1009,14 +1034,25 @@ function buildBossTuna(): THREE.Group {
     T(new THREE.BoxGeometry(8.5, 0.32, 3.0), [0, -0.2, 1.2], [0, 0, 0.05]),
     T(new THREE.BoxGeometry(5.5, 0.4, 5.0), [3.1, 0, 10.7], [0, -0.55, 0.1]),
     T(new THREE.BoxGeometry(5.5, 0.4, 5.0), [-3.1, 0, 10.7], [0, 0.55, -0.1]),
+    // Pectoral fins and a deep forked tail identify a fast pelagic tuna.
+    T(new THREE.ConeGeometry(1.15, 6.4, 4), [4.4, -0.3, -0.5], [0, 0, -HPI]),
+    T(new THREE.ConeGeometry(1.15, 6.4, 4), [-4.4, -0.3, -0.5], [0, 0, HPI]),
+    T(new THREE.ConeGeometry(1.55, 7.2, 4), [4.0, 0, 13.8], [0, 0, -HPI]),
+    T(new THREE.ConeGeometry(1.55, 7.2, 4), [-4.0, 0, 13.8], [0, 0, HPI]),
+    T(new THREE.SphereGeometry(0.4, 6, 4), [3.7, 1.2, -7.4]),
+    T(new THREE.SphereGeometry(0.4, 6, 4), [-3.7, 1.2, -7.4]),
   ];
   const fins = subGroup(finParts, finMats, 16);
   const flowRing = subGroup([T(new THREE.TorusGeometry(6.7, 0.28, 5, 24), [0, 0, 5.4])], finMats, 18);
 
   const glow = bossGlow(hex, 16);
-  group.add(core, fins, flowRing, glow);
+  const silhouette = new THREE.Group();
+  silhouette.rotation.y = 0.5;
+  silhouette.add(core, fins, flowRing);
+  group.add(silhouette, glow);
   group.userData = {
     type: 'boss', chassis: 'tuna', radius: 16, glow, pulseObj: core,
+    silhouette,
     spinners: [{ obj: flowRing, axis: 'z', speed: 1.25 }],
     coreLineMat: coreMats.line, coreBase: coreMats.line.color.clone(),
   };
@@ -1042,14 +1078,27 @@ function buildBossSunfish(): THREE.Group {
     T(new THREE.BoxGeometry(4.2, 2.4, 0.5), [0, 0, 7.2], [0, 0, 0], [1, 1.35, 1]),
     T(new THREE.BoxGeometry(3.6, 0.35, 3.4), [6.4, 0, 1.8], [0, -0.55, 0]),
     T(new THREE.BoxGeometry(3.6, 0.35, 3.4), [-6.4, 0, 1.8], [0, 0.55, 0]),
+    // Sunfish landmarks: tiny mouth/pectoral fins and a blunt scalloped tail.
+    T(new THREE.ConeGeometry(0.72, 2.4, 5), [0, 0, -5.6], [-HPI, 0, 0]),
+    T(new THREE.ConeGeometry(0.7, 3.2, 4), [5.5, 0, -0.2], [0, 0, -HPI]),
+    T(new THREE.ConeGeometry(0.7, 3.2, 4), [-5.5, 0, -0.2], [0, 0, HPI]),
+    T(new THREE.SphereGeometry(1.3, 7, 5), [0, 2.8, 6.9], [0, 0, 0], [1.2, 1, 0.55]),
+    T(new THREE.SphereGeometry(1.3, 7, 5), [0, 0, 7.5], [0, 0, 0], [1.2, 1, 0.55]),
+    T(new THREE.SphereGeometry(1.3, 7, 5), [0, -2.8, 6.9], [0, 0, 0], [1.2, 1, 0.55]),
+    T(new THREE.SphereGeometry(0.42, 6, 4), [4.5, 1.7, -3.4]),
+    T(new THREE.SphereGeometry(0.42, 6, 4), [-4.5, 1.7, -3.4]),
   ];
   const fins = subGroup(finParts, finMats, 14);
   const mirrorRing = subGroup([T(new THREE.TorusGeometry(10.4, 0.34, 5, 28), [0, 0, -3.1])], finMats, 18);
 
   const glow = bossGlow(hex, 17);
-  group.add(core, fins, mirrorRing, glow);
+  const silhouette = new THREE.Group();
+  silhouette.rotation.y = 0.18;
+  silhouette.add(core, fins, mirrorRing);
+  group.add(silhouette, glow);
   group.userData = {
     type: 'boss', chassis: 'sunfish', radius: 17, glow, pulseObj: core,
+    silhouette,
     spinners: [{ obj: mirrorRing, axis: 'z', speed: 0.48 }],
     coreLineMat: coreMats.line, coreBase: coreMats.line.color.clone(),
   };
@@ -1076,6 +1125,13 @@ function buildBossWhale(): THREE.Group {
     T(new THREE.BoxGeometry(7.5, 0.5, 5.6), [3.9, 0, 14.3], [0, -0.6, 0.15]),
     T(new THREE.BoxGeometry(7.5, 0.5, 5.6), [-3.9, 0, 14.3], [0, 0.6, -0.15]),
     T(new THREE.ConeGeometry(1.4, 7.2, 5), [0, 6.4, 4.4], [0, 0, Math.PI]),
+    // Broad pectorals, dorsal fin and two pointed flukes read as a whale.
+    T(new THREE.ConeGeometry(1.6, 8.5, 5), [8.0, -1.1, 1.2], [0, 0, -HPI]),
+    T(new THREE.ConeGeometry(1.6, 8.5, 5), [-8.0, -1.1, 1.2], [0, 0, HPI]),
+    T(new THREE.ConeGeometry(1.45, 7.8, 4), [4.5, 0, 17.2], [0, 0, -HPI]),
+    T(new THREE.ConeGeometry(1.45, 7.8, 4), [-4.5, 0, 17.2], [0, 0, HPI]),
+    T(new THREE.SphereGeometry(0.46, 6, 4), [4.2, 1.8, -11.3]),
+    T(new THREE.SphereGeometry(0.46, 6, 4), [-4.2, 1.8, -11.3]),
   ];
   const fins = subGroup(finParts, finMats, 14);
   const furnace = subGroup([
@@ -1084,9 +1140,13 @@ function buildBossWhale(): THREE.Group {
   ], finMats, 18);
 
   const glow = bossGlow(hex, 20);
-  group.add(core, fins, furnace, glow);
+  const silhouette = new THREE.Group();
+  silhouette.rotation.y = -0.48;
+  silhouette.add(core, fins, furnace);
+  group.add(silhouette, glow);
   group.userData = {
     type: 'boss', chassis: 'whale', radius: 19, glow, pulseObj: core,
+    silhouette,
     spinners: [{ obj: furnace, axis: 'z', speed: 0.42 }],
     coreLineMat: coreMats.line, coreBase: coreMats.line.color.clone(),
   };

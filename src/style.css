@@ -543,28 +543,32 @@ canvas.game { display: block; position: fixed; inset: 0; }
 .setting-row b { min-width: 44px; text-align: left; color: var(--cy); }
 .setting-note { font-size: 12px; line-height: 1.8; letter-spacing: 1px; color: rgba(190, 235, 255, 0.5); text-align: left; }
 
-#set-sens {
+#set-sens,
+.setting-range {
   pointer-events: auto; flex: 1; appearance: none; height: 6px;
+  min-width: 0;
   background: rgba(0, 246, 255, 0.18); border: 1px solid rgba(0, 246, 255, 0.35); outline: none;
 }
-#set-sens::-webkit-slider-thumb {
+#set-sens::-webkit-slider-thumb,
+.setting-range::-webkit-slider-thumb {
   appearance: none; width: 18px; height: 18px; border-radius: 50%;
   background: var(--cy); box-shadow: 0 0 12px var(--cy); cursor: pointer;
 }
-#set-sens::-moz-range-thumb {
+#set-sens::-moz-range-thumb,
+.setting-range::-moz-range-thumb {
   width: 18px; height: 18px; border-radius: 50%; border: none;
   background: var(--cy); box-shadow: 0 0 12px var(--cy); cursor: pointer;
 }
 
-.toggle-btn, .seg-btn, .wingman-mode-btn {
+.toggle-btn, .seg-btn, .wingman-mode-btn, .touch-hand-btn {
   pointer-events: auto; cursor: pointer; font-family: inherit;
   font-size: 14px; font-weight: 700; letter-spacing: 3px;
   padding: 7px 22px; color: rgba(190, 235, 255, 0.65);
   background: rgba(0, 16, 26, 0.5); border: 1px solid rgba(0, 246, 255, 0.25);
   transition: all 0.15s;
 }
-.toggle-btn:hover, .seg-btn:hover, .wingman-mode-btn:hover { border-color: var(--cy); color: #fff; }
-.toggle-btn.on, .seg-btn.active, .wingman-mode-btn.active {
+.toggle-btn:hover, .seg-btn:hover, .wingman-mode-btn:hover, .touch-hand-btn:hover { border-color: var(--cy); color: #fff; }
+.toggle-btn.on, .seg-btn.active, .wingman-mode-btn.active, .touch-hand-btn.active {
   color: #001018; background: var(--cy); border-color: var(--cy);
   box-shadow: 0 0 16px rgba(0, 246, 255, 0.6);
 }
@@ -574,6 +578,14 @@ canvas.game { display: block; position: fixed; inset: 0; }
   flex: 1;
   min-width: 0;
   padding-inline: 12px;
+}
+.touch-hand-seg { flex: 1; }
+.touch-hand-btn {
+  flex: 1;
+  min-width: 0;
+  padding-inline: 11px;
+  letter-spacing: 1px;
+  white-space: nowrap;
 }
 
 /* The settings overlay is also a one-screen surface. On phone browser
@@ -602,12 +614,39 @@ canvas.game { display: block; position: fixed; inset: 0; }
     letter-spacing: 1px;
   }
   .setting-note { display: none; }
-  .toggle-btn, .seg-btn, .wingman-mode-btn {
+  .toggle-btn, .seg-btn, .wingman-mode-btn, .touch-hand-btn {
     padding: 6px 14px;
     font-size: 12px;
     letter-spacing: 2px;
   }
   #settings .neon-btn { padding: 7px 24px; font-size: 13px; }
+}
+
+@media (orientation: landscape) and (max-height: 420px) {
+  #settings .settings-body {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: min(720px, 94vw);
+    gap: 6px 14px;
+    padding: 8px 12px;
+  }
+  #settings .setting-row { min-width: 0; }
+  #settings .setting-row label {
+    flex-basis: 88px;
+    font-size: 11px;
+  }
+  #settings .setting-row b {
+    min-width: 36px;
+    font-size: 11px;
+  }
+  #settings .toggle-btn,
+  #settings .seg-btn,
+  #settings .wingman-mode-btn,
+  #settings .touch-hand-btn {
+    padding: 5px 8px;
+    font-size: 11px;
+    letter-spacing: 1px;
+  }
 }
 
 /* ---------------- leaderboard screen ---------------- */
@@ -2039,15 +2078,18 @@ body.touch-mode #touch-pause {
   color: var(--text-dim);
 }
 
-:root[data-theme="light"] #set-sens {
+:root[data-theme="light"] #set-sens,
+:root[data-theme="light"] .setting-range {
   background: var(--panel-soft);
   border: 1px solid var(--border-strong);
 }
-:root[data-theme="light"] #set-sens::-webkit-slider-thumb {
+:root[data-theme="light"] #set-sens::-webkit-slider-thumb,
+:root[data-theme="light"] .setting-range::-webkit-slider-thumb {
   background: #0a0a0a;
   box-shadow: none;
 }
-:root[data-theme="light"] #set-sens::-moz-range-thumb {
+:root[data-theme="light"] #set-sens::-moz-range-thumb,
+:root[data-theme="light"] .setting-range::-moz-range-thumb {
   background: #0a0a0a;
   border: none;
   box-shadow: none;
@@ -2055,20 +2097,23 @@ body.touch-mode #touch-pause {
 
 :root[data-theme="light"] .toggle-btn,
 :root[data-theme="light"] .seg-btn,
-:root[data-theme="light"] .wingman-mode-btn {
+:root[data-theme="light"] .wingman-mode-btn,
+:root[data-theme="light"] .touch-hand-btn {
   color: var(--text-strong);
   background: #ffffff;
   border: 1px solid #0a0a0a;
 }
 :root[data-theme="light"] .toggle-btn:hover,
 :root[data-theme="light"] .seg-btn:hover,
-:root[data-theme="light"] .wingman-mode-btn:hover {
+:root[data-theme="light"] .wingman-mode-btn:hover,
+:root[data-theme="light"] .touch-hand-btn:hover {
   border-color: #0a0a0a;
   color: var(--text-strong);
 }
 :root[data-theme="light"] .toggle-btn.on,
 :root[data-theme="light"] .seg-btn.active,
-:root[data-theme="light"] .wingman-mode-btn.active {
+:root[data-theme="light"] .wingman-mode-btn.active,
+:root[data-theme="light"] .touch-hand-btn.active {
   /* inverted: black fill + white text */
   color: var(--on-accent);
   background: #0a0a0a;
@@ -2838,5 +2883,136 @@ body.touch-mode #touch-pause {
     min-height: 25px;
     padding: 4px 7px;
     font-size: 9px;
+  }
+}
+
+/* Player-tunable touch presentation. Scaling the button cluster as one unit
+ * keeps every hit target and its cooldown/AI decorations aligned. The stick is
+ * mirrored but not scaled, so its steering radius remains mathematically
+ * identical at every preference. */
+body.touch-mode #touch-stick,
+body.touch-mode #touch-buttons,
+body.touch-mode #touch-pause {
+  opacity: var(--touch-control-opacity, 1);
+}
+
+body.touch-mode #touch-buttons,
+body.touch-mode #touch-pause {
+  scale: var(--touch-button-scale, 1);
+}
+
+body.touch-mode #touch-buttons { transform-origin: right bottom; }
+body.touch-mode #touch-pause { transform-origin: right top; }
+
+body.touch-mode[data-touch-hand="left"] #touch-stick {
+  left: auto;
+  right: max(20px, env(safe-area-inset-right));
+}
+
+body.touch-mode[data-touch-hand="left"] #touch-buttons {
+  right: auto;
+  left: max(16px, env(safe-area-inset-left));
+  transform-origin: left bottom;
+}
+
+body.touch-mode[data-touch-hand="left"] #touch-pause {
+  right: auto;
+  left: max(14px, env(safe-area-inset-left));
+  transform-origin: left top;
+}
+
+body.touch-mode[data-touch-hand="left"] #weapons {
+  right: auto;
+  left: calc(max(16px, env(safe-area-inset-left)) + 152px);
+  align-items: flex-start;
+}
+
+body.touch-mode[data-touch-hand="left"] .touch-ai-assault { left: 72px; }
+body.touch-mode[data-touch-hand="left"] .touch-ai-repair { left: 110px; }
+body.touch-mode[data-touch-hand="left"] .touch-ai-salvage { left: 85px; }
+
+@media (orientation: portrait) and (max-width: 760px) {
+  body.touch-mode[data-touch-hand="left"] #panel-tl {
+    left: max(64px, calc(env(safe-area-inset-left) + 58px));
+    right: max(10px, env(safe-area-inset-right));
+  }
+  body.touch-mode[data-touch-hand="left"] #radar {
+    left: auto;
+    right: max(10px, env(safe-area-inset-right));
+  }
+  body.touch-mode[data-touch-hand="left"] #touch-stick {
+    left: auto;
+    right: max(16px, env(safe-area-inset-right));
+  }
+  body.touch-mode[data-touch-hand="left"] #touch-buttons {
+    right: auto;
+    left: max(12px, env(safe-area-inset-left));
+  }
+  body.touch-mode[data-touch-hand="left"] #touch-pause {
+    right: auto;
+    left: max(14px, env(safe-area-inset-left));
+  }
+  body.touch-mode[data-touch-hand="left"] #weapons {
+    right: auto;
+    left: max(10px, env(safe-area-inset-left));
+    justify-content: flex-start;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 560px) {
+  body.touch-mode #touch-buttons { transform-origin: right top; }
+  body.touch-mode[data-touch-hand="left"] #panel-tl {
+    left: auto;
+    right: max(10px, env(safe-area-inset-right));
+  }
+  body.touch-mode[data-touch-hand="left"] #radar {
+    left: auto;
+    right: max(10px, env(safe-area-inset-right));
+  }
+  body.touch-mode[data-touch-hand="left"] #touch-stick {
+    left: auto;
+    right: max(18px, env(safe-area-inset-right));
+  }
+  body.touch-mode[data-touch-hand="left"] #touch-buttons {
+    right: auto;
+    left: max(10px, env(safe-area-inset-left));
+    transform-origin: left top;
+  }
+  body.touch-mode[data-touch-hand="left"] #touch-pause {
+    right: auto;
+    left: max(10px, env(safe-area-inset-left));
+  }
+  body.touch-mode[data-touch-hand="left"] #weapons {
+    right: auto;
+    left: max(10px, env(safe-area-inset-left));
+    justify-content: flex-start;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 360px) {
+  body.touch-mode #touch-buttons {
+    top: calc(max(6px, env(safe-area-inset-top)) + 54px);
+  }
+  body.touch-mode[data-touch-hand="left"] #panel-bc {
+    left: max(218px, calc(env(safe-area-inset-left) + 210px));
+    right: max(138px, calc(env(safe-area-inset-right) + 128px));
+  }
+  body.touch-mode[data-touch-hand="left"] #touch-pause {
+    left: max(8px, env(safe-area-inset-left));
+  }
+  body.touch-mode[data-touch-hand="left"] #touch-buttons {
+    left: max(8px, env(safe-area-inset-left));
+  }
+  body.touch-mode[data-touch-hand="left"] .touch-ai-assault,
+  body.touch-mode[data-touch-hand="left"] .touch-ai-menu.opens-up .touch-ai-assault {
+    left: 100px;
+  }
+  body.touch-mode[data-touch-hand="left"] .touch-ai-repair,
+  body.touch-mode[data-touch-hand="left"] .touch-ai-menu.opens-up .touch-ai-repair {
+    left: 100px;
+  }
+  body.touch-mode[data-touch-hand="left"] .touch-ai-salvage,
+  body.touch-mode[data-touch-hand="left"] .touch-ai-menu.opens-up .touch-ai-salvage {
+    left: 100px;
   }
 }
