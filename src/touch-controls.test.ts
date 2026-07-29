@@ -5,8 +5,11 @@ import { TouchControls } from './touch-controls.js';
 function makeEl() {
   const listeners: Record<string, any[]> = {};
   const classes = new Set<string>();
+  const style: Record<string, any> = {};
+  style.setProperty = (key: string, value: string) => { style[key] = value; };
   return {
-    style: {},
+    style,
+    dataset: {},
     classList: {
       add: (c: any) => classes.add(c),
       remove: (c: any) => classes.delete(c),
@@ -18,12 +21,15 @@ function makeEl() {
     },
     setPointerCapture: vi.fn(),
     releasePointerCapture: vi.fn(),
+    setAttribute: vi.fn(),
     addEventListener: (t: any, fn: any) => {
       if (!listeners[t]) listeners[t] = [];
       listeners[t].push(fn);
     },
     removeEventListener: () => {},
     appendChild: vi.fn(),
+    append: vi.fn(),
+    remove: vi.fn(),
     getBoundingClientRect: () => ({ left: 0, top: 0, width: 100, height: 100 }),
     dispatch: (t: any, ev: any) => {
       (listeners[t] || []).forEach((fn: any) => { fn(ev); });
@@ -62,7 +68,11 @@ beforeEach(() => {
     player: {
       dead: false, weapon: 'pulse', target: null, missiles: 3, energy: 100,
       dashCd: 0, dashCdMax: 1, novaCd: 0, novaCdMax: 1, flareCd: 0, flareCdMax: 1,
+      setWeapon: vi.fn((weapon) => { ctx.player.weapon = weapon; }),
     },
+    settings: { wingmanMode: 'assault' },
+    story: { enabled: true },
+    wingman: { repairT: 0 },
   };
 });
 
@@ -168,5 +178,94 @@ describe('TouchControls buttons', () => {
     expect(input.down('Space')).toBe(true); // still held by finger 8
     dash.dispatch('pointerup', { pointerId: 8 });
     expect(input.down('Space')).toBe(false);
+  });
+
+  it('cycles the AI incarnation on a short tap', () => {
+    const onWingmanMode = vi.fn();
+    const settings = { sensitivity: 1, alwaysFire: false, wingmanMode: 'assault' as const };
+    const tc = new TouchControls(ctx, { documentRef: makeDoc() as any, settings, onWingmanMode });
+    tc.enable();
+    const ai: any = tc.wingmanSelector.button;
+
+    ai.dispatch('pointerdown', {
+      pointerId: 9, clientX: 50, clientY: 50, preventDefault() {},
+    });
+    ai.dispatch('pointerup', { pointerId: 9 });
+
+    expect(onWingmanMode).toHaveBeenCalledWith('repair');
+    expect(settings.wingmanMode).toBe('repair');
+  });
+
+  it('opens the AI selector on hold and pauses the slowdown after choosing', () => {
+    const onWingmanMode = vi.fn();
+    const settings = { sensitivity: 1, alwaysFire: false, wingmanMode: 'assault' as const };
+    const tc = new TouchControls(ctx, { documentRef: makeDoc() as any, settings, onWingmanMode });
+    tc.enable();
+    const ai: any = tc.wingmanSelector.button;
+
+    ai.dispatch('pointerdown', {
+      pointerId: 10, clientX: 50, clientY: 50, preventDefault() {},
+    });
+    tc.update(0.33);
+    expect(tc.gameplayTimeScale).toBe(0.4);
+    expect(tc.wingmanSelector.menu.classList.contains('hidden')).toBe(false);
+
+    (tc.wingmanSelector.options.salvage as any).dispatch('pointerdown', {
+      preventDefault() {}, stopPropagation() {},
+    });
+    expect(onWingmanMode).toHaveBeenCalledWith('salvage');
+    expect(settings.wingmanMode).toBe('salvage');
+    expect(tc.gameplayTimeScale).toBe(1);
+  });
+
+  it('selects missiles on a short chip tap without firing', () => {
+    const tc = new TouchControls(ctx, { documentRef: makeDoc() as any });
+    tc.enable();
+    const missile: any = makeEl();
+    tc.bindWeaponChip(missile, 'missile');
+
+    missile.dispatch('pointerdown', { pointerId: 11, preventDefault() {} });
+    missile.dispatch('pointerup', { pointerId: 11 });
+
+    expect(ctx.player.setWeapon).toHaveBeenCalledWith('missile');
+    expect(input.btn(2)).toBe(false);
+  });
+
+  it('holds the missile chip for quick fire and releases cleanly', () => {
+    const tc = new TouchControls(ctx, { documentRef: makeDoc() as any });
+    tc.enable();
+    const missile: any = makeEl();
+    tc.bindWeaponChip(missile, 'missile');
+
+    missile.dispatch('pointerdown', { pointerId: 12, preventDefault() {} });
+    tc.update(0.27);
+    expect(input.btn(2)).toBe(true);
+    expect(ctx.player.setWeapon).not.toHaveBeenCalled();
+
+    missile.dispatch('pointerup', { pointerId: 12 });
+    expect(input.btn(2)).toBe(false);
+    expect(ctx.player.setWeapon).not.toHaveBeenCalled();
+  });
+
+  it('clears an open AI selector and quick-missile hold when play pauses', () => {
+    const settings = { sensitivity: 1, alwaysFire: false, wingmanMode: 'assault' as const };
+    const tc = new TouchControls(ctx, { documentRef: makeDoc() as any, settings });
+    tc.enable();
+    const ai: any = tc.wingmanSelector.button;
+    const missile: any = makeEl();
+    tc.bindWeaponChip(missile, 'missile');
+
+    ai.dispatch('pointerdown', {
+      pointerId: 13, clientX: 50, clientY: 50, preventDefault() {},
+    });
+    missile.dispatch('pointerdown', { pointerId: 14, preventDefault() {} });
+    tc.update(0.33);
+    expect(tc.gameplayTimeScale).toBe(0.4);
+    expect(input.btn(2)).toBe(true);
+
+    ctx.game.state = 'paused';
+    tc.update(0.01);
+    expect(tc.gameplayTimeScale).toBe(1);
+    expect(input.btn(2)).toBe(false);
   });
 });

@@ -12,6 +12,7 @@ export interface WingmanModeSpec {
   bulletSpeed: number;
   description: string;
   switchLine: string;
+  portrait: string;
 }
 
 export const WINGMAN_MODE_ORDER: WingmanMode[] = ['assault', 'repair', 'salvage'];
@@ -29,6 +30,7 @@ export const WINGMAN_MODE_SPECS: Record<WingmanMode, WingmanModeSpec> = {
     bulletSpeed: 544,
     description: '元气甜妹 · 双联火力与导弹协同',
     switchLine: '星羽强袭上线！前面的交给我们一起拿下。',
+    portrait: '/story/wingman-smile-v4.webp',
   },
   repair: {
     label: '修复',
@@ -40,8 +42,9 @@ export const WINGMAN_MODE_SPECS: Record<WingmanMode, WingmanModeSpec> = {
     fireCooldown: 0.36,
     damage: 2.8,
     bulletSpeed: 450,
-    description: '温柔姐姐 · 自动修复护盾与少量结构',
-    switchLine: '月澜接管修复阵列。慢一点也没关系，我会照看好你。',
+    description: '温柔腹黑大姐姐 · 自动修复护盾与少量结构',
+    switchLine: '月澜接管修复阵列。放心，我会尽量赶在你把机体拆完前修好。',
+    portrait: '/story/wingman-repair-smile-v1.webp',
   },
   salvage: {
     label: '回收',
@@ -53,11 +56,17 @@ export const WINGMAN_MODE_SPECS: Record<WingmanMode, WingmanModeSpec> = {
     fireCooldown: 0.3,
     damage: 3.1,
     bulletSpeed: 470,
-    description: '可爱毒舌 · 扩大拾取磁场并代收补给',
-    switchLine: '露可接管回收臂。漏掉的东西我捡，丢人的部分你自己收。',
+    description: '无口少女 · 扩大拾取磁场并静默代收补给',
+    switchLine: '露可。回收。磁场展开。',
+    portrait: '/story/wingman-salvage-smile-v2.webp',
   },
 };
 
 export function isWingmanMode(value: unknown): value is WingmanMode {
   return typeof value === 'string' && WINGMAN_MODE_ORDER.includes(value as WingmanMode);
+}
+
+export function nextWingmanMode(mode: WingmanMode): WingmanMode {
+  const index = WINGMAN_MODE_ORDER.indexOf(mode);
+  return WINGMAN_MODE_ORDER[(index + 1) % WINGMAN_MODE_ORDER.length];
 }

@@ -160,8 +160,9 @@ function chapterComm(ctx: RuntimeContext, wave: number): void {
   const beat = CHAPTER_COMMS[wave];
   if (!beat) return;
   if (beat.speaker === 'wingman') {
-    const voicePack = WINGMAN_VOICE_PACKS[ctx.settings?.wingmanMode || 'assault'];
-    emitComms(ctx, voicePack.name, beat.text, {
+    const mode = ctx.settings?.wingmanMode || 'assault';
+    const voicePack = WINGMAN_VOICE_PACKS[mode];
+    emitComms(ctx, voicePack.name, beat.byMode?.[mode] ?? beat.text, {
       colorHex: voicePack.color,
       portrait: voicePack.portrait,
       mood: beat.mood,

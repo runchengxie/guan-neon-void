@@ -1,34 +1,22 @@
 import { STEER_RATE, steerDelta } from './control-mode.js';
 import { iconSvg } from './icons.js';
+import {
+  type ButtonCode,
+  type CdKey,
+  HOLD_BUTTONS,
+  TAP_BUTTONS,
+  type TouchButtonDef,
+} from './touch-control-buttons.js';
+import { TouchMissileChip } from './touch-missile-chip.js';
+import { TouchWingmanSelector } from './touch-wingman-selector.js';
+import type { PlayerWeapon } from './types/entities.js';
 import type { RuntimeContext } from './types/runtime.js';
+import type { WingmanMode } from './types/settings.js';
 
 /* Touch overlay: a virtual joystick steers the ship (fed into the same
  * Input mouse-delta path as pointer-lock aiming) and a button cluster maps
  * to the existing key/button codes, so Player logic stays input-agnostic.
  * Firing is automatic while a target sits inside the crosshair cone. */
-
-interface ButtonCode {
-  key?: string;
-  btn?: number;
-}
-
-// Cooldown field names on Player, drawn as a fill overlay. Typed so the
-// dynamic `player[cd.cur] / player[cd.max]` reads are type-checked.
-type CdKey = 'dashCd' | 'dashCdMax' | 'novaCd' | 'novaCdMax' | 'flareCd' | 'flareCdMax';
-
-interface HoldButtonDef {
-  act: string;
-  label: string;
-  code: ButtonCode;
-  cd?: [CdKey, CdKey];
-}
-
-interface TapButtonDef {
-  act: string;
-  label: string;
-  code: ButtonCode;
-  cd: [CdKey, CdKey];
-}
 
 interface CdEntry {
   btn: HTMLButtonElement;
@@ -40,19 +28,8 @@ interface CdEntry {
 interface TouchSettings {
   sensitivity: number;
   alwaysFire: boolean;
+  wingmanMode?: WingmanMode;
 }
-
-const HOLD_BUTTONS: HoldButtonDef[] = [
-  { act: 'boost', label: '推进', code: { key: 'ShiftLeft' } },
-  { act: 'missile', label: '导弹', code: { btn: 2 } },
-];
-
-// cd: [current cooldown, max cooldown] fields on Player, drawn as a fill overlay
-const TAP_BUTTONS: TapButtonDef[] = [
-  { act: 'dash', label: '闪避', code: { key: 'Space' }, cd: ['dashCd', 'dashCdMax'] },
-  { act: 'flare', label: '热诱', code: { key: 'KeyC' }, cd: ['flareCd', 'flareCdMax'] },
-  { act: 'nova', label: '新星', code: { key: 'KeyR' }, cd: ['novaCd', 'novaCdMax'] },
-];
 
 export class TouchControls {
   // settings: live object owned by main.js ({ sensitivity, alwaysFire, ... })
@@ -70,18 +47,27 @@ export class TouchControls {
   knob!: HTMLDivElement;
   btns: Record<string, HTMLButtonElement>;
   cds: CdEntry[];
-  missileCount!: HTMLElement;
   pauseBtn!: HTMLButtonElement;
+  missileChip: TouchMissileChip;
+  wingmanSelector: TouchWingmanSelector;
 
-  constructor(ctx: RuntimeContext, { documentRef = document, onPause = () => {}, settings = null }: {
+  constructor(ctx: RuntimeContext, {
+    documentRef = document,
+    onPause = () => {},
+    onWingmanMode = () => {},
+    settings = null,
+  }: {
     documentRef?: Document;
     onPause?: () => void;
+    onWingmanMode?: (mode: WingmanMode) => void;
     settings?: TouchSettings | null;
   } = {}) {
     this.ctx = ctx;
     this.doc = documentRef;
     this.onPause = onPause;
     this.settings = settings || { sensitivity: 1, alwaysFire: false };
+    this.missileChip = new TouchMissileChip(ctx);
+    this.wingmanSelector = new TouchWingmanSelector(ctx, documentRef, this.settings, onWingmanMode);
     this.enabled = false;
     this.stickId = null;
     this.axisX = 0;
@@ -108,34 +94,14 @@ export class TouchControls {
 
     const cluster = doc.createElement('div');
     cluster.id = 'touch-buttons';
-    const ICON: Record<string, string> = { boost: 'engine', missile: 'missile', dash: 'dash', flare: 'flare', nova: 'nova' };
-    for (const def of [...TAP_BUTTONS, ...HOLD_BUTTONS]) {
-      const btn = doc.createElement('button');
-      btn.type = 'button';
-      btn.className = `touch-btn touch-${def.act}`;
-      const iconName = ICON[def.act];
-      if (iconName) {
-        const ic = doc.createElement('span');
-        ic.className = 'touch-ic';
-        ic.innerHTML = iconSvg(iconName, { size: 22 });
-        btn.appendChild(ic); // appendChild only — keeps the vitest DOM mock green
-      }
-      if (def.cd) {
-        const fill = doc.createElement('div');
-        fill.className = 'touch-cd';
-        btn.appendChild(fill);
-        this.cds.push({ btn, fill, cur: def.cd[0], max: def.cd[1] });
-      }
-      const label = doc.createElement('span');
-      label.textContent = def.label;
-      btn.appendChild(label);
-      this.bindButton(btn, def.code);
-      this.btns[def.act] = btn;
-      cluster.appendChild(btn);
+    const ICON: Record<string, string> = { boost: 'engine', dash: 'dash', flare: 'flare', nova: 'nova' };
+    for (const def of TAP_BUTTONS) {
+      cluster.appendChild(this.buildActionButton(def, ICON));
     }
-    this.missileCount = doc.createElement('i');
-    this.missileCount.className = 'touch-count';
-    this.btns.missile.appendChild(this.missileCount);
+    this.wingmanSelector.build(root, cluster);
+    for (const def of HOLD_BUTTONS) {
+      cluster.appendChild(this.buildActionButton(def, ICON));
+    }
     root.appendChild(cluster);
 
     this.pauseBtn = doc.createElement('button');
@@ -151,6 +117,32 @@ export class TouchControls {
     this.bindStick();
     doc.body.appendChild(root);
     this.root = root;
+  }
+
+  private buildActionButton(def: TouchButtonDef, icons: Record<string, string>): HTMLButtonElement {
+    const doc = this.doc;
+    const btn = doc.createElement('button');
+    btn.type = 'button';
+    btn.className = `touch-btn touch-${def.act}`;
+    const iconName = icons[def.act];
+    if (iconName) {
+      const ic = doc.createElement('span');
+      ic.className = 'touch-ic';
+      ic.innerHTML = iconSvg(iconName, { size: 22 });
+      btn.appendChild(ic); // appendChild only — keeps the vitest DOM mock green
+    }
+    if (def.cd) {
+      const fill = doc.createElement('div');
+      fill.className = 'touch-cd';
+      btn.appendChild(fill);
+      this.cds.push({ btn, fill, cur: def.cd[0], max: def.cd[1] });
+    }
+    const label = doc.createElement('span');
+    label.textContent = def.label;
+    btn.appendChild(label);
+    this.bindButton(btn, def.code);
+    this.btns[def.act] = btn;
+    return btn;
   }
 
   bindButton(btn: HTMLButtonElement, code: ButtonCode) {
@@ -188,6 +180,17 @@ export class TouchControls {
     btn.addEventListener('pointerdown', press);
     btn.addEventListener('pointerup', release);
     btn.addEventListener('pointercancel', release);
+  }
+
+  bindWeaponChip(chip: HTMLElement, weapon: PlayerWeapon): void {
+    if (weapon !== 'missile') {
+      chip.addEventListener('pointerup', (event) => {
+        event.preventDefault();
+        this.ctx.player.setWeapon(weapon);
+      });
+      return;
+    }
+    this.missileChip.bind(chip);
   }
 
   bindStick() {
@@ -237,7 +240,13 @@ export class TouchControls {
     this.axisX = 0;
     this.axisY = 0;
     this.stopAutoFire();
+    this.missileChip.reset();
+    this.wingmanSelector.reset();
     this.root?.classList.add('hidden');
+  }
+
+  get gameplayTimeScale(): number {
+    return this.wingmanSelector.gameplayTimeScale;
   }
 
   stopAutoFire() {
@@ -251,6 +260,8 @@ export class TouchControls {
     if (!this.enabled) return;
     const { input, game, player } = this.ctx;
     const playing = game.state === 'playing';
+    this.wingmanSelector.update(dt);
+    this.missileChip.update(dt, playing);
 
     if (playing && (this.axisX !== 0 || this.axisY !== 0)) {
       const rate = STEER_RATE * this.settings.sensitivity;
@@ -277,9 +288,6 @@ export class TouchControls {
       cd.fill.style.height = `${frac * 100}%`;
       cd.btn.classList.toggle('oncd', frac > 0);
     }
-    const missiles = String(player.missiles);
-    if (this.missileCount.textContent !== missiles) this.missileCount.textContent = missiles;
-    this.btns.missile.classList.toggle('oncd', player.missiles <= 0);
     this.btns.boost.classList.toggle('oncd', player.energy <= 3);
   }
 

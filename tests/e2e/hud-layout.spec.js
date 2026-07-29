@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test';
 //   1) weapon chips (1/2/3/火力) sitting on top of the centred status panel
 //      (结构/护盾/能量/僚机).
 //   2) the pause button (top-right) overlapping the right-thumb skill cluster
-//      (闪避/热诱/新星/推进/导弹).
+//      (闪避/热诱/新星/AI/推进).
 // Both are caught by asserting the relevant bounding boxes do NOT intersect.
 // Viewport is a typical phone landscape: width > 760px and height <= 520px, so
 // the @media (orientation: landscape) and (max-height: 520px) rules apply.

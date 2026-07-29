@@ -42,7 +42,7 @@ import type { QualityLevel, ThemeLevel, WingmanMode } from './types/settings';
 import { createUpgradePresenter } from './upgrade-screen.js';
 import { clamp } from './utils.js';
 import { Wingman } from './wingman.js';
-import { WINGMAN_MODE_SPECS } from './wingman-modes.js';
+import { nextWingmanMode, WINGMAN_MODE_SPECS } from './wingman-modes.js';
 
 registerSW({ immediate: true });
 
@@ -128,6 +128,7 @@ ctx.enemies.reset();
 // e2e / autotest 下强制关闭，避免序章挡住自动化流程。?story 仍可显式覆盖。
 const storyEnabled = runtime.story ?? !(runtime.e2e || runtime.autotest);
 const story = setupStory(ctx, game, { enabled: storyEnabled });
+ctx.story = story;
 
 /* ---------------- wingman (story-mode companion) ---------------- */
 // Story mode spawns a friendly AI wingman that fights alongside the player.
@@ -426,20 +427,27 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('.seg-btn')) {
   });
 }
 
+function applyWingmanMode(mode: WingmanMode, announce = true): void {
+  if (settings.wingmanMode === mode) return;
+  settings.wingmanMode = mode;
+  ctx.audio.tone({ type: 'square', f0: 720, f1: 1040, dur: 0.08, vol: 0.06 });
+  saveSettings(localStorage, settings);
+  syncSettingsUi();
+  ctx.wingman?.setMode(mode, { announce });
+}
+
 for (const button of document.querySelectorAll<HTMLButtonElement>('.wingman-mode-btn')) {
   button.addEventListener('click', () => {
-    const mode = button.dataset.wingmanMode as WingmanMode;
-    if (settings.wingmanMode === mode) return;
-    settings.wingmanMode = mode;
-    ctx.audio.tone({ type: 'square', f0: 720, f1: 1040, dur: 0.08, vol: 0.06 });
-    saveSettings(localStorage, settings);
-    syncSettingsUi();
-    ctx.wingman?.setMode(mode, { announce: true });
+    applyWingmanMode(button.dataset.wingmanMode as WingmanMode);
   });
 }
 
 /* ---------------- control mode: desktop keyboard/mouse vs touch overlay ---------------- */
-const touch = new TouchControls(ctx, { onPause: pauseGame, settings });
+const touch = new TouchControls(ctx, {
+  onPause: pauseGame,
+  onWingmanMode: (mode) => applyWingmanMode(mode),
+  settings,
+});
 
 function applyControlMode(mode: ControlMode) {
   controlMode = mode;
@@ -484,17 +492,16 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('.theme-btn'))
 }
 applyTheme(settings.theme);
 
-/* touch mode: weapon chips in the HUD become tap targets.
- * pointerup (not click) avoids the touch 300ms delay and the browser's
- * default tap gestures (long-press select / double-tap zoom) that would
- * otherwise swallow the joystick's pointer stream. */
-const selectWeapon = (weapon: PlayerWeapon) => (event: PointerEvent) => {
-  event.preventDefault();
-  ctx.player.setWeapon(weapon);
-};
-$('wpn-pulse')!.addEventListener('pointerup', selectWeapon('pulse'));
-$('wpn-missile')!.addEventListener('pointerup', selectWeapon('missile'));
-$('wpn-laser')!.addEventListener('pointerup', selectWeapon('laser'));
+/* Weapon chips stay one-tap selectors. Holding the missile chip temporarily
+ * feeds the quick-missile input without changing the selected gun, replacing
+ * the old duplicate right-rail missile button. */
+for (const [id, weapon] of [
+  ['wpn-pulse', 'pulse'],
+  ['wpn-missile', 'missile'],
+  ['wpn-laser', 'laser'],
+] as Array<[string, PlayerWeapon]>) {
+  touch.bindWeaponChip($(id)!, weapon);
+}
 
 /* ---------------- upgrade picks ---------------- */
 const { showUpgrades, showWingmanUpgrades } = createUpgradePresenter(ctx, game, { autoTest: runtime.autotest });
@@ -505,6 +512,9 @@ window.addEventListener('keydown', (e: KeyboardEvent) => {
     ctx.audio.ensure();
     const muted = ctx.audio.toggleMute();
     if (game.state !== 'menu') ctx.hud.toast(muted ? '静音' : '声音开启', 0x88ccff);
+  }
+  if (e.code === 'KeyF' && !e.repeat && game.state === 'playing' && story?.enabled) {
+    applyWingmanMode(nextWingmanMode(settings.wingmanMode));
   }
   if (e.code === 'Enter'
     && (game.state === 'menu' || game.state === 'gameover')
@@ -539,6 +549,9 @@ if (runtime.e2e) {
       controlMode,
       locked: document.pointerLockElement === renderer.domElement,
       weapon: ctx.player.weapon,
+      wingmanMode: settings.wingmanMode,
+      quickMissileHeld: ctx.input.btn(2),
+      aiSelectorOpen: touch.gameplayTimeScale < 1,
       upgradeVisible: !ctx.hud.el.upgrade.classList.contains('hidden'),
       lockCalls,
     }),
@@ -583,7 +596,7 @@ renderer.setAnimationLoop(() => {
     ctx.fx.update(rdt, ctx.time);
     ctx.env.update(rdt, ctx.time);
   } else if (state === 'playing' || state === 'dying') {
-    let dt = rdt;
+    let dt = rdt * touch.gameplayTimeScale;
     if (state === 'dying') {
       dt = rdt * 0.3; // slow-mo death
       game.dieT -= rdt;

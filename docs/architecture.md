@@ -27,7 +27,9 @@
 | `autotest.js` | 自动驾驶、成功条件和浏览器测试快照 |
 | `runtime-options.js` | 调试查询参数解析 |
 | `metrics.js` | 帧时间、对象池和编队分离统计 |
-| `touch-controls.js` | 触屏摇杆、按钮簇和自动开火 |
+| `touch-controls.js` | 触屏摇杆、技能按钮簇、自动开火与各触屏子模块装配 |
+| `touch-wingman-selector.js` | AI 化身轻触轮换、长按扇形选择、冷却环与临时战斗降速 |
+| `touch-missile-chip.js` | 导弹武器条的短按切换、长按快速发射与取消释放 |
 
 ## 规则层
 

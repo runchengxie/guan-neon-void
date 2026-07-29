@@ -758,6 +758,99 @@ body.touch-mode .controls-desktop { display: none; }
 }
 .touch-btn.oncd { color: rgba(150, 210, 230, 0.45); border-color: rgba(0, 246, 255, 0.25); box-shadow: none; }
 .touch-btn.held { background: rgba(0, 246, 255, 0.35); color: #001018; box-shadow: 0 0 22px rgba(0, 246, 255, 0.7); }
+.touch-ai {
+  overflow: visible;
+  padding: 3px;
+  border-color: color-mix(in srgb, var(--ai-color, var(--cy)) 72%, transparent);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--ai-color, var(--cy)) 32%, transparent);
+}
+.touch-ai::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: inherit;
+  background: conic-gradient(
+    var(--ai-color, var(--cy)) var(--ai-ready-angle, 360deg),
+    rgba(120, 160, 180, 0.18) 0
+  );
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 0);
+  mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 0);
+  pointer-events: none;
+}
+.touch-ai-portrait {
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  background-size: 142%;
+  background-position: center 24%;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.18);
+}
+.touch-ai-label {
+  position: absolute !important;
+  left: 50%;
+  bottom: -6px;
+  translate: -50% 0;
+  min-width: 42px;
+  padding: 1px 5px;
+  border-radius: 8px;
+  color: #fff;
+  background: rgba(2, 10, 18, 0.88);
+  font-size: 9px;
+  line-height: 14px;
+  letter-spacing: 1px;
+  text-shadow: none;
+}
+.touch-ai-menu {
+  position: fixed;
+  width: 1px;
+  height: 1px;
+  z-index: 7;
+  pointer-events: none;
+}
+.touch-ai-option {
+  position: absolute;
+  width: 54px;
+  height: 54px;
+  padding: 0;
+  overflow: visible;
+  border: 2px solid rgba(210, 245, 255, 0.72);
+  border-radius: 17px;
+  background-color: rgba(2, 10, 18, 0.92);
+  background-size: 142%;
+  background-position: center 24%;
+  box-shadow: 0 0 0 5px rgba(2, 10, 18, 0.72), 0 0 18px rgba(0, 246, 255, 0.28);
+  pointer-events: auto;
+  touch-action: none;
+  cursor: pointer;
+  transform: translate(-50%, -50%) scale(0.94);
+  transition: transform 90ms ease, border-color 90ms ease;
+}
+.touch-ai-option span {
+  position: absolute;
+  left: 50%;
+  bottom: -18px;
+  translate: -50% 0;
+  width: max-content;
+  padding: 1px 5px;
+  border-radius: 7px;
+  color: #eaffff;
+  background: rgba(2, 10, 18, 0.9);
+  font: 700 9px/14px var(--font-display);
+  letter-spacing: 0;
+}
+.touch-ai-option.hovered,
+.touch-ai-option.active {
+  border-color: var(--cy);
+}
+.touch-ai-option.hovered {
+  transform: translate(-50%, -50%) scale(1.1);
+}
+.touch-ai-assault { left: -72px; top: -38px; }
+.touch-ai-repair { left: -110px; top: 15px; }
+.touch-ai-salvage { left: -85px; top: 72px; }
+.touch-ai-menu.opens-up .touch-ai-assault { top: 38px; }
+.touch-ai-menu.opens-up .touch-ai-repair { top: -15px; }
+.touch-ai-menu.opens-up .touch-ai-salvage { top: -72px; }
 .touch-count {
   position: absolute; right: 6px; top: 6px; z-index: 2;
   font-style: normal; font-size: 11px; line-height: 1;
@@ -788,6 +881,12 @@ body.touch-mode #weapons {
 body.touch-mode .wpn {
   pointer-events: auto; padding: 10px 14px; cursor: pointer;
   touch-action: none; user-select: none; -webkit-user-select: none;
+}
+body.touch-mode #wpn-missile.quick-fire {
+  color: var(--or);
+  border-color: rgba(255, 160, 48, 0.92);
+  background: rgba(92, 42, 4, 0.78);
+  box-shadow: 0 0 18px rgba(255, 160, 48, 0.42);
 }
 
 /* touch buttons carry their own cooldown fill, so the desktop skill bar goes away */
@@ -866,6 +965,7 @@ body.touch-mode #radar {
   #missile-warn { font-size: 13px; }
 
   .touch-btn { width: 56px; height: 56px; font-size: 13px; }
+  .touch-ai-portrait { width: 38px; height: 38px; }
   #touch-buttons { grid-template-columns: repeat(2, 56px); gap: 10px; }
   #banner-main { font-size: clamp(26px, 9vw, 52px); letter-spacing: 4px; white-space: normal; }
 
@@ -1755,6 +1855,9 @@ body.touch-mode #touch-pause {
   body.touch-mode .comm-avatar {
     width: 74px;
     height: 74px;
+  }
+  body.touch-mode:has(#comm:not(.hidden)) #radar {
+    opacity: 0.18;
   }
 }
 
@@ -2677,6 +2780,46 @@ body.touch-mode #touch-pause {
     height: 44px;
     border-radius: 13px;
     font-size: 10px;
+  }
+
+  body.touch-mode .touch-ai-portrait {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+  }
+
+  body.touch-mode .touch-ai-label {
+    bottom: -5px;
+    min-width: 34px;
+    font-size: 8px;
+    line-height: 12px;
+  }
+
+  body.touch-mode .touch-ai-option {
+    width: 44px;
+    height: 44px;
+  }
+
+  body.touch-mode .touch-ai-option span {
+    display: none;
+  }
+
+  body.touch-mode .touch-ai-assault,
+  body.touch-mode .touch-ai-menu.opens-up .touch-ai-assault {
+    left: -100px;
+    top: -52px;
+  }
+
+  body.touch-mode .touch-ai-repair,
+  body.touch-mode .touch-ai-menu.opens-up .touch-ai-repair {
+    left: -100px;
+    top: 0;
+  }
+
+  body.touch-mode .touch-ai-salvage,
+  body.touch-mode .touch-ai-menu.opens-up .touch-ai-salvage {
+    left: -100px;
+    top: 52px;
   }
 
   body.touch-mode .touch-boost {
