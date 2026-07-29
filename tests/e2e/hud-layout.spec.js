@@ -83,13 +83,85 @@ test('@smoke landscape: HUD does not overlap (weapons vs status, pause vs skills
   expect(errors).toEqual([]);
 });
 
+test('short landscape: lobby and thumb zones stay unclipped and separated', async ({ page }) => {
+  const viewports = [
+    { width: 740, height: 320 },
+    { width: 667, height: 300 },
+  ];
+  await page.setViewportSize(viewports[0]);
+  await page.goto('/?e2e');
+
+  for (const viewport of viewports) {
+    await page.setViewportSize(viewport);
+
+    const hangarFit = await page.locator('.hangar-card').evaluate((element) => ({
+      clientHeight: element.clientHeight,
+      scrollHeight: element.scrollHeight,
+    }));
+    expect(
+      hangarFit.scrollHeight,
+      `${viewport.width}x${viewport.height} hangar content should not be clipped`,
+    ).toBeLessThanOrEqual(hangarFit.clientHeight + 1);
+
+    for (const selector of ['.hangar-card', '.launch-card', '#mode-sel', '#theme-sel']) {
+      const box = await page.locator(selector).boundingBox();
+      expect(box, `${selector} should be visible`).not.toBeNull();
+      expect(box.y, `${selector} should begin inside the viewport`).toBeGreaterThanOrEqual(0);
+      expect(
+        box.y + box.height,
+        `${selector} should end inside the ${viewport.height}px viewport`,
+      ).toBeLessThanOrEqual(viewport.height);
+    }
+  }
+
+  await page.locator('button.mode-btn[data-mode="touch"]').click();
+  await page.locator('#btn-start').click();
+  await page.waitForFunction(
+    () => globalThis.__NEON_VOID_TEST__?.snapshot().state === 'playing',
+    null,
+    { timeout: 15_000 },
+  );
+
+  for (const viewport of viewports) {
+    await page.setViewportSize(viewport);
+    const panelBc = await page.locator('#panel-bc').boundingBox();
+    const weapons = await page.locator('#weapons').boundingBox();
+    const radar = await page.locator('#radar').boundingBox();
+    const stick = await page.locator('#touch-stick').boundingBox();
+    const pause = await page.locator('#touch-pause').boundingBox();
+    const skillCluster = await page.locator('#touch-buttons').boundingBox();
+
+    for (const [name, box] of [
+      ['status panel', panelBc],
+      ['weapons', weapons],
+      ['radar', radar],
+      ['touch stick', stick],
+      ['pause', pause],
+      ['skill cluster', skillCluster],
+    ]) {
+      expect(box, `${name} should be visible at ${viewport.width}x${viewport.height}`).not.toBeNull();
+      expect(box.y, `${name} should start inside the viewport`).toBeGreaterThanOrEqual(0);
+      expect(box.y + box.height, `${name} should end inside the viewport`)
+        .toBeLessThanOrEqual(viewport.height);
+    }
+
+    expect(boxesOverlap(weapons, panelBc), 'weapons should clear the status panel').toBe(false);
+    expect(boxesOverlap(radar, stick), 'radar should clear the movement stick').toBe(false);
+    expect(boxesOverlap(pause, skillCluster), 'pause should clear the skill cluster').toBe(false);
+    expect(boxesOverlap(weapons, skillCluster), 'weapons should clear the skill cluster').toBe(false);
+  }
+});
+
 test('portrait: compact launch deck keeps every menu control in the first screen', async ({ page }) => {
-  for (const viewport of [
+  const viewports = [
     { width: 390, height: 844 },
     { width: 375, height: 667 },
-  ]) {
+  ];
+  await page.setViewportSize(viewports[0]);
+  await page.goto('/?e2e');
+
+  for (const viewport of viewports) {
     await page.setViewportSize(viewport);
-    await page.goto('/?e2e');
 
     const menuFit = await page.locator('#menu').evaluate((element) => ({
       clientHeight: element.clientHeight,
@@ -113,17 +185,18 @@ test('portrait: compact launch deck keeps every menu control in the first screen
 });
 
 test('mobile settings: personality switch fits one screen and persists', async ({ page }) => {
+  test.setTimeout(60_000);
   await page.goto('/?e2e');
-  await page.evaluate(() => localStorage.removeItem('neonvoid.settings'));
+  await page.locator('#btn-settings').click();
 
   for (const [index, viewport] of [
     { width: 375, height: 667 },
     { width: 390, height: 844 },
     { width: 844, height: 390 },
+    { width: 740, height: 320 },
+    { width: 667, height: 300 },
   ].entries()) {
     await page.setViewportSize(viewport);
-    await page.goto('/?e2e');
-    await page.locator('#btn-settings').click();
 
     const settingsFit = await page.locator('#settings').evaluate((element) => ({
       clientHeight: element.clientHeight,
@@ -154,4 +227,8 @@ test('mobile settings: personality switch fits one screen and persists', async (
 
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('neonvoid.settings')));
   expect(stored.wingmanPersonality).toBe('classic');
+
+  await page.reload();
+  await page.locator('#btn-settings').click();
+  await expect(page.locator('.voice-btn[data-wingman-personality="classic"]')).toHaveClass(/active/);
 });
