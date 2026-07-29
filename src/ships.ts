@@ -449,7 +449,7 @@ export function createWingmanShip(skinHex: number): ShipModel {
   group.userData = {
     type: 'wingman',
     autonomous: true,
-    pilotPersona: '赤羽',
+    pilotPersona: '星羽',
     radius: a.radius,
     engines,
     lineMat,
@@ -667,7 +667,7 @@ export function createShip(type: string, ownEngineMat = false): THREE.Group {
   return group;
 }
 
-/* ---------------- bosses (3 kinds) ---------------- */
+/* ---------------- bosses (6 kinds) ---------------- */
 
 export const BOSS_KINDS: BossKind[] = [
   {
@@ -727,15 +727,15 @@ export const BOSS_KINDS: BossKind[] = [
   {
     name: '棱晶要塞 · 霜辉之冠',
     color: 0x40c8ff,
-    persona: '冰晶执政 · 霜辉',
+    persona: '雪兔执政 · 霜辉',
     portrait: {
-      neutral: '/story/nova-neutral.webp',
-      smile: '/story/nova-smile.webp',
-      serious: '/story/nova-serious.webp',
-      battle: '/story/nova-battle.webp',
+      neutral: '/story/rabbit-neutral.webp',
+      smile: '/story/rabbit-smile.webp',
+      serious: '/story/rabbit-serious.webp',
+      battle: '/story/rabbit-battle.webp',
     },
     mood: 'serious',
-    intro: '航标在我手里结成了冰。想取回，先融化我的棱镜。',
+    intro: '耳朵长只是为了提早听见挑战。航标冻在冠上了，想拿就先融化我的棱镜。',
     variants: [
       { variantName: '霜辉之冠 · 标准', color: 0x40c8ff, patternCycleIndex: 3 },
       { variantName: '霜辉之冠 · 棱爆', color: 0x80f0ff, patternCycleIndex: 3, hpScaleOverride: 1.25, movementOverride: { far: 280, near: 180, speed: 15 } },
@@ -743,17 +743,17 @@ export const BOSS_KINDS: BossKind[] = [
     ],
   },
   {
-    name: '虚空游隼 · 残翼信使',
+    name: '回声信使 · 残翼电台',
     color: 0xff9ec6,
-    persona: '游隼信使 · 残羽',
+    persona: '鹦鹉信使 · 残羽',
     portrait: {
-      neutral: '/story/scorpion-neutral.webp',
-      smile: '/story/scorpion-smile.webp',
-      serious: '/story/scorpion-serious.webp',
-      battle: '/story/scorpion-battle.webp',
+      neutral: '/story/parrot-neutral.webp',
+      smile: '/story/parrot-smile.webp',
+      serious: '/story/parrot-serious.webp',
+      battle: '/story/parrot-battle.webp',
     },
     mood: 'battle',
-    intro: '你追不上我的残翼。坐标碎片，只在我的尾迹里闪一下。',
+    intro: '公共频道测试：你追不上我。再播送一遍——你、追、不、上、我。',
     variants: [
       { variantName: '残翼信使 · 标准', color: 0xff9ec6, patternCycleIndex: 4 },
       { variantName: '残翼信使 · 疾羽', color: 0xff5e9a, patternCycleIndex: 4, hpScaleOverride: 0.8, movementOverride: { far: 230, near: 150, speed: 20 } },
@@ -763,15 +763,15 @@ export const BOSS_KINDS: BossKind[] = [
   {
     name: '熔炉暴君 · 余烬之主',
     color: 0xffa030,
-    persona: '余烬之主 · 炽核',
+    persona: '烈鬃战马 · 炽核',
     portrait: {
-      neutral: '/story/weaver-neutral.webp',
-      smile: '/story/weaver-smile.webp',
-      serious: '/story/weaver-serious.webp',
-      battle: '/story/weaver-battle.webp',
+      neutral: '/story/horse-neutral.webp',
+      smile: '/story/horse-smile.webp',
+      serious: '/story/horse-serious.webp',
+      battle: '/story/horse-battle.webp',
     },
     mood: 'serious',
-    intro: '黑洞吞不掉我。我是它吐出来的余烬，来讨债了。',
+    intro: '黑洞吞不掉我的鬃火。跟上蹄声，才有资格问我要最后一枚坐标。',
     variants: [
       { variantName: '余烬之主 · 标准', color: 0xffa030, patternCycleIndex: 5 },
       { variantName: '余烬之主 · 炽怒', color: 0xff5a00, patternCycleIndex: 5, hpScaleOverride: 1.5, movementOverride: { far: 360, near: 260, speed: 10 } },

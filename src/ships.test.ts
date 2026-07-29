@@ -57,6 +57,14 @@ describe('ship data tables', () => {
       expect(typeof b.color).toBe('number');
       expect(Array.isArray(b.variants) && b.variants.length > 0).toBe(true);
     }
+    expect(BOSS_KINDS.map((boss) => boss.portrait.neutral)).toEqual([
+      '/story/nova-neutral.webp',
+      '/story/scorpion-neutral.webp',
+      '/story/weaver-neutral.webp',
+      '/story/rabbit-neutral.webp',
+      '/story/parrot-neutral.webp',
+      '/story/horse-neutral.webp',
+    ]);
   });
 
   it('POWERUP_DEFS covers the four pickup kinds', () => {
@@ -107,7 +115,7 @@ describe('friendly ship silhouettes', () => {
     const ship = createWingmanShip(0x39ffa0);
     expect(ship.userData.type).toBe('wingman');
     expect(ship.userData.autonomous).toBe(true);
-    expect(ship.userData.pilotPersona).toBe('赤羽');
+    expect(ship.userData.pilotPersona).toBe('星羽');
     expect(ship.userData.engines).toHaveLength(3);
     expect(ship.userData.radius).toBeGreaterThan(0);
   });

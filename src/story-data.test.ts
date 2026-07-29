@@ -11,6 +11,7 @@ import {
   PROLOGUE,
   WINGMAN,
   WINGMAN_BOSS_LINES,
+  WINGMAN_VOICE_PACKS,
 } from './story-data.js';
 
 describe('WINGMAN portrait is wired', () => {
@@ -41,8 +42,10 @@ describe('WINGMAN portrait is wired', () => {
   });
 
   it('keeps every radio context varied', () => {
-    for (const mood of LINE_GROUPS) {
-      expect(WINGMAN.lines[mood].length, `lines.${mood}`).toBeGreaterThanOrEqual(8);
+    for (const [personality, pack] of Object.entries(WINGMAN_VOICE_PACKS)) {
+      for (const mood of LINE_GROUPS) {
+        expect(pack.lines[mood].length, `${personality}.lines.${mood}`).toBeGreaterThanOrEqual(8);
+      }
     }
   });
 
@@ -54,6 +57,8 @@ describe('WINGMAN portrait is wired', () => {
       ...Object.values(WINGMAN.lines).flat(),
       ...Object.values(BOSS_TAUNTS).flat(),
       ...Object.values(WINGMAN_BOSS_LINES).flat(),
+      ...Object.values(WINGMAN_VOICE_PACKS).flatMap((pack) => Object.values(pack.lines).flat()),
+      ...Object.values(WINGMAN_VOICE_PACKS).flatMap((pack) => Object.values(pack.bossLines).flat()),
       ...Object.values(CHAPTER_COMMS).map((comm) => comm.text),
     ].join('\n');
 
@@ -72,6 +77,12 @@ describe('WINGMAN portrait is wired', () => {
     for (let kind = 0; kind < BOSS_KINDS.length; kind++) {
       const group = (BOSS_TAUNTS as Record<number, string[]>)[kind];
       expect(Array.isArray(group) && group.length > 0, `BOSS_TAUNTS[${kind}]`).toBe(true);
+    }
+    for (const [personality, pack] of Object.entries(WINGMAN_VOICE_PACKS)) {
+      for (let kind = 0; kind < BOSS_KINDS.length; kind++) {
+        const group = pack.bossLines[kind];
+        expect(Array.isArray(group) && group.length > 0, `${personality}.bossLines[${kind}]`).toBe(true);
+      }
     }
   });
 });

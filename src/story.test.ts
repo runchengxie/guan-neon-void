@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { setupStory } from './story.js';
+import { WINGMAN_VOICE_PACKS } from './story-data.js';
 
 // setupStory 在入口就访问 document.getElementById，Node 测试环境没有 document，给个最小 stub。
 const noopEl = { addEventListener() {}, style: {}, classList: { add() {}, remove() {} }, textContent: '' } as any;
@@ -12,6 +13,7 @@ function createStoryFixture() {
     proj: {},
     enemies: { list: [] },
     player: { variantId: 0 },
+    settings: { wingmanPersonality: 'sweet' },
     env: {},
     hud: { comm },
     audio: {},
@@ -21,7 +23,7 @@ function createStoryFixture() {
   return { ctx, game, comm };
 }
 
-describe('wingman event hooks (赤羽)', () => {
+describe('wingman event hooks (星羽)', () => {
   it('plays a battle-faced quip on kill', () => {
     const { ctx, game, comm } = createStoryFixture();
     setupStory(ctx, game, { enabled: true });
@@ -38,6 +40,16 @@ describe('wingman event hooks (赤羽)', () => {
     expect(comm).toHaveBeenCalledTimes(1);
     const opts = comm.mock.calls[0][2];
     expect(opts.mood).toBe('neutral');
+  });
+
+  it('uses the selected personality line pack', () => {
+    const { ctx, game, comm } = createStoryFixture();
+    ctx.settings.wingmanPersonality = 'classic';
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0);
+    setupStory(ctx, game, { enabled: true });
+    game.onWingmanEvent('kill');
+    expect(comm.mock.calls[0][1]).toBe(WINGMAN_VOICE_PACKS.classic.lines.kill[0]);
+    random.mockRestore();
   });
 
   it('does nothing when story is disabled', () => {

@@ -1,7 +1,14 @@
 import type { GameSession } from './game-session.js';
 import type { PlayerVariant } from './ships.js';
 import { BOSS_KINDS, PLAYER_VARIANTS } from './ships.js';
-import { BOSS_TAUNTS, CHAPTER_COMMS, EPILOGUE, PROLOGUE, WINGMAN, WINGMAN_BOSS_LINES } from './story-data.js';
+import {
+  BOSS_TAUNTS,
+  CHAPTER_COMMS,
+  EPILOGUE,
+  PROLOGUE,
+  WINGMAN,
+  WINGMAN_VOICE_PACKS,
+} from './story-data.js';
 import type { PortraitMap } from './types/entities.js';
 import type { RuntimeContext } from './types/runtime.js';
 
@@ -96,7 +103,8 @@ function captainQuip(ctx: RuntimeContext): void {
  * @param eventType 有事件则精准触发，无则走氛围轮询兜底
  */
 function wingmanLine(ctx: RuntimeContext, eventType?: 'kill' | 'player-hit'): void {
-  const lines = WINGMAN?.lines;
+  const personality = ctx.settings?.wingmanPersonality || 'sweet';
+  const lines = WINGMAN_VOICE_PACKS[personality]?.lines || WINGMAN.lines;
   if (!lines) return;
   // 事件钩子优先：游戏关键时刻直接锁定对应台词组与立绘表情。
   // kill→俏皮狠话 + battle 脸；player-hit→温柔安抚 + neutral 脸。
@@ -311,7 +319,9 @@ export function setupStory(
       if (bossTimer <= 0) {
         // Boss 战里以 Boss 嘲讽为主，僚机专属台词按概率穿插，
         // 且两者共用一个计时器，避免同一时刻两条通讯挤在一起。
-        const wingLines = WINGMAN_BOSS_LINES[bossKind >= 0 ? bossKind : 0];
+        const personality = ctx.settings?.wingmanPersonality || 'sweet';
+        const voicePack = WINGMAN_VOICE_PACKS[personality] || WINGMAN_VOICE_PACKS.sweet;
+        const wingLines = voicePack.bossLines[bossKind >= 0 ? bossKind : 0];
         if (wingLines && wingLines.length > 0 && Math.random() < 0.4) {
           const line = wingLines[Math.floor(Math.random() * wingLines.length)];
           emitComms(ctx, WINGMAN.name, line, { colorHex: 0x3cff7b, portrait: WINGMAN.portrait, mood: 'battle' });

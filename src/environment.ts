@@ -6,6 +6,18 @@ export const ARENA_R = 1200;
 
 const _v = new THREE.Vector3(); // scratch for black-hole screen projection
 
+// Five-wave visual chapters reuse the same collision space and geometry. Only
+// ambient accents and landmark weight change, so the campaign reads as a
+// journey without multiplying map assets or gameplay QA surfaces.
+const VISUAL_CHAPTERS = [
+  { dust: 0x77bbee, boundary: 0x1a5f8a, grid: 0x0e4a66, rocks: [0x3a6fd8, 0x3ba8a0, 0x6a55c8] },
+  { dust: 0xffc080, boundary: 0xb45a3a, grid: 0x8a5238, rocks: [0xc06b40, 0x9b7a45, 0x8e4d78] },
+  { dust: 0xff9ed8, boundary: 0x8b397d, grid: 0x63345f, rocks: [0xa83d91, 0x6855c8, 0x3f8a9d] },
+  { dust: 0xb8f5ff, boundary: 0x4b9fb8, grid: 0x37758e, rocks: [0x70d5ef, 0x8bbaf2, 0x9b83db] },
+  { dust: 0xd9a4ff, boundary: 0x8348aa, grid: 0x5e3b7a, rocks: [0xb36de0, 0x5c75d8, 0xd061a9] },
+  { dust: 0xffaa62, boundary: 0xa24c2a, grid: 0x713823, rocks: [0xe36b36, 0xb34d38, 0x8d4c72] },
+] as const;
+
 function canvasTexture(size: number, draw: (g: CanvasRenderingContext2D, size: number) => void): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = size;
@@ -102,7 +114,10 @@ function makeAccretionTexture(): THREE.CanvasTexture {
   });
 }
 
-const BLACK_HOLE_RADIUS = 210;
+// Keep the horizon well outside the playable arena, but large enough to read as
+// a destination rather than a small decorative planet. The near edge of the
+// accretion disk still stays beyond ARENA_R.
+const BLACK_HOLE_RADIUS = 300;
 
 function supportsCinematicBlackHole(ctx: RuntimeContext): boolean {
   const coarsePointer =
@@ -130,15 +145,15 @@ function supportsCinematicBlackHole(ctx: RuntimeContext): boolean {
 function makeAccretionDisk(texture: THREE.Texture, echo = false): THREE.Mesh {
   const geometry = new THREE.RingGeometry(
     BLACK_HOLE_RADIUS * (echo ? 1.08 : 1.03),
-    BLACK_HOLE_RADIUS * (echo ? 2.55 : 3.15),
-    echo ? 160 : 192,
+    BLACK_HOLE_RADIUS * (echo ? 2.9 : 3.5),
+    echo ? 80 : 112,
   );
   const material = new THREE.MeshBasicMaterial({
     map: texture,
     color: echo ? 0xff6438 : 0xffd0a0,
     side: THREE.DoubleSide,
     transparent: true,
-    opacity: echo ? 0.36 : 0.96,
+    opacity: echo ? 0.42 : 1,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
     toneMapped: false,
@@ -270,6 +285,7 @@ export class Environment {
   astFillMat!: THREE.MeshBasicMaterial;
   astLineMats!: THREE.LineBasicMaterial[];
   blackHole!: THREE.Group;
+  visualChapter = -1;
 
   constructor(ctx: RuntimeContext) {
     this.ctx = ctx;
@@ -283,6 +299,7 @@ export class Environment {
     this.buildBoundary(scene);
     this.buildAsteroids(scene);
     this.buildBlackHole(scene);
+    this.applyVisualChapter(0);
   }
 
   /* ---- far starfield (40% concentrated in a tilted galaxy band) ---- */
@@ -602,14 +619,16 @@ export class Environment {
    * quality layers the depth-aware screen-space lensing pass on top. ---- */
   buildBlackHole(scene: THREE.Scene) {
     const hole = new THREE.Group();
-    hole.position.set(2350, 480, -2800);
-    hole.rotation.set(0.38, 0.24, -0.04);
+    // A closer, slightly more central composition lets the disk become one of
+    // the arena's landmarks while keeping its entire luminous edge behind play.
+    hole.position.set(1850, 420, -2450);
+    hole.rotation.set(0.32, 0.19, -0.035);
 
     // event horizon: pure black, occludes the starfield behind it. The solid
     // black sphere is what reads as "the hole" — keep it opaque and depth-writing
     // so the lensing mask treats it as the boundary, not a backdrop.
     const horizon = new THREE.Mesh(
-      new THREE.SphereGeometry(BLACK_HOLE_RADIUS, 64, 40),
+      new THREE.SphereGeometry(BLACK_HOLE_RADIUS, 48, 28),
       new THREE.MeshBasicMaterial({ color: 0x000000, fog: false }),
     );
 
@@ -623,34 +642,43 @@ export class Environment {
     // Photon ring and lensed caps: the caps mimic light from the far side of
     // the disk wrapping over and under the event horizon.
     const photon = new THREE.Mesh(
-      new THREE.RingGeometry(BLACK_HOLE_RADIUS + 1, BLACK_HOLE_RADIUS + 10, 160),
+      new THREE.RingGeometry(BLACK_HOLE_RADIUS + 1, BLACK_HOLE_RADIUS + 16, 96),
       new THREE.MeshBasicMaterial({
         color: 0xfff6df, side: THREE.DoubleSide,
-        transparent: true, opacity: 0.95,
+        transparent: true, opacity: 1,
         blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false,
       }),
     );
     const arcMat = new THREE.MeshBasicMaterial({
       color: 0xffc47a,
       transparent: true,
-      opacity: 0.78,
+      opacity: 0.9,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
       toneMapped: false,
       fog: false,
     });
     const upperArc = new THREE.Mesh(
-      new THREE.TorusGeometry(BLACK_HOLE_RADIUS * 1.24, 5.5, 8, 96, Math.PI * 0.92),
+      new THREE.TorusGeometry(BLACK_HOLE_RADIUS * 1.28, 9, 7, 72, Math.PI * 0.96),
       arcMat,
     );
-    upperArc.position.y = BLACK_HOLE_RADIUS * 0.52;
+    upperArc.position.y = BLACK_HOLE_RADIUS * 0.56;
     upperArc.rotation.z = Math.PI * 0.04;
     const lowerArc = upperArc.clone();
-    lowerArc.position.y = -BLACK_HOLE_RADIUS * 0.52;
+    lowerArc.position.y = -BLACK_HOLE_RADIUS * 0.56;
     lowerArc.rotation.z = Math.PI * 1.04;
-    hole.add(horizon, disk, diskEcho, photon, upperArc, lowerArc);
 
-    // 大视口增加电影感层。手机跳过这些透明叠层，继续使用上面的主吸积盘。
+    hole.add(
+      horizon,
+      disk,
+      diskEcho,
+      photon,
+      upperArc,
+      lowerArc,
+    );
+
+    // 大视口增加多普勒亮弧、远侧回声和喷流。软件渲染与手机跳过这些
+    // 透明叠层，继续使用上面的主吸积盘、光子环和上下引力弧。
     let cinematicGroup: THREE.Group | null = null;
     let jetMat: THREE.MeshBasicMaterial | null = null;
     if (supportsCinematicBlackHole(this.ctx)) {
@@ -668,6 +696,25 @@ export class Environment {
     hole.userData.jetMat = jetMat;
     this.blackHole = hole;
     scene.add(hole);
+  }
+
+  applyVisualChapter(wave: number) {
+    const chapter = Math.floor(Math.max(0, wave - 1) / 5) % VISUAL_CHAPTERS.length;
+    if (chapter === this.visualChapter) return;
+    this.visualChapter = chapter;
+    const palette = VISUAL_CHAPTERS[chapter];
+    (this.dust.material as THREE.PointsMaterial).color.setHex(palette.dust);
+    (this.boundary.material as THREE.LineBasicMaterial).color.setHex(palette.boundary);
+    (this.planetGrid.material as THREE.LineBasicMaterial).color.setHex(palette.grid);
+    this.astLineMats.forEach((material, index) => {
+      material.color.setHex(palette.rocks[index % palette.rocks.length]);
+    });
+
+    // Later chapters pull the black hole forward visually while the planet
+    // recedes. Geometry positions and collision rules remain unchanged.
+    this.blackHole.scale.setScalar(1 + chapter * 0.035);
+    this.planet.scale.setScalar(1 - chapter * 0.025);
+    this.blackHole.userData.visualChapter = chapter;
   }
 
   updateDust(pp: THREE.Vector3) {
@@ -763,6 +810,7 @@ export class Environment {
   update(dt: number, time: number) {
     const player = this.ctx.player;
     const pp = player.pos;
+    this.applyVisualChapter(this.ctx.enemies?.wave ?? 0);
     this.updateDust(pp);
     this.updateAsteroids(player, pp, dt);
     this.updateBoundary(player, pp, dt, time);

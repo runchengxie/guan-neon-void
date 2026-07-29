@@ -111,3 +111,47 @@ test('portrait: compact launch deck keeps every menu control in the first screen
     }
   }
 });
+
+test('mobile settings: personality switch fits one screen and persists', async ({ page }) => {
+  await page.goto('/?e2e');
+  await page.evaluate(() => localStorage.removeItem('neonvoid.settings'));
+
+  for (const [index, viewport] of [
+    { width: 375, height: 667 },
+    { width: 390, height: 844 },
+    { width: 844, height: 390 },
+  ].entries()) {
+    await page.setViewportSize(viewport);
+    await page.goto('/?e2e');
+    await page.locator('#btn-settings').click();
+
+    const settingsFit = await page.locator('#settings').evaluate((element) => ({
+      clientHeight: element.clientHeight,
+      scrollHeight: element.scrollHeight,
+    }));
+    expect(
+      settingsFit.scrollHeight,
+      `${viewport.width}x${viewport.height} settings should fit without vertical scrolling`,
+    ).toBeLessThanOrEqual(settingsFit.clientHeight + 1);
+
+    for (const selector of ['.settings-body', '.voice-btn[data-wingman-personality="sweet"]', '#btn-settings-back']) {
+      const box = await page.locator(selector).boundingBox();
+      expect(box, `${selector} should be visible`).not.toBeNull();
+      expect(box.y).toBeGreaterThanOrEqual(0);
+      expect(box.y + box.height).toBeLessThanOrEqual(viewport.height);
+    }
+
+    const sweet = page.locator('.voice-btn[data-wingman-personality="sweet"]');
+    const classic = page.locator('.voice-btn[data-wingman-personality="classic"]');
+    if (index === 0) {
+      await expect(sweet).toHaveClass(/active/);
+      await classic.click();
+      await expect(classic).toHaveClass(/active/);
+    } else {
+      await expect(classic).toHaveClass(/active/);
+    }
+  }
+
+  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('neonvoid.settings')));
+  expect(stored.wingmanPersonality).toBe('classic');
+});

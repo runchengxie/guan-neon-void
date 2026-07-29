@@ -2,7 +2,7 @@
 // render quality. Pure logic only - persistence, clamping and quality
 // profiles - so the module stays unit-testable without a DOM or renderer.
 
-import type { QualityLevel, Settings, ThemeLevel } from './types/settings';
+import type { QualityLevel, Settings, ThemeLevel, WingmanPersonality } from './types/settings';
 
 type KeyValueStore = {
   getItem(key: string): string | null;
@@ -20,6 +20,9 @@ export const QUALITY_LEVELS = ['high', 'low'];
 export const THEME_LEVELS = ['dark', 'light'];
 export const THEME_DEFAULT = 'dark';
 
+export const WINGMAN_PERSONALITIES = ['sweet', 'classic'];
+export const WINGMAN_PERSONALITY_DEFAULT = 'sweet';
+
 // Coarse-pointer (touch) devices default to low quality: phone GPUs struggle
 // with MSAA + bloom at native pixel ratio.
 export function detectDefaultQuality({ coarsePointer = false }: { coarsePointer?: boolean } = {}): QualityLevel {
@@ -32,6 +35,7 @@ export function defaultSettings(quality: QualityLevel = 'high', theme: ThemeLeve
     alwaysFire: false,
     quality: QUALITY_LEVELS.includes(quality) ? quality : 'high',
     theme: THEME_LEVELS.includes(theme) ? theme : THEME_DEFAULT,
+    wingmanPersonality: WINGMAN_PERSONALITY_DEFAULT,
   };
 }
 
@@ -56,6 +60,11 @@ export function normalizeSettings(raw: unknown, defaults: Settings = defaultSett
       typeof src.theme === 'string' && (THEME_LEVELS as string[]).includes(src.theme)
         ? (src.theme as ThemeLevel)
         : defaults.theme,
+    wingmanPersonality:
+      typeof src.wingmanPersonality === 'string'
+        && (WINGMAN_PERSONALITIES as string[]).includes(src.wingmanPersonality)
+        ? (src.wingmanPersonality as WingmanPersonality)
+        : defaults.wingmanPersonality,
   };
 }
 

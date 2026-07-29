@@ -38,7 +38,7 @@ import { setupStory } from './story.js';
 import { TouchControls } from './touch-controls.js';
 import type { PlayerWeapon } from './types/entities';
 import type { RuntimeContext } from './types/runtime';
-import type { QualityLevel, ThemeLevel } from './types/settings';
+import type { QualityLevel, ThemeLevel, WingmanPersonality } from './types/settings';
 import { createUpgradePresenter } from './upgrade-screen.js';
 import { clamp } from './utils.js';
 import { Wingman } from './wingman.js';
@@ -383,6 +383,9 @@ function syncSettingsUi() {
   for (const button of document.querySelectorAll<HTMLButtonElement>('.seg-btn')) {
     button.classList.toggle('active', button.dataset.quality === settings.quality);
   }
+  for (const button of document.querySelectorAll<HTMLButtonElement>('.voice-btn')) {
+    button.classList.toggle('active', button.dataset.wingmanPersonality === settings.wingmanPersonality);
+  }
 }
 
 function openSettings(from: string) {
@@ -417,6 +420,18 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('.seg-btn')) {
     ctx.composer = renderPipeline.composer;
     saveSettings(localStorage, settings);
     syncSettingsUi();
+  });
+}
+
+for (const button of document.querySelectorAll<HTMLButtonElement>('.voice-btn')) {
+  button.addEventListener('click', () => {
+    const personality = button.dataset.wingmanPersonality as WingmanPersonality;
+    if (settings.wingmanPersonality === personality) return;
+    settings.wingmanPersonality = personality;
+    ctx.audio.tone({ type: 'square', f0: 720, f1: 1040, dur: 0.08, vol: 0.06 });
+    saveSettings(localStorage, settings);
+    syncSettingsUi();
+    ctx.hud.toast(personality === 'sweet' ? '星羽：元气模式启动！' : '星羽：经典语气已恢复。');
   });
 }
 

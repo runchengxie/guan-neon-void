@@ -111,7 +111,7 @@ export class EnemyManager {
       }
     }
 
-    /* bosses: 3 kinds, one entity, group swapped on spawn */
+    /* bosses: 6 kinds, one entity, group swapped on spawn */
     this.bossGroups = [];
     for (let k = 0; k < BOSS_KINDS.length; k++) {
       const g = createBoss(k);

@@ -10,6 +10,7 @@ import {
   SENSITIVITY_MIN,
   SETTINGS_KEY,
   saveSettings,
+  WINGMAN_PERSONALITY_DEFAULT,
 } from './settings';
 
 function createStorage(initial = {}): any {
@@ -34,7 +35,13 @@ describe('detectDefaultQuality', () => {
 
 describe('defaultSettings', () => {
   it('produces 1x sensitivity, always-fire off and the given quality', () => {
-    expect(defaultSettings('low')).toEqual({ sensitivity: 1, alwaysFire: false, quality: 'low', theme: 'dark' });
+    expect(defaultSettings('low')).toEqual({
+      sensitivity: 1,
+      alwaysFire: false,
+      quality: 'low',
+      theme: 'dark',
+      wingmanPersonality: 'sweet',
+    });
   });
 
   it('falls back to high for unknown quality values', () => {
@@ -59,9 +66,17 @@ describe('clampSensitivity', () => {
 describe('normalizeSettings', () => {
   it('coerces partial and malformed objects', () => {
     expect(normalizeSettings({ sensitivity: '1.5', alwaysFire: 1, quality: 'low' }))
-      .toEqual({ sensitivity: 1.5, alwaysFire: true, quality: 'low', theme: 'dark' });
+      .toEqual({
+        sensitivity: 1.5,
+        alwaysFire: true,
+        quality: 'low',
+        theme: 'dark',
+        wingmanPersonality: WINGMAN_PERSONALITY_DEFAULT,
+      });
     expect(normalizeSettings(null)).toEqual(defaultSettings());
     expect(normalizeSettings({ quality: 'ultra' }).quality).toBe('high');
+    expect(normalizeSettings({ wingmanPersonality: 'classic' }).wingmanPersonality).toBe('classic');
+    expect(normalizeSettings({ wingmanPersonality: 'unknown' }).wingmanPersonality).toBe('sweet');
   });
 
   it('respects provided defaults for missing fields', () => {
@@ -74,14 +89,26 @@ describe('loadSettings / saveSettings', () => {
   it('round-trips through storage', () => {
     const storage = createStorage();
     saveSettings(storage, { sensitivity: 1.8, alwaysFire: true, quality: 'low' } as any);
-    expect(loadSettings(storage)).toEqual({ sensitivity: 1.8, alwaysFire: true, quality: 'low', theme: 'dark' });
+    expect(loadSettings(storage)).toEqual({
+      sensitivity: 1.8,
+      alwaysFire: true,
+      quality: 'low',
+      theme: 'dark',
+      wingmanPersonality: 'sweet',
+    });
   });
 
   it('normalizes while saving', () => {
     const storage = createStorage();
     saveSettings(storage, { sensitivity: 99, quality: 'nope' } as any);
     expect(JSON.parse(storage.values.get(SETTINGS_KEY)))
-      .toEqual({ sensitivity: 2, alwaysFire: false, quality: 'high', theme: 'dark' });
+      .toEqual({
+        sensitivity: 2,
+        alwaysFire: false,
+        quality: 'high',
+        theme: 'dark',
+        wingmanPersonality: 'sweet',
+      });
   });
 
   it('returns defaults when storage is empty, corrupted or throwing', () => {
