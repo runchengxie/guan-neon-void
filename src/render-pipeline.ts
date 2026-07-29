@@ -15,6 +15,7 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { qualityProfile } from './settings.js';
 import type { Settings } from './types/settings.js';
+import { attachViewportResize, viewSize } from './viewport.js';
 
 // E-ink ("墨水屏") world shader. The 3D scene is still rendered neon-on-dark;
 // this pass converts luminance to ink-on-paper AFTER tone-mapping so a near-white
@@ -214,10 +215,17 @@ export function createRenderPipeline({ renderer, scene, camera, settings }: Rend
   }
 
   function handleResize() {
-    camera.aspect = window.innerWidth / window.innerHeight;
+    const { w, h } = viewSize();
+    camera.aspect = w / h;
     camera.updateProjectionMatrix();
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    if (composer) composer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setSize(w, h);
+    if (composer) composer.setSize(w, h);
+  }
+
+  // Debounced window + visualViewport resize wiring lives in viewport.ts so
+  // this factory stays under the per-function line gate.
+  function attachResizeHandlers() {
+    attachViewportResize(handleResize);
   }
 
   // WebGL context loss: when the GPU context drops (driver reset, OOM, or a
@@ -244,7 +252,7 @@ export function createRenderPipeline({ renderer, scene, camera, settings }: Rend
   }
 
   return {
-    init, setQuality, setWorldTheme, handleResize, attachContextHandlers, render,
+    init, setQuality, setWorldTheme, handleResize, attachResizeHandlers, attachContextHandlers, render,
     setLensTarget,
     get composer() { return composer; },
   };
@@ -257,6 +265,7 @@ export interface RenderPipeline {
   setQuality(quality: Settings['quality']): void;
   setWorldTheme(theme: Settings['theme']): void;
   handleResize(): void;
+  attachResizeHandlers(): void;
   attachContextHandlers(): void;
   render(): void;
   setLensTarget(x: number, y: number, depth: number, screenRadius: number): void;

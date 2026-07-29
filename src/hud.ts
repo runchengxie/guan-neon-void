@@ -11,6 +11,7 @@ import type {
 } from './types/entities';
 import type { RuntimeContext } from './types/runtime';
 import { clamp } from './utils.js';
+import { viewHeight, viewWidth } from './viewport.js';
 
 const _v = new THREE.Vector3();
 const _v2 = new THREE.Vector3();
@@ -228,7 +229,7 @@ export class HUD {
     for (const m of this.dmgMarks) if (m.t <= 0) { slot = m; break; }
     _v2.copy(worldPos).applyMatrix4(this.ctx.camera.matrixWorldInverse);
     const ang = Math.atan2(_v2.y, _v2.x);
-    const cx = innerWidth / 2, cy = innerHeight / 2;
+    const cx = viewWidth() / 2, cy = viewHeight() / 2;
     const R = Math.min(cx, cy) * 0.42;
     const px = cx + Math.cos(ang) * R;
     const py = cy - Math.sin(ang) * R;
@@ -244,8 +245,8 @@ export class HUD {
     for (const p of this.pops) if (p.t <= 0) { slot = p; break; }
     const el = slot.el;
     el.textContent = text;
-    el.style.left = `${(_v.x * 0.5 + 0.5) * innerWidth}px`;
-    el.style.top = `${(-_v.y * 0.5 + 0.5) * innerHeight}px`;
+    el.style.left = `${(_v.x * 0.5 + 0.5) * viewWidth()}px`;
+    el.style.top = `${(-_v.y * 0.5 + 0.5) * viewHeight()}px`;
     el.style.display = 'block';
     el.style.animation = 'none';
     void el.offsetWidth;
@@ -412,8 +413,8 @@ export class HUD {
     if (player.target && !player.dead) {
       _v.copy(player.target.pos).project(camera);
       if (_v.z < 1) {
-        const x = (_v.x * 0.5 + 0.5) * innerWidth;
-        const y = (-_v.y * 0.5 + 0.5) * innerHeight;
+        const x = (_v.x * 0.5 + 0.5) * viewWidth();
+        const y = (-_v.y * 0.5 + 0.5) * viewHeight();
         const d = player.target.pos.distanceTo(player.pos);
         const s = clamp(3600 / d, 30, 70);
         this.el.lockBox.style.width = `${s}px`;
@@ -426,8 +427,8 @@ export class HUD {
       // where to aim to intercept the target
       _v.copy(player.interceptPoint).project(camera);
       if (_v.z < 1) {
-        this.el.leadDot.style.left = `${(_v.x * 0.5 + 0.5) * innerWidth}px`;
-        this.el.leadDot.style.top = `${(-_v.y * 0.5 + 0.5) * innerHeight}px`;
+        this.el.leadDot.style.left = `${(_v.x * 0.5 + 0.5) * viewWidth()}px`;
+        this.el.leadDot.style.top = `${(-_v.y * 0.5 + 0.5) * viewHeight()}px`;
         this.el.leadDot.classList.toggle('assist', player.assist);
         leadShown = true;
       }
@@ -442,7 +443,7 @@ export class HUD {
 
   updateIndicators(): void {
     const { player, camera, enemies } = this.ctx;
-    const cx = innerWidth / 2, cy = innerHeight / 2;
+    const cx = viewWidth() / 2, cy = viewHeight() / 2;
     const rx = cx - 80, ry = cy - 80;
     let used = 0;
 

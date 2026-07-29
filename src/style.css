@@ -826,7 +826,12 @@ body.touch-mode #radar {
  * Fix: status panel -> bottom-LEFT, #weapons pinned to the RIGHT edge by the
  * right thumb, and the right-rail (pause -> skills) stacked from the TOP so the
  * two can never collide vertically. The centre flight path stays clear. */
-@media (orientation: landscape) and (max-height: 520px) {
+/* Threshold raised 520px -> 560px: a mobile browser's address bar eats ~50-90px
+ * of height, so a device reporting ~430px usable height after the bar shows
+ * still benefits from the compact HUD. We also squeeze the top/bottom safe
+ * insets (12-14px -> 6-8px) so the centre flight path keeps more vertical room
+ * when the bar is visible. */
+@media (orientation: landscape) and (max-height: 560px) {
   /* === Bug #1: keep HUD bars on-screen & visible ===
      #panel-bc goes BOTTOM-CENTRE. The joystick (#touch-stick, z-index 20)
      owns bottom-left and the weapon chips own the right edge, so centre is the
@@ -842,7 +847,7 @@ body.touch-mode #radar {
     right: 0;
     margin-inline: auto;
     transform: none;
-    bottom: max(8px, env(safe-area-inset-bottom));
+    bottom: max(6px, env(safe-area-inset-bottom));
     width: min(320px, 34vw);
     max-width: none;
     align-items: stretch;
@@ -852,9 +857,10 @@ body.touch-mode #radar {
   .bar-block { margin-bottom: 8px; }
 
   /* boss bar: explicit top-centre pin, width capped so its right edge clears
-     the top-right pause/skill cluster on common landscape phones. */
+     the top-right pause/skill cluster on common landscape phones. Tighter top
+     inset (12px -> 6px) so it tucks under the address bar instead of floating. */
   #boss-ui {
-    top: max(12px, env(safe-area-inset-top));
+    top: max(6px, env(safe-area-inset-top));
     left: 50%;
     transform: translateX(-50%);
     width: min(520px, 64vw);
@@ -894,13 +900,14 @@ body.touch-mode #radar {
 
   /* weapons: stay on the RIGHT edge by the right thumb; un-centred so they
    * cannot sit on the status panel. max-width:200px leaves a clear lane for the
-   * centred #panel-bc (verified no overlap at 844x390 / 667x375 / 736x414). */
+   * centred #panel-bc (verified no overlap at 844x390 / 667x375 / 736x414).
+   * Bottom inset tightened 14px -> 6px to clear the address bar. */
   body.touch-mode #weapons {
     position: fixed;
     left: auto;
-    right: max(14px, env(safe-area-inset-right));
+    right: max(10px, env(safe-area-inset-right));
     transform: none;
-    bottom: max(8px, env(safe-area-inset-bottom));
+    bottom: max(6px, env(safe-area-inset-bottom));
     flex-direction: row;
     flex-wrap: wrap;
     align-items: center;
@@ -918,16 +925,16 @@ body.touch-mode #radar {
 
   /* right-rail stack: pause at the top-right, skill cluster directly beneath
    * it (anchored from the top), so they can never overlap vertically even on
-   * very short landscape heights */
+   * very short landscape heights. Top inset tightened 14px -> 6px. */
   body.touch-mode #touch-pause {
-    top: max(14px, env(safe-area-inset-top));
-    right: max(14px, env(safe-area-inset-right));
+    top: max(6px, env(safe-area-inset-top));
+    right: max(10px, env(safe-area-inset-right));
     bottom: auto;
   }
   body.touch-mode #touch-buttons {
-    top: calc(max(14px, env(safe-area-inset-top)) + 44px + 10px);
+    top: calc(max(6px, env(safe-area-inset-top)) + 44px + 8px);
     bottom: auto;
-    right: max(14px, env(safe-area-inset-right));
+    right: max(10px, env(safe-area-inset-right));
     grid-template-columns: repeat(2, 52px);
     gap: 10px;
   }

@@ -79,7 +79,10 @@ const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerH
 const renderPipeline = createRenderPipeline({ renderer, scene, camera, settings });
 renderPipeline.init();
 renderPipeline.attachContextHandlers();
-window.addEventListener('resize', () => renderPipeline.handleResize());
+// Sync the canvas to the true visible height (address bar excluded) once at
+// startup, then let the pipeline own resize/visualViewport listeners.
+renderPipeline.handleResize();
+renderPipeline.attachResizeHandlers();
 
 /* ---------------- game context ---------------- */
 // Built incrementally (game/systems construct against `ctx` before it is fully
