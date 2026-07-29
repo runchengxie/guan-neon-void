@@ -2,10 +2,11 @@
 // 序章、章节通讯和结尾共同组成一段短战役。
 
 import type { PortraitMap } from './types/entities.js';
-import type { WingmanPersonality } from './types/settings.js';
+import type { WingmanMode } from './types/settings.js';
 
 type WingmanMood = 'serious' | 'neutral' | 'smile' | 'battle' | 'kill' | 'playerHit';
-type WingmanLines = Record<WingmanMood, string[]>;
+type WingmanEvent = 'modeSwitch' | 'repair' | 'salvage';
+type WingmanLines = Record<WingmanMood, string[]> & Partial<Record<WingmanEvent, string[]>>;
 
 interface StoryBeat {
   name: string;
@@ -53,7 +54,7 @@ export const PROLOGUE: PrologueData = {
   mood: 'neutral',
   text: '欢迎回到舰桥，舰长。边境航标一夜之间全灭了。最先收到的三段通讯，分别来自一只青蛙、一只鸭子和一只珠颈斑鸠。更深处还有三个身份不明的信号。',
   beats: [
-    { name: '僚机智能体 · 星羽', mood: 'smile', text: '星羽已接管无人僚机。我还给通讯形象换了套蓝衣服，舰长要看吗？', portrait: {
+    { name: '强袭化身 · 星羽', mood: 'smile', text: '星羽母核已接管无人僚机。现在是强袭化身，修复和回收人格也都在云端待命！', portrait: {
       neutral: '/story/wingman-neutral-v4.webp',
       smile: '/story/wingman-smile-v4.webp',
       serious: '/story/wingman-serious-v4.webp',
@@ -78,7 +79,7 @@ export const EPILOGUE: EpilogueData = {
 // 僚机无线电会在战斗中随机出现，不会暂停游戏。
 // 星羽是无人僚机的智能驾驶人格。通讯形象、声音和衣着都由她自行选择。
 export const WINGMAN: WingmanData = {
-  name: '僚机智能体 · 星羽',
+  name: '强袭化身 · 星羽',
   portrait: {
     neutral: '/story/wingman-neutral-v4.webp',
     smile: '/story/wingman-smile-v4.webp',
@@ -174,6 +175,20 @@ export const WINGMAN: WingmanData = {
       '伤得不重，继续跟着我走位。',
     ],
   },
+};
+
+const REPAIR_PORTRAIT: PortraitMap = {
+  neutral: '/story/wingman-repair-v1.webp',
+  smile: '/story/wingman-repair-smile-v1.webp',
+  serious: '/story/wingman-repair-serious-v1.webp',
+  battle: '/story/wingman-repair-battle-v1.webp',
+};
+
+const SALVAGE_PORTRAIT: PortraitMap = {
+  neutral: '/story/wingman-salvage-v1.webp',
+  smile: '/story/wingman-salvage-smile-v1.webp',
+  serious: '/story/wingman-salvage-serious-v1.webp',
+  battle: '/story/wingman-salvage-battle-v1.webp',
 };
 
 // 首领战中的随机通讯，按 BOSS_KINDS 的 kind 索引抽取。
@@ -403,25 +418,157 @@ const WINGMAN_SWEET_BOSS_LINES: Record<number, string[]> = {
   ],
 };
 
+const WINGMAN_REPAIR_LINES: WingmanLines = {
+  serious: [
+    '护盾曲线有一点毛躁。别担心，我正在替你把它抚平。',
+    '右舷结构在升温，先把机身交给自动配平，好吗？',
+    '火力不用全接下来。往我标出的柔光区域退半步。',
+    '修复阵列已经预热。真正需要时，我会在你开口前出现。',
+    '前方交叉弹道很紧。跟着我的薄荷色航迹慢慢穿过去。',
+    '生命信号稳定。我们不必用受伤来证明勇敢。',
+    '敌方火力正在收束。先守住状态，再寻找漂亮的反击。',
+    '修复群不喜欢急转弯。给它们半秒，我会还你完整的护盾。',
+  ],
+  neutral: [
+    '月澜在线。温室、茶和纳米修复群都准备好了。',
+    '我的通讯室种了会发光的薄荷。它们比警报声安静多了。',
+    '修复脉冲还在冷却。我会一直替你看着倒计时。',
+    '你专心飞，细小的裂纹交给我。',
+    '今天的遥测很漂亮，像一条没有打结的丝带。',
+    '维护无人机问你要不要热茶。我替你回答：打完这波再喝。',
+    '我把损伤报告折成了纸鹤。它看起来比红色警告温柔一些。',
+    '每一次平稳呼吸都会让操作更精准。遥测数据也这样说。',
+  ],
+  smile: [
+    '又平安躲过去了。很好，这比任何高光镜头都值得收藏。',
+    '护盾重新亮起来的颜色，和你现在的状态很配。',
+    '我给修复无人机系了小围裙。效率没有提升，心情有。',
+    '这一段飞得很稳。奖励你一杯不会洒出来的零重力花茶。',
+    '别看我一直很平静，其实刚才那一下也替你捏了把汗。',
+    '任务结束后记得休息。舰长也属于需要定期维护的珍贵设备。',
+    '修复效率超出预期。看来那些小围裙真的有一点用。',
+    '刚才的光环很好看吧？安全和漂亮偶尔可以同时拥有。',
+  ],
+  battle: [
+    '先离开火线。修复不是让你站着继续挨打。',
+    '护盾低位，我已锁定你的位置。再坚持三秒。',
+    '左侧有安全缝，慢半拍也没关系，我替你守住。',
+    '结构震动过强。收一点推力，让修复群贴得更稳。',
+    '别追那架残血目标。你的机体比它更值得优先照顾。',
+    '脉冲即将可用。听见铃声后再重新压上去。',
+    '我正在接管受损回路。你只管把机头指向安全方向。',
+    '别让警报催你。我的倒计时比它可靠得多。',
+  ],
+  kill: [
+    '目标清除。趁这几秒，让机体好好喘口气。',
+    '航道安静了，我来检查刚才留下的小伤。',
+    '击坠确认。没有新增损伤，这才是最好的结果。',
+    '漂亮。修复无人机甚至没来得及担心。',
+    '下一架我替你标好，先把护盾回稳。',
+    '战果记下了，状态也还在绿色区间。',
+    '这架处理得很干净，连修复群都在替你鼓掌。',
+    '空域暂时安全。让我把护盾边缘的毛刺一起修掉。',
+  ],
+  playerHit: [
+    '我看见了。先别逞强，往我的方向退。',
+    '生命信号稳定。我已经把修复群送过去。',
+    '疼的那一下已经过去了，剩下的交给我。',
+    '结构还能承受，但我们不需要再试一次。',
+    '跟着薄荷色尾灯走，等护盾重新亮起来。',
+    '呼吸放慢。机体和你都在我的监护范围内。',
+    '我已经接住这次损伤。下一次，请提前一点回到我身边。',
+    '不用道歉，受伤不是失误。活着调整才是我们的任务。',
+  ],
+  modeSwitch: [
+    '月澜接管修复阵列。慢一点也没关系，我会照看好你。',
+    '修复化身同步完成。接下来，请允许我把你的安全放在第一位。',
+    '温室诊疗频道已开启。放心飞，受损的部分交给我。',
+  ],
+  repair: [
+    '修复脉冲完成。护盾和结构都回到更舒服的位置了。',
+    '纳米修复群已回收。很好，现在可以重新大胆一点。',
+    '裂纹已经封好。下一次也别硬撑，记得等我。',
+    '修复结束。那杯茶还热着，我们继续。',
+  ],
+};
+
+const WINGMAN_REPAIR_BOSS_LINES: Record<number, string[]> = {
+  0: ['马蹄蟹外壳很厚，别和正面硬碰。你的护盾不该浪费在赌气上。', '它扫过壳缘后会停一下，我们等那个安全窗口。'],
+  1: ['雁翼正在俯冲。先贴近我的航迹，再从翼根穿过去。', '它飞得快，你不必更快，只要比它更稳。'],
+  2: ['水母触须在放电。我会过滤弱信号，你只看最亮的那一根。', '孵化舱要开了，先留一点距离给修复阵列。'],
+  3: ['金枪鱼舰首正在蓄力。错开冲线，别用护盾接它。', '它直线很快，转弯时却会把侧腹留给我们。'],
+  4: ['翻车鱼镜盾要发脉冲。跟紧我，亮起时一起侧移。', '别对着镜面连续开火，反射会让修复群很忙。'],
+  5: ['鲸歌低频正在升高。下一轮很重，先把护盾回稳。', '旗舰体积很大，不用着急追，安全窗口一定会回来。'],
+};
+
+const WINGMAN_SALVAGE_LINES: WingmanLines = {
+  ...WINGMAN.lines,
+  modeSwitch: [
+    '露可接管回收臂。漏掉的东西我捡，丢人的部分你自己收。',
+    '回收磁场展开。放心，你错过的补给没有错过我。',
+    '失物招领处开门。今天第一件失物，最好别是你的护盾。',
+  ],
+  salvage: [
+    '又漏一个。算了，我的磁场就是为你的粗心设计的。',
+    '补给已代收。签收不用签字，欠我一句谢谢就行。',
+    '这枚也捡回来了。战场清洁度和你的评价都由我维护。',
+    '残骸里居然还有好东西。看吧，爱翻垃圾也是专业能力。',
+    '回收完成。它差一点就要成为宇宙垃圾了，像你的瞄准记录。',
+    '东西进仓，标签贴好。别问为什么茶壶也在失物库。',
+  ],
+};
+
+const WINGMAN_SALVAGE_BOSS_LINES: Record<number, string[]> = {
+  0: ['马蹄蟹壳下面全是掉落物。打壳边，别让我钻进去替你掏。', '它尾针扫完会掉装甲碎片，记得。算了，反正我会捡。'],
+  1: ['那只雁飞得像赶末班航线。把翼尖打松，东西自然会掉。', '追不上没关系，我的磁场比你的执念范围大。'],
+  2: ['水母触须缠了不少补给。击断外圈，别把好东西一起炸了。', '孵化舱很会制造垃圾，我已经开始给它分类。'],
+  3: ['金枪鱼这么快，大概是怕我收它的尾鳍。很合理。', '等它冲过头，侧面一打，战利品自己送上门。'],
+  4: ['翻车鱼的镜盾面积真大，终于有东西比你的漏拾率夸张。', '脉冲后它会掉反射片。我先预订回收权。'],
+  5: ['鲸腹下面有整排货舱。打赢以后，我允许你挑第二件。', '它每次召唤都会制造一地零件。我的工作量在燃烧。'],
+};
+
 export interface WingmanVoicePack {
+  name: string;
+  portrait: PortraitMap;
+  color: number;
   lines: WingmanLines;
   bossLines: Record<number, string[]>;
 }
 
-export const WINGMAN_VOICE_PACKS: Record<WingmanPersonality, WingmanVoicePack> = {
-  sweet: {
-    lines: WINGMAN_SWEET_LINES,
+export const WINGMAN_VOICE_PACKS: Record<WingmanMode, WingmanVoicePack> = {
+  assault: {
+    name: WINGMAN.name,
+    portrait: WINGMAN.portrait,
+    color: 0xff70d8,
+    lines: {
+      ...WINGMAN_SWEET_LINES,
+      modeSwitch: [
+        '星羽强袭上线！前面的交给我们一起拿下。',
+        '双联火力同步完成。舰长，今天也一起打出漂亮的高光吧！',
+        '强袭翼片全开！三、二、一，星羽陪您冲过去！',
+      ],
+    },
     bossLines: WINGMAN_SWEET_BOSS_LINES,
   },
-  classic: {
-    lines: WINGMAN.lines,
-    bossLines: WINGMAN_BOSS_LINES,
+  repair: {
+    name: '修复化身 · 月澜',
+    portrait: REPAIR_PORTRAIT,
+    color: 0x87ffd0,
+    lines: WINGMAN_REPAIR_LINES,
+    bossLines: WINGMAN_REPAIR_BOSS_LINES,
+  },
+  salvage: {
+    name: '回收化身 · 露可',
+    portrait: SALVAGE_PORTRAIT,
+    color: 0xffa540,
+    lines: WINGMAN_SALVAGE_LINES,
+    bossLines: WINGMAN_SALVAGE_BOSS_LINES,
   },
 };
 
 // 波次通讯不会暂停战斗。短句会逐步交代六位首领、航标和母巢的关系。
 export const CHAPTER_COMMS: Record<number, ChapterComm> = {
-  1: { speaker: 'wingman', mood: 'smile', text: '星羽编入右翼。第一盏航标就在前面，我们一起把灯点回来。' },
+  1: { speaker: 'wingman', mood: 'smile', text: '当前战术化身编入右翼。第一盏航标就在前面，我们一起把灯点回来。' },
   2: { speaker: 'navigator', mood: 'neutral', text: '黑洞每隔九十秒发出一次脉冲。航标失灵的时间与脉冲完全重合。' },
   3: { speaker: 'navigator', mood: 'serious', text: '侦测到自爆蜂。它们正把一批运输舱赶向黑洞。' },
   4: { speaker: 'wingman', mood: 'neutral', text: '前方有青蛙的通讯信号。它一直在重复检查通行证。' },

@@ -1,47 +1,33 @@
-// Story-mode wingman (僚机): a friendly AI ship that flies in formation with
-// the player, auto-targets the nearest enemy and fires player-side bullets.
-//
-// Design notes (kept deliberately small so it stays contained):
-// - It reuses the existing projectile + enemy systems; its bullets use
-//   isPlayer:true so they hit enemies but never the player (the collision
-//   pass only checks enemies for isPlayer shots).
-// - It is vulnerable only to enemy *proximity* (ramming), not enemy bullets,
-//   which keeps it out of the projectile collision code. That's a deliberate
-//   simplification, not a balance statement.
-// - Score: wingman shots are flagged `ally`, so they damage and kill enemies
-//   but do NOT grant the player score (projectiles.js skips registerKill for
-//   ally shots). This keeps the story-mode companion from inflating the
-//   leaderboard.
+// Story-mode AI companion. Tactical mode changes are real gameplay loadouts,
+// not voice-only skins: assault supplies dual suppression fire, repair restores
+// a bounded amount of shield/hull on a long cooldown, and salvage expands the
+// pickup field. All three share one durable AI core, upgrades and HP state.
 
 import * as THREE from 'three';
 import { createWingmanShip } from './ships.js';
 import type { ShipModel } from './types/entities.js';
 import type { EnemyEntity, RuntimeContext } from './types/runtime.js';
+import type { WingmanMode } from './types/settings.js';
 import { clamp } from './utils.js';
+import { WINGMAN_MODE_ORDER, WINGMAN_MODE_SPECS } from './wingman-modes.js';
 
-const ALLY_SKIN = 0x1f9e7a;
-const ALLY_COLOR = 0x39ffa0;
-
-const FIRE_CD = 0.16;      // seconds between shots
-const BULLET_DMG = 7;
-const BULLET_SPEED = 320;
-const FORM_OFFSET = new THREE.Vector3(16, 2.5, -12); // right-rear of the player
 const FORWARD = new THREE.Vector3(0, 0, -1);
+const REPAIR_COOLDOWN = 38;
+const REPAIR_SHIELD = 28;
+const REPAIR_HULL = 10;
+const SALVAGE_RADIUS = 245;
+const SALVAGE_COLLECT_RADIUS = 8;
 
-// 僚机外观变体：随升级总层数分档切换涂装底色（每 4 级一档），
-// 叠加每级轻微的亮度成长。颜色从青绿温和系渐进到更醒目的金/品红。
-const WINGMAN_SKINS = [
-  0x1f9e7a, // 初始：青绿（星羽本体）
-  0x21c7c7, // 4 级：青蓝
-  0x36b0ff, // 8 级：电蓝
-  0xc9a227, // 12 级：金
-  0xff5e9a, // 16 级：品红
-];
+export interface SetWingmanModeOptions {
+  announce?: boolean;
+}
 
 export class Wingman {
   ctx: RuntimeContext;
   ship: THREE.Group;
+  models: Partial<Record<WingmanMode, ShipModel>>;
   model: ShipModel;
+  mode: WingmanMode;
   pos: THREE.Vector3;
   vel: THREE.Vector3;
   maxHp: number;
@@ -52,24 +38,28 @@ export class Wingman {
   hp: number;
   fireT: number;
   dmgT: number;
+  repairT: number;
+  transitionT: number;
   alive: boolean;
   respawnT: number;
   fillEl: HTMLElement | null;
   rootEl: HTMLElement | null;
-  engMatBase: THREE.Color | null = null;
-  lineMatBase: THREE.Color | null = null;
   lastPowerTiers = -1;
+  lastSalvageQuipT = 0;
   _off: THREE.Vector3;
   _to: THREE.Vector3;
   _dir: THREE.Vector3;
   _aim: THREE.Vector3;
   _muzzle: THREE.Vector3;
+  _color: THREE.Color;
 
   constructor(ctx: RuntimeContext) {
     this.ctx = ctx;
     this.ship = new THREE.Group();
-    this.model = createWingmanShip(ALLY_SKIN);
-    this.ship.add(this.model);
+    this.models = {};
+    this.mode = ctx.settings?.wingmanMode ?? 'assault';
+    this.model = this.ensureModel(this.mode);
+    this.model.visible = true;
     this.ship.visible = false;
     ctx.scene.add(this.ship);
     this.pos = this.ship.position;
@@ -82,58 +72,108 @@ export class Wingman {
     this.hp = 0;
     this.fireT = 0;
     this.dmgT = 0;
+    this.repairT = 8;
+    this.transitionT = 0;
     this.alive = false;
     this.respawnT = 0;
     this.fillEl = ctx.hud?.el?.wingmanFill || null;
     this.rootEl = ctx.hud?.el?.wingman || null;
-    // scratch vectors
     this._off = new THREE.Vector3();
     this._to = new THREE.Vector3();
     this._dir = new THREE.Vector3();
     this._aim = new THREE.Vector3();
     this._muzzle = new THREE.Vector3();
+    this._color = new THREE.Color();
+    this.syncModeHud();
   }
 
-  spawn() {
+  private ensureModel(mode: WingmanMode): ShipModel {
+    let model = this.models[mode];
+    if (!model) {
+      model = createWingmanShip(mode);
+      model.visible = false;
+      this.models[mode] = model;
+      this.ship.add(model);
+    }
+    return model;
+  }
+
+  setMode(mode: WingmanMode, { announce = false }: SetWingmanModeOptions = {}): void {
+    if (!WINGMAN_MODE_ORDER.includes(mode)) return;
+    const changed = mode !== this.mode;
+    if (changed) {
+      this.model.visible = false;
+      this.mode = mode;
+      this.model = this.ensureModel(mode);
+      this.model.visible = true;
+      this.fireT = 0;
+      this.transitionT = 0.5;
+      this.lastPowerTiers = -1;
+      this.updatePowerAura();
+    }
+    this.syncModeHud();
+    if (changed && announce) {
+      const spec = WINGMAN_MODE_SPECS[mode];
+      this.ctx.audio?.tone?.({ type: 'sine', f0: 620, f1: 1180, dur: 0.12, vol: 0.06 });
+      if (this.alive) {
+        this.ctx.fx?.ring?.(this.pos, spec.color, 2, 22, 0.5);
+        this.ctx.fx?.flash?.(this.pos, spec.accent, 8);
+      }
+      this.ctx.hud.toast(`${spec.persona} · ${spec.label}化身就位`, spec.color);
+      this.ctx.game.onWingmanEvent?.('mode-switch');
+    }
+  }
+
+  private syncModeHud(): void {
+    const spec = WINGMAN_MODE_SPECS[this.mode];
+    if (this.rootEl) {
+      if (this.rootEl.dataset) this.rootEl.dataset.mode = this.mode;
+      const label = this.rootEl.querySelector?.('label');
+      if (label) label.textContent = `${spec.persona}·${spec.label}`;
+    }
+    if (this.fillEl) {
+      this.fillEl.style.background = `#${spec.color.toString(16).padStart(6, '0')}`;
+      this.fillEl.style.boxShadow = `0 0 10px #${spec.color.toString(16).padStart(6, '0')}`;
+    }
+  }
+
+  spawn(): void {
+    this.setMode(this.ctx.settings?.wingmanMode ?? 'assault');
     this.alive = true;
     this.hp = this.maxHp;
     this.fireT = 0;
     this.dmgT = 0;
     this.ship.visible = true;
-    this.pos.copy(this.ctx.player.pos).add(FORM_OFFSET);
+    const form = WINGMAN_MODE_SPECS[this.mode].formation;
+    this._off.set(form[0], form[1], form[2]);
+    this.pos.copy(this.ctx.player.pos).add(this._off);
     this.rootEl?.classList.remove('hidden');
-    this.ctx.hud.toast('僚机已就位', ALLY_COLOR);
-    this.lineMatBase = (this.model.userData.lineMat?.color as THREE.Color | undefined)?.clone() ?? null;
-    const eng0 = (this.model.userData.engines as THREE.Sprite[] | undefined)?.[0];
-    this.engMatBase = eng0 ? (eng0.material as THREE.SpriteMaterial).color.clone() : null;
+    const spec = WINGMAN_MODE_SPECS[this.mode];
+    this.ctx.hud.toast(`${spec.persona}已就位 · ${spec.label}化身`, spec.color);
     this.lastPowerTiers = -1;
     this.updatePowerAura();
     this._syncBars();
   }
 
-  /* 僚机外观随升级层数变化：分档切换涂装底色（变体）+ 每级轻微提亮。 */
   private updatePowerAura(): void {
-    if (!this.lineMatBase || !this.engMatBase) return;
-    const lineMat = this.model.userData.lineMat as THREE.LineBasicMaterial | undefined;
-    if (!lineMat) return;
-    const tiers = Object.values(this.upStacks).reduce<number>((s, n) => s + (n || 0), 0);
+    const tiers = Object.values(this.upStacks).reduce<number>((sum, n) => sum + (n || 0), 0);
     if (tiers === this.lastPowerTiers) return;
     this.lastPowerTiers = tiers;
-    // 变体：每 4 级切一档底色，让僚机随成长肉眼可见地换装
-    const skin = WINGMAN_SKINS[Math.min(Math.floor(tiers / 4), WINGMAN_SKINS.length - 1)];
-    this.lineMatBase = new THREE.Color(skin);
-    this.engMatBase = new THREE.Color(skin).multiplyScalar(0.7);
-    const factor = 1 + Math.min(Math.max(tiers, 0), 16) * 0.06; // cap +96%
-    lineMat.color.copy(this.lineMatBase).multiplyScalar(factor);
+    const spec = WINGMAN_MODE_SPECS[this.mode];
+    const factor = 1 + Math.min(Math.max(tiers, 0), 16) * 0.055;
+    const mix = Math.min(Math.floor(tiers / 4) * 0.12, 0.42);
+    this._color.setHex(spec.color).lerp(new THREE.Color(spec.accent), mix);
+    const lineMat = this.model.userData.lineMat as THREE.LineBasicMaterial | undefined;
+    if (lineMat) lineMat.color.copy(this._color).multiplyScalar(factor);
     const engines = this.model.userData.engines as THREE.Sprite[] | undefined;
     if (engines) {
-      for (const eng of engines) {
-        (eng.material as THREE.SpriteMaterial).color.copy(this.engMatBase).multiplyScalar(factor);
+      for (const engine of engines) {
+        (engine.material as THREE.SpriteMaterial).color.copy(this._color).multiplyScalar(factor * 0.75);
       }
     }
   }
 
-  reset() {
+  reset(): void {
     this.alive = false;
     this.respawnT = 0;
     this.maxHp = 80;
@@ -141,26 +181,16 @@ export class Wingman {
     this.fireRateMul = 1;
     this.respawnMul = 1;
     this.upStacks = {};
+    this.repairT = 8;
     this.ship.visible = false;
     this.rootEl?.classList.add('hidden');
     this._syncBars();
   }
 
-  update(dt: number, _time: number) {
-    if (!this.alive) {
-      if (this.respawnT > 0) {
-        this.respawnT -= dt;
-        if (this.respawnT <= 0) this.spawn();
-      }
-      return;
-    }
-    const { player, enemies } = this.ctx;
-
-    this.updatePowerAura();
-
-    // formation: hold a slot offset behind/right of the player, rotated by
-    // the player's facing so it tracks turns.
-    this._off.copy(FORM_OFFSET).applyQuaternion(player.ship.quaternion);
+  private updateFormation(dt: number): void {
+    const { player } = this.ctx;
+    const form = WINGMAN_MODE_SPECS[this.mode].formation;
+    this._off.set(form[0], form[1], form[2]).applyQuaternion(player.ship.quaternion);
     this._to.copy(player.pos).add(this._off);
     this._dir.copy(this._to).sub(this.pos);
     const dist = this._dir.length();
@@ -168,46 +198,129 @@ export class Wingman {
     if (dist > 1e-4) this._dir.divideScalar(dist);
     this.vel.lerp(this._dir.multiplyScalar(desired), clamp(dt * 3, 0, 1));
     this.pos.addScaledVector(this.vel, dt);
+  }
 
-    // pick nearest active enemy
+  private nearestTarget(): EnemyEntity | null {
     let target: EnemyEntity | null = null;
     let best = Infinity;
-    for (const e of enemies.list) {
-      if (!e.active) continue;
-      const d = e.pos.distanceToSquared(this.pos);
-      if (d < best) { best = d; target = e; }
+    for (const enemy of this.ctx.enemies.list) {
+      if (!enemy.active) continue;
+      const d = enemy.pos.distanceToSquared(this.pos);
+      if (d < best) {
+        best = d;
+        target = enemy;
+      }
+    }
+    return target;
+  }
+
+  private fireAt(target: EnemyEntity, dt: number): void {
+    const spec = WINGMAN_MODE_SPECS[this.mode];
+    const leadT = target.pos.distanceTo(this.pos) / spec.bulletSpeed;
+    this._aim.copy(target.pos).addScaledVector(target.vel, leadT);
+    this._dir.copy(this._aim).sub(this.pos).normalize();
+    this.ship.quaternion.setFromUnitVectors(FORWARD, this._dir);
+    this.fireT -= dt;
+    if (this.fireT > 0) return;
+    this.fireT = spec.fireCooldown / this.fireRateMul;
+    const mounts = this.model.userData.mounts as THREE.Vector3[] | undefined;
+    const shotCount = this.mode === 'assault' ? 2 : 1;
+    for (let i = 0; i < shotCount; i++) {
+      if (mounts?.length) {
+        this._muzzle.copy(mounts[i % mounts.length]).applyQuaternion(this.ship.quaternion).add(this.pos);
+      } else {
+        this._muzzle.copy(this.pos).addScaledVector(this._dir, 4);
+      }
+      this.ctx.proj.spawnBullet({
+        pos: this._muzzle,
+        dir: this._dir,
+        kind: 'beam',
+        speed: spec.bulletSpeed,
+        dmg: spec.damage * this.dmgMul,
+        radius: this.mode === 'assault' ? 0.78 : 0.7,
+        life: 2.4,
+        color: spec.color,
+        colorIntensity: 2,
+        isPlayer: true,
+        ally: true,
+        scale: this.mode === 'assault' ? 0.9 : 0.72,
+      });
+    }
+  }
+
+  private updateRepair(dt: number): void {
+    this.repairT = Math.max(0, this.repairT - dt);
+    if (this.mode !== 'repair' || this.repairT > 0) return;
+    const player = this.ctx.player;
+    const shieldNeed = player.maxShield > 0 && player.shield < player.maxShield * 0.62;
+    const hullNeed = player.maxHp > 0 && player.hp < player.maxHp * 0.82;
+    if (!shieldNeed && !hullNeed) return;
+    const oldShield = player.shield;
+    const oldHp = player.hp;
+    player.shield = clamp(player.shield + REPAIR_SHIELD, 0, player.maxShield);
+    player.hp = clamp(player.hp + REPAIR_HULL, 0, player.maxHp);
+    this.repairT = REPAIR_COOLDOWN;
+    const shieldGain = Math.round(player.shield - oldShield);
+    const hullGain = Math.round(player.hp - oldHp);
+    this.ctx.fx?.ring?.(player.pos, WINGMAN_MODE_SPECS.repair.color, 3, 32, 0.75);
+    this.ctx.fx?.ring?.(this.pos, WINGMAN_MODE_SPECS.repair.accent, 2, 18, 0.55);
+    this.ctx.audio?.pickup?.();
+    this.ctx.hud.toast(`月澜修复脉冲 · 护盾 +${shieldGain} · 结构 +${hullGain}`, WINGMAN_MODE_SPECS.repair.color);
+    this.ctx.game.onWingmanEvent?.('repair');
+  }
+
+  private updateSalvage(dt: number): void {
+    if (this.mode !== 'salvage' || this.ctx.player.dead) return;
+    this.lastSalvageQuipT = Math.max(0, this.lastSalvageQuipT - dt);
+    const powerups = this.ctx.enemies.powerups;
+    if (!powerups) return;
+    const radiusSq = SALVAGE_RADIUS * SALVAGE_RADIUS;
+    for (const powerup of powerups) {
+      if (!powerup.active) continue;
+      const nearPlayer = powerup.pos.distanceToSquared(this.ctx.player.pos) < radiusSq;
+      const nearWingman = powerup.pos.distanceToSquared(this.pos) < radiusSq;
+      if (!nearPlayer && !nearWingman) continue;
+      this._dir.copy(this.pos).sub(powerup.pos);
+      const dist = this._dir.length();
+      if (dist <= SALVAGE_COLLECT_RADIUS) {
+        powerup.active = false;
+        powerup.group.visible = false;
+        this.ctx.player.applyPowerup(powerup.type);
+        if (this.lastSalvageQuipT <= 0) {
+          this.lastSalvageQuipT = 8;
+          this.ctx.game.onWingmanEvent?.('salvage');
+        }
+        continue;
+      }
+      if (dist > 1e-4) this._dir.divideScalar(dist);
+      powerup.pos.addScaledVector(this._dir, dt * Math.max(55, (SALVAGE_RADIUS - dist) * 2.2));
+      powerup.life = Math.max(powerup.life, 5);
+    }
+  }
+
+  update(dt: number, _time: number): void {
+    if (!this.alive) {
+      if (this.respawnT > 0) {
+        this.respawnT -= dt;
+        if (this.respawnT <= 0) this.spawn();
+      }
+      return;
+    }
+    this.updatePowerAura();
+    this.updateFormation(dt);
+    this.updateRepair(dt);
+    this.updateSalvage(dt);
+    if (this.transitionT > 0) {
+      this.transitionT = Math.max(0, this.transitionT - dt);
+      const progress = 1 - this.transitionT / 0.5;
+      this.model.scale.setScalar(0.55 + Math.sin(progress * Math.PI * 0.5) * 0.45);
+    } else if (this.model.scale.x !== 1) {
+      this.model.scale.setScalar(1);
     }
 
+    const target = this.nearestTarget();
     if (target) {
-      // lead the target a little
-      const t = target.pos.distanceTo(this.pos) / BULLET_SPEED;
-      this._aim.copy(target.pos).addScaledVector(target.vel, t);
-      this._dir.copy(this._aim).sub(this.pos).normalize();
-      this.ship.quaternion.setFromUnitVectors(FORWARD, this._dir);
-
-      this.fireT -= dt;
-      if (this.fireT <= 0) {
-        this.fireT = FIRE_CD / this.fireRateMul;
-        this._muzzle.copy(this.pos).addScaledVector(this._dir, 4);
-        this.ctx.proj.spawnBullet({
-          pos: this._muzzle,
-          dir: this._dir.clone(),
-          // AI wingman fires a distinct thin/long/teal beam bolt: fast and
-          // low-damage (suppression fire) rather than the player's round pulse.
-          kind: 'beam',
-          speed: BULLET_SPEED * 1.7,
-          dmg: BULLET_DMG * 0.6 * this.dmgMul,
-          radius: 0.8,
-          life: 2.4,
-          color: ALLY_COLOR,
-          colorIntensity: 2.0,
-          isPlayer: true,
-          ally: true,
-          scale: 0.9,
-        });
-      }
-
-      // proximity damage from the enemy we're hugging
+      this.fireAt(target, dt);
       this.dmgT -= dt;
       if (target.pos.distanceTo(this.pos) < 9 && this.dmgT <= 0) {
         this.dmgT = 0.4;
@@ -223,12 +336,12 @@ export class Wingman {
       this.respawnT = 9 * this.respawnMul;
       this.ship.visible = false;
       this.rootEl?.classList.add('hidden');
-      this.ctx.hud.toast('僚机被击落，重组中…', ALLY_COLOR);
+      this.ctx.hud.toast('AI 僚机被击落，战术化身重组中…', WINGMAN_MODE_SPECS[this.mode].color);
     }
     this._syncBars();
   }
 
-  _syncBars() {
+  _syncBars(): void {
     if (this.fillEl) {
       this.fillEl.style.transform = `scaleX(${clamp(this.hp / this.maxHp, 0, 1)})`;
     }

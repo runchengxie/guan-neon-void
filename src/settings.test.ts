@@ -10,7 +10,7 @@ import {
   SENSITIVITY_MIN,
   SETTINGS_KEY,
   saveSettings,
-  WINGMAN_PERSONALITY_DEFAULT,
+  WINGMAN_MODE_DEFAULT,
 } from './settings';
 
 function createStorage(initial = {}): any {
@@ -40,7 +40,7 @@ describe('defaultSettings', () => {
       alwaysFire: false,
       quality: 'low',
       theme: 'dark',
-      wingmanPersonality: 'sweet',
+      wingmanMode: 'assault',
     });
   });
 
@@ -71,12 +71,17 @@ describe('normalizeSettings', () => {
         alwaysFire: true,
         quality: 'low',
         theme: 'dark',
-        wingmanPersonality: WINGMAN_PERSONALITY_DEFAULT,
+        wingmanMode: WINGMAN_MODE_DEFAULT,
       });
     expect(normalizeSettings(null)).toEqual(defaultSettings());
     expect(normalizeSettings({ quality: 'ultra' }).quality).toBe('high');
-    expect(normalizeSettings({ wingmanPersonality: 'classic' }).wingmanPersonality).toBe('classic');
-    expect(normalizeSettings({ wingmanPersonality: 'unknown' }).wingmanPersonality).toBe('sweet');
+    expect(normalizeSettings({ wingmanMode: 'repair' }).wingmanMode).toBe('repair');
+    expect(normalizeSettings({ wingmanMode: 'unknown' }).wingmanMode).toBe('assault');
+  });
+
+  it('migrates the old voice-only setting into the closest tactical mode', () => {
+    expect(normalizeSettings({ wingmanPersonality: 'sweet' }).wingmanMode).toBe('assault');
+    expect(normalizeSettings({ wingmanPersonality: 'classic' }).wingmanMode).toBe('salvage');
   });
 
   it('respects provided defaults for missing fields', () => {
@@ -94,7 +99,7 @@ describe('loadSettings / saveSettings', () => {
       alwaysFire: true,
       quality: 'low',
       theme: 'dark',
-      wingmanPersonality: 'sweet',
+      wingmanMode: 'assault',
     });
   });
 
@@ -107,7 +112,7 @@ describe('loadSettings / saveSettings', () => {
         alwaysFire: false,
         quality: 'high',
         theme: 'dark',
-        wingmanPersonality: 'sweet',
+        wingmanMode: 'assault',
       });
   });
 

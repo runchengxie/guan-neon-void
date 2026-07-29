@@ -111,24 +111,34 @@ describe('friendly ship silhouettes', () => {
     expect(ship.userData.upgradeModules.every((module: THREE.Group) => !module.visible)).toBe(true);
   });
 
-  it('uses a dedicated wingman model', () => {
-    const ship = createWingmanShip(0x39ffa0);
-    expect(ship.userData.type).toBe('wingman');
-    expect(ship.userData.autonomous).toBe(true);
-    expect(ship.userData.pilotPersona).toBe('星羽');
-    expect(ship.userData.engines).toHaveLength(3);
-    expect(ship.userData.radius).toBeGreaterThan(0);
+  it('uses three dedicated AI-incarnation models', () => {
+    const expected = {
+      assault: '星羽',
+      repair: '月澜',
+      salvage: '露可',
+    } as const;
+    for (const [mode, persona] of Object.entries(expected)) {
+      const ship = createWingmanShip(mode as keyof typeof expected);
+      expect(ship.userData.type).toBe('wingman');
+      expect(ship.userData.autonomous).toBe(true);
+      expect(ship.userData.mode).toBe(mode);
+      expect(ship.userData.pilotPersona).toBe(persona);
+      expect(ship.userData.engines).toHaveLength(3);
+      expect(ship.userData.radius).toBeGreaterThan(0);
+    }
   });
 });
 
 describe('createBoss', () => {
-  const RADII = [16, 13, 17, 15, 16, 18];
+  const RADII = [17, 16, 18, 16, 17, 19];
+  const CHASSIS = ['horseshoe-crab', 'wild-goose', 'jellyfish', 'tuna', 'sunfish', 'whale'];
 
   it('returns a boss group with the expected radius per kind', () => {
     for (let k = 0; k < RADII.length; k++) {
       const g = createBoss(k);
       expect(g.userData.type).toBe('boss');
       expect(g.userData.radius).toBe(RADII[k]);
+      expect(g.userData.chassis).toBe(CHASSIS[k]);
     }
   });
 

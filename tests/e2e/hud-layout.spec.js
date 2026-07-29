@@ -184,7 +184,7 @@ test('portrait: compact launch deck keeps every menu control in the first screen
   }
 });
 
-test('mobile settings: personality switch fits one screen and persists', async ({ page }) => {
+test('mobile settings: AI incarnation switch fits one screen and persists', async ({ page }) => {
   test.setTimeout(60_000);
   await page.goto('/?e2e');
   await page.locator('#btn-settings').click();
@@ -207,28 +207,28 @@ test('mobile settings: personality switch fits one screen and persists', async (
       `${viewport.width}x${viewport.height} settings should fit without vertical scrolling`,
     ).toBeLessThanOrEqual(settingsFit.clientHeight + 1);
 
-    for (const selector of ['.settings-body', '.voice-btn[data-wingman-personality="sweet"]', '#btn-settings-back']) {
+    for (const selector of ['.settings-body', '.wingman-mode-btn[data-wingman-mode="assault"]', '#btn-settings-back']) {
       const box = await page.locator(selector).boundingBox();
       expect(box, `${selector} should be visible`).not.toBeNull();
       expect(box.y).toBeGreaterThanOrEqual(0);
       expect(box.y + box.height).toBeLessThanOrEqual(viewport.height);
     }
 
-    const sweet = page.locator('.voice-btn[data-wingman-personality="sweet"]');
-    const classic = page.locator('.voice-btn[data-wingman-personality="classic"]');
+    const assault = page.locator('.wingman-mode-btn[data-wingman-mode="assault"]');
+    const salvage = page.locator('.wingman-mode-btn[data-wingman-mode="salvage"]');
     if (index === 0) {
-      await expect(sweet).toHaveClass(/active/);
-      await classic.click();
-      await expect(classic).toHaveClass(/active/);
+      await expect(assault).toHaveClass(/active/);
+      await salvage.click();
+      await expect(salvage).toHaveClass(/active/);
     } else {
-      await expect(classic).toHaveClass(/active/);
+      await expect(salvage).toHaveClass(/active/);
     }
   }
 
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('neonvoid.settings')));
-  expect(stored.wingmanPersonality).toBe('classic');
+  expect(stored.wingmanMode).toBe('salvage');
 
   await page.reload();
   await page.locator('#btn-settings').click();
-  await expect(page.locator('.voice-btn[data-wingman-personality="classic"]')).toHaveClass(/active/);
+  await expect(page.locator('.wingman-mode-btn[data-wingman-mode="salvage"]')).toHaveClass(/active/);
 });

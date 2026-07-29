@@ -1,21 +1,21 @@
 
 export const BOSS_PATTERN_CYCLES: string[][] = [
-  ['spiral', 'rest', 'volley', 'rest'],
-  ['shotgun', 'rest', 'missiles', 'rest'],
-  ['pulse', 'rest', 'brood', 'rest'],
-  ['volley', 'rest', 'shotgun', 'rest'],
-  ['pulse', 'rest', 'spiral', 'rest'],
-  ['missiles', 'rest', 'brood', 'rest'],
+  ['spiral', 'rest', 'volley', 'rest'],   // horseshoe crab: shell-ring sweep
+  ['shotgun', 'rest', 'missiles', 'rest'], // goose: wing fan + pursuing flock
+  ['pulse', 'rest', 'brood', 'rest'],     // jellyfish: electric bell + hatchlings
+  ['volley', 'rest', 'shotgun', 'rest'], // tuna: straight-line lance
+  ['pulse', 'rest', 'spiral', 'rest'],   // sunfish: mirror pulse + reflection
+  ['missiles', 'rest', 'brood', 'rest'], // whale: heavy salvo + escort pods
 ];
 
 // 各 boss 基础数值（变体可覆盖）。index = boss kind。
 const BOSS_STATS: Array<{ hpScale: number; far: number; near: number; speed: number }> = [
-  { hpScale: 1,    far: 280, near: 190, speed: 11 },
+  { hpScale: 1,    far: 280, near: 190, speed: 10 },
   { hpScale: 0.85, far: 220, near: 140, speed: 17 },
   { hpScale: 1.25, far: 330, near: 240, speed: 8 },
-  { hpScale: 1.1,  far: 300, near: 200, speed: 13 },
-  { hpScale: 1.15, far: 260, near: 170, speed: 14 },
-  { hpScale: 1.35, far: 350, near: 250, speed: 9 },
+  { hpScale: 1.1,  far: 275, near: 175, speed: 18 },
+  { hpScale: 1.15, far: 290, near: 205, speed: 9 },
+  { hpScale: 1.35, far: 350, near: 250, speed: 8 },
 ];
 
 export function bossHpScale(kind: number, variant?: { hpScaleOverride?: number }): number {

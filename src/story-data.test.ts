@@ -28,9 +28,11 @@ describe('WINGMAN portrait is wired', () => {
   });
 
   it('every portrait asset exists on disk', () => {
-    for (const m of PORTRAIT_MOODS) {
-      const url = new URL(`../public/${(WINGMAN.portrait as any)[m]}`, import.meta.url);
-      expect(existsSync(fileURLToPath(url))).toBe(true);
+    for (const pack of Object.values(WINGMAN_VOICE_PACKS)) {
+      for (const m of PORTRAIT_MOODS) {
+        const url = new URL(`../public/${pack.portrait[m]}`, import.meta.url);
+        expect(existsSync(fileURLToPath(url)), `${pack.name}.${m}`).toBe(true);
+      }
     }
   });
 

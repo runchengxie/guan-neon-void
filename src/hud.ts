@@ -204,6 +204,9 @@ export class HUD {
       avatar.textContent = (name || '？').slice(0, 1);
       avatar.classList.remove('has-img');
     }
+    // AI portraits use a closer facial crop than navigator/animal portraits.
+    // This keeps expressions legible in combat without globally zooming boss art.
+    avatar.classList.toggle('ai-avatar', /化身|星羽|月澜|露可/.test(name));
     if (colorHex !== undefined) {
       const hex = `#${colorHex.toString(16).padStart(6, '0')}`;
       // 头像方块用柔和阴影（去霓虹光晕，保留萌妹头像本色）；名字/文字仍带主题色辉光。

@@ -404,7 +404,7 @@ canvas.game { display: block; position: fixed; inset: 0; }
   top: 28%;
   width: min(440px, 48vw);
   display: grid;
-  grid-template-columns: 76px minmax(0, auto);
+  grid-template-columns: 88px minmax(0, auto);
   grid-template-rows: auto 1fr;
   align-items: start;
   column-gap: 12px;
@@ -423,8 +423,8 @@ canvas.game { display: block; position: fixed; inset: 0; }
 .comm-avatar {
   grid-column: 1;
   grid-row: 1 / 3;
-  width: 76px;
-  height: 76px;
+  width: 88px;
+  height: 88px;
   border-radius: 15px;
   display: flex; align-items: center; justify-content: center;
   font-size: 16px; font-weight: 700; color: #001018;
@@ -437,6 +437,10 @@ canvas.game { display: block; position: fixed; inset: 0; }
   image-rendering: auto;
 }
 .comm-avatar.has-img { color: transparent; }
+.comm-avatar.ai-avatar {
+  background-size: 142%;
+  background-position: center 24%;
+}
 .comm-name {
   grid-column: 2;
   grid-row: 1;
@@ -552,19 +556,25 @@ canvas.game { display: block; position: fixed; inset: 0; }
   background: var(--cy); box-shadow: 0 0 12px var(--cy); cursor: pointer;
 }
 
-.toggle-btn, .seg-btn, .voice-btn {
+.toggle-btn, .seg-btn, .wingman-mode-btn {
   pointer-events: auto; cursor: pointer; font-family: inherit;
   font-size: 14px; font-weight: 700; letter-spacing: 3px;
   padding: 7px 22px; color: rgba(190, 235, 255, 0.65);
   background: rgba(0, 16, 26, 0.5); border: 1px solid rgba(0, 246, 255, 0.25);
   transition: all 0.15s;
 }
-.toggle-btn:hover, .seg-btn:hover, .voice-btn:hover { border-color: var(--cy); color: #fff; }
-.toggle-btn.on, .seg-btn.active, .voice-btn.active {
+.toggle-btn:hover, .seg-btn:hover, .wingman-mode-btn:hover { border-color: var(--cy); color: #fff; }
+.toggle-btn.on, .seg-btn.active, .wingman-mode-btn.active {
   color: #001018; background: var(--cy); border-color: var(--cy);
   box-shadow: 0 0 16px rgba(0, 246, 255, 0.6);
 }
 .seg { display: flex; gap: 8px; }
+.wingman-mode-seg { flex: 1; }
+.wingman-mode-btn {
+  flex: 1;
+  min-width: 0;
+  padding-inline: 12px;
+}
 
 /* The settings overlay is also a one-screen surface. On phone browser
  * viewports, reserve space for the address bar by tightening vertical rhythm
@@ -592,7 +602,7 @@ canvas.game { display: block; position: fixed; inset: 0; }
     letter-spacing: 1px;
   }
   .setting-note { display: none; }
-  .toggle-btn, .seg-btn, .voice-btn {
+  .toggle-btn, .seg-btn, .wingman-mode-btn {
     padding: 6px 14px;
     font-size: 12px;
     letter-spacing: 2px;
@@ -1007,11 +1017,11 @@ body.touch-mode #radar {
     bottom: max(12px, env(safe-area-inset-bottom));
     width: min(94vw, 470px);
     max-width: 94vw;
-    grid-template-columns: 64px minmax(0, auto);
+    grid-template-columns: 72px minmax(0, auto);
     padding: 10px;
     column-gap: 10px;
   }
-  .comm-avatar { width: 64px; height: 64px; border-radius: 13px; font-size: 14px; }
+  .comm-avatar { width: 72px; height: 72px; border-radius: 13px; font-size: 14px; }
   .comm-name { font-size: 13px; }
   .comm-text { font-size: 12.5px; line-height: 1.42; }
 }
@@ -1739,12 +1749,12 @@ body.touch-mode #touch-pause {
   body.touch-mode #comm {
     top: 40%;
     width: min(390px, 44vw);
-    grid-template-columns: 68px minmax(0, auto);
+    grid-template-columns: 74px minmax(0, auto);
     padding: 10px 12px 10px 10px;
   }
   body.touch-mode .comm-avatar {
-    width: 68px;
-    height: 68px;
+    width: 74px;
+    height: 74px;
   }
 }
 
@@ -1942,20 +1952,20 @@ body.touch-mode #touch-pause {
 
 :root[data-theme="light"] .toggle-btn,
 :root[data-theme="light"] .seg-btn,
-:root[data-theme="light"] .voice-btn {
+:root[data-theme="light"] .wingman-mode-btn {
   color: var(--text-strong);
   background: #ffffff;
   border: 1px solid #0a0a0a;
 }
 :root[data-theme="light"] .toggle-btn:hover,
 :root[data-theme="light"] .seg-btn:hover,
-:root[data-theme="light"] .voice-btn:hover {
+:root[data-theme="light"] .wingman-mode-btn:hover {
   border-color: #0a0a0a;
   color: var(--text-strong);
 }
 :root[data-theme="light"] .toggle-btn.on,
 :root[data-theme="light"] .seg-btn.active,
-:root[data-theme="light"] .voice-btn.active {
+:root[data-theme="light"] .wingman-mode-btn.active {
   /* inverted: black fill + white text */
   color: var(--on-accent);
   background: #0a0a0a;

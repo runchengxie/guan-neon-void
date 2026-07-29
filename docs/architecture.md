@@ -41,13 +41,14 @@
 | `homing.js` | 导弹每帧最大转向量 |
 | `control-mode.js` | 操作模式检测、持久化和摇杆转向速率 |
 | `settings.js` | 设置项校验、持久化和画质档位参数 |
+| `wingman-modes.js` | AI 战术化身的名称、配色、编队位置、射击参数和设置顺序 |
 | `progression.js` | 累计得分、机体与涂装解锁门槛 |
 | `leaderboard.js` | 排行榜昵称与分数校验、响应清洗和 API 封装 |
 | `feedback.js` | 许愿池反馈文本校验与同源 `/api/feedback` 提交封装（fail-soft） |
 
 `functions/api/feedback.ts` 是同源 Cloudflare Pages Function：`POST` 写入绑定的 `FEEDBACK_KV` 命名空间，`GET`（需 `FEEDBACK_VIEW_TOKEN` 口令）列出历史反馈供 `/feedback-admin.html` 查看。排行榜的后端 `guan-arcade-api` 是独立外部 Worker，二者互不依赖。
 
-`EnemyManager` 和 `Projectiles` 仍保存对象池与运行时更新，但数值决策和碰撞数学由规则层提供。
+`EnemyManager` 和 `Projectiles` 仍保存对象池与运行时更新，但数值决策和碰撞数学由规则层提供。`Wingman` 首屏只创建当前低面数机体，其他化身在首次切换时创建并缓存；后续模式切换仅改变可见性，不在每帧路径创建或销毁几何体。
 
 ## 运行时依赖
 

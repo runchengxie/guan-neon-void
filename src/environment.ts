@@ -285,6 +285,9 @@ export class Environment {
   astFillMat!: THREE.MeshBasicMaterial;
   astLineMats!: THREE.LineBasicMaterial[];
   blackHole!: THREE.Group;
+  chapterLandmarks: THREE.Group[] = [];
+  activeLandmark: THREE.Group | null = null;
+  landmarkAnchorChapter = -1;
   visualChapter = -1;
 
   constructor(ctx: RuntimeContext) {
@@ -296,10 +299,115 @@ export class Environment {
     this.buildDust(scene);
     this.buildNebulas(scene);
     this.buildShards(scene);
+    this.buildChapterLandmarks(scene);
     this.buildBoundary(scene);
     this.buildAsteroids(scene);
     this.buildBlackHole(scene);
     this.applyVisualChapter(0);
+  }
+
+  /* ---- chapter landmarks (visual only; shared collision arena stays intact) ----
+   * Five or fewer wire objects are visible at once, so the six environments
+   * read as distinct places without six collision maps or six texture packs. */
+  buildChapterLandmarks(scene: THREE.Scene, requestedChapter = 0) {
+    if (this.chapterLandmarks[requestedChapter]) return;
+    const labels = [
+      '潮甲礁门', '迁徙雁道', '星丝水母庭', '银鳍流环', '镜盾浮标场', '鲸骨熔炉带',
+    ];
+    const colors = [0xff6078, 0xffb35c, 0xff72d8, 0x7ceeff, 0xd69aff, 0xff8a42];
+
+    const addWire = (
+      group: THREE.Group,
+      geometry: THREE.BufferGeometry,
+      material: THREE.LineBasicMaterial,
+      position: [number, number, number],
+      rotation: [number, number, number] = [0, 0, 0],
+      scale: [number, number, number] = [1, 1, 1],
+    ) => {
+      const wire = new THREE.LineSegments(new THREE.EdgesGeometry(geometry, 18), material);
+      wire.position.set(...position);
+      wire.rotation.set(...rotation);
+      wire.scale.set(...scale);
+      group.add(wire);
+    };
+    const addPath = (
+      group: THREE.Group,
+      points: THREE.Vector3[],
+      material: THREE.LineBasicMaterial,
+    ) => {
+      group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(points), material));
+    };
+
+    const chapter = requestedChapter;
+    {
+      const group = new THREE.Group();
+      const material = new THREE.LineBasicMaterial({
+        color: colors[chapter],
+        transparent: true,
+        opacity: 0.34,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        toneMapped: false,
+      });
+      group.name = `chapter-landmark-${chapter}`;
+      group.userData.label = labels[chapter];
+      group.userData.material = material;
+
+      if (chapter === 0) {
+        // Horseshoe-crab reef gates: broad armoured arches and a tail beacon.
+        for (let i = -1; i <= 1; i++) {
+          const points: THREE.Vector3[] = [];
+          for (let step = 0; step <= 24; step++) {
+            const angle = -Math.PI * 0.7 + (step / 24) * Math.PI * 1.4;
+            points.push(new THREE.Vector3(
+              i * 155 + Math.cos(angle) * 68,
+              30 + Math.sin(angle) * 46,
+              -260 - Math.abs(i) * 55 + Math.sin(angle * 2) * 10,
+            ));
+          }
+          addPath(group, points, material);
+        }
+        addPath(group, [
+          new THREE.Vector3(0, -35, -300),
+          new THREE.Vector3(0, -35, -455),
+          new THREE.Vector3(-8, -29, -438),
+          new THREE.Vector3(0, -35, -455),
+          new THREE.Vector3(8, -29, -438),
+        ], material);
+      } else if (chapter === 1) {
+        // Goose migration lane: a sequence of giant luminous chevrons.
+        for (let i = 0; i < 5; i++) {
+          const z = -190 - i * 92;
+          addWire(group, new THREE.ConeGeometry(54 + i * 5, 16, 3), material, [0, 28 + i * 9, z], [Math.PI / 2, 0, Math.PI]);
+        }
+      } else if (chapter === 2) {
+        // Jellyfish garden: translucent-looking domes with long filament pylons.
+        for (let i = -2; i <= 2; i++) {
+          const x = i * 115;
+          addWire(group, new THREE.SphereGeometry(34 + (i & 1) * 10, 10, 6), material, [x, 55 - Math.abs(i) * 10, -310 - Math.abs(i) * 35], [0, 0, 0], [1.2, 0.62, 1]);
+          addWire(group, new THREE.CylinderGeometry(2, 6, 130, 5), material, [x, -35, -310 - Math.abs(i) * 35]);
+        }
+      } else if (chapter === 3) {
+        // Tuna current tunnel: speed rings lead through a cold current.
+        for (let i = 0; i < 5; i++) {
+          addWire(group, new THREE.TorusGeometry(50 + i * 8, 3, 5, 28), material, [0, 10, -175 - i * 105], [0, 0, i * 0.16]);
+        }
+      } else if (chapter === 4) {
+        // Sunfish mirror field: thin broad shields at alternating angles.
+        for (let i = -2; i <= 2; i++) {
+          addWire(group, new THREE.CylinderGeometry(46, 46, 3, 12), material, [i * 125, i % 2 ? 40 : -15, -310 - Math.abs(i) * 45], [Math.PI / 2, i * 0.28, 0]);
+        }
+      } else {
+        // Whale graveyard / forge: rib rings around a distant hot core.
+        for (let i = -2; i <= 2; i++) {
+          addWire(group, new THREE.TorusGeometry(72 - Math.abs(i) * 8, 4, 5, 26, Math.PI * 1.25), material, [i * 85, 15, -335 - Math.abs(i) * 30], [0, 0, -0.64]);
+        }
+        addWire(group, new THREE.IcosahedronGeometry(35, 1), material, [0, 0, -470], [0.4, 0.2, 0], [1, 0.7, 1.4]);
+      }
+      group.visible = false;
+      this.chapterLandmarks[chapter] = group;
+      scene.add(group);
+    }
   }
 
   /* ---- far starfield (40% concentrated in a tilted galaxy band) ---- */
@@ -702,6 +810,7 @@ export class Environment {
     const chapter = Math.floor(Math.max(0, wave - 1) / 5) % VISUAL_CHAPTERS.length;
     if (chapter === this.visualChapter) return;
     this.visualChapter = chapter;
+    this.buildChapterLandmarks(this.ctx.scene, chapter);
     const palette = VISUAL_CHAPTERS[chapter];
     (this.dust.material as THREE.PointsMaterial).color.setHex(palette.dust);
     (this.boundary.material as THREE.LineBasicMaterial).color.setHex(palette.boundary);
@@ -709,6 +818,11 @@ export class Environment {
     this.astLineMats.forEach((material, index) => {
       material.color.setHex(palette.rocks[index % palette.rocks.length]);
     });
+    this.chapterLandmarks.forEach((landmark, index) => {
+      landmark.visible = index === chapter;
+    });
+    this.activeLandmark = this.chapterLandmarks[chapter] ?? null;
+    this.landmarkAnchorChapter = -1;
 
     // Later chapters pull the black hole forward visually while the planet
     // recedes. Geometry positions and collision rules remain unchanged.
@@ -811,6 +925,15 @@ export class Environment {
     const player = this.ctx.player;
     const pp = player.pos;
     this.applyVisualChapter(this.ctx.enemies?.wave ?? 0);
+    if (this.activeLandmark) {
+      if (this.landmarkAnchorChapter !== this.visualChapter) {
+        this.activeLandmark.position.copy(pp);
+        this.landmarkAnchorChapter = this.visualChapter;
+      }
+      this.activeLandmark.rotation.y += dt * 0.004;
+      const material = this.activeLandmark.userData.material as THREE.LineBasicMaterial | undefined;
+      if (material) material.opacity = 0.27 + 0.09 * Math.sin(time * 0.45);
+    }
     this.updateDust(pp);
     this.updateAsteroids(player, pp, dt);
     this.updateBoundary(player, pp, dt, time);

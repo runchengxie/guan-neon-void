@@ -4,7 +4,7 @@
 
 export type QualityLevel = 'high' | 'low';
 export type ThemeLevel = 'dark' | 'light';
-export type WingmanPersonality = 'sweet' | 'classic';
+export type WingmanMode = 'assault' | 'repair' | 'salvage';
 
 export interface Settings {
   /** Touch steering sensitivity, clamped to [0.5, 2]. */
@@ -13,6 +13,6 @@ export interface Settings {
   alwaysFire: boolean;
   quality: QualityLevel;
   theme: ThemeLevel;
-  /** Starwing radio voice: energetic sweetheart by default, or the original dry wit. */
-  wingmanPersonality: WingmanPersonality;
+  /** Active AI tactical incarnation. Each mode changes ability, model and radio persona. */
+  wingmanMode: WingmanMode;
 }

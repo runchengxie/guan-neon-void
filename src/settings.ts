@@ -2,7 +2,8 @@
 // render quality. Pure logic only - persistence, clamping and quality
 // profiles - so the module stays unit-testable without a DOM or renderer.
 
-import type { QualityLevel, Settings, ThemeLevel, WingmanPersonality } from './types/settings';
+import type { QualityLevel, Settings, ThemeLevel, WingmanMode } from './types/settings';
+import { isWingmanMode, WINGMAN_MODE_ORDER } from './wingman-modes.js';
 
 type KeyValueStore = {
   getItem(key: string): string | null;
@@ -20,8 +21,8 @@ export const QUALITY_LEVELS = ['high', 'low'];
 export const THEME_LEVELS = ['dark', 'light'];
 export const THEME_DEFAULT = 'dark';
 
-export const WINGMAN_PERSONALITIES = ['sweet', 'classic'];
-export const WINGMAN_PERSONALITY_DEFAULT = 'sweet';
+export const WINGMAN_MODES = WINGMAN_MODE_ORDER;
+export const WINGMAN_MODE_DEFAULT: WingmanMode = 'assault';
 
 // Coarse-pointer (touch) devices default to low quality: phone GPUs struggle
 // with MSAA + bloom at native pixel ratio.
@@ -35,7 +36,7 @@ export function defaultSettings(quality: QualityLevel = 'high', theme: ThemeLeve
     alwaysFire: false,
     quality: QUALITY_LEVELS.includes(quality) ? quality : 'high',
     theme: THEME_LEVELS.includes(theme) ? theme : THEME_DEFAULT,
-    wingmanPersonality: WINGMAN_PERSONALITY_DEFAULT,
+    wingmanMode: WINGMAN_MODE_DEFAULT,
   };
 }
 
@@ -47,8 +48,17 @@ export function clampSensitivity(value: unknown): number {
 
 // Coerce anything (stored JSON, UI input) into a valid settings object.
 export function normalizeSettings(raw: unknown, defaults: Settings = defaultSettings()): Settings {
-  const src: Partial<Settings> =
-    raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Partial<Settings>) : {};
+  const src: Partial<Settings> & { wingmanPersonality?: unknown } =
+    raw && typeof raw === 'object' && !Array.isArray(raw)
+      ? (raw as Partial<Settings> & { wingmanPersonality?: unknown })
+      : {};
+  // v3 stored only a voice pack. Preserve the player's intent when migrating:
+  // energetic -> assault, original dry wit -> salvage.
+  const legacyMode: WingmanMode | null = src.wingmanPersonality === 'classic'
+    ? 'salvage'
+    : src.wingmanPersonality === 'sweet'
+      ? 'assault'
+      : null;
   return {
     sensitivity: 'sensitivity' in src ? clampSensitivity(src.sensitivity) : defaults.sensitivity,
     alwaysFire: 'alwaysFire' in src ? Boolean(src.alwaysFire) : defaults.alwaysFire,
@@ -60,11 +70,7 @@ export function normalizeSettings(raw: unknown, defaults: Settings = defaultSett
       typeof src.theme === 'string' && (THEME_LEVELS as string[]).includes(src.theme)
         ? (src.theme as ThemeLevel)
         : defaults.theme,
-    wingmanPersonality:
-      typeof src.wingmanPersonality === 'string'
-        && (WINGMAN_PERSONALITIES as string[]).includes(src.wingmanPersonality)
-        ? (src.wingmanPersonality as WingmanPersonality)
-        : defaults.wingmanPersonality,
+    wingmanMode: isWingmanMode(src.wingmanMode) ? src.wingmanMode : legacyMode ?? defaults.wingmanMode,
   };
 }
 

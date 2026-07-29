@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { PortraitMap, ShipModel } from './types/entities.js';
+import type { WingmanMode } from './types/settings.js';
 import { makeGlowTexture, neon } from './utils.js';
+import { WINGMAN_MODE_SPECS } from './wingman-modes.js';
 
 // Every ship is built from merged primitives: one dark hull mesh + one HDR neon
 // edge-line mesh, so each ship costs only 2 draw calls regardless of part count.
@@ -367,9 +369,9 @@ export function createPlayerShip(variantId: string, skinHex: number): ShipModel 
   return group;
 }
 
-let wingmanAssets: PlayerShipAssets | null = null;
+const wingmanAssets: Partial<Record<WingmanMode, PlayerShipAssets>> = {};
 
-function buildWingmanFighter(): PlayerShipAssets {
+function buildAssaultWingman(): PlayerShipAssets {
   const parts = [
     // 无座舱中央核心。环形传感器朝向机首，轮廓与玩家飞机完全分开。
     T(new THREE.OctahedronGeometry(0.82, 0), [0, 0, 0.1], [0, 0, 0], [1.2, 0.5, 1.55]),
@@ -402,9 +404,83 @@ function buildWingmanFighter(): PlayerShipAssets {
   };
 }
 
-export function createWingmanShip(skinHex: number): ShipModel {
-  if (!wingmanAssets) wingmanAssets = buildWingmanFighter();
-  const a = wingmanAssets;
+function buildRepairWingman(): PlayerShipAssets {
+  const parts = [
+    // A soft central AI core surrounded by an open medical halo.
+    T(new THREE.IcosahedronGeometry(0.9, 1), [0, 0, 0], [0, 0, 0], [1.15, 0.62, 1.35]),
+    T(new THREE.TorusGeometry(1.35, 0.1, 6, 24), [0, 0.05, 0.2], [HPI, 0, 0]),
+    T(new THREE.TorusGeometry(0.82, 0.07, 5, 18), [0, 0.05, -0.75]),
+    T(new THREE.ConeGeometry(0.26, 1.2, 8), [0, 0, -1.5], [-HPI, 0, 0]),
+    // Six petal panels read as a floating healing flower instead of a fighter.
+    T(new THREE.BoxGeometry(1.7, 0.07, 0.62), [1.45, 0.08, 0.2], [0, -0.38, 0.08]),
+    T(new THREE.BoxGeometry(1.7, 0.07, 0.62), [-1.45, 0.08, 0.2], [0, 0.38, -0.08]),
+    T(new THREE.BoxGeometry(1.25, 0.06, 0.5), [1.05, 0.5, 0.85], [0.18, -0.62, 0.18]),
+    T(new THREE.BoxGeometry(1.25, 0.06, 0.5), [-1.05, 0.5, 0.85], [0.18, 0.62, -0.18]),
+    T(new THREE.BoxGeometry(1.05, 0.06, 0.45), [0.65, -0.44, 1.15], [-0.16, -0.38, 0.08]),
+    T(new THREE.BoxGeometry(1.05, 0.06, 0.45), [-0.65, -0.44, 1.15], [-0.16, 0.38, -0.08]),
+    T(new THREE.OctahedronGeometry(0.3, 0), [1.8, 0.1, 0.25], [0, 0, 0], [1, 0.45, 1.2]),
+    T(new THREE.OctahedronGeometry(0.3, 0), [-1.8, 0.1, 0.25], [0, 0, 0], [1, 0.45, 1.2]),
+  ];
+  return {
+    ...buildHull(parts),
+    radius: 2.4,
+    mounts: [new THREE.Vector3(1.45, 0, -0.15), new THREE.Vector3(-1.45, 0, -0.15)],
+    engines: [
+      new THREE.Vector3(0, 0, 1.75),
+      new THREE.Vector3(1.35, 0.08, 1.25),
+      new THREE.Vector3(-1.35, 0.08, 1.25),
+    ],
+    engineScale: 0.95,
+  };
+}
+
+function buildSalvageWingman(): PlayerShipAssets {
+  const parts = [
+    // Compact asymmetric collector core with twin magnetic grabber arms.
+    T(new THREE.OctahedronGeometry(0.9, 0), [0, 0, 0.12], [0, 0, 0.16], [1.25, 0.65, 1.45]),
+    T(new THREE.BoxGeometry(1.3, 0.7, 1.55), [0.75, 0, 0.45], [0, 0.12, 0.08]),
+    T(new THREE.ConeGeometry(0.3, 1.2, 6), [0, 0, -1.5], [-HPI, 0, 0]),
+    // Cat-ear signal vanes make the silhouette playful while remaining robotic.
+    T(new THREE.ConeGeometry(0.24, 1, 4), [0.62, 0.58, -0.32], [0.1, 0, -0.16]),
+    T(new THREE.ConeGeometry(0.24, 1, 4), [-0.62, 0.58, -0.32], [0.1, 0, 0.16]),
+    // Left magnetic claw.
+    T(new THREE.BoxGeometry(1.8, 0.12, 0.38), [-1.55, 0, 0.25], [0, 0.42, -0.08]),
+    T(new THREE.BoxGeometry(0.42, 0.18, 1.15), [-2.3, 0, -0.2], [0, -0.22, 0]),
+    T(new THREE.ConeGeometry(0.24, 0.85, 5), [-2.52, 0, -0.92], [-HPI, 0, -0.3]),
+    T(new THREE.ConeGeometry(0.24, 0.85, 5), [-1.95, 0, -0.92], [-HPI, 0, 0.3]),
+    // Right cargo rack and return arm.
+    T(new THREE.BoxGeometry(1.45, 0.14, 0.42), [1.7, 0, 0.35], [0, -0.34, 0.08]),
+    T(new THREE.DodecahedronGeometry(0.45, 0), [2.25, 0, 0.68], [0, 0, 0], [1.1, 0.7, 1.2]),
+    T(new THREE.DodecahedronGeometry(0.38, 0), [1.8, 0.22, 1.2], [0, 0, 0], [1.1, 0.7, 1.2]),
+    T(new THREE.TorusGeometry(1.05, 0.08, 5, 20), [0, 0, 1.15], [HPI, 0, 0]),
+  ];
+  return {
+    ...buildHull(parts),
+    radius: 2.6,
+    mounts: [new THREE.Vector3(1.65, -0.05, -0.15), new THREE.Vector3(-1.65, -0.05, -0.15)],
+    engines: [
+      new THREE.Vector3(0.35, 0, 1.9),
+      new THREE.Vector3(1.8, 0, 1.45),
+      new THREE.Vector3(-1.65, 0, 1.35),
+    ],
+    engineScale: 1.0,
+  };
+}
+
+function getWingmanAssets(mode: WingmanMode): PlayerShipAssets {
+  if (!wingmanAssets[mode]) {
+    wingmanAssets[mode] = mode === 'repair'
+      ? buildRepairWingman()
+      : mode === 'salvage'
+        ? buildSalvageWingman()
+        : buildAssaultWingman();
+  }
+  return wingmanAssets[mode]!;
+}
+
+export function createWingmanShip(mode: WingmanMode = 'assault', skinHex = WINGMAN_MODE_SPECS[mode].color): ShipModel {
+  const a = getWingmanAssets(mode);
+  const spec = WINGMAN_MODE_SPECS[mode];
   const fillMat = new THREE.MeshBasicMaterial({
     color: new THREE.Color(skinHex).multiplyScalar(0.06),
     polygonOffset: true,
@@ -422,7 +498,7 @@ export function createWingmanShip(skinHex: number): ShipModel {
   const group = new THREE.Group();
   group.add(new THREE.Mesh(a.fill, fillMat), new THREE.LineSegments(a.edge, lineMat));
   const sensorMat = new THREE.MeshBasicMaterial({
-    color: neon(0x7af7ff, 2.5),
+    color: neon(spec.accent, 2.5),
     toneMapped: false,
   });
   const sensorHaloMat = new THREE.MeshBasicMaterial({
@@ -449,7 +525,9 @@ export function createWingmanShip(skinHex: number): ShipModel {
   group.userData = {
     type: 'wingman',
     autonomous: true,
-    pilotPersona: '星羽',
+    mode,
+    chassis: `${mode}-ai-incarnation`,
+    pilotPersona: spec.persona,
     radius: a.radius,
     engines,
     lineMat,
@@ -671,7 +749,7 @@ export function createShip(type: string, ownEngineMat = false): THREE.Group {
 
 export const BOSS_KINDS: BossKind[] = [
   {
-    name: '无畏级 · 环带关卡',
+    name: '潮甲堡垒 · 马蹄蟹',
     color: 0xff2040,
     persona: '青蛙提督 · 诺娃',
     portrait: {
@@ -681,15 +759,15 @@ export const BOSS_KINDS: BossKind[] = [
       battle: '/story/nova-battle.webp',
     },
     mood: 'serious',
-    intro: '呱。这里归我管。交出航标碎片，或者陪我打完这一轮。',
+    intro: '呱。这里归我管。别笑，这艘马蹄蟹堡垒有正规通行证——你没有。',
     variants: [
-      { variantName: '环带关卡 · 标准', color: 0xff2040, patternCycleIndex: 0 },
-      { variantName: '环带关卡 · 炽核', color: 0xff5a00, patternCycleIndex: 0, hpScaleOverride: 1.2, movementOverride: { far: 260, near: 175, speed: 13 } },
-      { variantName: '环带关卡 · 霜环', color: 0x40c8ff, patternCycleIndex: 1, movementOverride: { far: 300, near: 200, speed: 12 } },
+      { variantName: '潮甲堡垒 · 标准', color: 0xff2040, patternCycleIndex: 0 },
+      { variantName: '潮甲堡垒 · 炽壳', color: 0xff5a00, patternCycleIndex: 0, hpScaleOverride: 1.2, movementOverride: { far: 260, near: 175, speed: 13 } },
+      { variantName: '潮甲堡垒 · 霜壳', color: 0x40c8ff, patternCycleIndex: 1, movementOverride: { far: 300, near: 200, speed: 12 } },
     ],
   },
   {
-    name: '歼灭爪 · 橙羽游侠',
+    name: '雁阵截击 · 长翼游侠',
     color: 0xff6020,
     persona: '鸭子游侠 · 赤喙',
     portrait: {
@@ -699,15 +777,15 @@ export const BOSS_KINDS: BossKind[] = [
       battle: '/story/scorpion-battle.webp',
     },
     mood: 'battle',
-    intro: '嘎！总算等到对手了。追上我的尾旋，坐标碎片就归你。',
+    intro: '嘎！这不是鸭子扮大雁，是雁翼截击舰。追上队尾，坐标碎片就归你。',
     variants: [
-      { variantName: '橙羽游侠 · 标准', color: 0xff6020, patternCycleIndex: 1 },
-      { variantName: '橙羽游侠 · 疾袭', color: 0xffd042, patternCycleIndex: 1, hpScaleOverride: 0.75, movementOverride: { far: 200, near: 120, speed: 22 } },
-      { variantName: '橙羽游侠 · 幽鸣', color: 0x9d4dff, patternCycleIndex: 2 },
+      { variantName: '长翼游侠 · 标准', color: 0xff6020, patternCycleIndex: 1 },
+      { variantName: '长翼游侠 · 疾迁', color: 0xffd042, patternCycleIndex: 1, hpScaleOverride: 0.75, movementOverride: { far: 200, near: 120, speed: 22 } },
+      { variantName: '长翼游侠 · 夜雁', color: 0x9d4dff, patternCycleIndex: 2 },
     ],
   },
   {
-    name: '虚空巢主 · 星丝之环',
+    name: '星丝水母 · 孵化母舰',
     color: 0xff20a0,
     persona: '珠颈斑鸠 · 织梦',
     portrait: {
@@ -717,15 +795,15 @@ export const BOSS_KINDS: BossKind[] = [
       battle: '/story/weaver-battle.webp',
     },
     mood: 'serious',
-    intro: '咕咕。黑洞已经占了我的窝。想过去，就先让我看看你飞得稳不稳。',
+    intro: '咕咕。我的水母母舰只是看着柔软，触须里可全是星丝。想过去就飞稳一点。',
     variants: [
-      { variantName: '星丝之环 · 标准', color: 0xff20a0, patternCycleIndex: 2 },
-      { variantName: '星丝之环 · 重巢', color: 0xff3860, patternCycleIndex: 2, hpScaleOverride: 1.4, movementOverride: { far: 350, near: 250, speed: 7 } },
-      { variantName: '星丝之环 · 静渊', color: 0x3cff7b, patternCycleIndex: 0 },
+      { variantName: '星丝水母 · 标准', color: 0xff20a0, patternCycleIndex: 2 },
+      { variantName: '星丝水母 · 重巢', color: 0xff3860, patternCycleIndex: 2, hpScaleOverride: 1.4, movementOverride: { far: 350, near: 250, speed: 7 } },
+      { variantName: '星丝水母 · 静渊', color: 0x3cff7b, patternCycleIndex: 0 },
     ],
   },
   {
-    name: '棱晶要塞 · 霜辉之冠',
+    name: '银鳍突击 · 金枪鱼',
     color: 0x40c8ff,
     persona: '雪兔执政 · 霜辉',
     portrait: {
@@ -735,15 +813,15 @@ export const BOSS_KINDS: BossKind[] = [
       battle: '/story/rabbit-battle.webp',
     },
     mood: 'serious',
-    intro: '耳朵长只是为了提早听见挑战。航标冻在冠上了，想拿就先融化我的棱镜。',
+    intro: '耳朵负责提早听见挑战，金枪鱼舰负责直线抵达。航标在背鳍上，追得到就拿。',
     variants: [
-      { variantName: '霜辉之冠 · 标准', color: 0x40c8ff, patternCycleIndex: 3 },
-      { variantName: '霜辉之冠 · 棱爆', color: 0x80f0ff, patternCycleIndex: 3, hpScaleOverride: 1.25, movementOverride: { far: 280, near: 180, speed: 15 } },
-      { variantName: '霜辉之冠 · 寒啸', color: 0x9d4dff, patternCycleIndex: 4 },
+      { variantName: '银鳍突击 · 标准', color: 0x40c8ff, patternCycleIndex: 3 },
+      { variantName: '银鳍突击 · 超空泡', color: 0x80f0ff, patternCycleIndex: 3, hpScaleOverride: 1.25, movementOverride: { far: 280, near: 180, speed: 15 } },
+      { variantName: '银鳍突击 · 寒流', color: 0x9d4dff, patternCycleIndex: 4 },
     ],
   },
   {
-    name: '回声信使 · 残翼电台',
+    name: '镜盾翻车鱼 · 残翼电台',
     color: 0xff9ec6,
     persona: '鹦鹉信使 · 残羽',
     portrait: {
@@ -753,15 +831,15 @@ export const BOSS_KINDS: BossKind[] = [
       battle: '/story/parrot-battle.webp',
     },
     mood: 'battle',
-    intro: '公共频道测试：你追不上我。再播送一遍——你、追、不、上、我。',
+    intro: '公共频道测试：镜盾很大，转弯很慢，但你还是打不中。再播送一遍——打、不、中。',
     variants: [
-      { variantName: '残翼信使 · 标准', color: 0xff9ec6, patternCycleIndex: 4 },
-      { variantName: '残翼信使 · 疾羽', color: 0xff5e9a, patternCycleIndex: 4, hpScaleOverride: 0.8, movementOverride: { far: 230, near: 150, speed: 20 } },
-      { variantName: '残翼信使 · 幽环', color: 0x3cff7b, patternCycleIndex: 0 },
+      { variantName: '镜盾电台 · 标准', color: 0xff9ec6, patternCycleIndex: 4 },
+      { variantName: '镜盾电台 · 短波', color: 0xff5e9a, patternCycleIndex: 4, hpScaleOverride: 0.8, movementOverride: { far: 230, near: 150, speed: 20 } },
+      { variantName: '镜盾电台 · 幽环', color: 0x3cff7b, patternCycleIndex: 0 },
     ],
   },
   {
-    name: '熔炉暴君 · 余烬之主',
+    name: '熔炉鲸歌 · 余烬旗舰',
     color: 0xffa030,
     persona: '烈鬃战马 · 炽核',
     portrait: {
@@ -771,11 +849,11 @@ export const BOSS_KINDS: BossKind[] = [
       battle: '/story/horse-battle.webp',
     },
     mood: 'serious',
-    intro: '黑洞吞不掉我的鬃火。跟上蹄声，才有资格问我要最后一枚坐标。',
+    intro: '黑洞吞不掉我的鬃火，鲸歌也会替它震开航道。跟上节拍，才有资格拿最后一枚坐标。',
     variants: [
-      { variantName: '余烬之主 · 标准', color: 0xffa030, patternCycleIndex: 5 },
-      { variantName: '余烬之主 · 炽怒', color: 0xff5a00, patternCycleIndex: 5, hpScaleOverride: 1.5, movementOverride: { far: 360, near: 260, speed: 10 } },
-      { variantName: '余烬之主 · 灰烬', color: 0xb44dff, patternCycleIndex: 2 },
+      { variantName: '熔炉鲸歌 · 标准', color: 0xffa030, patternCycleIndex: 5 },
+      { variantName: '熔炉鲸歌 · 炽怒', color: 0xff5a00, patternCycleIndex: 5, hpScaleOverride: 1.5, movementOverride: { far: 360, near: 260, speed: 10 } },
+      { variantName: '熔炉鲸歌 · 灰烬', color: 0xb44dff, patternCycleIndex: 2 },
     ],
   },
 ];
@@ -796,202 +874,228 @@ function subGroup(parts: THREE.BufferGeometry[], mats: ShipMats, edgeAngle = 15)
   return g;
 }
 
-// kind 0: ring dreadnought (spiral barrages)
-function buildBossDreadnought(): THREE.Group {
+// kind 0: horseshoe-crab fortress (armoured spiral barrages)
+function buildBossHorseshoeCrab(): THREE.Group {
   const hex = BOSS_KINDS[0].color;
   const group = new THREE.Group();
   const coreMats = makeMats(hex, 0x180205, 2.2);
-  const ringMats = makeMats(0xffffff, 0x101018, 1.6);
+  const limbMats = makeMats(0xffd0c0, 0x101018, 1.6);
 
   const core = subGroup([
-    T(new THREE.OctahedronGeometry(7, 1)),
-    T(new THREE.OctahedronGeometry(3.6, 0), [0, 0, 0], [0.6, 0.6, 0]),
+    T(new THREE.SphereGeometry(7, 12, 7), [0, 0, 0], [0, 0, 0], [1.65, 0.46, 1.15]),
+    T(new THREE.TorusGeometry(7.2, 0.65, 5, 24), [0, 0, -2.25], [0, 0, 0], [1.35, 0.62, 1]),
+    T(new THREE.OctahedronGeometry(2.6, 0), [0, -2.4, -2.2], [0.2, 0, 0], [1.5, 0.65, 1.2]),
   ], coreMats, 12);
 
-  const ringParts = [T(new THREE.TorusGeometry(15, 0.85, 6, 30))];
-  for (let i = 0; i < 8; i++) {
-    const a = (i / 8) * Math.PI * 2;
-    ringParts.push(T(new THREE.ConeGeometry(1.3, 5.2, 4),
-      [Math.cos(a) * 17.2, Math.sin(a) * 17.2, 0], [0, 0, a - HPI]));
+  const limbParts = [
+    T(new THREE.ConeGeometry(0.62, 14, 6), [0, 0, 11.5], [HPI, 0, 0], [1, 1, 1]),
+  ];
+  for (let side = -1; side <= 1; side += 2) {
+    for (let i = 0; i < 4; i++) {
+      const z = -3.8 + i * 2.7;
+      limbParts.push(T(new THREE.BoxGeometry(5.6, 0.38, 0.65),
+        [side * (8.1 + i * 0.25), -1.5, z], [0, side * 0.08, side * (0.18 + i * 0.06)]));
+      limbParts.push(T(new THREE.ConeGeometry(0.5, 3.8, 5),
+        [side * (11.4 + i * 0.25), -1.5, z + 0.25], [0, 0, side * -HPI]));
+    }
   }
-  const ring = subGroup(ringParts, ringMats, 18);
+  const limbs = subGroup(limbParts, limbMats, 18);
+  const scanner = subGroup([T(new THREE.TorusGeometry(5.4, 0.36, 5, 22))], limbMats, 18);
+  scanner.position.z = -5.3;
 
-  const gyro = subGroup([T(new THREE.TorusGeometry(10, 0.5, 5, 24))], coreMats, 18);
-  gyro.rotation.y = HPI;
-
-  const glow = bossGlow(hex, 16);
-  group.add(core, ring, gyro, glow);
+  const glow = bossGlow(hex, 17);
+  group.add(core, limbs, scanner, glow);
   group.userData = {
-    type: 'boss', radius: 16, glow, pulseObj: core,
-    spinners: [{ obj: ring, axis: 'z', speed: 0.5 }, { obj: gyro, axis: 'x', speed: 0.8 }],
+    type: 'boss', chassis: 'horseshoe-crab', radius: 17, glow, pulseObj: core,
+    spinners: [{ obj: scanner, axis: 'z', speed: 0.65 }],
     coreLineMat: coreMats.line, coreBase: coreMats.line.color.clone(),
   };
   return group;
 }
 
-// kind 1: triple rotating claw hunter (shotgun bursts + homing missiles)
-function buildBossAnnihilator(): THREE.Group {
+// kind 1: wild-goose interceptor (shotgun wings + homing missiles)
+function buildBossWildGoose(): THREE.Group {
   const hex = BOSS_KINDS[1].color;
   const group = new THREE.Group();
   const coreMats = makeMats(hex, 0x180a02, 2.2);
-  const armMats = makeMats(0xffe0a0, 0x14100a, 1.6);
+  const wingMats = makeMats(0xffe0a0, 0x14100a, 1.6);
 
   const core = subGroup([
-    T(new THREE.OctahedronGeometry(4.5, 0), [0, 0, 0], [0, 0, 0], [1, 1, 1.6]),
-    T(new THREE.ConeGeometry(1.2, 7, 6), [0, 0, -7], [-HPI, 0, 0]),
-    T(new THREE.TorusGeometry(6, 0.4, 5, 20)),
-  ], coreMats, 12);
-
-  const clawParts = [];
-  for (let i = 0; i < 3; i++) {
-    const a = (i / 3) * Math.PI * 2;
-    const x = Math.cos(a) * 8.5, y = Math.sin(a) * 8.5;
-    clawParts.push(T(new THREE.BoxGeometry(1.0, 1.0, 7), [x, y, 0.8], [0, 0, a]));
-    clawParts.push(T(new THREE.ConeGeometry(1.5, 4.5, 4), [x, y, -3.6], [-HPI, 0, a]));
-    clawParts.push(T(new THREE.BoxGeometry(0.5, 3.8, 0.5), [x * 0.55, y * 0.55, 1.4], [0, 0, a + HPI]));
-  }
-  const claws = subGroup(clawParts, armMats, 18);
-
-  const glow = bossGlow(hex, 14);
-  group.add(core, claws, glow);
-  group.userData = {
-    type: 'boss', radius: 13, glow, pulseObj: core,
-    spinners: [{ obj: claws, axis: 'z', speed: 0.9 }],
-    coreLineMat: coreMats.line, coreBase: coreMats.line.color.clone(),
-  };
-  return group;
-}
-
-// kind 2: hive carrier (radial pulses + drone broods)
-function buildBossHive(): THREE.Group {
-  const hex = BOSS_KINDS[2].color;
-  const group = new THREE.Group();
-  const coreMats = makeMats(hex, 0x16021a, 2.2);
-  const podMats = makeMats(0xe080ff, 0x120216, 1.6);
-
-  const core = subGroup([
-    T(new THREE.CylinderGeometry(5.5, 5.5, 7, 6), [0, 0, 0], [HPI, 0, 0]),
-    T(new THREE.ConeGeometry(2.2, 5.5, 6), [0, 5.8, 0]),
-    T(new THREE.ConeGeometry(2.2, 5.5, 6), [0, -5.8, 0], [Math.PI, 0, 0]),
-    T(new THREE.OctahedronGeometry(2.6, 0), [0, 0, -4.2]),
-  ], coreMats, 12);
-
-  const podParts = [T(new THREE.TorusGeometry(11.5, 0.4, 4, 26), [0, 0, 0], [HPI, 0, 0])];
-  for (let i = 0; i < 6; i++) {
-    const a = (i / 6) * Math.PI * 2;
-    podParts.push(T(new THREE.OctahedronGeometry(1.7, 0),
-      [Math.cos(a) * 11.5, 0, Math.sin(a) * 11.5], [0, -a, 0], [1, 1.4, 1]));
-  }
-  const pods = subGroup(podParts, podMats, 14);
-
-  const gyro = subGroup([T(new THREE.TorusGeometry(8, 0.4, 5, 22))], coreMats, 18);
-
-  const glow = bossGlow(hex, 18);
-  group.add(core, pods, gyro, glow);
-  group.userData = {
-    type: 'boss', radius: 17, glow, pulseObj: core,
-    spinners: [{ obj: pods, axis: 'y', speed: 0.6 }, { obj: gyro, axis: 'z', speed: -0.5 }],
-    coreLineMat: coreMats.line, coreBase: coreMats.line.color.clone(),
-  };
-  return group;
-}
-
-// kind 3: prism fortress (aimed volleys + shotgun sweeps)
-function buildBossPrism(): THREE.Group {
-  const hex = BOSS_KINDS[3].color;
-  const group = new THREE.Group();
-  const coreMats = makeMats(hex, 0x101828, 2.2);
-  const shardMats = makeMats(0x9fe8ff, 0x0a1018, 1.6);
-
-  const core = subGroup([
-    T(new THREE.IcosahedronGeometry(6, 0), [0, 0, 0], [0.5, 0.5, 0]),
-    T(new THREE.OctahedronGeometry(3, 0), [0, 0, 0], [0, 0, 0], [1, 1, 1.8]),
-  ], coreMats, 12);
-
-  const shardParts = [];
-  for (let i = 0; i < 6; i++) {
-    const a = (i / 6) * Math.PI * 2;
-    shardParts.push(T(new THREE.ConeGeometry(1.1, 6, 4),
-      [Math.cos(a) * 9.5, Math.sin(a) * 9.5, 0], [0, 0, a - HPI]));
-  }
-  const shards = subGroup(shardParts, shardMats, 16);
-  const halo = subGroup([T(new THREE.TorusGeometry(11, 0.45, 5, 26))], coreMats, 18);
-
-  const glow = bossGlow(hex, 16);
-  group.add(core, shards, halo, glow);
-  group.userData = {
-    type: 'boss', radius: 15, glow, pulseObj: core,
-    spinners: [{ obj: shards, axis: 'z', speed: 0.7 }, { obj: halo, axis: 'x', speed: -0.6 }],
-    coreLineMat: coreMats.line, coreBase: coreMats.line.color.clone(),
-  };
-  return group;
-}
-
-// kind 4: void falcon (radial pulses + spiral arms)
-function buildBossFalcon(): THREE.Group {
-  const hex = BOSS_KINDS[4].color;
-  const group = new THREE.Group();
-  const coreMats = makeMats(hex, 0x1a0820, 2.2);
-  const wingMats = makeMats(0xff9ec6, 0x140a14, 1.6);
-
-  const core = subGroup([
-    T(new THREE.OctahedronGeometry(4.5, 0), [0, 0, 0], [0, 0, 0], [1.2, 0.7, 1.2]),
-    T(new THREE.ConeGeometry(1.4, 6, 6), [0, 0, -6.5], [-HPI, 0, 0]),
+    T(new THREE.SphereGeometry(4.2, 10, 6), [0, 0, 0.5], [0, 0, 0], [0.7, 0.52, 1.75]),
+    T(new THREE.CylinderGeometry(1.05, 1.5, 7.5, 7), [0, 1.0, -6.2], [-HPI, 0.18, 0]),
+    T(new THREE.SphereGeometry(1.7, 8, 6), [0, 2.1, -9.4], [0, 0, 0], [1, 0.78, 1.2]),
+    T(new THREE.ConeGeometry(0.7, 3.3, 5), [0, 2.0, -11.6], [-HPI, 0, 0]),
   ], coreMats, 12);
 
   const wingParts = [];
-  for (let i = 0; i < 4; i++) {
-    const a = (i / 4) * Math.PI * 2;
-    wingParts.push(T(new THREE.BoxGeometry(2.4, 0.5, 7),
-      [Math.cos(a) * 8, Math.sin(a) * 8, 0], [0, 0, a], [1, 1, 1]));
+  for (let side = -1; side <= 1; side += 2) {
+    wingParts.push(T(new THREE.BoxGeometry(11.5, 0.42, 3.4),
+      [side * 6.1, 0.2, 1.4], [0.06, side * -0.42, side * 0.08]));
+    wingParts.push(T(new THREE.BoxGeometry(8.5, 0.34, 2.4),
+      [side * 13.5, -0.15, 4.8], [0.08, side * -0.68, side * 0.06]));
+    wingParts.push(T(new THREE.ConeGeometry(0.8, 4.2, 5),
+      [side * 17.2, -0.2, 7.0], [HPI, 0, side * 0.3]));
   }
-  const wings = subGroup(wingParts, wingMats, 14);
-  const ring = subGroup([T(new THREE.TorusGeometry(9.5, 0.4, 5, 24))], coreMats, 18);
+  wingParts.push(
+    T(new THREE.BoxGeometry(3.5, 0.35, 4.5), [2.0, 0, 7.3], [0, -0.32, 0]),
+    T(new THREE.BoxGeometry(3.5, 0.35, 4.5), [-2.0, 0, 7.3], [0, 0.32, 0]),
+  );
+  const wings = subGroup(wingParts, wingMats, 18);
+  const beacon = subGroup([T(new THREE.TorusGeometry(3.2, 0.28, 5, 20), [0, 0, -1.5])], wingMats, 18);
 
   const glow = bossGlow(hex, 16);
-  group.add(core, wings, ring, glow);
+  group.add(core, wings, beacon, glow);
   group.userData = {
-    type: 'boss', radius: 16, glow, pulseObj: core,
-    spinners: [{ obj: wings, axis: 'z', speed: 0.55 }, { obj: ring, axis: 'y', speed: 0.9 }],
+    type: 'boss', chassis: 'wild-goose', radius: 16, glow, pulseObj: core,
+    spinners: [{ obj: beacon, axis: 'z', speed: 1.15 }],
     coreLineMat: coreMats.line, coreBase: coreMats.line.color.clone(),
   };
   return group;
 }
 
-// kind 5: forge tyrant (homing missiles + drone broods, heaviest)
-function buildBossForge(): THREE.Group {
+// kind 2: jellyfish carrier (radial pulses + drone broods)
+function buildBossJellyfish(): THREE.Group {
+  const hex = BOSS_KINDS[2].color;
+  const group = new THREE.Group();
+  const coreMats = makeMats(hex, 0x16021a, 2.2);
+  const tendrilMats = makeMats(0xe080ff, 0x120216, 1.6);
+
+  const core = subGroup([
+    T(new THREE.SphereGeometry(7, 12, 7), [0, 0, -2.2], [0, 0, 0], [1.35, 1.15, 0.72]),
+    T(new THREE.TorusGeometry(8.6, 0.55, 6, 28), [0, 0, 0]),
+    T(new THREE.IcosahedronGeometry(2.8, 0), [0, 0, -5.6], [0, 0, 0], [1, 1, 0.7]),
+  ], coreMats, 12);
+
+  const tendrilParts = [];
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    const x = Math.cos(a) * 6.3;
+    const y = Math.sin(a) * 6.3;
+    const length = 10 + (i % 3) * 2.3;
+    tendrilParts.push(T(new THREE.CylinderGeometry(0.25, 0.55, length, 5),
+      [x, y, 4.5 + length * 0.35], [HPI, 0, 0]));
+    tendrilParts.push(T(new THREE.OctahedronGeometry(1.05, 0),
+      [x, y, 2.3], [0, -a, 0], [0.8, 0.8, 1.35]));
+  }
+  const tendrils = subGroup(tendrilParts, tendrilMats, 14);
+  const pulseRing = subGroup([T(new THREE.TorusGeometry(11.2, 0.35, 5, 28))], tendrilMats, 18);
+
+  const glow = bossGlow(hex, 18);
+  group.add(core, tendrils, pulseRing, glow);
+  group.userData = {
+    type: 'boss', chassis: 'jellyfish', radius: 18, glow, pulseObj: core,
+    spinners: [{ obj: tendrils, axis: 'z', speed: 0.22 }, { obj: pulseRing, axis: 'z', speed: -0.55 }],
+    coreLineMat: coreMats.line, coreBase: coreMats.line.color.clone(),
+  };
+  return group;
+}
+
+// kind 3: tuna assault ship (aimed volleys + shotgun sweeps)
+function buildBossTuna(): THREE.Group {
+  const hex = BOSS_KINDS[3].color;
+  const group = new THREE.Group();
+  const coreMats = makeMats(hex, 0x101828, 2.2);
+  const finMats = makeMats(0x9fe8ff, 0x0a1018, 1.6);
+
+  const core = subGroup([
+    T(new THREE.SphereGeometry(5.2, 12, 7), [0, 0, 0], [0, 0, 0], [1.08, 0.66, 2.15]),
+    T(new THREE.ConeGeometry(2.5, 6, 8), [0, 0, -12.2], [-HPI, 0, 0], [1, 0.7, 1]),
+    T(new THREE.TorusGeometry(3.4, 0.34, 5, 20), [0, 0, -5.8]),
+  ], coreMats, 12);
+
+  const finParts = [
+    T(new THREE.ConeGeometry(1.8, 7.8, 4), [0, 5.3, 1.4], [0, 0, Math.PI], [0.8, 1, 1.2]),
+    T(new THREE.ConeGeometry(1.5, 6.2, 4), [0, -4.5, 2.8], [0, 0, 0], [0.8, 1, 1]),
+    T(new THREE.BoxGeometry(8.5, 0.32, 3.0), [0, -0.2, 1.2], [0, 0, 0.05]),
+    T(new THREE.BoxGeometry(5.5, 0.4, 5.0), [3.1, 0, 10.7], [0, -0.55, 0.1]),
+    T(new THREE.BoxGeometry(5.5, 0.4, 5.0), [-3.1, 0, 10.7], [0, 0.55, -0.1]),
+  ];
+  const fins = subGroup(finParts, finMats, 16);
+  const flowRing = subGroup([T(new THREE.TorusGeometry(6.7, 0.28, 5, 24), [0, 0, 5.4])], finMats, 18);
+
+  const glow = bossGlow(hex, 16);
+  group.add(core, fins, flowRing, glow);
+  group.userData = {
+    type: 'boss', chassis: 'tuna', radius: 16, glow, pulseObj: core,
+    spinners: [{ obj: flowRing, axis: 'z', speed: 1.25 }],
+    coreLineMat: coreMats.line, coreBase: coreMats.line.color.clone(),
+  };
+  return group;
+}
+
+// kind 4: sunfish mirror ship (radial pulses + reflected spirals)
+function buildBossSunfish(): THREE.Group {
+  const hex = BOSS_KINDS[4].color;
+  const group = new THREE.Group();
+  const coreMats = makeMats(hex, 0x1a0820, 2.2);
+  const finMats = makeMats(0xffd0e6, 0x140a14, 1.6);
+
+  const core = subGroup([
+    T(new THREE.SphereGeometry(6.5, 12, 8), [0, 0, 0], [0, 0, 0], [1.45, 1.28, 0.5]),
+    T(new THREE.OctahedronGeometry(2.1, 0), [0, 0, -4.2], [0, 0, 0], [1.2, 1, 0.7]),
+    T(new THREE.TorusGeometry(7.2, 0.5, 6, 28), [0, 0, -2.5], [0, 0, 0], [1.15, 1, 1]),
+  ], coreMats, 12);
+
+  const finParts = [
+    T(new THREE.ConeGeometry(2.3, 8.4, 5), [0, 9.4, 0.8], [0, 0, Math.PI]),
+    T(new THREE.ConeGeometry(2.3, 8.4, 5), [0, -9.4, 0.8]),
+    T(new THREE.BoxGeometry(4.2, 2.4, 0.5), [0, 0, 7.2], [0, 0, 0], [1, 1.35, 1]),
+    T(new THREE.BoxGeometry(3.6, 0.35, 3.4), [6.4, 0, 1.8], [0, -0.55, 0]),
+    T(new THREE.BoxGeometry(3.6, 0.35, 3.4), [-6.4, 0, 1.8], [0, 0.55, 0]),
+  ];
+  const fins = subGroup(finParts, finMats, 14);
+  const mirrorRing = subGroup([T(new THREE.TorusGeometry(10.4, 0.34, 5, 28), [0, 0, -3.1])], finMats, 18);
+
+  const glow = bossGlow(hex, 17);
+  group.add(core, fins, mirrorRing, glow);
+  group.userData = {
+    type: 'boss', chassis: 'sunfish', radius: 17, glow, pulseObj: core,
+    spinners: [{ obj: mirrorRing, axis: 'z', speed: 0.48 }],
+    coreLineMat: coreMats.line, coreBase: coreMats.line.color.clone(),
+  };
+  return group;
+}
+
+// kind 5: forge whale flagship (homing missiles + drone broods, heaviest)
+function buildBossWhale(): THREE.Group {
   const hex = BOSS_KINDS[5].color;
   const group = new THREE.Group();
   const coreMats = makeMats(hex, 0x180a02, 2.2);
-  const forgeMats = makeMats(0xffc060, 0x140a04, 1.6);
+  const finMats = makeMats(0xffc060, 0x140a04, 1.6);
 
   const core = subGroup([
-    T(new THREE.DodecahedronGeometry(6.5, 0)),
-    T(new THREE.CylinderGeometry(2.4, 2.4, 7, 8), [0, 0, 0], [HPI, 0, 0]),
-    T(new THREE.ConeGeometry(2, 5, 6), [0, 0, -6.5], [-HPI, 0, 0]),
+    T(new THREE.SphereGeometry(6, 12, 7), [0, 0, 1], [0, 0, 0], [1.2, 0.72, 2.25]),
+    T(new THREE.SphereGeometry(5.8, 10, 7), [0, -0.3, -9.5], [0, 0, 0], [1.15, 0.68, 1.0]),
+    T(new THREE.TorusGeometry(4.6, 0.48, 6, 24), [0, 0, -6.5]),
+    T(new THREE.CylinderGeometry(1.0, 1.6, 4.2, 7), [0, 4.2, -6.2]),
   ], coreMats, 12);
 
-  const forgeParts = [T(new THREE.TorusGeometry(12, 0.6, 5, 28))];
-  for (let i = 0; i < 7; i++) {
-    const a = (i / 7) * Math.PI * 2;
-    forgeParts.push(T(new THREE.OctahedronGeometry(1.6, 0),
-      [Math.cos(a) * 12.5, Math.sin(a) * 12.5, 0], [0, -a, 0], [1, 1.5, 1]));
-  }
-  const forge = subGroup(forgeParts, forgeMats, 14);
+  const finParts = [
+    T(new THREE.BoxGeometry(9.5, 0.48, 5.8), [7.0, -1.0, 2.8], [0, -0.52, -0.12]),
+    T(new THREE.BoxGeometry(9.5, 0.48, 5.8), [-7.0, -1.0, 2.8], [0, 0.52, 0.12]),
+    T(new THREE.BoxGeometry(7.5, 0.5, 5.6), [3.9, 0, 14.3], [0, -0.6, 0.15]),
+    T(new THREE.BoxGeometry(7.5, 0.5, 5.6), [-3.9, 0, 14.3], [0, 0.6, -0.15]),
+    T(new THREE.ConeGeometry(1.4, 7.2, 5), [0, 6.4, 4.4], [0, 0, Math.PI]),
+  ];
+  const fins = subGroup(finParts, finMats, 14);
+  const furnace = subGroup([
+    T(new THREE.TorusGeometry(7.7, 0.55, 5, 28), [0, 0, 3.5]),
+    T(new THREE.TorusGeometry(6.5, 0.4, 5, 24), [0, 0, 8.2]),
+  ], finMats, 18);
 
-  const glow = bossGlow(hex, 19);
-  group.add(core, forge, glow);
+  const glow = bossGlow(hex, 20);
+  group.add(core, fins, furnace, glow);
   group.userData = {
-    type: 'boss', radius: 18, glow, pulseObj: core,
-    spinners: [{ obj: forge, axis: 'z', speed: 0.5 }],
+    type: 'boss', chassis: 'whale', radius: 19, glow, pulseObj: core,
+    spinners: [{ obj: furnace, axis: 'z', speed: 0.42 }],
     coreLineMat: coreMats.line, coreBase: coreMats.line.color.clone(),
   };
   return group;
 }
 
 const BOSS_BUILDERS: Array<() => THREE.Group> = [
-  buildBossDreadnought, buildBossAnnihilator, buildBossHive,
-  buildBossPrism, buildBossFalcon, buildBossForge,
+  buildBossHorseshoeCrab, buildBossWildGoose, buildBossJellyfish,
+  buildBossTuna, buildBossSunfish, buildBossWhale,
 ];
 
 export function createBoss(kind = 0): THREE.Group {

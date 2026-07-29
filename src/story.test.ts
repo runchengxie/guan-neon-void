@@ -13,7 +13,7 @@ function createStoryFixture() {
     proj: {},
     enemies: { list: [] },
     player: { variantId: 0 },
-    settings: { wingmanPersonality: 'sweet' },
+    settings: { wingmanMode: 'assault' },
     env: {},
     hud: { comm },
     audio: {},
@@ -42,13 +42,24 @@ describe('wingman event hooks (星羽)', () => {
     expect(opts.mood).toBe('neutral');
   });
 
-  it('uses the selected personality line pack', () => {
+  it('uses the selected tactical incarnation line pack', () => {
     const { ctx, game, comm } = createStoryFixture();
-    ctx.settings.wingmanPersonality = 'classic';
+    ctx.settings.wingmanMode = 'salvage';
     const random = vi.spyOn(Math, 'random').mockReturnValue(0);
     setupStory(ctx, game, { enabled: true });
     game.onWingmanEvent('kill');
-    expect(comm.mock.calls[0][1]).toBe(WINGMAN_VOICE_PACKS.classic.lines.kill[0]);
+    expect(comm.mock.calls[0][1]).toBe(WINGMAN_VOICE_PACKS.salvage.lines.kill[0]);
+    expect(comm.mock.calls[0][0]).toContain('露可');
+    random.mockRestore();
+  });
+
+  it('uses mode-specific event lines for repair and salvage', () => {
+    const { ctx, game, comm } = createStoryFixture();
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0);
+    setupStory(ctx, game, { enabled: true });
+    ctx.settings.wingmanMode = 'repair';
+    game.onWingmanEvent('repair');
+    expect(comm.mock.calls[0][1]).toBe(WINGMAN_VOICE_PACKS.repair.lines.repair?.[0]);
     random.mockRestore();
   });
 

@@ -6,7 +6,6 @@ import {
   CHAPTER_COMMS,
   EPILOGUE,
   PROLOGUE,
-  WINGMAN,
   WINGMAN_VOICE_PACKS,
 } from './story-data.js';
 import type { PortraitMap } from './types/entities.js';
@@ -23,7 +22,8 @@ import type { RuntimeContext } from './types/runtime.js';
 const PROLOGUE_SEEN_KEY = 'neonvoid.prologueSeen';
 
 // WINGMAN.lines 的键集合：PortraitMap 的四种情绪 + kill/playerHit 两组事件台词。
-type WingmanGroupKey = keyof PortraitMap | 'kill' | 'playerHit';
+type WingmanGroupKey = keyof PortraitMap | 'kill' | 'playerHit' | 'modeSwitch' | 'repair' | 'salvage';
+type WingmanEventType = 'kill' | 'player-hit' | 'mode-switch' | 'repair' | 'salvage';
 
 // 解析某个情绪对应的立绘 URL：支持字符串（单图）或按情绪分发的映射。
 function portraitUrl(portrait: string | PortraitMap | null, mood?: keyof PortraitMap): string | null {
@@ -102,9 +102,9 @@ function captainQuip(ctx: RuntimeContext): void {
  * 僚机无线电：按事件类型选台词组与立绘表情。
  * @param eventType 有事件则精准触发，无则走氛围轮询兜底
  */
-function wingmanLine(ctx: RuntimeContext, eventType?: 'kill' | 'player-hit'): void {
-  const personality = ctx.settings?.wingmanPersonality || 'sweet';
-  const lines = WINGMAN_VOICE_PACKS[personality]?.lines || WINGMAN.lines;
+function wingmanLine(ctx: RuntimeContext, eventType?: WingmanEventType): void {
+  const voicePack = WINGMAN_VOICE_PACKS[ctx.settings?.wingmanMode || 'assault'];
+  const lines = voicePack.lines;
   if (!lines) return;
   // 事件钩子优先：游戏关键时刻直接锁定对应台词组与立绘表情。
   // kill→俏皮狠话 + battle 脸；player-hit→温柔安抚 + neutral 脸。
@@ -117,6 +117,15 @@ function wingmanLine(ctx: RuntimeContext, eventType?: 'kill' | 'player-hit'): vo
   } else if (eventType === 'player-hit') {
     groupKey = 'playerHit';
     mood = 'neutral';
+  } else if (eventType === 'mode-switch') {
+    groupKey = 'modeSwitch';
+    mood = 'smile';
+  } else if (eventType === 'repair') {
+    groupKey = 'repair';
+    mood = 'smile';
+  } else if (eventType === 'salvage') {
+    groupKey = 'salvage';
+    mood = 'smile';
   } else {
     // 氛围闲聊兜底：按当前战场态势推断僚机表情——
     // 敌群密集→battle（俏皮狠话），否则轮换 serious / neutral / smile，让对话框随情境换脸。
@@ -132,7 +141,11 @@ function wingmanLine(ctx: RuntimeContext, eventType?: 'kill' | 'player-hit'): vo
   const group = lines[groupKey] || lines.neutral;
   if (!group?.length) return;
   const line = group[Math.floor(Math.random() * group.length)];
-  emitComms(ctx, WINGMAN.name, line, { colorHex: 0x3cff7b, portrait: WINGMAN.portrait, mood });
+  emitComms(ctx, voicePack.name, line, {
+    colorHex: voicePack.color,
+    portrait: voicePack.portrait,
+    mood,
+  });
 }
 
 function bossTaunt(ctx: RuntimeContext, kind: number): void {
@@ -147,9 +160,10 @@ function chapterComm(ctx: RuntimeContext, wave: number): void {
   const beat = CHAPTER_COMMS[wave];
   if (!beat) return;
   if (beat.speaker === 'wingman') {
-    emitComms(ctx, WINGMAN.name, beat.text, {
-      colorHex: 0x3cff7b,
-      portrait: WINGMAN.portrait,
+    const voicePack = WINGMAN_VOICE_PACKS[ctx.settings?.wingmanMode || 'assault'];
+    emitComms(ctx, voicePack.name, beat.text, {
+      colorHex: voicePack.color,
+      portrait: voicePack.portrait,
       mood: beat.mood,
     });
     return;
@@ -297,7 +311,7 @@ export function setupStory(
   function dispatchWingmanEvent(type: string): void {
     if (!enabled || game.state !== 'playing') return;
     if (eventCdT > 0) return; // 冷却中，跳过本次事件触发
-    wingmanLine(ctx, type as 'kill' | 'player-hit' | undefined);
+    wingmanLine(ctx, type as WingmanEventType | undefined);
     eventCdT = 6; // 事件台词 6 秒内不再因击杀/受击触发
   }
 
@@ -319,12 +333,15 @@ export function setupStory(
       if (bossTimer <= 0) {
         // Boss 战里以 Boss 嘲讽为主，僚机专属台词按概率穿插，
         // 且两者共用一个计时器，避免同一时刻两条通讯挤在一起。
-        const personality = ctx.settings?.wingmanPersonality || 'sweet';
-        const voicePack = WINGMAN_VOICE_PACKS[personality] || WINGMAN_VOICE_PACKS.sweet;
+        const voicePack = WINGMAN_VOICE_PACKS[ctx.settings?.wingmanMode || 'assault'];
         const wingLines = voicePack.bossLines[bossKind >= 0 ? bossKind : 0];
         if (wingLines && wingLines.length > 0 && Math.random() < 0.4) {
           const line = wingLines[Math.floor(Math.random() * wingLines.length)];
-          emitComms(ctx, WINGMAN.name, line, { colorHex: 0x3cff7b, portrait: WINGMAN.portrait, mood: 'battle' });
+          emitComms(ctx, voicePack.name, line, {
+            colorHex: voicePack.color,
+            portrait: voicePack.portrait,
+            mood: 'battle',
+          });
         } else {
           bossTaunt(ctx, bossKind >= 0 ? bossKind : 0);
         }

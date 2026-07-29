@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const RADIUS_BY_KIND = [16, 13, 17, 15, 16, 18];
+const RADIUS_BY_KIND = [17, 16, 18, 16, 17, 19];
 
 // EnemyManager builds a pool of ship/boss/powerup meshes that need a 2D canvas
 // (glow textures). Stub just the builders so the spawn/damage/boss logic runs
