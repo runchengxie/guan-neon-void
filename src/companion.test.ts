@@ -45,7 +45,7 @@ function makeCtx(): RuntimeContext {
     },
     enemies: { list: [], powerups: [] },
     proj: { spawnBullet: vi.fn(() => true) as any },
-    hud: { toast: vi.fn(), el: { companionFill: fill, companion: root } },
+    hud: { toast: vi.fn(), comm: vi.fn(), el: { companionFill: fill, companion: root } },
     settings: { companionMode: 'assault' },
     fx: { ring: vi.fn(), flash: vi.fn(), sparks: vi.fn() },
     audio: { tone: vi.fn(), pickup: vi.fn() },

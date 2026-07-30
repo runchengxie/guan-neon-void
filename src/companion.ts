@@ -4,7 +4,7 @@
 // All three share one durable AI core, upgrades and HP state.
 
 import * as THREE from 'three';
-import { COMPANION_MODE_ORDER, COMPANION_MODE_SPECS } from './companion-modes.js';
+import { COMPANION_MODE_ORDER, COMPANION_MODE_SPECS, type CompanionModeSpec } from './companion-modes.js';
 import { CompanionRepairAura } from './companion-repair-aura.js';
 import { attachCompanionSilhouette, updateCompanionSilhouette } from './companion-silhouettes.js';
 import { setSalvageDropBias } from './drops.js';
@@ -14,6 +14,7 @@ import {
   salvageRecallSpeed,
 } from './salvage-rules.js';
 import { createCompanionShip } from './ships.js';
+import { COMPANION_VOICE_PACKS } from './story-data.js';
 import type { ShipModel } from './types/entities.js';
 import type { EnemyEntity, Powerup, RuntimeContext } from './types/runtime.js';
 import type { CompanionMode } from './types/settings.js';
@@ -164,6 +165,21 @@ export class Companion {
       }
       this.ctx.hud.toast(`${spec.persona} · ${spec.label}化身就位`, spec.color);
       this.ctx.game.onCompanionEvent?.('mode-switch');
+      this.announceIncarnation(mode, spec);
+    }
+  }
+
+  // 切换化身时播放该化身的登场台词，即使剧情总开关 ?story 没开也常驻显示
+  private announceIncarnation(mode: CompanionMode, spec: CompanionModeSpec): void {
+    const pack = COMPANION_VOICE_PACKS[mode];
+    const lines = pack?.lines?.modeSwitch;
+    if (lines && lines.length > 0) {
+      const line = lines[Math.floor(Math.random() * lines.length)];
+      this.ctx.hud.comm(pack.name, line, {
+        colorHex: spec.color,
+        portrait: pack.portrait,
+        mood: 'smile',
+      });
     }
   }
 
@@ -314,6 +330,11 @@ export class Companion {
     if (this.mode !== 'repair') {
       this.repairAura.update(dt, time, this.ctx.player.pos, false);
       return;
+    }
+    // repair 化身自身缓慢回血，与玩家护盾回复同速
+    if (this.hp < this.maxHp) {
+      this.hp = Math.min(this.maxHp, this.hp + REPAIR_SHIELD_REGEN * this.repairMul * dt);
+      this._syncBars();
     }
     const player = this.ctx.player;
     const regenReady = time - player.lastHit > REPAIR_REGEN_DELAY;
