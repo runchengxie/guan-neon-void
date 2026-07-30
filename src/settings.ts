@@ -39,10 +39,13 @@ export const THEME_DEFAULT = 'dark';
 export const WINGMAN_MODES = WINGMAN_MODE_ORDER;
 export const WINGMAN_MODE_DEFAULT: WingmanMode = 'assault';
 
-// Coarse-pointer (touch) devices default to low quality: phone GPUs struggle
-// with MSAA + bloom at native pixel ratio.
-export function detectDefaultQuality({ coarsePointer = false }: { coarsePointer?: boolean } = {}): QualityLevel {
-  return coarsePointer ? 'low' : 'high';
+// Start every new installation at the intended visual quality. Runtime frame
+// sampling can recommend low quality later when a device genuinely struggles,
+// instead of treating every touch screen as weak hardware up front.
+export function detectDefaultQuality(
+  _device: { coarsePointer?: boolean } = {},
+): QualityLevel {
+  return 'high';
 }
 
 export function defaultSettings(quality: QualityLevel = 'high', theme: ThemeLevel = THEME_DEFAULT): Settings {
