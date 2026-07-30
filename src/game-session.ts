@@ -10,7 +10,7 @@ export class GameSession {
   onGameOver: (score: number) => void;
   // 运行时 EnemyManager.spawnBoss 以 (kind, name) 调用，与 runtime.ts 中保持一致。
   onBossSpawn: (kind: number, name?: string) => void;
-  onWingmanEvent: (event: string) => void;
+  onCompanionEvent: (event: string) => void;
   shouldLockPointer: () => boolean;
   state: string;
   score: number;
@@ -29,7 +29,7 @@ export class GameSession {
     onGameOver = (_score: number) => {},
     shouldLockPointer = () => Boolean(true),
     onBossSpawn = (_kind: number, _name?: string) => {},
-    onWingmanEvent = (_event: string) => {},
+    onCompanionEvent = (_event: string) => {},
   }: {
     storage?: Storage;
     autoTest?: boolean;
@@ -37,7 +37,7 @@ export class GameSession {
     onGameOver?: (score: number) => void;
     shouldLockPointer?: () => boolean;
     onBossSpawn?: (kind: number, name?: string) => void;
-    onWingmanEvent?: (event: string) => void;
+    onCompanionEvent?: (event: string) => void;
   } = {}) {
     this.ctx = ctx;
     this.storage = storage;
@@ -45,7 +45,7 @@ export class GameSession {
     this.onMenuHighScore = onMenuHighScore;
     this.onGameOver = onGameOver;
     this.onBossSpawn = onBossSpawn;
-    this.onWingmanEvent = onWingmanEvent;
+    this.onCompanionEvent = onCompanionEvent;
     this.shouldLockPointer = shouldLockPointer;
     this.state = 'menu';
     this.score = 0;

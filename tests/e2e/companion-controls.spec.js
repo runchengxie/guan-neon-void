@@ -36,12 +36,12 @@ test('@smoke touch AI selector cycles, expands, and preserves quick missiles', a
   const ai = page.locator('#touch-ai');
   await expect(ai).toBeVisible();
   await expect(page.locator('.touch-missile')).toHaveCount(0);
-  expect((await page.evaluate(() => globalThis.__NEON_VOID_TEST__.snapshot())).wingmanMode)
+  expect((await page.evaluate(() => globalThis.__NEON_VOID_TEST__.snapshot())).companionMode)
     .toBe('assault');
 
   await ai.tap();
   await page.waitForFunction(
-    () => globalThis.__NEON_VOID_TEST__?.snapshot().wingmanMode === 'repair',
+    () => globalThis.__NEON_VOID_TEST__?.snapshot().companionMode === 'repair',
   );
   await expect(ai).toHaveAttribute('data-mode', 'repair');
 
@@ -55,7 +55,7 @@ test('@smoke touch AI selector cycles, expands, and preserves quick missiles', a
   await page.mouse.up();
   await page.locator('.touch-ai-option[data-mode="salvage"]').click();
   await page.waitForFunction(
-    () => globalThis.__NEON_VOID_TEST__?.snapshot().wingmanMode === 'salvage',
+    () => globalThis.__NEON_VOID_TEST__?.snapshot().companionMode === 'salvage',
   );
   await expect(page.locator('#touch-ai-menu')).toBeHidden();
 
@@ -84,7 +84,7 @@ test('@smoke touch AI selector cycles, expands, and preserves quick missiles', a
 
   await page.keyboard.press('KeyF');
   await page.waitForFunction(
-    () => globalThis.__NEON_VOID_TEST__?.snapshot().wingmanMode === 'assault',
+    () => globalThis.__NEON_VOID_TEST__?.snapshot().companionMode === 'assault',
   );
   expect(errors).toEqual([]);
 });

@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { COMPANION_MODE_SPECS } from './companion-modes.js';
 import type { ShipModel } from './types/entities.js';
-import type { WingmanMode } from './types/settings.js';
+import type { CompanionMode } from './types/settings.js';
 import { neon } from './utils.js';
-import { WINGMAN_MODE_SPECS } from './wingman-modes.js';
 
 const HPI = Math.PI / 2;
 type Vec3 = readonly [number, number, number];
@@ -43,7 +43,7 @@ function mergeParts(parts: THREE.BufferGeometry[], profile: string): SilhouetteA
   edges.forEach((part) => {
     part.dispose();
   });
-  if (!fill || !edge) throw new Error(`Failed to build wingman silhouette: ${profile}`);
+  if (!fill || !edge) throw new Error(`Failed to build companion silhouette: ${profile}`);
   return { fill, edge, profile };
 }
 
@@ -91,15 +91,15 @@ function buildSalvageKit(): SilhouetteAssets {
   ], 'asymmetric-claw');
 }
 
-function buildKit(mode: WingmanMode): SilhouetteAssets {
+function buildKit(mode: CompanionMode): SilhouetteAssets {
   if (mode === 'repair') return buildRepairKit();
   if (mode === 'salvage') return buildSalvageKit();
   return buildAssaultKit();
 }
 
-export function attachWingmanSilhouette(model: ShipModel, mode: WingmanMode): void {
+export function attachCompanionSilhouette(model: ShipModel, mode: CompanionMode): void {
   if (model.userData.silhouetteKit) return;
-  const spec = WINGMAN_MODE_SPECS[mode];
+  const spec = COMPANION_MODE_SPECS[mode];
   const assets = buildKit(mode);
   const fillMaterial = new THREE.MeshBasicMaterial({
     color: new THREE.Color(spec.color).multiplyScalar(0.055),
@@ -112,7 +112,7 @@ export function attachWingmanSilhouette(model: ShipModel, mode: WingmanMode): vo
     toneMapped: false,
   });
   const kit = new THREE.Group();
-  kit.name = `wingman-${assets.profile}`;
+  kit.name = `companion-${assets.profile}`;
   kit.add(
     new THREE.Mesh(assets.fill, fillMaterial),
     new THREE.LineSegments(assets.edge, lineMaterial),
@@ -132,7 +132,7 @@ export function attachWingmanSilhouette(model: ShipModel, mode: WingmanMode): vo
   };
 }
 
-export function updateWingmanSilhouette(model: ShipModel, mode: WingmanMode, time: number): void {
+export function updateCompanionSilhouette(model: ShipModel, mode: CompanionMode, time: number): void {
   const kit = model.userData.silhouetteKit as THREE.Group | undefined;
   if (!kit) return;
   if (mode === 'repair') {

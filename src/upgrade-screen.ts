@@ -1,9 +1,9 @@
+import type { Companion } from './companion.js';
 import { iconSvg } from './icons.js';
 import type { Player } from './player.js';
-import { WINGMAN } from './story-data.js';
+import { ASSAULT } from './story-data.js';
 import type { RuntimeContext } from './types/runtime.js';
-import { applyUpgrade, applyWingmanUpgrade, rollUpgrades, rollWingmanUpgrades, type Upgrade, type WingmanUpgrade } from './upgrades.js';
-import type { Wingman } from './wingman.js';
+import { applyCompanionUpgrade, applyUpgrade, type CompanionUpgrade, rollCompanionUpgrades, rollUpgrades, type Upgrade } from './upgrades.js';
 
 interface UpgradableTarget {
   upStacks: Record<string, number>;
@@ -18,7 +18,7 @@ interface PresentOptions<T extends UpgradableTarget, U extends { id: string; nam
 }
 
 export function createUpgradePresenter(ctx: RuntimeContext, game: RuntimeContext['game'], { autoTest = false }: { autoTest?: boolean } = {}) {
-  // Shared presenter for both the player track and the wingman track.
+  // Shared presenter for both the player track and the companion track.
   // `target` is the entity being upgraded; `roll`/`apply` operate on it.
   function present<T extends UpgradableTarget, U extends { id: string; name: string; desc: string; max: number }>({
     target,
@@ -115,13 +115,13 @@ export function createUpgradePresenter(ctx: RuntimeContext, game: RuntimeContext
     toastColor: 0x00f6ff,
   });
 
-  const showWingmanUpgrades = () => present<Wingman, WingmanUpgrade>({
-    target: ctx.wingman!,
-    roll: rollWingmanUpgrades,
-    apply: applyWingmanUpgrade,
+  const showCompanionUpgrades = () => present<Companion, CompanionUpgrade>({
+    target: ctx.companion!,
+    roll: rollCompanionUpgrades,
+    apply: applyCompanionUpgrade,
     toastColor: 0x39ffa0,
-    toastAvatar: WINGMAN.portrait.smile,
+    toastAvatar: ASSAULT.portrait.smile,
   });
 
-  return { showUpgrades, showWingmanUpgrades };
+  return { showUpgrades, showCompanionUpgrades };
 }

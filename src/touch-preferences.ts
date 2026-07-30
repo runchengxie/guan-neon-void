@@ -1,9 +1,9 @@
-import type { TouchHand, WingmanMode } from './types/settings.js';
+import type { CompanionMode, TouchHand } from './types/settings.js';
 
 export interface TouchControlSettings {
   sensitivity: number;
   alwaysFire: boolean;
-  wingmanMode?: WingmanMode;
+  companionMode?: CompanionMode;
   touchHand?: TouchHand;
   touchButtonScale?: number;
   touchButtonOpacity?: number;

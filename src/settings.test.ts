@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  COMPANION_MODE_DEFAULT,
   clampSensitivity,
   clampTouchButtonOpacity,
   clampTouchButtonScale,
@@ -12,7 +13,6 @@ import {
   SENSITIVITY_MIN,
   SETTINGS_KEY,
   saveSettings,
-  WINGMAN_MODE_DEFAULT,
 } from './settings';
 
 function createStorage(initial = {}): any {
@@ -42,7 +42,7 @@ describe('defaultSettings', () => {
       touchButtonOpacity: 1,
       quality: 'low',
       theme: 'dark',
-      wingmanMode: 'assault',
+      companionMode: 'assault',
     });
   });
 
@@ -89,12 +89,12 @@ describe('normalizeSettings', () => {
         touchButtonOpacity: 1,
         quality: 'low',
         theme: 'dark',
-        wingmanMode: WINGMAN_MODE_DEFAULT,
+        companionMode: COMPANION_MODE_DEFAULT,
       });
     expect(normalizeSettings(null)).toEqual(defaultSettings());
     expect(normalizeSettings({ quality: 'ultra' }).quality).toBe('high');
-    expect(normalizeSettings({ wingmanMode: 'repair' }).wingmanMode).toBe('repair');
-    expect(normalizeSettings({ wingmanMode: 'unknown' }).wingmanMode).toBe('assault');
+    expect(normalizeSettings({ companionMode: 'repair' }).companionMode).toBe('repair');
+    expect(normalizeSettings({ companionMode: 'unknown' }).companionMode).toBe('assault');
     expect(normalizeSettings({
       touchHand: 'left',
       touchButtonScale: 9,
@@ -108,8 +108,8 @@ describe('normalizeSettings', () => {
   });
 
   it('migrates the old voice-only setting into the closest tactical mode', () => {
-    expect(normalizeSettings({ wingmanPersonality: 'sweet' }).wingmanMode).toBe('assault');
-    expect(normalizeSettings({ wingmanPersonality: 'classic' }).wingmanMode).toBe('salvage');
+    expect(normalizeSettings({ companionPersonality: 'sweet' }).companionMode).toBe('assault');
+    expect(normalizeSettings({ companionPersonality: 'classic' }).companionMode).toBe('salvage');
   });
 
   it('respects provided defaults for missing fields', () => {
@@ -130,7 +130,7 @@ describe('loadSettings / saveSettings', () => {
       touchButtonOpacity: 1,
       quality: 'low',
       theme: 'dark',
-      wingmanMode: 'assault',
+      companionMode: 'assault',
     });
   });
 
@@ -146,7 +146,7 @@ describe('loadSettings / saveSettings', () => {
         touchButtonOpacity: 1,
         quality: 'high',
         theme: 'dark',
-        wingmanMode: 'assault',
+        companionMode: 'assault',
       });
   });
 

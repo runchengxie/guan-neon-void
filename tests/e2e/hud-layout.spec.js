@@ -212,7 +212,7 @@ test('mobile settings: AI and touch layout controls fit, persist, and mirror saf
       '.touch-hand-btn[data-touch-hand="left"]',
       '#set-touch-size',
       '#set-touch-opacity',
-      '.wingman-mode-btn[data-wingman-mode="assault"]',
+      '.companion-mode-btn[data-companion-mode="assault"]',
       '#btn-settings-back',
     ]) {
       const box = await page.locator(selector).boundingBox();
@@ -221,8 +221,8 @@ test('mobile settings: AI and touch layout controls fit, persist, and mirror saf
       expect(box.y + box.height).toBeLessThanOrEqual(viewport.height);
     }
 
-    const assault = page.locator('.wingman-mode-btn[data-wingman-mode="assault"]');
-    const salvage = page.locator('.wingman-mode-btn[data-wingman-mode="salvage"]');
+    const assault = page.locator('.companion-mode-btn[data-companion-mode="assault"]');
+    const salvage = page.locator('.companion-mode-btn[data-companion-mode="salvage"]');
     if (index === 0) {
       await expect(assault).toHaveClass(/active/);
       await salvage.click();
@@ -243,14 +243,14 @@ test('mobile settings: AI and touch layout controls fit, persist, and mirror saf
   }
 
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('neonvoid.settings')));
-  expect(stored.wingmanMode).toBe('salvage');
+  expect(stored.companionMode).toBe('salvage');
   expect(stored.touchHand).toBe('left');
   expect(stored.touchButtonScale).toBe(1.15);
   expect(stored.touchButtonOpacity).toBe(0.65);
 
   await page.reload();
   await page.locator('#btn-settings').click();
-  await expect(page.locator('.wingman-mode-btn[data-wingman-mode="salvage"]')).toHaveClass(/active/);
+  await expect(page.locator('.companion-mode-btn[data-companion-mode="salvage"]')).toHaveClass(/active/);
   await expect(page.locator('.touch-hand-btn[data-touch-hand="left"]')).toHaveClass(/active/);
   await expect(page.locator('#set-touch-size')).toHaveValue('1.15');
   await expect(page.locator('#set-touch-opacity')).toHaveValue('0.65');

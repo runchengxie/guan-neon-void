@@ -1,24 +1,24 @@
+import { COMPANION_MODE_ORDER, COMPANION_MODE_SPECS, nextCompanionMode } from './companion-modes.js';
 import type { RuntimeContext } from './types/runtime.js';
-import type { WingmanMode } from './types/settings.js';
-import { nextWingmanMode, WINGMAN_MODE_ORDER, WINGMAN_MODE_SPECS } from './wingman-modes.js';
+import type { CompanionMode } from './types/settings.js';
 
-export interface WingmanTouchSettings {
-  wingmanMode?: WingmanMode;
+export interface CompanionTouchSettings {
+  companionMode?: CompanionMode;
 }
 
 const HOLD_DELAY = 0.32;
 const REPAIR_COOLDOWN = 38;
 
-export class TouchWingmanSelector {
+export class TouchCompanionSelector {
   private ctx: RuntimeContext;
   private doc: Document;
-  private settings: WingmanTouchSettings;
-  private onMode: (mode: WingmanMode) => void;
+  private settings: CompanionTouchSettings;
+  private onMode: (mode: CompanionMode) => void;
   button!: HTMLButtonElement;
   portrait!: HTMLSpanElement;
   label!: HTMLSpanElement;
   menu!: HTMLDivElement;
-  options: Partial<Record<WingmanMode, HTMLButtonElement>>;
+  options: Partial<Record<CompanionMode, HTMLButtonElement>>;
   private pointerId: number | null;
   private holdT: number;
   private pointerX: number;
@@ -28,8 +28,8 @@ export class TouchWingmanSelector {
   constructor(
     ctx: RuntimeContext,
     doc: Document,
-    settings: WingmanTouchSettings,
-    onMode: (mode: WingmanMode) => void,
+    settings: CompanionTouchSettings,
+    onMode: (mode: CompanionMode) => void,
   ) {
     this.ctx = ctx;
     this.doc = doc;
@@ -60,13 +60,13 @@ export class TouchWingmanSelector {
     this.menu = this.doc.createElement('div');
     this.menu.id = 'touch-ai-menu';
     this.menu.className = 'touch-ai-menu hidden';
-    for (const mode of WINGMAN_MODE_ORDER) this.addOption(mode);
+    for (const mode of COMPANION_MODE_ORDER) this.addOption(mode);
     root.appendChild(this.menu);
     this.syncUi();
   }
 
-  private addOption(mode: WingmanMode): void {
-    const spec = WINGMAN_MODE_SPECS[mode];
+  private addOption(mode: CompanionMode): void {
+    const spec = COMPANION_MODE_SPECS[mode];
     const option = this.doc.createElement('button');
     option.type = 'button';
     option.className = `touch-ai-option touch-ai-${mode}`;
@@ -88,7 +88,7 @@ export class TouchWingmanSelector {
 
   private bindButton(): void {
     this.button.addEventListener('pointerdown', (event) => {
-      if (!this.hasWingmanSession()) return;
+      if (!this.hasCompanionSession()) return;
       event.preventDefault();
       this.pointerId = event.pointerId;
       this.holdT = 0;
@@ -116,7 +116,7 @@ export class TouchWingmanSelector {
         this.choose(draggedMode);
         this.closeMenu();
       } else if (!wasOpen) {
-        this.choose(nextWingmanMode(this.currentMode()));
+        this.choose(nextCompanionMode(this.currentMode()));
       }
     });
     this.button.addEventListener('pointercancel', (event) => {
@@ -137,29 +137,29 @@ export class TouchWingmanSelector {
     }
   }
 
-  private currentMode(): WingmanMode {
-    const wingman = this.ctx.wingman;
-    if (this.hasWingmanSession() && wingman?.mode) return wingman.mode;
-    return this.settings.wingmanMode ?? this.ctx.settings?.wingmanMode ?? 'assault';
+  private currentMode(): CompanionMode {
+    const companion = this.ctx.companion;
+    if (this.hasCompanionSession() && companion?.mode) return companion.mode;
+    return this.settings.companionMode ?? this.ctx.settings?.companionMode ?? 'assault';
   }
 
-  private hasWingmanSession(): boolean {
-    const wingman = this.ctx.wingman;
+  private hasCompanionSession(): boolean {
+    const companion = this.ctx.companion;
     return this.ctx.game.state === 'playing'
-      && (!!this.ctx.story?.enabled || !!wingman && (wingman.alive || wingman.respawnT > 0));
+      && (!!this.ctx.story?.enabled || !!companion && (companion.alive || companion.respawnT > 0));
   }
 
-  private choose(mode: WingmanMode): void {
-    const wingman = this.ctx.wingman;
-    // During combat the live Wingman instance is authoritative. Apply the runtime
+  private choose(mode: CompanionMode): void {
+    const companion = this.ctx.companion;
+    // During combat the live Companion instance is authoritative. Apply the runtime
     // switch before persisting UI settings so a stale saved value cannot suppress
     // hot swap through main.ts's equality guard.
-    if (this.hasWingmanSession() && wingman?.mode !== mode) {
-      wingman?.setMode?.(mode, { announce: true });
+    if (this.hasCompanionSession() && companion?.mode !== mode) {
+      companion?.setMode?.(mode, { announce: true });
     }
     this.onMode(mode);
-    if (this.settings.wingmanMode !== undefined && this.settings.wingmanMode !== mode) {
-      this.settings.wingmanMode = mode;
+    if (this.settings.companionMode !== undefined && this.settings.companionMode !== mode) {
+      this.settings.companionMode = mode;
     }
     this.syncUi();
   }
@@ -183,10 +183,10 @@ export class TouchWingmanSelector {
     for (const option of Object.values(this.options)) option?.classList.remove('hovered');
   }
 
-  private findDraggedMode(): WingmanMode | null {
-    let selected: WingmanMode | null = null;
+  private findDraggedMode(): CompanionMode | null {
+    let selected: CompanionMode | null = null;
     let best = 56 * 56;
-    for (const mode of WINGMAN_MODE_ORDER) {
+    for (const mode of COMPANION_MODE_ORDER) {
       const option = this.options[mode];
       if (!option) continue;
       const rect = option.getBoundingClientRect();
@@ -203,7 +203,7 @@ export class TouchWingmanSelector {
 
   private updateDragSelection(): void {
     const selected = this.findDraggedMode();
-    for (const mode of WINGMAN_MODE_ORDER) {
+    for (const mode of COMPANION_MODE_ORDER) {
       this.options[mode]?.classList.toggle('hovered', mode === selected);
     }
   }
@@ -211,19 +211,19 @@ export class TouchWingmanSelector {
   private syncUi(): void {
     if (!this.button) return;
     const mode = this.currentMode();
-    const spec = WINGMAN_MODE_SPECS[mode];
+    const spec = COMPANION_MODE_SPECS[mode];
     this.button.dataset.mode = mode;
     this.button.style.setProperty('--ai-color', `#${spec.color.toString(16).padStart(6, '0')}`);
     this.portrait.style.backgroundImage = `url("${spec.portrait}")`;
     this.label.textContent = spec.label;
     this.button.title = `${spec.persona} · ${spec.label}（轻触轮换，长按选择）`;
-    for (const optionMode of WINGMAN_MODE_ORDER) {
+    for (const optionMode of COMPANION_MODE_ORDER) {
       this.options[optionMode]?.classList.toggle('active', optionMode === mode);
     }
   }
 
   update(dt: number): void {
-    const available = this.hasWingmanSession();
+    const available = this.hasCompanionSession();
     this.button?.classList.toggle('hidden', !available);
     if (!available) {
       if (this.pointerId !== null) this.finishPointer(this.pointerId);
@@ -236,7 +236,7 @@ export class TouchWingmanSelector {
     }
     this.syncUi();
     const ready = this.currentMode() === 'repair'
-      ? Math.min(Math.max(1 - (this.ctx.wingman?.repairT ?? 0) / REPAIR_COOLDOWN, 0), 1)
+      ? Math.min(Math.max(1 - (this.ctx.companion?.repairT ?? 0) / REPAIR_COOLDOWN, 0), 1)
       : 1;
     this.button?.style.setProperty('--ai-ready-angle', `${ready * 360}deg`);
   }

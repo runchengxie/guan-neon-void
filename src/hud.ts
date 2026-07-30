@@ -53,7 +53,7 @@ export class HUD {
       banner: $('banner'), bannerMain: $('banner-main'), bannerSub: $('banner-sub'),
       warning: $('warning'), missileWarn: $('missile-warn'),
       hpFill: $('hp-fill'), shieldFill: $('shield-fill'), energyFill: $('energy-fill'),
-      wingman: $('wingman'), wingmanFill: $('wingman-fill'),
+      companion: $('companion'), companionFill: $('companion-fill'),
       missiles: $('ui-missiles'), power: $('ui-power'),
       wpnPulse: $('wpn-pulse'), wpnMissile: $('wpn-missile'), wpnLaser: $('wpn-laser'),
       dashCd: $('dash-cd'), novaCd: $('nova-cd'), flareCd: $('flare-cd'),

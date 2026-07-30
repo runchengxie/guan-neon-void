@@ -1,12 +1,12 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 
-// The wingman builds a ship mesh; stub the builder so the logic runs headless.
+// The companion builds a ship mesh; stub the builder so the logic runs headless.
 vi.mock('./ships.js', async (importActual: any) => {
   const actual = await importActual() as any;
   return {
     ...actual,
-    createWingmanShip: (mode: string) => {
+    createCompanionShip: (mode: string) => {
       const g = new THREE.Group();
       g.userData = {
         mode,
@@ -19,8 +19,8 @@ vi.mock('./ships.js', async (importActual: any) => {
   };
 });
 
+import { Companion } from './companion.js';
 import type { RuntimeContext } from './types/runtime.js';
-import { Wingman } from './wingman.js';
 
 function makeCtx(): RuntimeContext {
   const fill = { style: {} };
@@ -29,7 +29,7 @@ function makeCtx(): RuntimeContext {
     querySelector: vi.fn(() => ({ textContent: '' })),
     classList: { add: vi.fn(), remove: vi.fn() },
   };
-  // 测试只用到 Wingman 实际访问的字段，其余用断言省略（headless mock）。
+  // 测试只用到 Companion 实际访问的字段，其余用断言省略（headless mock）。
   return {
     scene: { add: vi.fn() },
     player: {
@@ -45,22 +45,22 @@ function makeCtx(): RuntimeContext {
     },
     enemies: { list: [], powerups: [] },
     proj: { spawnBullet: vi.fn(() => true) as any },
-    hud: { toast: vi.fn(), el: { wingmanFill: fill, wingman: root } },
-    settings: { wingmanMode: 'assault' },
+    hud: { toast: vi.fn(), el: { companionFill: fill, companion: root } },
+    settings: { companionMode: 'assault' },
     fx: { ring: vi.fn(), flash: vi.fn(), sparks: vi.fn() },
     audio: { tone: vi.fn(), pickup: vi.fn() },
-    game: { onWingmanEvent: vi.fn() },
+    game: { onCompanionEvent: vi.fn() },
   } as unknown as RuntimeContext;
 }
 
-describe('Wingman', () => {
+describe('Companion', () => {
   it('spawn shows the HUD bar and positions near the player', () => {
     const ctx = makeCtx();
-    const w = new Wingman(ctx);
+    const w = new Companion(ctx);
     w.spawn();
     expect(w.alive).toBe(true);
     expect(w.hp).toBe(w.maxHp);
-    expect(ctx.hud.el.wingman.classList.remove).toHaveBeenCalledWith('hidden');
+    expect(ctx.hud.el.companion.classList.remove).toHaveBeenCalledWith('hidden');
     // ship placed at player.pos + FORM_OFFSET, so it is off the player
     expect(w.pos.length()).toBeGreaterThan(0);
   });
@@ -70,7 +70,7 @@ describe('Wingman', () => {
     ctx.enemies.list = [
       { active: true, pos: new THREE.Vector3(0, 0, -50), vel: new THREE.Vector3(), isBoss: false } as any,
     ];
-    const w = new Wingman(ctx);
+    const w = new Companion(ctx);
     w.spawn();
     for (let i = 0; i < 20; i++) w.update(0.1, 0); // exceed the fire cooldown
     expect(ctx.proj.spawnBullet).toHaveBeenCalled();
@@ -85,7 +85,7 @@ describe('Wingman', () => {
 
   it('switches incarnation without resetting HP or upgrades', () => {
     const ctx = makeCtx();
-    const w = new Wingman(ctx);
+    const w = new Companion(ctx);
     w.spawn();
     w.hp = 47;
     w.upStacks.damage = 3;
@@ -100,14 +100,14 @@ describe('Wingman', () => {
     expect(w.models.assault!.visible).toBe(false);
     w.update(0.5, 0.8);
     expect(w.models.repair!.scale.x).toBe(1);
-    expect(ctx.game.onWingmanEvent).toHaveBeenCalledWith('mode-switch');
+    expect(ctx.game.onCompanionEvent).toHaveBeenCalledWith('mode-switch');
   });
 });
 
-describe('Wingman support roles', () => {
+describe('Companion support roles', () => {
   it('normalizes cached models when a run resets during reconstruction', () => {
     const ctx = makeCtx();
-    const w = new Wingman(ctx);
+    const w = new Companion(ctx);
     w.spawn();
     w.setMode('repair');
     w.update(0.12, 0.12);
@@ -120,7 +120,7 @@ describe('Wingman support roles', () => {
 
   it('repair mode restores bounded shield and hull on cooldown', () => {
     const ctx = makeCtx();
-    const w = new Wingman(ctx);
+    const w = new Companion(ctx);
     w.spawn();
     w.setMode('repair');
     w.update(0.8, 0.8);
@@ -132,12 +132,12 @@ describe('Wingman support roles', () => {
     expect(ctx.player.hp).toBe(50);
     expect(ctx.player.shield).toBe(48);
     expect(w.repairT).toBeGreaterThan(30);
-    expect(ctx.game.onWingmanEvent).toHaveBeenCalledWith('repair');
+    expect(ctx.game.onCompanionEvent).toHaveBeenCalledWith('repair');
   });
 
   it('repair mode accelerates shield recovery after the hit delay', () => {
     const ctx = makeCtx();
-    const w = new Wingman(ctx);
+    const w = new Companion(ctx);
     w.spawn();
     w.setMode('repair');
     w.update(0.8, 0.8);
@@ -151,7 +151,7 @@ describe('Wingman support roles', () => {
 
   it('salvage mode magnetizes and collects a nearby powerup', () => {
     const ctx = makeCtx();
-    const w = new Wingman(ctx);
+    const w = new Companion(ctx);
     w.spawn();
     w.setMode('salvage');
     w.update(0.8, 0.8);
@@ -168,7 +168,7 @@ describe('Wingman support roles', () => {
     w.update(0.1, 0);
     expect(powerup.active).toBe(false);
     expect(ctx.player.applyPowerup).toHaveBeenCalledWith('S');
-    expect(ctx.game.onWingmanEvent).toHaveBeenCalledWith('salvage');
+    expect(ctx.game.onCompanionEvent).toHaveBeenCalledWith('salvage');
   });
 
   it('keeps repair and salvage support-only while assault owns all gunfire', () => {
@@ -176,7 +176,7 @@ describe('Wingman support roles', () => {
     ctx.enemies.list = [
       { active: true, pos: new THREE.Vector3(0, 0, -50), vel: new THREE.Vector3(), isBoss: false } as any,
     ];
-    const w = new Wingman(ctx);
+    const w = new Companion(ctx);
     w.spawn();
     w.setMode('repair');
     w.update(0.8, 0.8);
@@ -196,13 +196,13 @@ describe('Wingman support roles', () => {
 
   it('hides itself when shot down and respawns after the timer', () => {
     const ctx = makeCtx();
-    const w = new Wingman(ctx);
+    const w = new Companion(ctx);
     w.spawn();
     w.hp = 0;
     w.update(0.1, 0);
     expect(w.alive).toBe(false);
     expect(w.respawnT).toBeGreaterThan(0);
-    expect(ctx.hud.el.wingman.classList.add).toHaveBeenCalledWith('hidden');
+    expect(ctx.hud.el.companion.classList.add).toHaveBeenCalledWith('hidden');
     for (let i = 0; i < 200; i++) w.update(0.1, 0); // > respawn window
     expect(w.alive).toBe(true);
   });

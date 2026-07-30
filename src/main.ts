@@ -2,6 +2,8 @@ import { registerSW } from 'virtual:pwa-register';
 import * as THREE from 'three';
 import { AudioSys } from './audio.js';
 import { AutotestController } from './autotest.js';
+import { Companion } from './companion.js';
+import { COMPANION_MODE_SPECS, nextCompanionMode } from './companion-modes.js';
 import { type ControlMode, detectDefaultMode, loadControlMode, saveControlMode } from './control-mode.js';
 import { Effects } from './effects.js';
 import { EnemyManager } from './enemies';
@@ -40,11 +42,9 @@ import { setupStory } from './story.js';
 import { TouchControls } from './touch-controls.js';
 import type { PlayerWeapon } from './types/entities';
 import type { RuntimeContext } from './types/runtime';
-import type { QualityLevel, ThemeLevel, TouchHand, WingmanMode } from './types/settings';
+import type { CompanionMode, QualityLevel, ThemeLevel, TouchHand } from './types/settings';
 import { createUpgradePresenter } from './upgrade-screen.js';
 import { clamp } from './utils.js';
-import { Wingman } from './wingman.js';
-import { nextWingmanMode, WINGMAN_MODE_SPECS } from './wingman-modes.js';
 
 registerSW({ immediate: true });
 
@@ -122,7 +122,7 @@ ctx.proj = new Projectiles(ctx);
 ctx.enemies = new EnemyManager(ctx);
 ctx.player = new Player(ctx);
 ctx.hud = new HUD(ctx);
-ctx.wingman = new Wingman(ctx);
+ctx.companion = new Companion(ctx);
 ctx.enemies.reset();
 
 /* ---------------- story mode (visual-novel overlay) ---------------- */
@@ -132,23 +132,23 @@ const storyEnabled = runtime.story ?? !(runtime.e2e || runtime.autotest);
 const story = setupStory(ctx, game, { enabled: storyEnabled });
 ctx.story = story;
 
-/* ---------------- wingman (story-mode companion) ---------------- */
-// Story mode spawns a friendly AI wingman that fights alongside the player.
+/* ---------------- companion (story-mode companion) ---------------- */
+// Story mode spawns a friendly AI companion that fights alongside the player.
 // We hook start/toMenu so the companion follows the run lifecycle and resets
 // cleanly back to the menu. Non-story runs never spawn it.
 const _origStart = game.start.bind(game);
 game.start = () => {
   _origStart();
-  if (ctx.wingman && story?.enabled) ctx.wingman.spawn();
+  if (ctx.companion && story?.enabled) ctx.companion.spawn();
 };
 const _origToMenu = game.toMenu.bind(game);
 game.toMenu = () => {
-  if (ctx.wingman) ctx.wingman.reset();
+  if (ctx.companion) ctx.companion.reset();
   _origToMenu();
 };
 const _origFinishGameOver = game.finishGameOver.bind(game);
 game.finishGameOver = () => {
-  if (ctx.wingman) ctx.wingman.reset();
+  if (ctx.companion) ctx.companion.reset();
   _origFinishGameOver();
 };
 
@@ -391,14 +391,14 @@ function syncSettingsUi() {
   for (const button of document.querySelectorAll<HTMLButtonElement>('.seg-btn')) {
     button.classList.toggle('active', button.dataset.quality === settings.quality);
   }
-  for (const button of document.querySelectorAll<HTMLButtonElement>('.wingman-mode-btn')) {
-    button.classList.toggle('active', button.dataset.wingmanMode === settings.wingmanMode);
+  for (const button of document.querySelectorAll<HTMLButtonElement>('.companion-mode-btn')) {
+    button.classList.toggle('active', button.dataset.companionMode === settings.companionMode);
   }
   for (const button of document.querySelectorAll<HTMLButtonElement>('.touch-hand-btn')) {
     button.classList.toggle('active', button.dataset.touchHand === settings.touchHand);
   }
-  const wingmanNote = $('wingman-mode-note');
-  if (wingmanNote) wingmanNote.textContent = WINGMAN_MODE_SPECS[settings.wingmanMode].description;
+  const companionNote = $('companion-mode-note');
+  if (companionNote) companionNote.textContent = COMPANION_MODE_SPECS[settings.companionMode].description;
 }
 
 function openSettings(from: string) {
@@ -436,25 +436,25 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('.seg-btn')) {
   });
 }
 
-function applyWingmanMode(mode: WingmanMode, announce = true): void {
-  if (settings.wingmanMode === mode) return;
-  settings.wingmanMode = mode;
+function applyCompanionMode(mode: CompanionMode, announce = true): void {
+  if (settings.companionMode === mode) return;
+  settings.companionMode = mode;
   ctx.audio.tone({ type: 'square', f0: 720, f1: 1040, dur: 0.08, vol: 0.06 });
   saveSettings(localStorage, settings);
   syncSettingsUi();
-  ctx.wingman?.setMode(mode, { announce });
+  ctx.companion?.setMode(mode, { announce });
 }
 
-for (const button of document.querySelectorAll<HTMLButtonElement>('.wingman-mode-btn')) {
+for (const button of document.querySelectorAll<HTMLButtonElement>('.companion-mode-btn')) {
   button.addEventListener('click', () => {
-    applyWingmanMode(button.dataset.wingmanMode as WingmanMode);
+    applyCompanionMode(button.dataset.companionMode as CompanionMode);
   });
 }
 
 /* ---------------- control mode: desktop keyboard/mouse vs touch overlay ---------------- */
 const touch = new TouchControls(ctx, {
   onPause: pauseGame,
-  onWingmanMode: (mode) => applyWingmanMode(mode),
+  onCompanionMode: (mode) => applyCompanionMode(mode),
   settings,
 });
 
@@ -541,7 +541,7 @@ for (const [id, weapon] of [
 }
 
 /* ---------------- upgrade picks ---------------- */
-const { showUpgrades, showWingmanUpgrades } = createUpgradePresenter(ctx, game, { autoTest: runtime.autotest });
+const { showUpgrades, showCompanionUpgrades } = createUpgradePresenter(ctx, game, { autoTest: runtime.autotest });
 
 window.addEventListener('keydown', (e: KeyboardEvent) => {
   if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return; // typing a nickname or feedback
@@ -551,7 +551,7 @@ window.addEventListener('keydown', (e: KeyboardEvent) => {
     if (game.state !== 'menu') ctx.hud.toast(muted ? '静音' : '声音开启', 0x88ccff);
   }
   if (e.code === 'KeyF' && !e.repeat && game.state === 'playing' && story?.enabled) {
-    applyWingmanMode(nextWingmanMode(settings.wingmanMode));
+    applyCompanionMode(nextCompanionMode(settings.companionMode));
   }
   if (e.code === 'Enter'
     && (game.state === 'menu' || game.state === 'gameover')
@@ -586,7 +586,7 @@ if (runtime.e2e) {
       controlMode,
       locked: document.pointerLockElement === renderer.domElement,
       weapon: ctx.player.weapon,
-      wingmanMode: settings.wingmanMode,
+      companionMode: settings.companionMode,
       quickMissileHeld: ctx.input.btn(2),
       aiSelectorOpen: touch.gameplayTimeScale < 1,
       upgradeVisible: !ctx.hud.el.upgrade.classList.contains('hidden'),
@@ -642,9 +642,9 @@ renderer.setAnimationLoop(() => {
     ctx.dt = dt;
     if (game.pendingUpgrade && state === 'playing' && ctx.enemies.state === 'intermission') {
       game.pendingUpgrade = false;
-      const canWingman = !!(ctx.wingman && story?.enabled);
-      if (canWingman && upgradeToggle) {
-        showWingmanUpgrades();
+      const canCompanion = !!(ctx.companion && story?.enabled);
+      if (canCompanion && upgradeToggle) {
+        showCompanionUpgrades();
       } else {
         showUpgrades();
       }
@@ -659,7 +659,7 @@ renderer.setAnimationLoop(() => {
     ctx.env.update(dt, ctx.time);
     ctx.fx.update(dt, ctx.time);
     ctx.player.updateCamera(rdt);
-    if (ctx.wingman) ctx.wingman.update(dt, ctx.time);
+    if (ctx.companion) ctx.companion.update(dt, ctx.time);
     ctx.hud.update(rdt);
   } else if (state === 'gameover' || state === 'paused' || state === 'upgrade' || state === 'story') {
     // ambient world only

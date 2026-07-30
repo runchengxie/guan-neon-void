@@ -4,7 +4,7 @@
 
 export type QualityLevel = 'high' | 'low';
 export type ThemeLevel = 'dark' | 'light';
-export type WingmanMode = 'assault' | 'repair' | 'salvage';
+export type CompanionMode = 'assault' | 'repair' | 'salvage';
 export type TouchHand = 'right' | 'left';
 
 export interface Settings {
@@ -21,5 +21,5 @@ export interface Settings {
   quality: QualityLevel;
   theme: ThemeLevel;
   /** Active AI tactical incarnation. Each mode changes ability, model and radio persona. */
-  wingmanMode: WingmanMode;
+  companionMode: CompanionMode;
 }

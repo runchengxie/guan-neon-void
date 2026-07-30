@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { TouchWingmanSelector } from './touch-wingman-selector.js';
-import type { WingmanMode } from './types/settings.js';
+import { TouchCompanionSelector } from './touch-companion-selector.js';
+import type { CompanionMode } from './types/settings.js';
 
 function makeElement() {
   const listeners: Record<string, Array<(event: any) => void>> = {};
@@ -46,7 +46,7 @@ function makeDocument() {
   } as unknown as Document;
 }
 
-function tap(selector: TouchWingmanSelector): void {
+function tap(selector: TouchCompanionSelector): void {
   const button = selector.button as any;
   button.dispatch('pointerdown', {
     pointerId: 1,
@@ -57,27 +57,27 @@ function tap(selector: TouchWingmanSelector): void {
   button.dispatch('pointerup', { pointerId: 1 });
 }
 
-function buildSelector(settingsMode: WingmanMode, runtimeMode: WingmanMode) {
-  const settings: { wingmanMode: WingmanMode } = { wingmanMode: settingsMode };
+function buildSelector(settingsMode: CompanionMode, runtimeMode: CompanionMode) {
+  const settings: { companionMode: CompanionMode } = { companionMode: settingsMode };
   let ctx: any;
-  const setMode = vi.fn((mode: WingmanMode) => {
-    ctx.wingman.mode = mode;
+  const setMode = vi.fn((mode: CompanionMode) => {
+    ctx.companion.mode = mode;
   });
   ctx = {
     settings,
     game: { state: 'playing' },
     story: { enabled: true },
-    wingman: { alive: true, respawnT: 0, repairT: 0, mode: runtimeMode, setMode },
+    companion: { alive: true, respawnT: 0, repairT: 0, mode: runtimeMode, setMode },
   };
-  const onMode = vi.fn((mode: WingmanMode) => {
-    settings.wingmanMode = mode;
+  const onMode = vi.fn((mode: CompanionMode) => {
+    settings.companionMode = mode;
   });
-  const selector = new TouchWingmanSelector(ctx, makeDocument(), settings, onMode);
+  const selector = new TouchCompanionSelector(ctx, makeDocument(), settings, onMode);
   selector.build(makeElement() as any, makeElement() as any);
   return { ctx, onMode, selector, setMode, settings };
 }
 
-describe('TouchWingmanSelector', () => {
+describe('TouchCompanionSelector', () => {
   it('applies the live runtime switch before persisting the setting', () => {
     const { ctx, onMode, selector, setMode, settings } = buildSelector('assault', 'assault');
 
@@ -85,8 +85,8 @@ describe('TouchWingmanSelector', () => {
 
     expect(setMode).toHaveBeenCalledWith('repair', { announce: true });
     expect(onMode).toHaveBeenCalledWith('repair');
-    expect(settings.wingmanMode).toBe('repair');
-    expect(ctx.wingman.mode).toBe('repair');
+    expect(settings.companionMode).toBe('repair');
+    expect(ctx.companion.mode).toBe('repair');
   });
 
   it('uses the live incarnation when saved settings are stale', () => {
@@ -97,8 +97,8 @@ describe('TouchWingmanSelector', () => {
     // The runtime was assault, so the next incarnation must be repair. Reading the
     // stale setting would incorrectly skip ahead to salvage and keep the bug alive.
     expect(setMode).toHaveBeenCalledWith('repair', { announce: true });
-    expect(ctx.wingman.mode).toBe('repair');
-    expect(settings.wingmanMode).toBe('repair');
+    expect(ctx.companion.mode).toBe('repair');
+    expect(settings.companionMode).toBe('repair');
     expect(selector.button.dataset.mode).toBe('repair');
   });
 });

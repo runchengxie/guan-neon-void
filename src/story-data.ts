@@ -2,11 +2,11 @@
 // 序章、章节通讯和结尾共同组成一段短战役。
 
 import type { PortraitMap } from './types/entities.js';
-import type { WingmanMode } from './types/settings.js';
+import type { CompanionMode } from './types/settings.js';
 
-type WingmanMood = 'serious' | 'neutral' | 'smile' | 'battle' | 'kill' | 'playerHit';
-type WingmanEvent = 'modeSwitch' | 'repair' | 'salvage';
-type WingmanLines = Record<WingmanMood, string[]> & Partial<Record<WingmanEvent, string[]>>;
+type CompanionMood = 'serious' | 'neutral' | 'smile' | 'battle' | 'kill' | 'playerHit';
+type CompanionEvent = 'modeSwitch' | 'repair' | 'salvage';
+type CompanionLines = Record<CompanionMood, string[]> & Partial<Record<CompanionEvent, string[]>>;
 
 interface StoryBeat {
   name: string;
@@ -31,17 +31,17 @@ interface EpilogueData {
   text: string;
 }
 
-interface WingmanData {
+interface CompanionData {
   name: string;
   portrait: PortraitMap;
-  lines: WingmanLines;
+  lines: CompanionLines;
 }
 
 export interface ChapterComm {
-  speaker: 'navigator' | 'wingman';
+  speaker: 'navigator' | 'companion';
   mood: keyof PortraitMap;
   text: string;
-  byMode?: Partial<Record<WingmanMode, string>>;
+  byMode?: Partial<Record<CompanionMode, string>>;
 }
 
 export const PROLOGUE: PrologueData = {
@@ -56,10 +56,10 @@ export const PROLOGUE: PrologueData = {
   text: '欢迎回到舰桥，舰长。边境航标一夜之间全灭了。最先收到的三段通讯，分别来自一只青蛙、一只鸭子和一只珠颈斑鸠。更深处还有三个身份不明的信号。',
   beats: [
     { name: '强袭化身 · 星羽', mood: 'smile', text: '星羽母核已接管无人僚机。现在是强袭化身，修复和回收人格也都在云端待命！', portrait: {
-      neutral: '/story/wingman-neutral-v4.webp',
-      smile: '/story/wingman-smile-v4.webp',
-      serious: '/story/wingman-serious-v4.webp',
-      battle: '/story/wingman-battle-v4.webp',
+      neutral: '/story/companion-neutral-v4.webp',
+      smile: '/story/companion-smile-v4.webp',
+      serious: '/story/companion-serious-v4.webp',
+      battle: '/story/companion-battle-v4.webp',
     } },
     { name: '领航员 · 星', mood: 'serious', text: '沿着航标穿过六道封锁。先弄清六位首领守在这里的原因，再去黑洞附近寻找母巢。' },
   ],
@@ -79,17 +79,17 @@ export const EPILOGUE: EpilogueData = {
 
 // 僚机无线电会在战斗中随机出现，不会暂停游戏。
 // 星羽是无人僚机的智能驾驶人格。通讯形象、声音和衣着都由她自行选择。
-export const WINGMAN: WingmanData = {
+export const ASSAULT: CompanionData = {
   name: '强袭化身 · 星羽',
   portrait: {
-    neutral: '/story/wingman-neutral-v4.webp',
-    smile: '/story/wingman-smile-v4.webp',
-    serious: '/story/wingman-serious-v4.webp',
-    battle: '/story/wingman-battle-v4.webp',
+    neutral: '/story/companion-neutral-v4.webp',
+    smile: '/story/companion-smile-v4.webp',
+    serious: '/story/companion-serious-v4.webp',
+    battle: '/story/companion-battle-v4.webp',
   },
   // 台词按情绪和战斗事件分组。
   // 注意：通用台词刻意不提任何首领，避免前期剧透后方 Boss；
-  // 提及具体首领的台词统一放在 WINGMAN_BOSS_LINES，只在对应首领战触发。
+  // 提及具体首领的台词统一放在 COMPANION_BOSS_LINES，只在对应首领战触发。
   lines: {
     serious: [
       '左翼三架，已经标好。您打中间，我收两边。',
@@ -179,17 +179,17 @@ export const WINGMAN: WingmanData = {
 };
 
 const REPAIR_PORTRAIT: PortraitMap = {
-  neutral: '/story/wingman-repair-v1.webp',
-  smile: '/story/wingman-repair-smile-v1.webp',
-  serious: '/story/wingman-repair-serious-v1.webp',
-  battle: '/story/wingman-repair-battle-v1.webp',
+  neutral: '/story/companion-repair-v1.webp',
+  smile: '/story/companion-repair-smile-v1.webp',
+  serious: '/story/companion-repair-serious-v1.webp',
+  battle: '/story/companion-repair-battle-v1.webp',
 };
 
 const SALVAGE_PORTRAIT: PortraitMap = {
-  neutral: '/story/wingman-salvage-v2.webp',
-  smile: '/story/wingman-salvage-smile-v2.webp',
-  serious: '/story/wingman-salvage-serious-v2.webp',
-  battle: '/story/wingman-salvage-battle-v2.webp',
+  neutral: '/story/companion-salvage-v2.webp',
+  smile: '/story/companion-salvage-smile-v2.webp',
+  serious: '/story/companion-salvage-serious-v2.webp',
+  battle: '/story/companion-salvage-battle-v2.webp',
 };
 
 // 首领战中的随机通讯，按 BOSS_KINDS 的 kind 索引抽取。
@@ -228,7 +228,7 @@ export const BOSS_TAUNTS: Record<number, string[]> = {
 
 // 僚机针对当前首领的专属台词：仅在该 Boss 战内按 kind 索引抽取，
 // 与 BOSS_TAUNTS 同结构。这样提及具体首领的台词不会泄露到前期普通战斗。
-export const WINGMAN_BOSS_LINES: Record<number, string[]> = {
+export const COMPANION_BOSS_LINES: Record<number, string[]> = {
   0: [
     '它的舰炮有节奏，等它收一下再突进。',
     '环带在转，顺着缝隙钻比硬闯省事。',
@@ -287,7 +287,7 @@ export const WINGMAN_BOSS_LINES: Record<number, string[]> = {
 
 // 元气语气包与经典台词完全分离。两者共享战术含义与触发时机，
 // 只改变星羽的表达方式，玩家可以在设置中随时切换。
-const WINGMAN_SWEET_LINES: WingmanLines = {
+const COMPANION_SWEET_LINES: CompanionLines = {
   serious: [
     '左翼三架交给我。舰长，中间那架一起拿下！',
     '信号叠在一起了。减速半秒，我马上把它们分开。',
@@ -374,7 +374,7 @@ const WINGMAN_SWEET_LINES: WingmanLines = {
   ],
 };
 
-const WINGMAN_SWEET_BOSS_LINES: Record<number, string[]> = {
+const COMPANION_SWEET_BOSS_LINES: Record<number, string[]> = {
   0: [
     '青蛙的舰炮很有节奏。等它收声，我们一起冲！',
     '环带在转。跟着我从亮缝里钻过去！',
@@ -419,7 +419,7 @@ const WINGMAN_SWEET_BOSS_LINES: Record<number, string[]> = {
   ],
 };
 
-const WINGMAN_REPAIR_LINES: WingmanLines = {
+const COMPANION_REPAIR_LINES: CompanionLines = {
   serious: [
     '护盾读数有点飘。和你飞航线一样，不过护盾好修些。',
     '右舷在升温。要继续冲也行，维修单会写得很长。',
@@ -493,7 +493,7 @@ const WINGMAN_REPAIR_LINES: WingmanLines = {
   ],
 };
 
-const WINGMAN_REPAIR_BOSS_LINES: Record<number, string[]> = {
+const COMPANION_REPAIR_BOSS_LINES: Record<number, string[]> = {
   0: ['马蹄蟹外壳很厚。你的护盾不必替它试这一下。', '它扫过壳缘后会停。耐心这种东西，偶尔很好用。'],
   1: ['雁翼正在俯冲。贴着我的航迹，别再和它比谁更急。', '它飞得快，你只要更稳。这下正好适合你。'],
   2: ['水母触须在放电。只看最亮的一根，剩下的交给我。', '孵化舱要开了。给修复阵列留点距离，也给自己留点。'],
@@ -502,7 +502,7 @@ const WINGMAN_REPAIR_BOSS_LINES: Record<number, string[]> = {
   5: ['鲸歌低频正在升高。下一轮很重，先把那点英雄气收一收。', '旗舰很大，不用急着追。它比你的耐心还经耗。'],
 };
 
-const WINGMAN_SALVAGE_LINES: WingmanLines = {
+const COMPANION_SALVAGE_LINES: CompanionLines = {
   serious: [
     '三点钟。补给。',
     '左边。别追。',
@@ -578,7 +578,7 @@ const WINGMAN_SALVAGE_LINES: WingmanLines = {
   ],
 };
 
-const WINGMAN_SALVAGE_BOSS_LINES: Record<number, string[]> = {
+const COMPANION_SALVAGE_BOSS_LINES: Record<number, string[]> = {
   0: ['壳边。会掉。', '尾针后。空档。'],
   1: ['翼尖。打松。', '追不上。磁场可以。'],
   2: ['触须上。有补给。', '孵化舱……很会制造垃圾。'],
@@ -587,49 +587,49 @@ const WINGMAN_SALVAGE_BOSS_LINES: Record<number, string[]> = {
   5: ['鲸腹。整排货舱。', '零件很多。……喜欢。'],
 };
 
-export interface WingmanVoicePack {
+export interface CompanionVoicePack {
   name: string;
   portrait: PortraitMap;
   color: number;
-  lines: WingmanLines;
+  lines: CompanionLines;
   bossLines: Record<number, string[]>;
 }
 
-export const WINGMAN_VOICE_PACKS: Record<WingmanMode, WingmanVoicePack> = {
+export const COMPANION_VOICE_PACKS: Record<CompanionMode, CompanionVoicePack> = {
   assault: {
-    name: WINGMAN.name,
-    portrait: WINGMAN.portrait,
+    name: ASSAULT.name,
+    portrait: ASSAULT.portrait,
     color: 0xff70d8,
     lines: {
-      ...WINGMAN_SWEET_LINES,
+      ...COMPANION_SWEET_LINES,
       modeSwitch: [
         '星羽强袭上线！前面的交给我们一起拿下。',
         '双联火力同步完成。舰长，今天也一起打出漂亮的高光吧！',
         '强袭翼片全开！三、二、一，星羽陪您冲过去！',
       ],
     },
-    bossLines: WINGMAN_SWEET_BOSS_LINES,
+    bossLines: COMPANION_SWEET_BOSS_LINES,
   },
   repair: {
     name: '修复化身 · 月澜',
     portrait: REPAIR_PORTRAIT,
     color: 0x87ffd0,
-    lines: WINGMAN_REPAIR_LINES,
-    bossLines: WINGMAN_REPAIR_BOSS_LINES,
+    lines: COMPANION_REPAIR_LINES,
+    bossLines: COMPANION_REPAIR_BOSS_LINES,
   },
   salvage: {
     name: '回收化身 · 露可',
     portrait: SALVAGE_PORTRAIT,
     color: 0xffa540,
-    lines: WINGMAN_SALVAGE_LINES,
-    bossLines: WINGMAN_SALVAGE_BOSS_LINES,
+    lines: COMPANION_SALVAGE_LINES,
+    bossLines: COMPANION_SALVAGE_BOSS_LINES,
   },
 };
 
 // 波次通讯不会暂停战斗。短句会逐步交代六位首领、航标和母巢的关系。
 export const CHAPTER_COMMS: Record<number, ChapterComm> = {
   1: {
-    speaker: 'wingman',
+    speaker: 'companion',
     mood: 'smile',
     text: '当前战术化身编入右翼。第一盏航标就在前面，我们一起把灯点回来。',
     byMode: {
@@ -640,7 +640,7 @@ export const CHAPTER_COMMS: Record<number, ChapterComm> = {
   2: { speaker: 'navigator', mood: 'neutral', text: '黑洞每隔九十秒发出一次脉冲。航标失灵的时间与脉冲完全重合。' },
   3: { speaker: 'navigator', mood: 'serious', text: '侦测到自爆蜂。它们正把一批运输舱赶向黑洞。' },
   4: {
-    speaker: 'wingman',
+    speaker: 'companion',
     mood: 'neutral',
     text: '前方有青蛙的通讯信号。它一直在重复检查通行证。',
     byMode: {
@@ -649,7 +649,7 @@ export const CHAPTER_COMMS: Record<number, ChapterComm> = {
     },
   },
   6: {
-    speaker: 'wingman',
+    speaker: 'companion',
     mood: 'neutral',
     text: '青蛙提督留下了一枚坐标碎片，上面只有一句警告：小心母巢。',
     byMode: {
@@ -660,7 +660,7 @@ export const CHAPTER_COMMS: Record<number, ChapterComm> = {
   7: { speaker: 'navigator', mood: 'serious', text: '碎片指向土星环背面。第二位首领正在那里绕圈巡航。' },
   8: { speaker: 'navigator', mood: 'serious', text: '土星环后方出现第二组信号。橙色高速目标接近，它还在公共频道里哼歌。' },
   9: {
-    speaker: 'wingman',
+    speaker: 'companion',
     mood: 'smile',
     text: '看见那只白鸭子了吗？它已经绕着我们飞了三圈。',
     byMode: {
@@ -669,7 +669,7 @@ export const CHAPTER_COMMS: Record<number, ChapterComm> = {
     },
   },
   11: {
-    speaker: 'wingman',
+    speaker: 'companion',
     mood: 'serious',
     text: '黑洞边缘的星光被拉成了圆环。舰长，跟住我的尾灯，别追那道假的星光。',
     byMode: {
@@ -679,7 +679,7 @@ export const CHAPTER_COMMS: Record<number, ChapterComm> = {
   },
   12: { speaker: 'navigator', mood: 'neutral', text: '收到第三组信号。发信者是一只珠颈斑鸠，它守着母巢外围的星丝。' },
   13: {
-    speaker: 'wingman',
+    speaker: 'companion',
     mood: 'neutral',
     text: '星丝里缠着失踪的运输舱。斑鸠可能一直在阻止它们落进黑洞。',
     byMode: {
@@ -690,7 +690,7 @@ export const CHAPTER_COMMS: Record<number, ChapterComm> = {
   14: { speaker: 'navigator', mood: 'serious', text: '三枚坐标碎片已经对齐。母巢藏在引力透镜形成的假星空后面。' },
   16: { speaker: 'navigator', mood: 'battle', text: '母巢开始收拢星丝。最后一盏航标就在事件视界外侧。现在全速突入。' },
   17: {
-    speaker: 'wingman',
+    speaker: 'companion',
     mood: 'neutral',
     text: '冰蓝频道里有很轻的脚步声……不，是一双长耳朵在敲棱镜。',
     byMode: {
@@ -700,7 +700,7 @@ export const CHAPTER_COMMS: Record<number, ChapterComm> = {
   },
   19: { speaker: 'navigator', mood: 'serious', text: '第四枚碎片被冻进棱晶要塞。雪兔执政已经听见我们的引擎声。' },
   21: {
-    speaker: 'wingman',
+    speaker: 'companion',
     mood: 'smile',
     text: '公共频道有人重复我的导航口令。声音很好听，可惜是一只太健谈的鹦鹉。',
     byMode: {
@@ -710,7 +710,7 @@ export const CHAPTER_COMMS: Record<number, ChapterComm> = {
   },
   22: { speaker: 'navigator', mood: 'battle', text: '第五组信号正在高速跳频。不要追声音，追它广播留下的紫色尾波。' },
   24: {
-    speaker: 'wingman',
+    speaker: 'companion',
     mood: 'serious',
     text: '最后一枚坐标正在升温。前方熔炉里有蹄声，节拍和黑洞脉冲一致。',
     byMode: {
@@ -720,7 +720,7 @@ export const CHAPTER_COMMS: Record<number, ChapterComm> = {
   },
   26: { speaker: 'navigator', mood: 'battle', text: '烈鬃战马守住了事件视界前的直线航道。避开冲锋，再夺回坐标。' },
   28: {
-    speaker: 'wingman',
+    speaker: 'companion',
     mood: 'smile',
     text: '六枚坐标已经拼好。我的云端茶还热着，等我们从黑洞另一侧回来再喝。',
     byMode: {

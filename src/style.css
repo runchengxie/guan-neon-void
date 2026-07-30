@@ -173,7 +173,7 @@ canvas.game { display: block; position: fixed; inset: 0; }
 .fill.hp.low { background: linear-gradient(90deg, #ff2040, #ff8040); }
 .fill.shield { background: linear-gradient(90deg, #2860ff, #40c8ff); box-shadow: 0 0 10px rgba(60, 130, 255, 0.8); }
 .fill.energy { background: linear-gradient(90deg, #b040ff, #ff40d0); box-shadow: 0 0 10px rgba(200, 70, 255, 0.8); }
-.fill.wingman { background: linear-gradient(90deg, #19c08a, #5bffc0); box-shadow: 0 0 10px rgba(57, 255, 160, 0.8); }
+.fill.companion { background: linear-gradient(90deg, #19c08a, #5bffc0); box-shadow: 0 0 10px rgba(57, 255, 160, 0.8); }
 
 #weapons { display: flex; gap: 8px; justify-content: center; }
 .wpn {
@@ -560,21 +560,21 @@ canvas.game { display: block; position: fixed; inset: 0; }
   background: var(--cy); box-shadow: 0 0 12px var(--cy); cursor: pointer;
 }
 
-.toggle-btn, .seg-btn, .wingman-mode-btn, .touch-hand-btn {
+.toggle-btn, .seg-btn, .companion-mode-btn, .touch-hand-btn {
   pointer-events: auto; cursor: pointer; font-family: inherit;
   font-size: 14px; font-weight: 700; letter-spacing: 3px;
   padding: 7px 22px; color: rgba(190, 235, 255, 0.65);
   background: rgba(0, 16, 26, 0.5); border: 1px solid rgba(0, 246, 255, 0.25);
   transition: all 0.15s;
 }
-.toggle-btn:hover, .seg-btn:hover, .wingman-mode-btn:hover, .touch-hand-btn:hover { border-color: var(--cy); color: #fff; }
-.toggle-btn.on, .seg-btn.active, .wingman-mode-btn.active, .touch-hand-btn.active {
+.toggle-btn:hover, .seg-btn:hover, .companion-mode-btn:hover, .touch-hand-btn:hover { border-color: var(--cy); color: #fff; }
+.toggle-btn.on, .seg-btn.active, .companion-mode-btn.active, .touch-hand-btn.active {
   color: #001018; background: var(--cy); border-color: var(--cy);
   box-shadow: 0 0 16px rgba(0, 246, 255, 0.6);
 }
 .seg { display: flex; gap: 8px; }
-.wingman-mode-seg { flex: 1; }
-.wingman-mode-btn {
+.companion-mode-seg { flex: 1; }
+.companion-mode-btn {
   flex: 1;
   min-width: 0;
   padding-inline: 12px;
@@ -614,7 +614,7 @@ canvas.game { display: block; position: fixed; inset: 0; }
     letter-spacing: 1px;
   }
   .setting-note { display: none; }
-  .toggle-btn, .seg-btn, .wingman-mode-btn, .touch-hand-btn {
+  .toggle-btn, .seg-btn, .companion-mode-btn, .touch-hand-btn {
     padding: 6px 14px;
     font-size: 12px;
     letter-spacing: 2px;
@@ -641,7 +641,7 @@ canvas.game { display: block; position: fixed; inset: 0; }
   }
   #settings .toggle-btn,
   #settings .seg-btn,
-  #settings .wingman-mode-btn,
+  #settings .companion-mode-btn,
   #settings .touch-hand-btn {
     padding: 5px 8px;
     font-size: 11px;
@@ -1024,7 +1024,7 @@ body.touch-mode #radar {
  * two real overlaps reported on devices:
  *   1) #weapons (1/2/3/火力) vs the centred status panel (#panel-bc) — the old
  *      rule re-centred #weapons to the bottom-middle, sitting on the
- *      shield/energy/wingman bars.
+ *      shield/energy/companion bars.
  *   2) #touch-pause (top-right) vs #touch-buttons skill cluster (bottom-right)
  *      — on short heights the bottom-anchored cluster crept up under the pause.
  * Fix: status panel -> bottom-LEFT, #weapons pinned to the RIGHT edge by the
@@ -2097,7 +2097,7 @@ body.touch-mode #touch-pause {
 
 :root[data-theme="light"] .toggle-btn,
 :root[data-theme="light"] .seg-btn,
-:root[data-theme="light"] .wingman-mode-btn,
+:root[data-theme="light"] .companion-mode-btn,
 :root[data-theme="light"] .touch-hand-btn {
   color: var(--text-strong);
   background: #ffffff;
@@ -2105,14 +2105,14 @@ body.touch-mode #touch-pause {
 }
 :root[data-theme="light"] .toggle-btn:hover,
 :root[data-theme="light"] .seg-btn:hover,
-:root[data-theme="light"] .wingman-mode-btn:hover,
+:root[data-theme="light"] .companion-mode-btn:hover,
 :root[data-theme="light"] .touch-hand-btn:hover {
   border-color: #0a0a0a;
   color: var(--text-strong);
 }
 :root[data-theme="light"] .toggle-btn.on,
 :root[data-theme="light"] .seg-btn.active,
-:root[data-theme="light"] .wingman-mode-btn.active,
+:root[data-theme="light"] .companion-mode-btn.active,
 :root[data-theme="light"] .touch-hand-btn.active {
   /* inverted: black fill + white text */
   color: var(--on-accent);
@@ -2424,7 +2424,7 @@ body.touch-mode #touch-pause {
   background: linear-gradient(90deg, #9b30e0, #e040c0);
   box-shadow: none;
 }
-:root[data-theme="light"] .fill.wingman {
+:root[data-theme="light"] .fill.companion {
   background: linear-gradient(90deg, #179c74, #2fd6a0);
   box-shadow: none;
 }

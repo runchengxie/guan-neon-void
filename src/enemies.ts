@@ -361,7 +361,7 @@ export class EnemyManager {
     if (fromPlayer) {
       this.game.registerKill(e.score, e.pos);
       if (Math.random() < enemyDropChance(e.type)) this.spawnPowerup(e.pos);
-      this.game.onWingmanEvent?.('kill');
+      this.game.onCompanionEvent?.('kill');
     }
   }
 

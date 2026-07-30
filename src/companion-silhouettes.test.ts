@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
+import { attachCompanionSilhouette, updateCompanionSilhouette } from './companion-silhouettes.js';
 import type { ShipModel } from './types/entities.js';
-import type { WingmanMode } from './types/settings.js';
-import { attachWingmanSilhouette, updateWingmanSilhouette } from './wingman-silhouettes.js';
+import type { CompanionMode } from './types/settings.js';
 
 function makeModel(): ShipModel {
   const model = new THREE.Group() as ShipModel;
@@ -19,16 +19,16 @@ function bounds(model: ShipModel): { size: THREE.Vector3; center: THREE.Vector3 
   };
 }
 
-describe('wingman silhouette kits', () => {
+describe('companion silhouette kits', () => {
   it('assigns three strongly differentiated profiles', () => {
-    const expected: Record<WingmanMode, string> = {
+    const expected: Record<CompanionMode, string> = {
       assault: 'wide-spear',
       repair: 'orbital-halo',
       salvage: 'asymmetric-claw',
     };
-    for (const mode of Object.keys(expected) as WingmanMode[]) {
+    for (const mode of Object.keys(expected) as CompanionMode[]) {
       const model = makeModel();
-      attachWingmanSilhouette(model, mode);
+      attachCompanionSilhouette(model, mode);
       expect(model.userData.silhouetteProfile).toBe(expected[mode]);
       expect(model.userData.silhouetteKit).toBeInstanceOf(THREE.Group);
     }
@@ -38,9 +38,9 @@ describe('wingman silhouette kits', () => {
     const assault = makeModel();
     const repair = makeModel();
     const salvage = makeModel();
-    attachWingmanSilhouette(assault, 'assault');
-    attachWingmanSilhouette(repair, 'repair');
-    attachWingmanSilhouette(salvage, 'salvage');
+    attachCompanionSilhouette(assault, 'assault');
+    attachCompanionSilhouette(repair, 'repair');
+    attachCompanionSilhouette(salvage, 'salvage');
 
     const assaultBounds = bounds(assault);
     const repairBounds = bounds(repair);
@@ -57,9 +57,9 @@ describe('wingman silhouette kits', () => {
 
   it('animates support silhouettes without moving the model root', () => {
     const repair = makeModel();
-    attachWingmanSilhouette(repair, 'repair');
+    attachCompanionSilhouette(repair, 'repair');
     const kit = repair.userData.silhouetteKit as THREE.Group;
-    updateWingmanSilhouette(repair, 'repair', 2);
+    updateCompanionSilhouette(repair, 'repair', 2);
     expect(kit.rotation.y).toBeCloseTo(0.84);
     expect(repair.rotation.x).toBe(0);
     expect(repair.rotation.y).toBe(0);

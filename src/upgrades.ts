@@ -1,6 +1,7 @@
 // Roguelite upgrade cards offered every couple of waves.
+
+import type { Companion } from './companion.js';
 import type { Player } from './player.js';
-import type { Wingman } from './wingman.js';
 
 export interface Upgrade {
   id: string;
@@ -11,13 +12,13 @@ export interface Upgrade {
   apply: (p: Player) => void;
 }
 
-export interface WingmanUpgrade {
+export interface CompanionUpgrade {
   id: string;
   icon: string;
   name: string;
   desc: string;
   max: number;
-  apply: (w: Wingman) => void;
+  apply: (w: Companion) => void;
 }
 
 export const UPGRADES: Upgrade[] = [
@@ -53,10 +54,10 @@ export function applyUpgrade(player: Player, upgrade: Upgrade): boolean {
   return true;
 }
 
-// Separate upgrade track for the story-mode wingman (僚机). Kept in its own
+// Separate upgrade track for the story-mode companion (僚机). Kept in its own
 // array so the 12 player upgrades above and their unique-id contract are
-// untouched. Each `apply(w)` mutates the wingman instance instead of the player.
-export const WINGMAN_UPGRADES: WingmanUpgrade[] = [
+// untouched. Each `apply(w)` mutates the companion instance instead of the player.
+export const COMPANION_UPGRADES: CompanionUpgrade[] = [
   { id: 'w-dmg',  icon: '✸', name: '星羽增幅弹', desc: '强袭化身伤害 +20%',        max: 4, apply: (w) => { w.dmgMul *= 1.2; } },
   { id: 'w-hull', icon: '⬡', name: '僚机装甲',   desc: '僚机结构上限 +40，立即补满', max: 3, apply: (w) => { w.maxHp += 40; if (w.alive) w.hp += 40; } },
   { id: 'w-resp', icon: '↻', name: '快速重组',   desc: '僚机重组时间 -25%',        max: 3, apply: (w) => { w.respawnMul *= 0.75; } },
@@ -65,8 +66,8 @@ export const WINGMAN_UPGRADES: WingmanUpgrade[] = [
   { id: 'w-salvage', icon: '⌁', name: '露可磁场', desc: '补给归航速度 +18%',         max: 3, apply: (w) => { w.salvageMul *= 1.18; } },
 ];
 
-export function rollWingmanUpgrades(wingman: Wingman, n = 3, random = Math.random): WingmanUpgrade[] {
-  const pool = WINGMAN_UPGRADES.filter((upgrade) => ((wingman.upStacks as Record<string, number>)[upgrade.id] || 0) < upgrade.max);
+export function rollCompanionUpgrades(companion: Companion, n = 3, random = Math.random): CompanionUpgrade[] {
+  const pool = COMPANION_UPGRADES.filter((upgrade) => ((companion.upStacks as Record<string, number>)[upgrade.id] || 0) < upgrade.max);
   for (let i = pool.length - 1; i > 0; i--) {
     const j = Math.floor(random() * (i + 1));
     [pool[i], pool[j]] = [pool[j], pool[i]];
@@ -75,10 +76,10 @@ export function rollWingmanUpgrades(wingman: Wingman, n = 3, random = Math.rando
   return pool.slice(0, Math.min(count, pool.length));
 }
 
-export function applyWingmanUpgrade(wingman: Wingman, upgrade: WingmanUpgrade): boolean {
-  const stacks = (wingman.upStacks as Record<string, number>)[upgrade.id] || 0;
+export function applyCompanionUpgrade(companion: Companion, upgrade: CompanionUpgrade): boolean {
+  const stacks = (companion.upStacks as Record<string, number>)[upgrade.id] || 0;
   if (stacks >= upgrade.max) return false;
-  (wingman.upStacks as Record<string, number>)[upgrade.id] = stacks + 1;
-  upgrade.apply(wingman);
+  (companion.upStacks as Record<string, number>)[upgrade.id] = stacks + 1;
+  upgrade.apply(companion);
   return true;
 }

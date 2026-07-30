@@ -1,5 +1,6 @@
 import { STEER_RATE, steerDelta } from './control-mode.js';
 import { iconSvg } from './icons.js';
+import { TouchCompanionSelector } from './touch-companion-selector.js';
 import {
   type ButtonCode,
   type CdKey,
@@ -12,10 +13,9 @@ import {
   applyTouchPreferences,
   type TouchControlSettings,
 } from './touch-preferences.js';
-import { TouchWingmanSelector } from './touch-wingman-selector.js';
 import type { PlayerWeapon } from './types/entities.js';
 import type { RuntimeContext } from './types/runtime.js';
-import type { WingmanMode } from './types/settings.js';
+import type { CompanionMode } from './types/settings.js';
 
 interface CdEntry {
   btn: HTMLButtonElement;
@@ -42,17 +42,17 @@ export class TouchControls {
   cds: CdEntry[];
   pauseBtn!: HTMLButtonElement;
   missileChip: TouchMissileChip;
-  wingmanSelector: TouchWingmanSelector;
+  companionSelector: TouchCompanionSelector;
 
   constructor(ctx: RuntimeContext, {
     documentRef = document,
     onPause = () => {},
-    onWingmanMode = () => {},
+    onCompanionMode = () => {},
     settings = null,
   }: {
     documentRef?: Document;
     onPause?: () => void;
-    onWingmanMode?: (mode: WingmanMode) => void;
+    onCompanionMode?: (mode: CompanionMode) => void;
     settings?: TouchControlSettings | null;
   } = {}) {
     this.ctx = ctx;
@@ -60,7 +60,7 @@ export class TouchControls {
     this.onPause = onPause;
     this.settings = settings || { sensitivity: 1, alwaysFire: false };
     this.missileChip = new TouchMissileChip(ctx);
-    this.wingmanSelector = new TouchWingmanSelector(ctx, documentRef, this.settings, onWingmanMode);
+    this.companionSelector = new TouchCompanionSelector(ctx, documentRef, this.settings, onCompanionMode);
     this.enabled = false;
     this.stickId = null;
     this.axisX = 0;
@@ -91,7 +91,7 @@ export class TouchControls {
     for (const def of TAP_BUTTONS) {
       cluster.appendChild(this.buildActionButton(def, ICON));
     }
-    this.wingmanSelector.build(root, cluster);
+    this.companionSelector.build(root, cluster);
     for (const def of HOLD_BUTTONS) {
       cluster.appendChild(this.buildActionButton(def, ICON));
     }
@@ -239,12 +239,12 @@ export class TouchControls {
     this.axisY = 0;
     this.stopAutoFire();
     this.missileChip.reset();
-    this.wingmanSelector.reset();
+    this.companionSelector.reset();
     this.root?.classList.add('hidden');
   }
 
   get gameplayTimeScale(): number {
-    return this.wingmanSelector.gameplayTimeScale;
+    return this.companionSelector.gameplayTimeScale;
   }
 
   stopAutoFire() {
@@ -258,7 +258,7 @@ export class TouchControls {
     if (!this.enabled) return;
     const { input, game, player } = this.ctx;
     const playing = game.state === 'playing';
-    this.wingmanSelector.update(dt);
+    this.companionSelector.update(dt);
     this.missileChip.update(dt, playing);
 
     if (playing && (this.axisX !== 0 || this.axisY !== 0)) {

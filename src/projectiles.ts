@@ -35,7 +35,7 @@ export class Projectiles {
   bDmg: Float32Array;
   bRadius: Float32Array;
   bIsPlayer: Uint8Array;
-  bIsAlly: Uint8Array; // wingman shots: hit enemies, no score
+  bIsAlly: Uint8Array; // companion shots: hit enemies, no score
   bScale: Float32Array;
   bKind: Uint8Array; // 0 = bullet (octahedron), 1 = beam (thin/long)
   missiles: MissileSlot[];
@@ -69,7 +69,7 @@ export class Projectiles {
     this.bDmg = new Float32Array(MAX_BULLETS);
     this.bRadius = new Float32Array(MAX_BULLETS);
     this.bIsPlayer = new Uint8Array(MAX_BULLETS);
-    this.bIsAlly = new Uint8Array(MAX_BULLETS); // wingman shots: hit enemies, no score
+    this.bIsAlly = new Uint8Array(MAX_BULLETS); // companion shots: hit enemies, no score
     this.bScale = new Float32Array(MAX_BULLETS);
     this.bKind = new Uint8Array(MAX_BULLETS); // 0 = bullet (octahedron), 1 = beam (thin/long)
 
