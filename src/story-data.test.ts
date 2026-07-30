@@ -23,10 +23,10 @@ describe('ASSAULT portrait is wired', () => {
   // 台词按情境分组：四种表情立绘 + 两个事件钩子分组（kill/playerHit）。
   const LINE_GROUPS = ['neutral', 'smile', 'serious', 'battle', 'kill', 'playerHit'] as const;
 
-  it('exposes a 4-expression portrait map under /story/', () => {
+  it('exposes a 4-expression portrait map under /avatars/', () => {
     expect(ASSAULT.portrait).toBeTypeOf('object');
     for (const m of PORTRAIT_MOODS) {
-      expect((ASSAULT.portrait as any)[m]).toMatch(/^\/story\/.+\.webp$/);
+      expect((ASSAULT.portrait as any)[m]).toMatch(/^\/avatars\/.+\.webp$/);
     }
   });
 

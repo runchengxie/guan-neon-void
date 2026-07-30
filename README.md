@@ -13,12 +13,11 @@ NEON VOID 是一款运行在浏览器里的 3D 霓虹科幻太空狗斗游戏。
 ```bash
 git clone https://github.com/runchengxie/guan-neon-void.git
 cd guan-neon-void
-git submodule update --init        # 拉取剧情立绘（public/story 是 submodule）
 npm install
 npm run dev                        # 打开终端给出的本地地址即可游玩
 ```
 
-立绘资源放在独立仓库 `guan-neon-void-assets`，通过 submodule 挂到 `public/story`。跳过 `submodule update --init` 这一步，游戏能跑，但角色头像会缺失。
+活跃头像已在主仓库 `public/avatars/`，无需额外操作即可加载。调试旧版立绘归档在独立私有仓库 `guan-neon-void-assets`，通过 submodule 挂到 `public/story`，仅在需要查看历史图时才用 `git submodule update --init` 拉取。
 
 ## 项目地图（新人该从哪里看起）
 
@@ -89,13 +88,15 @@ Wrangler 已作为开发依赖固定在锁文件中。执行 `npm run deploy` �
 
 ## 立绘资源与 submodule
 
-剧情立绘（角色头像、首领与僚机立绘）位于 `public/story/`，该目录是一个 Git submodule，指向私有仓库 `guan-neon-void-assets`。主仓库不再存储这些二进制。
+活跃头像（角色头像、首领与僚机立绘，代码实际引用的部分）放在主仓库的 `public/avatars/`，随源码一起构建并由 Cloudflare Pages 同源托管，加载更快更稳定。
+
+调试旧版与未启用的立绘归档在私有仓库 `guan-neon-void-assets`，通过 submodule 挂到 `public/story`，主仓库不追踪这些二进制。
 
 常用操作：
 
-- 克隆主仓库后拉取立绘：`git submodule update --init`
-- 新增或替换立绘：改 `guan-neon-void-assets` 仓库并提交，回到主仓库执行 `git submodule update` 同步指针，再把指针变更提交到主仓库
-- 切换到旧版本的立绘提交：在主仓库 `git submodule update` 即可
+- 克隆主仓库后拉取归档立绘（非必须，活跃头像已在主仓库）：`git submodule update --init`
+- 新增或替换活跃头像：直接放进 `public/avatars/` 并提交主仓库
+- 归档调试旧图：改 `guan-neon-void-assets` 仓库并提交，回主仓库执行 `git submodule update` 同步指针，再把指针变更提交到主仓库
 
 ## 许愿池与后端函数
 
