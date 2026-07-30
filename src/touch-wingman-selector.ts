@@ -138,6 +138,8 @@ export class TouchWingmanSelector {
   }
 
   private currentMode(): WingmanMode {
+    const wingman = this.ctx.wingman;
+    if (this.hasWingmanSession() && wingman?.mode) return wingman.mode;
     return this.settings.wingmanMode ?? this.ctx.settings?.wingmanMode ?? 'assault';
   }
 
@@ -148,9 +150,13 @@ export class TouchWingmanSelector {
   }
 
   private choose(mode: WingmanMode): void {
-    // The settings object is shared with main.ts. Let the owner callback apply the
-    // runtime change before we mirror the value locally; mutating first made
-    // applyWingmanMode see an already-equal setting and skip Wingman.setMode().
+    const wingman = this.ctx.wingman;
+    // During combat the live Wingman instance is authoritative. Apply the runtime
+    // switch before persisting UI settings so a stale saved value cannot suppress
+    // hot swap through main.ts's equality guard.
+    if (this.hasWingmanSession() && wingman?.mode !== mode) {
+      wingman?.setMode?.(mode, { announce: true });
+    }
     this.onMode(mode);
     if (this.settings.wingmanMode !== undefined && this.settings.wingmanMode !== mode) {
       this.settings.wingmanMode = mode;

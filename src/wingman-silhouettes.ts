@@ -20,7 +20,7 @@ function transform(
   rotation: Vec3 = [0, 0, 0],
   scale: number | Vec3 = 1,
 ): THREE.BufferGeometry {
-  const scaleVector: Vec3 = Array.isArray(scale) ? scale as Vec3 : [scale, scale, scale];
+  const scaleVector: Vec3 = typeof scale === 'number' ? [scale, scale, scale] : scale;
   geometry.applyMatrix4(new THREE.Matrix4().compose(
     new THREE.Vector3(position[0], position[1], position[2]),
     new THREE.Quaternion().setFromEuler(new THREE.Euler(rotation[0], rotation[1], rotation[2])),
@@ -37,8 +37,12 @@ function mergeParts(parts: THREE.BufferGeometry[], profile: string): SilhouetteA
   fills.forEach((part, index) => {
     if (part !== parts[index]) part.dispose();
   });
-  parts.forEach((part) => part.dispose());
-  edges.forEach((part) => part.dispose());
+  parts.forEach((part) => {
+    part.dispose();
+  });
+  edges.forEach((part) => {
+    part.dispose();
+  });
   if (!fill || !edge) throw new Error(`Failed to build wingman silhouette: ${profile}`);
   return { fill, edge, profile };
 }
