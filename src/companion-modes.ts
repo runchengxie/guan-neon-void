@@ -32,7 +32,7 @@ export const COMPANION_MODE_SPECS: Record<CompanionMode, CompanionModeSpec> = {
     attacks: true,
     description: '仅剧情模式 · 元气甜妹 · 双联火力与导弹协同',
     switchLine: '星羽强袭上线！前面的交给我们一起拿下。',
-    portrait: '/story/companion-smile-v4.webp',
+    portrait: '/avatars/companion-smile-v4.webp',
   },
   repair: {
     label: '修复',
@@ -47,7 +47,7 @@ export const COMPANION_MODE_SPECS: Record<CompanionMode, CompanionModeSpec> = {
     attacks: false,
     description: '仅剧情模式 · 温柔腹黑大姐姐 · 专职修复结构并加速护盾恢复',
     switchLine: '月澜接管修复阵列。放心，我会尽量赶在你把机体拆完前修好。',
-    portrait: '/story/companion-repair-smile-v1.webp',
+    portrait: '/avatars/companion-repair-smile-v1.webp',
   },
   salvage: {
     label: '回收',
@@ -64,7 +64,7 @@ export const COMPANION_MODE_SPECS: Record<CompanionMode, CompanionModeSpec> = {
     attacks: false,
     description: '仅剧情模式 · 全场召回补给 · 火力科技权重提升至 35%',
     switchLine: '露可。回收。磁场展开。',
-    portrait: '/story/companion-salvage-smile-v2.webp',
+    portrait: '/avatars/companion-salvage-smile-v2.webp',
   },
 };
 

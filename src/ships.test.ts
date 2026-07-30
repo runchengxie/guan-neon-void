@@ -58,12 +58,12 @@ describe('ship data tables', () => {
       expect(Array.isArray(b.variants) && b.variants.length > 0).toBe(true);
     }
     expect(BOSS_KINDS.map((boss) => boss.portrait.neutral)).toEqual([
-      '/story/nova-neutral.webp',
-      '/story/scorpion-neutral.webp',
-      '/story/weaver-neutral.webp',
-      '/story/rabbit-neutral.webp',
-      '/story/parrot-neutral.webp',
-      '/story/horse-neutral.webp',
+      '/avatars/nova-neutral.webp',
+      '/avatars/scorpion-neutral.webp',
+      '/avatars/weaver-neutral.webp',
+      '/avatars/rabbit-neutral.webp',
+      '/avatars/parrot-neutral.webp',
+      '/avatars/horse-neutral.webp',
     ]);
   });
 

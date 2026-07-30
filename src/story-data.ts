@@ -53,25 +53,25 @@ export interface ChapterComm {
 export const PROLOGUE: PrologueData = {
   name: '领航员 · 星',
   portrait: {
-    neutral: '/story/navigator-neutral.webp',
-    smile: '/story/navigator-smile.webp',
-    serious: '/story/navigator-serious.webp',
-    battle: '/story/navigator-battle.webp',
+    neutral: '/avatars/navigator-neutral.webp',
+    smile: '/avatars/navigator-smile.webp',
+    serious: '/avatars/navigator-serious.webp',
+    battle: '/avatars/navigator-battle.webp',
   },
   mood: 'neutral',
   text: '欢迎回到舰桥，舰长。边境航标一夜之间全灭了，最先飘来的三段通讯，分别来自一只青蛙、一只鸭子，还有一只珠颈斑鸠。更深处还藏着三个没报上名的信号。先别管它们，我给你配了个 AI 僚机，叫 XINGYU。',
   beats: [
     { name: '领航员 · 星', mood: 'smile', text: '它有三个模式，强袭、修复、回收，随时切换。本来设计得挺好，结果工程组微调各模式的功能时用力过猛，现在三个模式性格完全不一样。你切换的时候别被吓到。', portrait: {
-      neutral: '/story/navigator-neutral.webp',
-      smile: '/story/navigator-smile.webp',
-      serious: '/story/navigator-serious.webp',
-      battle: '/story/navigator-battle.webp',
+      neutral: '/avatars/navigator-neutral.webp',
+      smile: '/avatars/navigator-smile.webp',
+      serious: '/avatars/navigator-serious.webp',
+      battle: '/avatars/navigator-battle.webp',
     } },
     { name: '强袭化身 · 星羽', mood: 'smile', text: '星羽母核已接管无人僚机！现在是强袭形态，话多、火力也多。修复和回收那两位也在云端待命，就是脾气不太一样。', portrait: {
-      neutral: '/story/companion-neutral-v4.webp',
-      smile: '/story/companion-smile-v4.webp',
-      serious: '/story/companion-serious-v4.webp',
-      battle: '/story/companion-battle-v4.webp',
+      neutral: '/avatars/companion-neutral-v4.webp',
+      smile: '/avatars/companion-smile-v4.webp',
+      serious: '/avatars/companion-serious-v4.webp',
+      battle: '/avatars/companion-battle-v4.webp',
     } },
     { name: '领航员 · 星', mood: 'serious', text: '沿着航标穿过六道封锁。先弄清六位首领守在这里的原因，再去黑洞附近寻找母巢。' },
   ],
@@ -80,10 +80,10 @@ export const PROLOGUE: PrologueData = {
 export const EPILOGUE: EpilogueData = {
   name: '领航员 · 星',
   portrait: {
-    neutral: '/story/navigator-neutral.webp',
-    smile: '/story/navigator-smile.webp',
-    serious: '/story/navigator-serious.webp',
-    battle: '/story/navigator-battle.webp',
+    neutral: '/avatars/navigator-neutral.webp',
+    smile: '/avatars/navigator-smile.webp',
+    serious: '/avatars/navigator-serious.webp',
+    battle: '/avatars/navigator-battle.webp',
   },
   mood: 'smile',
   text: '航标重新亮了。六位首领留下同一组求救坐标，终点在黑洞另一侧。星羽已经把下一段航线标在星图上。',
@@ -95,10 +95,10 @@ export const EPILOGUE: EpilogueData = {
 export const ENDING: PrologueData = {
   name: '领航员 · 星',
   portrait: {
-    neutral: '/story/navigator-neutral.webp',
-    smile: '/story/navigator-smile.webp',
-    serious: '/story/navigator-serious.webp',
-    battle: '/story/navigator-battle.webp',
+    neutral: '/avatars/navigator-neutral.webp',
+    smile: '/avatars/navigator-smile.webp',
+    serious: '/avatars/navigator-serious.webp',
+    battle: '/avatars/navigator-battle.webp',
   },
   mood: 'serious',
   text: '裂缝合上了，黑洞另一侧露出来的不是母巢，是一片度假村。六位首领守在封锁线，不是要侵略，是怕你误冲进去把人家的民宿搞塌。',
@@ -106,10 +106,10 @@ export const ENDING: PrologueData = {
     { name: '领航员 · 星', mood: 'smile', text: '青蛙提督刚才那句小心母巢，翻译过来是：别踩坏门口的睡莲。鸭子绕你飞三圈，是在确认你没带违规烟花。' },
     { name: '强袭化身 · 星羽', mood: 'smile', text: '所以这一路，我们是在帮一群来度假的动物看门？星羽觉得这趟活儿接得挺值。' },
     { name: '青蛙提督 · 诺娃', mood: 'smile', text: '呱。房间给你留着。下次来，记得先买门票。饮料在这，别用导弹开罐。', portrait: {
-      neutral: '/story/boss-nova-neutral.webp',
-      smile: '/story/boss-nova-smile.webp',
-      serious: '/story/boss-nova-serious.webp',
-      battle: '/story/boss-nova-battle.webp',
+      neutral: '/avatars/boss-nova-neutral.webp',
+      smile: '/avatars/boss-nova-smile.webp',
+      serious: '/avatars/boss-nova-serious.webp',
+      battle: '/avatars/boss-nova-battle.webp',
     } },
   ],
 };
@@ -119,10 +119,10 @@ export const ENDING: PrologueData = {
 export const ASSAULT: CompanionData = {
   name: '强袭化身 · 星羽',
   portrait: {
-    neutral: '/story/companion-neutral-v4.webp',
-    smile: '/story/companion-smile-v4.webp',
-    serious: '/story/companion-serious-v4.webp',
-    battle: '/story/companion-battle-v4.webp',
+    neutral: '/avatars/companion-neutral-v4.webp',
+    smile: '/avatars/companion-smile-v4.webp',
+    serious: '/avatars/companion-serious-v4.webp',
+    battle: '/avatars/companion-battle-v4.webp',
   },
   // 台词按情绪和战斗事件分组。
   // 注意：通用台词刻意不提任何首领，避免前期剧透后方 Boss；
@@ -216,38 +216,38 @@ export const ASSAULT: CompanionData = {
 };
 
 const REPAIR_PORTRAIT: PortraitMap = {
-  neutral: '/story/companion-repair-v1.webp',
-  smile: '/story/companion-repair-smile-v1.webp',
-  serious: '/story/companion-repair-serious-v1.webp',
-  battle: '/story/companion-repair-battle-v1.webp',
+  neutral: '/avatars/companion-repair-v1.webp',
+  smile: '/avatars/companion-repair-smile-v1.webp',
+  serious: '/avatars/companion-repair-serious-v1.webp',
+  battle: '/avatars/companion-repair-battle-v1.webp',
 };
 
 const SALVAGE_PORTRAIT: PortraitMap = {
-  neutral: '/story/companion-salvage-v2.webp',
-  smile: '/story/companion-salvage-smile-v2.webp',
-  serious: '/story/companion-salvage-serious-v2.webp',
-  battle: '/story/companion-salvage-battle-v2.webp',
+  neutral: '/avatars/companion-salvage-v2.webp',
+  smile: '/avatars/companion-salvage-smile-v2.webp',
+  serious: '/avatars/companion-salvage-serious-v2.webp',
+  battle: '/avatars/companion-salvage-battle-v2.webp',
 };
 
 const PRESET_ASSAULT_PORTRAIT: PortraitMap = {
-  neutral: '/story/companion-preset-assault-neutral-v2.webp',
-  smile: '/story/companion-preset-assault-smile-v2.webp',
-  serious: '/story/companion-preset-assault-serious-v2.webp',
-  battle: '/story/companion-preset-assault-battle-v2.webp',
+  neutral: '/avatars/companion-preset-assault-neutral-v2.webp',
+  smile: '/avatars/companion-preset-assault-smile-v2.webp',
+  serious: '/avatars/companion-preset-assault-serious-v2.webp',
+  battle: '/avatars/companion-preset-assault-battle-v2.webp',
 };
 
 const PRESET_REPAIR_PORTRAIT: PortraitMap = {
-  neutral: '/story/companion-preset-repair-neutral-v3.webp',
-  smile: '/story/companion-preset-repair-smile-v3.webp',
-  serious: '/story/companion-preset-repair-serious-v3.webp',
-  battle: '/story/companion-preset-repair-battle-v3.webp',
+  neutral: '/avatars/companion-preset-repair-neutral-v3.webp',
+  smile: '/avatars/companion-preset-repair-smile-v3.webp',
+  serious: '/avatars/companion-preset-repair-serious-v3.webp',
+  battle: '/avatars/companion-preset-repair-battle-v3.webp',
 };
 
 const PRESET_SALVAGE_PORTRAIT: PortraitMap = {
-  neutral: '/story/companion-preset-salvage-neutral-v3.webp',
-  smile: '/story/companion-preset-salvage-smile-v3.webp',
-  serious: '/story/companion-preset-salvage-serious-v3.webp',
-  battle: '/story/companion-preset-salvage-battle-v3.webp',
+  neutral: '/avatars/companion-preset-salvage-neutral-v3.webp',
+  smile: '/avatars/companion-preset-salvage-smile-v3.webp',
+  serious: '/avatars/companion-preset-salvage-serious-v3.webp',
+  battle: '/avatars/companion-preset-salvage-battle-v3.webp',
 };
 
 // 首领战中的随机通讯，按 BOSS_KINDS 的 kind 索引抽取。

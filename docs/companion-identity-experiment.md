@@ -4,7 +4,7 @@
 
 ## 立绘资源与 submodule
 
-本文档提到的头像文件位于 `public/story/`。该目录现在是一个 Git submodule，指向私有仓库 `guan-neon-void-assets`。克隆主仓库后需要执行 `git submodule update --init` 才能拿到立绘，否则游戏运行时会缺少头像。新增或替换头像请改 assets 仓库，再到主仓库更新 submodule 指针。
+本文档提到的活跃头像文件位于主仓库 `public/avatars/`，随源码构建同源托管。调试旧版与未启用头像归档在私有仓库 `guan-neon-void-assets`，通过 submodule 挂到 `public/story`，仅在需要查看历史图时才用 `git submodule update --init` 拉取。
 
 ## 命名
 
@@ -36,9 +36,9 @@
 
 默认头像位于：
 
-- `public/story/companion-preset-assault-*-v2.webp`
-- `public/story/companion-preset-repair-*-v3.webp`
-- `public/story/companion-preset-salvage-*-v3.webp`
+- `public/avatars/companion-preset-assault-*-v2.webp`
+- `public/avatars/companion-preset-repair-*-v3.webp`
+- `public/avatars/companion-preset-salvage-*-v3.webp`
 
 旧三战术化身头像与前三轮预设头像均保留，不被覆盖。后续试验继续递增资源版本号，避免尚未定稿时丢失可比较方案。
 
