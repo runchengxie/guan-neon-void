@@ -55,7 +55,7 @@ export const WINGMAN_MODE_SPECS: Record<WingmanMode, WingmanModeSpec> = {
     callsign: '回收化身',
     color: 0xffa540,
     accent: 0xff6a57,
-    formation: [18, -1.5, 10],
+    formation: [18, -1.5, -12],
     fireCooldown: 0.3,
     damage: 3.1,
     bulletSpeed: 470,
