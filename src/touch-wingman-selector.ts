@@ -139,7 +139,7 @@ export class TouchWingmanSelector {
 
   private currentMode(): WingmanMode {
     const wingman = this.ctx.wingman;
-    if (this.hasWingmanSession() && wingman) return wingman.mode;
+    if (this.hasWingmanSession() && wingman?.mode) return wingman.mode;
     return this.settings.wingmanMode ?? this.ctx.settings?.wingmanMode ?? 'assault';
   }
 
@@ -155,7 +155,7 @@ export class TouchWingmanSelector {
     // switch before persisting UI settings so a stale saved value cannot suppress
     // hot swap through main.ts's equality guard.
     if (this.hasWingmanSession() && wingman?.mode !== mode) {
-      wingman?.setMode(mode, { announce: true });
+      wingman?.setMode?.(mode, { announce: true });
     }
     this.onMode(mode);
     if (this.settings.wingmanMode !== undefined && this.settings.wingmanMode !== mode) {

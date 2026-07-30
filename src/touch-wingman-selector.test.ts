@@ -27,7 +27,9 @@ function makeElement() {
     appendChild: vi.fn(),
     setAttribute: vi.fn(),
     addEventListener: (type: string, listener: (event: any) => void) => {
-      (listeners[type] ||= []).push(listener);
+      const typeListeners = listeners[type] ?? [];
+      typeListeners.push(listener);
+      listeners[type] = typeListeners;
     },
     dispatch(type: string, event: any) {
       for (const listener of listeners[type] || []) listener(event);
