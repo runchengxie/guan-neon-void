@@ -635,6 +635,12 @@ canvas.game { display: block; position: fixed; inset: 0; }
     flex-basis: 88px;
     font-size: 11px;
   }
+  #settings #companion-concept-label {
+    flex-basis: 72px;
+    font-size: 9px;
+    letter-spacing: 0;
+    white-space: nowrap;
+  }
   #settings .setting-row b {
     min-width: 36px;
     font-size: 11px;

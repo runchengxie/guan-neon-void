@@ -1,4 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import {
+  companionConceptLabel,
+  getCompanionModePresentation,
+  normalizeCompanionIdentity,
+  presentCompanionText,
+} from './companion-identity.js';
 import { COMPANION_MODE_ORDER, COMPANION_MODE_SPECS, nextCompanionMode } from './companion-modes.js';
 
 describe('AI incarnation order', () => {
@@ -17,5 +23,27 @@ describe('AI incarnation order', () => {
       expect(z).toBeLessThanOrEqual(-12);
     }
     expect(COMPANION_MODE_SPECS.salvage.formation).toEqual([14, 3, -14]);
+  });
+});
+
+describe('parallel companion identity concepts', () => {
+  it('keeps the existing incarnation presentation as the default', () => {
+    expect(normalizeCompanionIdentity(undefined)).toBe('incarnations');
+    expect(getCompanionModePresentation('repair').persona).toBe('月澜');
+    expect(companionConceptLabel('incarnations')).toBe('AI 战术化身');
+  });
+
+  it('presents one XINGYU identity through three written mode aliases', () => {
+    const aliases = COMPANION_MODE_ORDER.map((mode) => getCompanionModePresentation(mode, 'presets'));
+    expect(aliases.map(({ persona }) => persona)).toEqual(['星羽', '星语', '星雨']);
+    expect(aliases.every(({ nameplate }) => nameplate.startsWith('XINGYU · '))).toBe(true);
+    expect(companionConceptLabel('presets')).toBe('XINGYU 预设');
+  });
+
+  it('relabels old incarnation copy without flattening its personality', () => {
+    expect(presentCompanionText('月澜接管修复化身。露可待命。', 'presets'))
+      .toBe('星语接管语型修复预设。星雨待命。');
+    expect(presentCompanionText('月澜接管修复化身。露可待命。', 'incarnations'))
+      .toBe('月澜接管修复化身。露可待命。');
   });
 });

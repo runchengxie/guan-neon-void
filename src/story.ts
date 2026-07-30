@@ -1,11 +1,16 @@
+import {
+  companionIdentityFromRuntime,
+  presentCompanionText,
+} from './companion-identity.js';
 import type { GameSession } from './game-session.js';
 import type { PlayerVariant } from './ships.js';
 import { BOSS_KINDS, PLAYER_VARIANTS } from './ships.js';
 import {
   BOSS_TAUNTS,
   CHAPTER_COMMS,
-  COMPANION_VOICE_PACKS,
-  EPILOGUE,
+  getCompanionVoicePack,
+  getEpilogue,
+  getPrologue,
   PROLOGUE,
 } from './story-data.js';
 import type { PortraitMap } from './types/entities.js';
@@ -103,7 +108,8 @@ function captainQuip(ctx: RuntimeContext): void {
  * @param eventType 有事件则精准触发，无则走氛围轮询兜底
  */
 function companionLine(ctx: RuntimeContext, eventType?: CompanionEventType): void {
-  const voicePack = COMPANION_VOICE_PACKS[ctx.settings?.companionMode || 'assault'];
+  const identity = companionIdentityFromRuntime(ctx.runtime);
+  const voicePack = getCompanionVoicePack(ctx.settings?.companionMode || 'assault', identity);
   const lines = voicePack.lines;
   if (!lines) return;
   // 事件钩子优先：游戏关键时刻直接锁定对应台词组与立绘表情。
@@ -161,8 +167,10 @@ function chapterComm(ctx: RuntimeContext, wave: number): void {
   if (!beat) return;
   if (beat.speaker === 'companion') {
     const mode = ctx.settings?.companionMode || 'assault';
-    const voicePack = COMPANION_VOICE_PACKS[mode];
-    emitComms(ctx, voicePack.name, beat.byMode?.[mode] ?? beat.text, {
+    const identity = companionIdentityFromRuntime(ctx.runtime);
+    const voicePack = getCompanionVoicePack(mode, identity);
+    const text = presentCompanionText(beat.byMode?.[mode] ?? beat.text, identity);
+    emitComms(ctx, voicePack.name, text, {
       colorHex: voicePack.color,
       portrait: voicePack.portrait,
       mood: beat.mood,
@@ -211,7 +219,9 @@ export function setupStory(
   let returnState = 'playing';
   let autoT = 0;
   let prologueSeen = false;
-  try { prologueSeen = localStorage.getItem(PROLOGUE_SEEN_KEY) === '1'; } catch { /* no storage */ }
+  const identity = companionIdentityFromRuntime(ctx.runtime);
+  const prologueSeenKey = identity === 'presets' ? `${PROLOGUE_SEEN_KEY}.presets` : PROLOGUE_SEEN_KEY;
+  try { prologueSeen = localStorage.getItem(prologueSeenKey) === '1'; } catch { /* no storage */ }
 
   // in-game comms timers (only advance while actually playing)
   let companionTimer = 16 + Math.random() * 10; // first companion line ~16-26s in
@@ -272,11 +282,12 @@ export function setupStory(
   function playPrologue(done?: () => void): void {
     if (!enabled) { if (done) done(); return; }
     if (prologueSeen) { if (done) done(); return; }
-    try { localStorage.setItem(PROLOGUE_SEEN_KEY, '1'); } catch { /* no storage */ }
-    const portrait = PROLOGUE.portrait;
+    try { localStorage.setItem(prologueSeenKey, '1'); } catch { /* no storage */ }
+    const prologue = getPrologue(identity);
+    const portrait = prologue.portrait;
     const beats: StoryBeat[] = [
-      { name: PROLOGUE.name, text: PROLOGUE.text, portrait, mood: (PROLOGUE.mood || 'neutral') as keyof PortraitMap },
-      ...PROLOGUE.beats.map((b) => ({
+      { name: prologue.name, text: prologue.text, portrait, mood: (prologue.mood || 'neutral') as keyof PortraitMap },
+      ...prologue.beats.map((b) => ({
         name: b.name,
         text: b.text,
         portrait: b.portrait || portrait,
@@ -301,8 +312,14 @@ export function setupStory(
   // 终章：结算界面之上叠一段收尾，确认后回到结算界面。
   function playEpilogue(): void {
     if (!enabled) return;
+    const epilogue = getEpilogue(identity);
     open(
-      [{ name: EPILOGUE.name, text: EPILOGUE.text, portrait: EPILOGUE.portrait, mood: (EPILOGUE.mood || 'neutral') as keyof PortraitMap }],
+      [{
+        name: epilogue.name,
+        text: epilogue.text,
+        portrait: epilogue.portrait,
+        mood: (epilogue.mood || 'neutral') as keyof PortraitMap,
+      }],
       { screen: 'gameover', state: 'gameover' },
     );
   }
@@ -334,7 +351,10 @@ export function setupStory(
       if (bossTimer <= 0) {
         // Boss 战里以 Boss 嘲讽为主，僚机专属台词按概率穿插，
         // 且两者共用一个计时器，避免同一时刻两条通讯挤在一起。
-        const voicePack = COMPANION_VOICE_PACKS[ctx.settings?.companionMode || 'assault'];
+        const voicePack = getCompanionVoicePack(
+          ctx.settings?.companionMode || 'assault',
+          identity,
+        );
         const wingLines = voicePack.bossLines[bossKind >= 0 ? bossKind : 0];
         if (wingLines && wingLines.length > 0 && Math.random() < 0.4) {
           const line = wingLines[Math.floor(Math.random() * wingLines.length)];

@@ -9,6 +9,7 @@ import {
   BOSS_TAUNTS,
   CHAPTER_COMMS,
   COMPANION_BOSS_LINES,
+  COMPANION_PRESET_VOICE_PACKS,
   COMPANION_VOICE_PACKS,
   EPILOGUE,
   PROLOGUE,
@@ -28,12 +29,25 @@ describe('ASSAULT portrait is wired', () => {
   });
 
   it('every portrait asset exists on disk', () => {
-    for (const pack of Object.values(COMPANION_VOICE_PACKS)) {
+    const packs = [
+      ...Object.values(COMPANION_VOICE_PACKS),
+      ...Object.values(COMPANION_PRESET_VOICE_PACKS),
+    ];
+    for (const pack of packs) {
       for (const m of PORTRAIT_MOODS) {
         const url = new URL(`../public/${pack.portrait[m]}`, import.meta.url);
         expect(existsSync(fileURLToPath(url)), `${pack.name}.${m}`).toBe(true);
       }
     }
+  });
+
+  it('keeps the preset personalities distinct while sharing the XINGYU identity', () => {
+    expect(COMPANION_PRESET_VOICE_PACKS.assault.name).toContain('星羽');
+    expect(COMPANION_PRESET_VOICE_PACKS.repair.name).toContain('星语');
+    expect(COMPANION_PRESET_VOICE_PACKS.salvage.name).toContain('星雨');
+    expect(COMPANION_PRESET_VOICE_PACKS.assault.name).toContain('XINGYU');
+    expect(COMPANION_PRESET_VOICE_PACKS.repair.lines.neutral[0]).toContain('温室');
+    expect(COMPANION_PRESET_VOICE_PACKS.salvage.lines.neutral[0]).toBe('星雨在线。');
   });
 
   it('groups lines by mood and covers all moods', () => {

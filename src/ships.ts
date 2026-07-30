@@ -478,7 +478,11 @@ function getCompanionAssets(mode: CompanionMode): PlayerShipAssets {
   return companionAssets[mode]!;
 }
 
-export function createCompanionShip(mode: CompanionMode = 'assault', skinHex = COMPANION_MODE_SPECS[mode].color): ShipModel {
+export function createCompanionShip(
+  mode: CompanionMode = 'assault',
+  skinHex = COMPANION_MODE_SPECS[mode].color,
+  pilotPersona = COMPANION_MODE_SPECS[mode].persona,
+): ShipModel {
   const a = getCompanionAssets(mode);
   const spec = COMPANION_MODE_SPECS[mode];
   const fillMat = new THREE.MeshBasicMaterial({
@@ -527,7 +531,7 @@ export function createCompanionShip(mode: CompanionMode = 'assault', skinHex = C
     autonomous: true,
     mode,
     chassis: `${mode}-ai-incarnation`,
-    pilotPersona: spec.persona,
+    pilotPersona,
     radius: a.radius,
     engines,
     lineMat,
