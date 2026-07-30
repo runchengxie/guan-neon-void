@@ -62,7 +62,7 @@ export const WINGMAN_UPGRADES: WingmanUpgrade[] = [
   { id: 'w-resp', icon: '↻', name: '快速重组',   desc: '僚机重组时间 -25%',        max: 3, apply: (w) => { w.respawnMul *= 0.75; } },
   { id: 'w-rof',  icon: '≡', name: '星羽速射',   desc: '强袭化身射速 +15%',        max: 3, apply: (w) => { w.fireRateMul *= 1.15; } },
   { id: 'w-repair', icon: '+', name: '月澜精修', desc: '修复量与护盾增益 +18%',     max: 3, apply: (w) => { w.repairMul *= 1.18; } },
-  { id: 'w-salvage', icon: '⌁', name: '露可磁场', desc: '回收半径与牵引力 +18%',    max: 3, apply: (w) => { w.salvageMul *= 1.18; } },
+  { id: 'w-salvage', icon: '⌁', name: '露可磁场', desc: '补给归航速度 +18%',         max: 3, apply: (w) => { w.salvageMul *= 1.18; } },
 ];
 
 export function rollWingmanUpgrades(wingman: Wingman, n = 3, random = Math.random): WingmanUpgrade[] {

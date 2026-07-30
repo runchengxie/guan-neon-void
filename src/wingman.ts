@@ -1,12 +1,18 @@
 // Story-mode AI companion. Tactical mode changes are real gameplay loadouts,
 // not voice-only skins: assault owns all offensive fire, repair restores and
-// accelerates shields, and salvage exclusively retrieves pickups. All three
-// share one durable AI core, upgrades and HP state.
+// accelerates shields, and salvage recalls every pickup directly to the player.
+// All three share one durable AI core, upgrades and HP state.
 
 import * as THREE from 'three';
+import { setSalvageDropBias } from './drops.js';
+import {
+  preserveSalvageLife,
+  SALVAGE_COLLECT_RADIUS,
+  salvageRecallSpeed,
+} from './salvage-rules.js';
 import { createWingmanShip } from './ships.js';
 import type { ShipModel } from './types/entities.js';
-import type { EnemyEntity, RuntimeContext } from './types/runtime.js';
+import type { EnemyEntity, Powerup, RuntimeContext } from './types/runtime.js';
 import type { WingmanMode } from './types/settings.js';
 import { clamp } from './utils.js';
 import { WINGMAN_MODE_ORDER, WINGMAN_MODE_SPECS } from './wingman-modes.js';
@@ -19,8 +25,6 @@ const REPAIR_SHIELD = 28;
 const REPAIR_HULL = 10;
 const REPAIR_SHIELD_REGEN = 10;
 const REPAIR_REGEN_DELAY = 2.4;
-const SALVAGE_RADIUS = 245;
-const SALVAGE_COLLECT_RADIUS = 8;
 const MODE_TRANSITION_DURATION = 0.72;
 const MODE_TRANSITION_OUT = 0.28;
 
@@ -100,6 +104,7 @@ export class Wingman {
     this._muzzle = new THREE.Vector3();
     this._color = new THREE.Color();
     this.repairAura = new WingmanRepairAura(ctx.scene);
+    this.syncSalvageState();
     this.syncModeHud();
   }
 
@@ -113,6 +118,10 @@ export class Wingman {
       this.ship.add(model);
     }
     return model;
+  }
+
+  private syncSalvageState(): void {
+    setSalvageDropBias(this.alive && this.mode === 'salvage');
   }
 
   setMode(mode: WingmanMode, { announce = false }: SetWingmanModeOptions = {}): void {
@@ -144,6 +153,7 @@ export class Wingman {
       this.lastPowerTiers = -1;
       this.updatePowerAura();
     }
+    this.syncSalvageState();
     this.syncModeHud();
     if (changed && announce) {
       const spec = WINGMAN_MODE_SPECS[mode];
@@ -195,6 +205,7 @@ export class Wingman {
     this.ctx.hud.toast(`${spec.persona}已就位 · ${spec.label}化身`, spec.color);
     this.lastPowerTiers = -1;
     this.updatePowerAura();
+    this.syncSalvageState();
     this._syncBars();
   }
 
@@ -233,6 +244,7 @@ export class Wingman {
     this.ship.visible = false;
     this.repairAura.hide();
     this.rootEl?.classList.add('hidden');
+    this.syncSalvageState();
     this._syncBars();
   }
 
@@ -333,35 +345,42 @@ export class Wingman {
     this.ctx.game.onWingmanEvent?.('repair');
   }
 
+  private collectSalvagePowerup(powerup: Powerup): void {
+    powerup.active = false;
+    powerup.group.visible = false;
+    this.ctx.fx?.ring?.(powerup.pos, WINGMAN_MODE_SPECS.salvage.color, 1, 9, 0.38);
+    this.ctx.fx?.flash?.(this.pos, WINGMAN_MODE_SPECS.salvage.accent, 4);
+    this.ctx.player.applyPowerup(powerup.type);
+    if (this.lastSalvageQuipT <= 0) {
+      this.lastSalvageQuipT = 8;
+      this.ctx.game.onWingmanEvent?.('salvage');
+    }
+  }
+
   private updateSalvage(dt: number): void {
     if (this.mode !== 'salvage' || this.ctx.player.dead) return;
     this.lastSalvageQuipT = Math.max(0, this.lastSalvageQuipT - dt);
     const powerups = this.ctx.enemies.powerups;
     if (!powerups) return;
-    const radius = SALVAGE_RADIUS * this.salvageMul;
-    const radiusSq = radius * radius;
+    const playerPos = this.ctx.player.pos;
+    const collectRadiusSq = SALVAGE_COLLECT_RADIUS * SALVAGE_COLLECT_RADIUS;
     for (const powerup of powerups) {
       if (!powerup.active) continue;
-      const nearPlayer = powerup.pos.distanceToSquared(this.ctx.player.pos) < radiusSq;
-      const nearWingman = powerup.pos.distanceToSquared(this.pos) < radiusSq;
-      if (!nearPlayer && !nearWingman) continue;
-      this._dir.copy(this.pos).sub(powerup.pos);
-      const dist = this._dir.length();
-      if (dist <= SALVAGE_COLLECT_RADIUS) {
-        powerup.active = false;
-        powerup.group.visible = false;
-        this.ctx.fx?.ring?.(powerup.pos, WINGMAN_MODE_SPECS.salvage.color, 1, 9, 0.38);
-        this.ctx.fx?.flash?.(this.pos, WINGMAN_MODE_SPECS.salvage.accent, 4);
-        this.ctx.player.applyPowerup(powerup.type);
-        if (this.lastSalvageQuipT <= 0) {
-          this.lastSalvageQuipT = 8;
-          this.ctx.game.onWingmanEvent?.('salvage');
-        }
+      powerup.life = preserveSalvageLife(powerup.life);
+      this._dir.copy(playerPos).sub(powerup.pos);
+      const distance = this._dir.length();
+      if (distance <= SALVAGE_COLLECT_RADIUS) {
+        this.collectSalvagePowerup(powerup);
         continue;
       }
-      if (dist > 1e-4) this._dir.divideScalar(dist);
-      powerup.pos.addScaledVector(this._dir, dt * Math.max(55, (radius - dist) * 2.2));
-      powerup.life = Math.max(powerup.life, 5);
+      if (distance > 1e-4) this._dir.divideScalar(distance);
+      powerup.pos.addScaledVector(
+        this._dir,
+        dt * salvageRecallSpeed(distance, this.salvageMul),
+      );
+      if (powerup.pos.distanceToSquared(playerPos) <= collectRadiusSq) {
+        this.collectSalvagePowerup(powerup);
+      }
     }
   }
 
@@ -405,6 +424,7 @@ export class Wingman {
 
   update(dt: number, time: number): void {
     if (!this.alive) {
+      this.syncSalvageState();
       if (this.respawnT > 0) {
         this.respawnT -= dt;
         if (this.respawnT <= 0) this.spawn();
@@ -445,6 +465,7 @@ export class Wingman {
       this.ship.visible = false;
       this.repairAura.hide();
       this.rootEl?.classList.add('hidden');
+      this.syncSalvageState();
       this.ctx.hud.toast('AI 僚机被击落，战术化身重组中…', WINGMAN_MODE_SPECS[this.mode].color);
     }
     this._syncBars();

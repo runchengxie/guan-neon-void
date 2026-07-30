@@ -60,7 +60,7 @@ export const WINGMAN_MODE_SPECS: Record<WingmanMode, WingmanModeSpec> = {
     damage: 3.1,
     bulletSpeed: 470,
     attacks: false,
-    description: '仅剧情模式 · 无口少女 · 专职扩大拾取磁场并静默代收补给',
+    description: '仅剧情模式 · 全场召回补给 · 火力科技权重提升至 35%',
     switchLine: '露可。回收。磁场展开。',
     portrait: '/story/wingman-salvage-smile-v2.webp',
   },
