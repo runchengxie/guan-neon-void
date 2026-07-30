@@ -170,8 +170,8 @@ function updateMenuHi() {
 }
 updateMenuHi();
 if (runtime.companionIdentity === 'presets') {
-  $('mission-copy')!.textContent = '边境航标失联。选择单人挑战，或与 XINGYU 的三套性格预设一同追踪黑洞后的神秘信号。';
-  $('story-companion-copy')!.textContent = '与 XINGYU 并肩 · 同一记忆，三种性格';
+  $('mission-copy')!.textContent = '边境航标一夜失联。选择单人挑战，或与 XINGYU AI 一同追踪木星背面的神秘信号。';
+  $('story-companion-copy')!.textContent = '与 XINGYU AI 并肩 · 同一记忆，三种性格';
 }
 
 /* ---------------- hangar: ship & skin selection with meta unlocks ---------------- */

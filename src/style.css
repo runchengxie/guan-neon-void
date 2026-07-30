@@ -2573,6 +2573,17 @@ body.touch-mode #touch-pause {
 }
 
 /* game over */
+#go-flavor {
+  margin: 0 0 14px;
+  max-width: 30em;
+  font-size: 0.92rem;
+  line-height: 1.6;
+  color: var(--text-dim);
+  text-shadow: none;
+}
+:root[data-theme="light"] #go-flavor {
+  color: var(--text-dim);
+}
 :root[data-theme="light"] #go-unlocks {
   color: var(--gn);
   text-shadow: none;

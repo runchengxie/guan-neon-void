@@ -59,9 +59,15 @@ export const PROLOGUE: PrologueData = {
     battle: '/story/navigator-battle.webp',
   },
   mood: 'neutral',
-  text: '欢迎回到舰桥，舰长。边境航标一夜之间全灭了。最先收到的三段通讯，分别来自一只青蛙、一只鸭子和一只珠颈斑鸠。更深处还有三个身份不明的信号。',
+  text: '欢迎回到舰桥，舰长。边境航标一夜之间全灭了，最先飘来的三段通讯，分别来自一只青蛙、一只鸭子，还有一只珠颈斑鸠。更深处还藏着三个没报上名的信号。先别管它们，我给你配了个 AI 僚机，叫 XINGYU。',
   beats: [
-    { name: '强袭化身 · 星羽', mood: 'smile', text: '星羽母核已接管无人僚机。现在是强袭化身，修复和回收人格也都在云端待命！', portrait: {
+    { name: '领航员 · 星', mood: 'smile', text: '它有三个模式，强袭、修复、回收，随时切换。本来设计得挺好，结果工程组微调各模式的功能时用力过猛，现在三个模式性格完全不一样。你切换的时候别被吓到。', portrait: {
+      neutral: '/story/navigator-neutral.webp',
+      smile: '/story/navigator-smile.webp',
+      serious: '/story/navigator-serious.webp',
+      battle: '/story/navigator-battle.webp',
+    } },
+    { name: '强袭化身 · 星羽', mood: 'smile', text: '星羽母核已接管无人僚机！现在是强袭形态，话多、火力也多。修复和回收那两位也在云端待命，就是脾气不太一样。', portrait: {
       neutral: '/story/companion-neutral-v4.webp',
       smile: '/story/companion-smile-v4.webp',
       serious: '/story/companion-serious-v4.webp',
