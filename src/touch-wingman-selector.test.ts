@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { TouchWingmanSelector } from './touch-wingman-selector.js';
+import type { WingmanMode } from './types/settings.js';
 
 function makeElement() {
   const listeners: Record<string, Array<(event: any) => void>> = {};
@@ -45,16 +46,16 @@ function makeDocument() {
 
 describe('TouchWingmanSelector', () => {
   it('calls the runtime owner before mirroring the shared setting', () => {
-    const settings = { wingmanMode: 'assault' as const };
+    const settings: { wingmanMode: WingmanMode } = { wingmanMode: 'assault' };
     const ctx = {
       settings,
       game: { state: 'playing' },
       story: { enabled: true },
       wingman: { alive: true, respawnT: 0, repairT: 0, mode: 'assault' },
     } as any;
-    const onMode = vi.fn((mode) => {
+    const onMode = vi.fn((mode: WingmanMode) => {
       expect(settings.wingmanMode).toBe('assault');
-      (settings as { wingmanMode: string }).wingmanMode = mode;
+      settings.wingmanMode = mode;
       ctx.wingman.mode = mode;
     });
     const selector = new TouchWingmanSelector(ctx, makeDocument(), settings, onMode);
