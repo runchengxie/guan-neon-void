@@ -20,12 +20,15 @@ export function parseRuntimeOptions(search: string): RuntimeOptions {
     ? Math.floor(requestedWave)
     : 0;
   const autotest = query.has('autotest');
+  const companionIdentity = query.get('version') === 'old'
+    ? 'incarnations'
+    : normalizeCompanionIdentity(query.get('companionIdentity'));
   return {
     autotest,
     autoWave,
     metrics: autotest || query.has('metrics'),
     e2e: query.has('e2e'),
     story: query.has('story'),
-    companionIdentity: normalizeCompanionIdentity(query.get('companionIdentity')),
+    companionIdentity,
   };
 }

@@ -26,10 +26,16 @@ describe('AI incarnation order', () => {
   });
 });
 
-describe('parallel companion identity concepts', () => {
-  it('keeps the existing incarnation presentation as the default', () => {
-    expect(normalizeCompanionIdentity(undefined)).toBe('incarnations');
-    expect(getCompanionModePresentation('repair').persona).toBe('月澜');
+describe('companion identity concepts', () => {
+  it('uses the same-XINGYU preset presentation by default', () => {
+    expect(normalizeCompanionIdentity(undefined)).toBe('presets');
+    expect(getCompanionModePresentation('repair').persona).toBe('星语');
+    expect(companionConceptLabel('presets')).toBe('XINGYU 预设');
+  });
+
+  it('keeps the previous incarnation presentation available', () => {
+    expect(normalizeCompanionIdentity('incarnations')).toBe('incarnations');
+    expect(getCompanionModePresentation('repair', 'incarnations').persona).toBe('月澜');
     expect(companionConceptLabel('incarnations')).toBe('AI 战术化身');
   });
 

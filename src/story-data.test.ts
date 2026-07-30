@@ -50,6 +50,18 @@ describe('ASSAULT portrait is wired', () => {
     expect(COMPANION_PRESET_VOICE_PACKS.salvage.lines.neutral[0]).toBe('星雨在线。');
   });
 
+  it('uses four dedicated close portrait assets for every preset', () => {
+    const urls: string[] = [];
+    for (const [mode, pack] of Object.entries(COMPANION_PRESET_VOICE_PACKS)) {
+      for (const mood of PORTRAIT_MOODS) {
+        const url = pack.portrait[mood];
+        expect(url).toContain(`/companion-preset-${mode}-`);
+        urls.push(url as string);
+      }
+    }
+    expect(new Set(urls).size).toBe(12);
+  });
+
   it('groups lines by mood and covers all moods', () => {
     expect(ASSAULT.lines).toBeTypeOf('object');
     for (const m of LINE_GROUPS) {

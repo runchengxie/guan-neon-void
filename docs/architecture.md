@@ -31,7 +31,7 @@
 | `touch-preferences.js` | 左右手布局、按钮尺寸与控件透明度到 CSS 变量的即时同步 |
 | `touch-companion-selector.js` | AI 化身轻触轮换、长按扇形选择、冷却环与临时战斗降速 |
 | `touch-missile-chip.js` | 导弹武器条的短按切换、长按快速发射与取消释放 |
-| `companion-repair-aura.js` | 月澜修复模式的双层能量环、环绕加号与脉冲亮度动画 |
+| `companion-repair-aura.js` | 修复模式的双层能量环、环绕加号与脉冲亮度动画 |
 
 ## 规则层
 
@@ -53,9 +53,9 @@
 
 `functions/api/feedback.ts` 是同源 Cloudflare Pages Function：`POST` 写入绑定的 `FEEDBACK_KV` 命名空间，`GET`（需 `FEEDBACK_VIEW_TOKEN` 口令）列出历史反馈供 `/feedback-admin.html` 查看。排行榜的后端 `guan-arcade-api` 是独立外部 Worker，二者互不依赖。
 
-`EnemyManager` 和 `Projectiles` 仍保存对象池与运行时更新，但数值决策和碰撞数学由规则层提供。`Companion` 首屏只创建当前低面数机体，其他化身在首次切换时创建并缓存；切换动画只缩放和切换已缓存机体，不在每帧路径创建或销毁几何体。月澜修复光环在 `Companion` 初始化时一次创建，运行时只更新可见性、变换和材质透明度。
+`EnemyManager` 和 `Projectiles` 仍保存对象池与运行时更新，但数值决策和碰撞数学由规则层提供。`Companion` 首屏只创建当前低面数机体，其他载荷在首次切换时创建并缓存；切换动画只缩放和切换已缓存机体，不在每帧路径创建或销毁几何体。修复光环在 `Companion` 初始化时一次创建，运行时只更新可见性、变换和材质透明度。
 
-`?companionIdentity=presets` 只切换表现层。`assault`、`repair`、`salvage` 模式标识、数值、存档值与运行时状态保持不变；`story-data.js` 根据表现概念选择通讯名牌、头像和身份连续台词。默认 `incarnations` 路径继续使用原星羽、月澜、露可内容。
+同一 XINGYU 的三预设是默认表现层；`?version=old` 切换到原星羽、月澜、露可三化身表现。`assault`、`repair`、`salvage` 模式标识、数值、存档值与运行时状态保持不变；`story-data.js` 根据表现概念选择通讯名牌、头像和身份连续台词。
 
 ## 运行时依赖
 
