@@ -3,6 +3,7 @@ import { existsSync } from 'node:fs';
 // @ts-expect-error - node: builtins are not in the tsconfig `types` list (vite/client only)
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { CHAPTER_INTRO_BRIEF, CHAPTERS } from './chapters.js';
 import { BOSS_KINDS } from './ships.js';
 import {
   ASSAULT,
@@ -15,7 +16,6 @@ import {
   EPILOGUE,
   PROLOGUE,
 } from './story-data.js';
-import { CHAPTERS, CHAPTER_INTRO_BRIEF } from './chapters.js';
 
 describe('ASSAULT portrait is wired', () => {
   // 立绘只有四种表情（portrait map），与台词分组 key 不同。

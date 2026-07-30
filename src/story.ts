@@ -1,3 +1,4 @@
+import { CHAPTER_INTRO_BRIEF } from './chapters.js';
 import {
   companionIdentityFromRuntime,
   presentCompanionText,
@@ -14,7 +15,6 @@ import {
   getPrologue,
   PROLOGUE,
 } from './story-data.js';
-import { CHAPTER_INTRO_BRIEF } from './chapters.js';
 import type { PortraitMap } from './types/entities.js';
 import type { RuntimeContext } from './types/runtime.js';
 
