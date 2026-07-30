@@ -11,6 +11,7 @@ test.use({
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('neonvoid.prologueSeen', '1');
+    localStorage.setItem('neonvoid.prologueSeen.presets', '1');
   });
   await page.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, (route) => {
     route.fulfill({ status: 200, contentType: 'application/javascript', body: '' });

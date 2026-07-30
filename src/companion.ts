@@ -508,7 +508,11 @@ export class Companion {
       this.repairAura.hide();
       this.rootEl?.classList.add('hidden');
       this.syncSalvageState();
-      this.ctx.hud.toast('AI 僚机被击落，战术化身重组中…', COMPANION_MODE_SPECS[this.mode].color);
+      const identity = companionIdentityFromRuntime(this.ctx.runtime);
+      const message = identity === 'presets'
+        ? 'AI 僚机被击落，XINGYU 载荷重组中…'
+        : 'AI 僚机被击落，战术化身重组中…';
+      this.ctx.hud.toast(message, COMPANION_MODE_SPECS[this.mode].color);
     }
     this._syncBars();
   }

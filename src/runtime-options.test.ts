@@ -10,7 +10,7 @@ describe('parseRuntimeOptions', () => {
       metrics: true,
       e2e: false,
       story: false,
-      companionIdentity: 'incarnations',
+      companionIdentity: 'presets',
     });
   });
 
@@ -21,7 +21,7 @@ describe('parseRuntimeOptions', () => {
       metrics: true,
       e2e: false,
       story: false,
-      companionIdentity: 'incarnations',
+      companionIdentity: 'presets',
     });
   });
 
@@ -32,8 +32,11 @@ describe('parseRuntimeOptions', () => {
     expect(parseRuntimeOptions('').story).toBe(false);
   });
 
-  it('enables the parallel same-AI preset presentation explicitly', () => {
+  it('uses same-AI presets by default and keeps the old incarnation presentation available', () => {
+    expect(parseRuntimeOptions('').companionIdentity).toBe('presets');
     expect(parseRuntimeOptions('?companionIdentity=presets').companionIdentity).toBe('presets');
-    expect(parseRuntimeOptions('?companionIdentity=unknown').companionIdentity).toBe('incarnations');
+    expect(parseRuntimeOptions('?companionIdentity=unknown').companionIdentity).toBe('presets');
+    expect(parseRuntimeOptions('?version=old').companionIdentity).toBe('incarnations');
+    expect(parseRuntimeOptions('?version=old&companionIdentity=presets').companionIdentity).toBe('incarnations');
   });
 });

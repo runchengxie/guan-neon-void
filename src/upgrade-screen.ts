@@ -1,7 +1,11 @@
 import type { Companion } from './companion.js';
+import {
+  companionIdentityFromRuntime,
+  presentCompanionText,
+} from './companion-identity.js';
 import { iconSvg } from './icons.js';
 import type { Player } from './player.js';
-import { ASSAULT } from './story-data.js';
+import { getCompanionVoicePack } from './story-data.js';
 import type { RuntimeContext } from './types/runtime.js';
 import { applyCompanionUpgrade, applyUpgrade, type CompanionUpgrade, rollCompanionUpgrades, rollUpgrades, type Upgrade } from './upgrades.js';
 
@@ -15,6 +19,7 @@ interface PresentOptions<T extends UpgradableTarget, U extends { id: string; nam
   apply: (target: T, upgrade: U) => boolean;
   toastColor: number;
   toastAvatar?: string | null;
+  presentText?: (text: string) => string;
 }
 
 export function createUpgradePresenter(ctx: RuntimeContext, game: RuntimeContext['game'], { autoTest = false }: { autoTest?: boolean } = {}) {
@@ -26,6 +31,7 @@ export function createUpgradePresenter(ctx: RuntimeContext, game: RuntimeContext
     apply,
     toastColor,
     toastAvatar = null,
+    presentText = (text) => text,
   }: PresentOptions<T, U>) {
     const picks = roll(target, 3);
     if (picks.length === 0) return;
@@ -68,7 +74,7 @@ export function createUpgradePresenter(ctx: RuntimeContext, game: RuntimeContext
       if (!selected || game.state !== 'upgrade') return;
       if (!apply(target, selected)) return;
       ctx.audio.upgradeSelect();
-      ctx.hud.toast(`${selected.name} 已装备`, toastColor, toastAvatar);
+      ctx.hud.toast(`${presentText(selected.name)} 已装备`, toastColor, toastAvatar);
       finish();
     };
 
@@ -77,8 +83,8 @@ export function createUpgradePresenter(ctx: RuntimeContext, game: RuntimeContext
       const card = document.createElement('div') as HTMLDivElement;
       card.className = 'up-card';
       card.innerHTML = `<span class="up-icon">${iconSvg(upgrade.id)}</span>`
-        + `<div class="up-name">${upgrade.name}</div>`
-        + `<div class="up-desc">${upgrade.desc}</div>`
+        + `<div class="up-name">${presentText(upgrade.name)}</div>`
+        + `<div class="up-desc">${presentText(upgrade.desc)}</div>`
         + `<div class="up-stack">${stack > 0 ? `已装备 ${stack}/${upgrade.max}` : `可叠加 ${upgrade.max} 层`}</div>`;
       card.addEventListener('click', () => select(upgrade, card));
       wrap.appendChild(card);
@@ -115,13 +121,17 @@ export function createUpgradePresenter(ctx: RuntimeContext, game: RuntimeContext
     toastColor: 0x00f6ff,
   });
 
-  const showCompanionUpgrades = () => present<Companion, CompanionUpgrade>({
-    target: ctx.companion!,
-    roll: rollCompanionUpgrades,
-    apply: applyCompanionUpgrade,
-    toastColor: 0x39ffa0,
-    toastAvatar: ASSAULT.portrait.smile,
-  });
+  const showCompanionUpgrades = () => {
+    const identity = companionIdentityFromRuntime(ctx.runtime);
+    present<Companion, CompanionUpgrade>({
+      target: ctx.companion!,
+      roll: rollCompanionUpgrades,
+      apply: applyCompanionUpgrade,
+      toastColor: 0x39ffa0,
+      toastAvatar: getCompanionVoicePack('assault', identity).portrait.smile,
+      presentText: (text) => presentCompanionText(text, identity),
+    });
+  };
 
   return { showUpgrades, showCompanionUpgrades };
 }

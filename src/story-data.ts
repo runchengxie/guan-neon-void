@@ -2,6 +2,7 @@
 // 序章、章节通讯和结尾共同组成一段短战役。
 
 import {
+  COMPANION_IDENTITY_DEFAULT,
   type CompanionIdentityConcept,
   getCompanionModePresentation,
   presentCompanionText,
@@ -197,18 +198,25 @@ const SALVAGE_PORTRAIT: PortraitMap = {
   battle: '/story/companion-salvage-battle-v2.webp',
 };
 
+const PRESET_ASSAULT_PORTRAIT: PortraitMap = {
+  neutral: '/story/companion-preset-assault-neutral-v1.webp',
+  smile: '/story/companion-preset-assault-smile-v1.webp',
+  serious: '/story/companion-preset-assault-serious-v1.webp',
+  battle: '/story/companion-preset-assault-battle-v1.webp',
+};
+
 const PRESET_REPAIR_PORTRAIT: PortraitMap = {
-  neutral: '/story/companion-preset-repair-neutral-v1.webp',
-  smile: '/story/companion-preset-repair-smile-v1.webp',
-  serious: '/story/companion-preset-repair-serious-v1.webp',
-  battle: '/story/companion-preset-repair-battle-v1.webp',
+  neutral: '/story/companion-preset-repair-neutral-v2.webp',
+  smile: '/story/companion-preset-repair-smile-v2.webp',
+  serious: '/story/companion-preset-repair-serious-v2.webp',
+  battle: '/story/companion-preset-repair-battle-v2.webp',
 };
 
 const PRESET_SALVAGE_PORTRAIT: PortraitMap = {
-  neutral: '/story/companion-preset-salvage-neutral-v1.webp',
-  smile: '/story/companion-preset-salvage-smile-v1.webp',
-  serious: '/story/companion-preset-salvage-serious-v1.webp',
-  battle: '/story/companion-preset-salvage-battle-v1.webp',
+  neutral: '/story/companion-preset-salvage-neutral-v2.webp',
+  smile: '/story/companion-preset-salvage-smile-v2.webp',
+  serious: '/story/companion-preset-salvage-serious-v2.webp',
+  battle: '/story/companion-preset-salvage-battle-v2.webp',
 };
 
 // 首领战中的随机通讯，按 BOSS_KINDS 的 kind 索引抽取。
@@ -670,6 +678,7 @@ export const COMPANION_PRESET_VOICE_PACKS: Record<CompanionMode, CompanionVoiceP
   assault: {
     ...COMPANION_VOICE_PACKS.assault,
     name: PRESET_ASSAULT_PRESENTATION.nameplate,
+    portrait: PRESET_ASSAULT_PORTRAIT,
     lines: {
       ...relabelLineGroups(COMPANION_VOICE_PACKS.assault.lines),
       modeSwitch: [
@@ -729,16 +738,16 @@ const PRESET_EPILOGUE: EpilogueData = {
 
 export function getCompanionVoicePack(
   mode: CompanionMode,
-  identity: CompanionIdentityConcept = 'incarnations',
+  identity: CompanionIdentityConcept = COMPANION_IDENTITY_DEFAULT,
 ): CompanionVoicePack {
   return identity === 'presets' ? COMPANION_PRESET_VOICE_PACKS[mode] : COMPANION_VOICE_PACKS[mode];
 }
 
-export function getPrologue(identity: CompanionIdentityConcept = 'incarnations'): PrologueData {
+export function getPrologue(identity: CompanionIdentityConcept = COMPANION_IDENTITY_DEFAULT): PrologueData {
   return identity === 'presets' ? PRESET_PROLOGUE : PROLOGUE;
 }
 
-export function getEpilogue(identity: CompanionIdentityConcept = 'incarnations'): EpilogueData {
+export function getEpilogue(identity: CompanionIdentityConcept = COMPANION_IDENTITY_DEFAULT): EpilogueData {
   return identity === 'presets' ? PRESET_EPILOGUE : EPILOGUE;
 }
 

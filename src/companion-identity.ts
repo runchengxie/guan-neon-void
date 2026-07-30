@@ -14,7 +14,7 @@ export interface CompanionModePresentation {
   portrait: string;
 }
 
-export const COMPANION_IDENTITY_DEFAULT: CompanionIdentityConcept = 'incarnations';
+export const COMPANION_IDENTITY_DEFAULT: CompanionIdentityConcept = 'presets';
 
 const PRESET_PRESENTATIONS: Record<CompanionMode, CompanionModePresentation> = {
   assault: {
@@ -25,7 +25,7 @@ const PRESET_PRESENTATIONS: Record<CompanionMode, CompanionModePresentation> = {
     nameplate: 'XINGYU · 星羽〔强袭〕',
     description: '同一 XINGYU · 元气少女预设 · 双联火力与导弹协同',
     switchLine: '羽型参数加载完成。还是我，舰长！这次换我把前面清空！',
-    portrait: '/story/companion-smile-v4.webp',
+    portrait: '/story/companion-preset-assault-smile-v1.webp',
   },
   repair: {
     modeLabel: '修复',
@@ -50,7 +50,7 @@ const PRESET_PRESENTATIONS: Record<CompanionMode, CompanionModePresentation> = {
 };
 
 export function normalizeCompanionIdentity(value: unknown): CompanionIdentityConcept {
-  return value === 'presets' ? 'presets' : COMPANION_IDENTITY_DEFAULT;
+  return value === 'incarnations' ? 'incarnations' : COMPANION_IDENTITY_DEFAULT;
 }
 
 export function companionIdentityFromRuntime(
