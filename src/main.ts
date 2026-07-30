@@ -43,6 +43,7 @@ import {
 } from './settings';
 import { PLAYER_VARIANTS, SKINS } from './ships.js';
 import { setupStory } from './story.js';
+import { CHAPTERS } from './chapters.js';
 import { TouchControls } from './touch-controls.js';
 import type { PlayerWeapon } from './types/entities';
 import type { RuntimeContext } from './types/runtime';
@@ -184,19 +185,45 @@ const hangar = setupHangar(ctx, {
 // 菜单第一按钮是「剧情模式」(btn-start-story, 带僚机)，第二是「挑战模式」
 // (btn-start, 无队友)。forceStory 决定本次开局是否进入剧情：剧情模式 → 播放
 // 序章并生成僚机；挑战模式 → 普通模式、无僚机。两路都先设置 story.enabled，
-// 僚机只在 story.enabled 为真时生成。
-function startGame(forceStory: boolean = false) {
+// 僚机只在 story.enabled 为真时生成。startWave 来自章节地图，挑战模式强制从 1 连打。
+function startGame(forceStory: boolean = false, startWave = 1) {
   ctx.audio.resume();
   if (story) {
     story.enabled = forceStory;
     if (runtime && typeof runtime === 'object') runtime.story = forceStory;
+    if (forceStory) story.setFinalChapter(startWave >= 26);
   }
-  if (story?.enabled) story.playPrologue(() => game.start());
-  else game.start();
+  if (story?.enabled) {
+    story.playPrologue(() => {
+      game.start(startWave);
+      story.playChapterIntro(startWave);
+    });
+  } else {
+    game.start(1);
+  }
 }
 $('btn-start')!.addEventListener('click', () => startGame(false));
 $('btn-start-story')!.addEventListener('click', () => startGame(true));
 $('btn-retry')!.addEventListener('click', () => { ctx.audio.resume(); game.start(); });
+
+// 章节地图：动态生成卡片，点选即从该章起始波次开局（仅剧情模式）。
+function buildChapterMap() {
+  const map = $('chapter-map');
+  if (!map) return;
+  map.innerHTML = '';
+  for (const ch of CHAPTERS) {
+    const card = document.createElement('button');
+    card.className = 'chapter-card';
+    card.type = 'button';
+    card.innerHTML =
+      `<span class="chapter-title">${ch.title}</span>` +
+      `<span class="chapter-blurb">${ch.blurb}</span>` +
+      `<span class="chapter-go">进入 ▸</span>`;
+    card.addEventListener('click', () => startGame(true, ch.startWave));
+    map.appendChild(card);
+  }
+}
+buildChapterMap();
 
 $('btn-menu')!.addEventListener('click', () => game.toMenu());
 $('btn-quit')!.addEventListener('click', () => game.toMenu());

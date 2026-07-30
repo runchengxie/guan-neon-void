@@ -9,10 +9,12 @@ import {
   BOSS_TAUNTS,
   CHAPTER_COMMS,
   getCompanionVoicePack,
+  getEnding,
   getEpilogue,
   getPrologue,
   PROLOGUE,
 } from './story-data.js';
+import { CHAPTER_INTRO_BRIEF } from './chapters.js';
 import type { PortraitMap } from './types/entities.js';
 import type { RuntimeContext } from './types/runtime.js';
 
@@ -198,6 +200,9 @@ export function setupStory(
 ): {
   enabled: boolean;
   playPrologue: (done?: () => void) => void;
+  playChapterIntro: (startWave: number, done?: () => void) => void;
+  playEnding: () => void;
+  setFinalChapter: (v: boolean) => void;
   playBossIntro: (kind: number) => void;
   playEpilogue: () => void;
   quip: () => void;
@@ -219,6 +224,7 @@ export function setupStory(
   let returnState = 'playing';
   let autoT = 0;
   let prologueSeen = false;
+  let finalChapter = false; // 终章（第六章）开局时为 true，击败终章 Boss 触发 ending
   const identity = companionIdentityFromRuntime(ctx.runtime);
   const prologueSeenKey = identity === 'presets' ? `${PROLOGUE_SEEN_KEY}.presets` : PROLOGUE_SEEN_KEY;
   try { prologueSeen = localStorage.getItem(prologueSeenKey) === '1'; } catch { /* no storage */ }
@@ -295,6 +301,37 @@ export function setupStory(
       })),
     ];
     open(beats, { onDone: done, screen: 'none', state: 'playing' });
+  }
+
+  // 跳章前置摘要：从后期章节开局时，游戏进行中逐句飘出浓缩背景，不暂停战斗。
+  function playChapterIntro(startWave: number, done?: () => void): void {
+    if (done) done();
+    if (!enabled || startWave <= 1) return;
+    CHAPTER_INTRO_BRIEF.forEach((line, i) => {
+      window.setTimeout(() => {
+        if (enabled && game.state === 'playing') {
+          emitComms(ctx, PROLOGUE.name, line, { colorHex: 0x00f6ff, portrait: PROLOGUE.portrait, mood: 'serious' });
+        }
+      }, 800 + i * 1400);
+    });
+  }
+
+  // 通关结局：从终章开局且击败终章 Boss 后触发。覆盖层播完直接走结算，
+  // 复用现有排行榜上传流程，让通关成绩也能上榜。
+  function playEnding(): void {
+    if (!enabled) return;
+    const ending = getEnding(identity);
+    const portrait = ending.portrait;
+    const beats: StoryBeat[] = [
+      { name: ending.name, text: ending.text, portrait, mood: (ending.mood || 'neutral') as keyof PortraitMap },
+      ...ending.beats.map((b) => ({
+        name: b.name,
+        text: b.text,
+        portrait: b.portrait || portrait,
+        mood: (b.mood || 'neutral') as keyof PortraitMap,
+      })),
+    ];
+    open(beats, { onDone: () => game.finishGameOver(), screen: 'gameover', state: 'gameover' });
   }
 
   // Boss 登场台词：战斗暂停，弹出该 Boss 的舰灵自白，几秒后或点击即继续。
@@ -380,6 +417,13 @@ export function setupStory(
   // 钩子：EnemyManager 在 spawnBoss 末尾调用。
   game.onBossSpawn = (kind) => playBossIntro(kind);
 
+  // 终章 Boss 被击败：仅当终章开局且剧情模式开启时触发 ending。
+  game.onBossDefeated = (kind) => {
+    if (finalChapter && enabled && game.state === 'playing' && kind === BOSS_KINDS.length - 1) {
+      playEnding();
+    }
+  };
+
   // 钩子：enemies.ts / player.ts 在击杀、受击关键时刻调用。
   // 事件触发时即时播出台词 + 换脸，仍受 enabled/state 门控。
   game.onCompanionEvent = (type) => dispatchCompanionEvent(type);
@@ -392,6 +436,11 @@ export function setupStory(
       enabled = !!value;
     },
     playPrologue,
+    playChapterIntro,
+    playEnding,
+    setFinalChapter(v: boolean) {
+      finalChapter = !!v;
+    },
     playBossIntro,
     playEpilogue,
     quip: () => captainQuip(ctx),
