@@ -1,6 +1,10 @@
 
 # 架构说明
 
+## 立绘资源与 submodule
+
+剧情立绘位于 `public/story/`，该目录是一个 Git submodule，指向私有仓库 `guan-neon-void-assets`。克隆主仓库后需要执行 `git submodule update --init` 拉取立绘。主仓库不再存储这些二进制，新增或替换立绘请改 assets 仓库并更新 submodule 指针。
+
 ## 总体结构
 
 项目是一个由 Vite 构建的浏览器端单页游戏。`src/main.ts` 创建 Three.js 渲染器、场景、相机和后处理管线，实例化运行时系统，并驱动主循环。

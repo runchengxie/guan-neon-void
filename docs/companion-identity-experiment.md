@@ -2,6 +2,10 @@
 
 强袭、修复与回收仍是三种不同玩法模式，但角色层默认由同一个 XINGYU 母核加载三套功能与性格预设。原星羽、月澜、露可三位战术化身方案没有删除，可通过查询参数 `?version=old` 启用。
 
+## 立绘资源与 submodule
+
+本文档提到的头像文件位于 `public/story/`。该目录现在是一个 Git submodule，指向私有仓库 `guan-neon-void-assets`。克隆主仓库后需要执行 `git submodule update --init` 才能拿到立绘，否则游戏运行时会缺少头像。新增或替换头像请改 assets 仓库，再到主仓库更新 submodule 指针。
+
 ## 命名
 
 三个中文名字都读作「XINGYU」，用第二个字表达当前功能意向：

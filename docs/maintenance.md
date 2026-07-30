@@ -69,7 +69,7 @@ npx wrangler kv namespace create FEEDBACK_KV
 npx wrangler pages secret put FEEDBACK_VIEW_TOKEN --project-name neonvoid
 ```
 
-（也可在仪表盘 → 设置 → 函数 → 环境变量里添加）。未配置时该接口返回 `401`，不会暴露反馈。注意这只是一个轻量门槛（口令随请求明文传输），用于挡住随意浏览，不是真正的访问控制。
+（也可在仪表盘 → 设置 → 函数 → 环境变量里添加）。未配置时该接口返回 `401`，不会暴露反馈。注意这只是一个轻量门槛（口令随请求明文传输），用于挡住随意浏览，不构成真正的访问控制。
 
 反馈内容仅包含游戏标识、文本、时间戳与连接 IP，不含昵称等可识别信息。
 
