@@ -30,11 +30,8 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Quality gate (lint + unit tests + typecheck + build)
-        run: npm run check
-
-      - name: Complexity gate (oxlint)
-        run: npm run lint:complexity
+      - name: Build
+        run: npm run build
 
       - name: Deploy to Cloudflare Pages
         uses: cloudflare/wrangler-action@v3

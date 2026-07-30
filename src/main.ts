@@ -2,6 +2,7 @@ import { registerSW } from 'virtual:pwa-register';
 import * as THREE from 'three';
 import { AudioSys } from './audio.js';
 import { AutotestController } from './autotest.js';
+import { CHAPTERS } from './chapters.js';
 import { Companion } from './companion.js';
 import {
   companionConceptLabel,
@@ -43,7 +44,6 @@ import {
 } from './settings';
 import { PLAYER_VARIANTS, SKINS } from './ships.js';
 import { setupStory } from './story.js';
-import { CHAPTERS } from './chapters.js';
 import { TouchControls } from './touch-controls.js';
 import type { PlayerWeapon } from './types/entities';
 import type { RuntimeContext } from './types/runtime';

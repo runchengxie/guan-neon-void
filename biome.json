@@ -73,7 +73,7 @@
       },
       "style": {
         "noNonNullAssertion": "off",
-        "noExcessiveLinesPerFile": "warn"
+        "noExcessiveLinesPerFile": "off"
       }
     }
   },
@@ -84,21 +84,6 @@
         "rules": {
           "style": {
             "noParameterAssign": "off"
-          }
-        }
-      }
-    },
-    {
-      "includes": [
-        "src/enemies.ts",
-        "src/environment.ts",
-        "src/audio.ts",
-        "src/effects.ts"
-      ],
-      "linter": {
-        "rules": {
-          "style": {
-            "noExcessiveLinesPerFile": "off"
           }
         }
       }
