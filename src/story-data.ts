@@ -758,6 +758,9 @@ export function getEpilogue(identity: CompanionIdentityConcept = COMPANION_IDENT
 }
 
 // 波次通讯不会暂停战斗。短句会逐步交代六位首领、航标和母巢的关系。
+// 其中 18 / 23 / 27 三波补充了背景起因线：木星背面超光速试飞折出迷你黑洞，
+// 平行宇宙的访客顺着裂缝漂来，母巢把它们与失联航标收在一起。三条线在长局里交织展开。
+// 注意：此字典没有 seen 标记，剧情模式下每次开局都会按波次重播，背景故事因此反复渗透。
 export const CHAPTER_COMMS: Record<number, ChapterComm> = {
   1: {
     speaker: 'companion',
@@ -829,6 +832,7 @@ export const CHAPTER_COMMS: Record<number, ChapterComm> = {
       salvage: '脚步声。长耳朵。',
     },
   },
+  18: { speaker: 'navigator', mood: 'serious', text: '木星背面那次超光速试飞，是整件事的起点。一台外星驱动炉点火时没算好余量，把那片空域折成了一个迷你黑洞。我们这次，就是去收这个尾的。' },
   19: { speaker: 'navigator', mood: 'serious', text: '第四枚碎片被冻进棱晶要塞。雪兔执政已经听见我们的引擎声。' },
   21: {
     speaker: 'companion',
@@ -840,6 +844,15 @@ export const CHAPTER_COMMS: Record<number, ChapterComm> = {
     },
   },
   22: { speaker: 'navigator', mood: 'battle', text: '第五组信号正在高速跳频。不要追声音，追它广播留下的紫色尾波。' },
+  23: {
+    speaker: 'companion',
+    mood: 'neutral',
+    text: '那些会说话的动物，多半不是本宇宙的居民。迷你黑洞撕开过几道缝隙，平行宇宙的访客顺着缝隙漂了过来，有的还顺手占了指挥岗。',
+    byMode: {
+      repair: '会说话的动物，大多不是本宇宙的居民。黑洞撕开的缝隙把它们漂了过来，有几个还抢了指挥位，挺会挑。',
+      salvage: '动物。异宇宙。缝隙漂来的。',
+    },
+  },
   24: {
     speaker: 'companion',
     mood: 'serious',
@@ -850,6 +863,7 @@ export const CHAPTER_COMMS: Record<number, ChapterComm> = {
     },
   },
   26: { speaker: 'navigator', mood: 'battle', text: '烈鬃战马守住了事件视界前的直线航道。避开冲锋，再夺回坐标。' },
+  27: { speaker: 'navigator', mood: 'battle', text: '母巢就在黑洞另一侧。它把漂过来的访客和失联的航标都收在了一起。打通它，这道裂缝就能合上。' },
   28: {
     speaker: 'companion',
     mood: 'smile',
