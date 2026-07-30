@@ -158,8 +158,10 @@ export class EnemyManager {
   }
 
   /* ------------------------------ waves ------------------------------ */
-  startWaves() {
-    this.wave = 0;
+  // startWave 支持章节跳关：设为某章起始波次后，下一帧 beginWave 即进入该波，
+  // Boss 与剧情通讯都按波次号自动衔接，无需额外处理。
+  startWaves(startWave = 1) {
+    this.wave = Math.max(1, startWave) - 1;
     this.state = 'intermission';
     this.stateT = 2.2;
   }
@@ -381,6 +383,8 @@ export class EnemyManager {
       _v.copy(b.pos).addScaledVector(_v2.randomDirection(), rand(6, 22));
       this.spawnPowerup(_v, ['H', 'S', 'M', 'W'][i]);
     }
+    // 通知外层：终章 Boss 被击败，剧情模式可在此触发 ending。
+    this.game.onBossDefeated?.(b.kind);
   }
 
   nearestTo(pos: THREE.Vector3, maxDist = Infinity): EnemyEntity | null {

@@ -10,6 +10,8 @@ export class GameSession {
   onGameOver: (score: number) => void;
   // 运行时 EnemyManager.spawnBoss 以 (kind, name) 调用，与 runtime.ts 中保持一致。
   onBossSpawn: (kind: number, name?: string) => void;
+  // 终章 Boss 被击败时触发（kind 为被击败 Boss 的种类），剧情模式 ending 在此挂接。
+  onBossDefeated: (kind: number) => void;
   onCompanionEvent: (event: string) => void;
   shouldLockPointer: () => boolean;
   state: string;
@@ -29,6 +31,7 @@ export class GameSession {
     onGameOver = (_score: number) => {},
     shouldLockPointer = () => Boolean(true),
     onBossSpawn = (_kind: number, _name?: string) => {},
+    onBossDefeated = (_kind: number) => {},
     onCompanionEvent = (_event: string) => {},
   }: {
     storage?: Storage;
@@ -37,6 +40,7 @@ export class GameSession {
     onGameOver?: (score: number) => void;
     shouldLockPointer?: () => boolean;
     onBossSpawn?: (kind: number, name?: string) => void;
+    onBossDefeated?: (kind: number) => void;
     onCompanionEvent?: (event: string) => void;
   } = {}) {
     this.ctx = ctx;
@@ -45,6 +49,7 @@ export class GameSession {
     this.onMenuHighScore = onMenuHighScore;
     this.onGameOver = onGameOver;
     this.onBossSpawn = onBossSpawn;
+    this.onBossDefeated = onBossDefeated;
     this.onCompanionEvent = onCompanionEvent;
     this.shouldLockPointer = shouldLockPointer;
     this.state = 'menu';
@@ -79,7 +84,7 @@ export class GameSession {
     if (this.comboT <= 0) this.combo = 0;
   }
 
-  start() {
+  start(startWave = 1) {
     this.score = 0;
     this.kills = 0;
     this.combo = 0;
@@ -95,7 +100,7 @@ export class GameSession {
     hud.hideBoss();
     this.state = 'playing';
     hud.showScreen('none');
-    enemies.startWaves();
+    enemies.startWaves(startWave);
     audio.resume();
     audio.startMusic();
     audio.setIntensity(1);

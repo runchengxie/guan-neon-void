@@ -89,6 +89,31 @@ export const EPILOGUE: EpilogueData = {
   text: '航标重新亮了。六位首领留下同一组求救坐标，终点在黑洞另一侧。星羽已经把下一段航线标在星图上。',
 };
 
+// 剧情模式通关结局：从第六章打穿母巢后触发。反转落点是六位首领其实
+// 是来度假的，封锁线只是怕你误入把度假村搞塌。复用 PrologueData 结构，
+// 由 story.ts 的结局播放管线渲染，不新增渲染代码。
+export const ENDING: PrologueData = {
+  name: '领航员 · 星',
+  portrait: {
+    neutral: '/story/navigator-neutral.webp',
+    smile: '/story/navigator-smile.webp',
+    serious: '/story/navigator-serious.webp',
+    battle: '/story/navigator-battle.webp',
+  },
+  mood: 'serious',
+  text: '裂缝合上了，黑洞另一侧露出来的不是母巢，是一片度假村。六位首领守在封锁线，不是要侵略，是怕你误冲进去把人家的民宿搞塌。',
+  beats: [
+    { name: '领航员 · 星', mood: 'smile', text: '青蛙提督刚才那句小心母巢，翻译过来是：别踩坏门口的睡莲。鸭子绕你飞三圈，是在确认你没带违规烟花。' },
+    { name: '强袭化身 · 星羽', mood: 'smile', text: '所以这一路，我们是在帮一群来度假的动物看门？星羽觉得这趟活儿接得挺值。' },
+    { name: '青蛙提督 · 诺娃', mood: 'smile', text: '呱。房间给你留着。下次来，记得先买门票。饮料在这，别用导弹开罐。', portrait: {
+      neutral: '/story/boss-nova-neutral.webp',
+      smile: '/story/boss-nova-smile.webp',
+      serious: '/story/boss-nova-serious.webp',
+      battle: '/story/boss-nova-battle.webp',
+    } },
+  ],
+};
+
 // 僚机无线电会在战斗中随机出现，不会暂停游戏。
 // 星羽是无人僚机的智能驾驶人格。通讯形象、声音和衣着都由她自行选择。
 export const ASSAULT: CompanionData = {
@@ -755,6 +780,23 @@ export function getPrologue(identity: CompanionIdentityConcept = COMPANION_IDENT
 
 export function getEpilogue(identity: CompanionIdentityConcept = COMPANION_IDENTITY_DEFAULT): EpilogueData {
   return identity === 'presets' ? PRESET_EPILOGUE : EPILOGUE;
+}
+
+const PRESET_ENDING: PrologueData = {
+  ...ENDING,
+  beats: [
+    ENDING.beats[0],
+    {
+      name: PRESET_ASSAULT_PRESENTATION.nameplate,
+      mood: 'smile',
+      text: '所以这一路，我们是在帮一群来度假的动物看门？XINGYU 觉得这趟活儿接得挺值。',
+    },
+    ENDING.beats[2],
+  ],
+};
+
+export function getEnding(identity: CompanionIdentityConcept = COMPANION_IDENTITY_DEFAULT): PrologueData {
+  return identity === 'presets' ? PRESET_ENDING : ENDING;
 }
 
 // 波次通讯不会暂停战斗。短句会逐步交代六位首领、航标和母巢的关系。

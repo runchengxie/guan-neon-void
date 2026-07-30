@@ -11,9 +11,11 @@ import {
   COMPANION_BOSS_LINES,
   COMPANION_PRESET_VOICE_PACKS,
   COMPANION_VOICE_PACKS,
+  ENDING,
   EPILOGUE,
   PROLOGUE,
 } from './story-data.js';
+import { CHAPTERS, CHAPTER_INTRO_BRIEF } from './chapters.js';
 
 describe('ASSAULT portrait is wired', () => {
   // 立绘只有四种表情（portrait map），与台词分组 key 不同。
@@ -82,6 +84,10 @@ describe('ASSAULT portrait is wired', () => {
       PROLOGUE.text,
       ...PROLOGUE.beats.map((beat) => beat.text),
       EPILOGUE.text,
+      ENDING.text,
+      ...ENDING.beats.map((beat) => beat.text),
+      ...CHAPTER_INTRO_BRIEF,
+      ...CHAPTERS.map((ch) => `${ch.title} ${ch.blurb}`),
       ...Object.values(ASSAULT.lines).flat(),
       ...Object.values(BOSS_TAUNTS).flat(),
       ...Object.values(COMPANION_BOSS_LINES).flat(),

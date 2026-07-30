@@ -211,3 +211,31 @@ describe('EnemyManager.assignTokens', () => {
     expect(others).toBe(3);
   });
 });
+
+describe('EnemyManager.startWaves chapter start', () => {
+  let em: any;
+  beforeEach(() => {
+    vi.spyOn(Math, 'random').mockImplementation(FIXED_RANDOM);
+    em = new EnemyManager(makeCtx());
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  it('starts at wave 1 by default and advances correctly', () => {
+    em.startWaves();
+    expect(em.wave).toBe(0);
+    em.beginWave();
+    expect(em.wave).toBe(1);
+  });
+
+  it('honors a chapter start wave so jumping in starts mid-campaign', () => {
+    em.startWaves(11);
+    expect(em.wave).toBe(10);
+    em.beginWave();
+    expect(em.wave).toBe(11);
+  });
+
+  it('clamps a non-positive start wave to 1', () => {
+    em.startWaves(0);
+    expect(em.wave).toBe(0);
+  });
+});
