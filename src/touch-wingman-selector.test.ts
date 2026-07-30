@@ -57,15 +57,16 @@ function tap(selector: TouchWingmanSelector): void {
 
 function buildSelector(settingsMode: WingmanMode, runtimeMode: WingmanMode) {
   const settings: { wingmanMode: WingmanMode } = { wingmanMode: settingsMode };
+  let ctx: any;
   const setMode = vi.fn((mode: WingmanMode) => {
     ctx.wingman.mode = mode;
   });
-  const ctx = {
+  ctx = {
     settings,
     game: { state: 'playing' },
     story: { enabled: true },
     wingman: { alive: true, respawnT: 0, repairT: 0, mode: runtimeMode, setMode },
-  } as any;
+  };
   const onMode = vi.fn((mode: WingmanMode) => {
     settings.wingmanMode = mode;
   });
