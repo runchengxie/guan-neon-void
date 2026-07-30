@@ -44,36 +44,58 @@ function makeDocument() {
   } as unknown as Document;
 }
 
+function tap(selector: TouchWingmanSelector): void {
+  const button = selector.button as any;
+  button.dispatch('pointerdown', {
+    pointerId: 1,
+    clientX: 50,
+    clientY: 50,
+    preventDefault() {},
+  });
+  button.dispatch('pointerup', { pointerId: 1 });
+}
+
+function buildSelector(settingsMode: WingmanMode, runtimeMode: WingmanMode) {
+  const settings: { wingmanMode: WingmanMode } = { wingmanMode: settingsMode };
+  const setMode = vi.fn((mode: WingmanMode) => {
+    ctx.wingman.mode = mode;
+  });
+  const ctx = {
+    settings,
+    game: { state: 'playing' },
+    story: { enabled: true },
+    wingman: { alive: true, respawnT: 0, repairT: 0, mode: runtimeMode, setMode },
+  } as any;
+  const onMode = vi.fn((mode: WingmanMode) => {
+    settings.wingmanMode = mode;
+  });
+  const selector = new TouchWingmanSelector(ctx, makeDocument(), settings, onMode);
+  selector.build(makeElement() as any, makeElement() as any);
+  return { ctx, onMode, selector, setMode, settings };
+}
+
 describe('TouchWingmanSelector', () => {
-  it('calls the runtime owner before mirroring the shared setting', () => {
-    const settings: { wingmanMode: WingmanMode } = { wingmanMode: 'assault' };
-    const ctx = {
-      settings,
-      game: { state: 'playing' },
-      story: { enabled: true },
-      wingman: { alive: true, respawnT: 0, repairT: 0, mode: 'assault' },
-    } as any;
-    const onMode = vi.fn((mode: WingmanMode) => {
-      expect(settings.wingmanMode).toBe('assault');
-      settings.wingmanMode = mode;
-      ctx.wingman.mode = mode;
-    });
-    const selector = new TouchWingmanSelector(ctx, makeDocument(), settings, onMode);
-    const root = makeElement();
-    const cluster = makeElement();
-    selector.build(root as any, cluster as any);
+  it('applies the live runtime switch before persisting the setting', () => {
+    const { ctx, onMode, selector, setMode, settings } = buildSelector('assault', 'assault');
 
-    const button = selector.button as any;
-    button.dispatch('pointerdown', {
-      pointerId: 1,
-      clientX: 50,
-      clientY: 50,
-      preventDefault() {},
-    });
-    button.dispatch('pointerup', { pointerId: 1 });
+    tap(selector);
 
+    expect(setMode).toHaveBeenCalledWith('repair', { announce: true });
     expect(onMode).toHaveBeenCalledWith('repair');
     expect(settings.wingmanMode).toBe('repair');
     expect(ctx.wingman.mode).toBe('repair');
+  });
+
+  it('uses the live incarnation when saved settings are stale', () => {
+    const { ctx, selector, setMode, settings } = buildSelector('repair', 'assault');
+
+    tap(selector);
+
+    // The runtime was assault, so the next incarnation must be repair. Reading the
+    // stale setting would incorrectly skip ahead to salvage and keep the bug alive.
+    expect(setMode).toHaveBeenCalledWith('repair', { announce: true });
+    expect(ctx.wingman.mode).toBe('repair');
+    expect(settings.wingmanMode).toBe('repair');
+    expect(selector.button.dataset.mode).toBe('repair');
   });
 });
