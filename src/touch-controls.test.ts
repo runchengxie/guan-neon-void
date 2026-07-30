@@ -14,8 +14,14 @@ function makeEl() {
       add: (c: any) => classes.add(c),
       remove: (c: any) => classes.delete(c),
       toggle: (c: any, on: any) => {
-        if (on === undefined) classes.has(c) ? classes.delete(c) : classes.add(c);
-        else (on ? classes.add(c) : classes.delete(c));
+        if (on === undefined) {
+          if (classes.has(c)) classes.delete(c);
+          else classes.add(c);
+        } else if (on) {
+          classes.add(c);
+        } else {
+          classes.delete(c);
+        }
       },
       contains: (c: any) => classes.has(c),
     },

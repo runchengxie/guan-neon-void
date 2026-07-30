@@ -9,12 +9,6 @@ export interface LeaderboardEntry {
   at: string;
 }
 
-export interface SubmitScoreResponse {
-  ok: boolean;
-  rank?: number;
-  total?: number;
-}
-
 export interface LeaderboardQuery {
   limit?: number;
   fetchFn?: typeof fetch;
