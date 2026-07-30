@@ -1,6 +1,7 @@
 import type * as THREE from 'three';
 import type { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import type { AudioSys } from '../audio.js';
+import type { Companion } from '../companion.js';
 import type { Effects } from '../effects.js';
 import type { EnemyManager } from '../enemies.js';
 import type { Environment } from '../environment.js';
@@ -13,7 +14,6 @@ import type { Projectiles } from '../projectiles.js';
 import type { RenderPipeline } from '../render-pipeline.js';
 import type { parseRuntimeOptions } from '../runtime-options.js';
 import type { setupStory } from '../story.js';
-import type { Wingman } from '../wingman.js';
 import type { Settings } from './settings.js';
 
 export type GameState =
@@ -57,8 +57,8 @@ export interface RuntimeContext {
   input: Input;
   game: GameSession;
   story: ReturnType<typeof setupStory>;
-  // Wingman is only present (and spawned) in story mode.
-  wingman?: Wingman | null;
+  // Companion is only present (and spawned) in story mode.
+  companion?: Companion | null;
   runtime: ReturnType<typeof parseRuntimeOptions>;
 }
 

@@ -4,20 +4,20 @@
 // All three share one durable AI core, upgrades and HP state.
 
 import * as THREE from 'three';
+import { COMPANION_MODE_ORDER, COMPANION_MODE_SPECS } from './companion-modes.js';
+import { CompanionRepairAura } from './companion-repair-aura.js';
+import { attachCompanionSilhouette, updateCompanionSilhouette } from './companion-silhouettes.js';
 import { setSalvageDropBias } from './drops.js';
 import {
   preserveSalvageLife,
   SALVAGE_COLLECT_RADIUS,
   salvageRecallSpeed,
 } from './salvage-rules.js';
-import { createWingmanShip } from './ships.js';
+import { createCompanionShip } from './ships.js';
 import type { ShipModel } from './types/entities.js';
 import type { EnemyEntity, Powerup, RuntimeContext } from './types/runtime.js';
-import type { WingmanMode } from './types/settings.js';
+import type { CompanionMode } from './types/settings.js';
 import { clamp } from './utils.js';
-import { WINGMAN_MODE_ORDER, WINGMAN_MODE_SPECS } from './wingman-modes.js';
-import { WingmanRepairAura } from './wingman-repair-aura.js';
-import { attachWingmanSilhouette, updateWingmanSilhouette } from './wingman-silhouettes.js';
 
 const FORWARD = new THREE.Vector3(0, 0, -1);
 const REPAIR_COOLDOWN = 38;
@@ -28,16 +28,16 @@ const REPAIR_REGEN_DELAY = 2.4;
 const MODE_TRANSITION_DURATION = 0.72;
 const MODE_TRANSITION_OUT = 0.28;
 
-export interface SetWingmanModeOptions {
+export interface SetCompanionModeOptions {
   announce?: boolean;
 }
 
-export class Wingman {
+export class Companion {
   ctx: RuntimeContext;
   ship: THREE.Group;
-  models: Partial<Record<WingmanMode, ShipModel>>;
+  models: Partial<Record<CompanionMode, ShipModel>>;
   model: ShipModel;
-  mode: WingmanMode;
+  mode: CompanionMode;
   pos: THREE.Vector3;
   vel: THREE.Vector3;
   maxHp: number;
@@ -60,7 +60,7 @@ export class Wingman {
   rootEl: HTMLElement | null;
   lastPowerTiers = -1;
   lastSalvageQuipT = 0;
-  repairAura: WingmanRepairAura;
+  repairAura: CompanionRepairAura;
   _off: THREE.Vector3;
   _to: THREE.Vector3;
   _dir: THREE.Vector3;
@@ -72,7 +72,7 @@ export class Wingman {
     this.ctx = ctx;
     this.ship = new THREE.Group();
     this.models = {};
-    this.mode = ctx.settings?.wingmanMode ?? 'assault';
+    this.mode = ctx.settings?.companionMode ?? 'assault';
     this.model = this.ensureModel(this.mode);
     this.model.visible = true;
     this.ship.visible = false;
@@ -95,24 +95,24 @@ export class Wingman {
     this.transitionSwapped = false;
     this.alive = false;
     this.respawnT = 0;
-    this.fillEl = ctx.hud?.el?.wingmanFill || null;
-    this.rootEl = ctx.hud?.el?.wingman || null;
+    this.fillEl = ctx.hud?.el?.companionFill || null;
+    this.rootEl = ctx.hud?.el?.companion || null;
     this._off = new THREE.Vector3();
     this._to = new THREE.Vector3();
     this._dir = new THREE.Vector3();
     this._aim = new THREE.Vector3();
     this._muzzle = new THREE.Vector3();
     this._color = new THREE.Color();
-    this.repairAura = new WingmanRepairAura(ctx.scene);
+    this.repairAura = new CompanionRepairAura(ctx.scene);
     this.syncSalvageState();
     this.syncModeHud();
   }
 
-  private ensureModel(mode: WingmanMode): ShipModel {
+  private ensureModel(mode: CompanionMode): ShipModel {
     let model = this.models[mode];
     if (!model) {
-      model = createWingmanShip(mode);
-      attachWingmanSilhouette(model, mode);
+      model = createCompanionShip(mode);
+      attachCompanionSilhouette(model, mode);
       model.visible = false;
       this.models[mode] = model;
       this.ship.add(model);
@@ -124,8 +124,8 @@ export class Wingman {
     setSalvageDropBias(this.alive && this.mode === 'salvage');
   }
 
-  setMode(mode: WingmanMode, { announce = false }: SetWingmanModeOptions = {}): void {
-    if (!WINGMAN_MODE_ORDER.includes(mode)) return;
+  setMode(mode: CompanionMode, { announce = false }: SetCompanionModeOptions = {}): void {
+    if (!COMPANION_MODE_ORDER.includes(mode)) return;
     const changed = mode !== this.mode;
     if (changed) {
       const outgoing = Object.values(this.models).find((model) => model?.visible) ?? this.model;
@@ -156,19 +156,19 @@ export class Wingman {
     this.syncSalvageState();
     this.syncModeHud();
     if (changed && announce) {
-      const spec = WINGMAN_MODE_SPECS[mode];
+      const spec = COMPANION_MODE_SPECS[mode];
       this.ctx.audio?.tone?.({ type: 'sine', f0: 620, f1: 1180, dur: 0.12, vol: 0.06 });
       if (this.alive) {
         this.ctx.fx?.ring?.(this.pos, spec.color, 3, 18, 0.34);
         this.ctx.fx?.sparks?.(this.pos, spec.accent, 12);
       }
       this.ctx.hud.toast(`${spec.persona} · ${spec.label}化身就位`, spec.color);
-      this.ctx.game.onWingmanEvent?.('mode-switch');
+      this.ctx.game.onCompanionEvent?.('mode-switch');
     }
   }
 
   private syncModeHud(): void {
-    const spec = WINGMAN_MODE_SPECS[this.mode];
+    const spec = COMPANION_MODE_SPECS[this.mode];
     if (this.rootEl) {
       if (this.rootEl.dataset) this.rootEl.dataset.mode = this.mode;
       const label = this.rootEl.querySelector?.('label');
@@ -181,7 +181,7 @@ export class Wingman {
   }
 
   spawn(): void {
-    this.setMode(this.ctx.settings?.wingmanMode ?? 'assault');
+    this.setMode(this.ctx.settings?.companionMode ?? 'assault');
     for (const model of Object.values(this.models)) {
       if (!model) continue;
       model.visible = false;
@@ -197,11 +197,11 @@ export class Wingman {
     this.fireT = 0;
     this.dmgT = 0;
     this.ship.visible = true;
-    const form = WINGMAN_MODE_SPECS[this.mode].formation;
+    const form = COMPANION_MODE_SPECS[this.mode].formation;
     this._off.set(form[0], form[1], form[2]);
     this.pos.copy(this.ctx.player.pos).add(this._off);
     this.rootEl?.classList.remove('hidden');
-    const spec = WINGMAN_MODE_SPECS[this.mode];
+    const spec = COMPANION_MODE_SPECS[this.mode];
     this.ctx.hud.toast(`${spec.persona}已就位 · ${spec.label}化身`, spec.color);
     this.lastPowerTiers = -1;
     this.updatePowerAura();
@@ -213,7 +213,7 @@ export class Wingman {
     const tiers = Object.values(this.upStacks).reduce<number>((sum, n) => sum + (n || 0), 0);
     if (tiers === this.lastPowerTiers) return;
     this.lastPowerTiers = tiers;
-    const spec = WINGMAN_MODE_SPECS[this.mode];
+    const spec = COMPANION_MODE_SPECS[this.mode];
     const factor = 1 + Math.min(Math.max(tiers, 0), 16) * 0.055;
     const mix = Math.min(Math.floor(tiers / 4) * 0.12, 0.42);
     this._color.setHex(spec.color).lerp(new THREE.Color(spec.accent), mix);
@@ -250,7 +250,7 @@ export class Wingman {
 
   private updateFormation(dt: number): void {
     const { player } = this.ctx;
-    const form = WINGMAN_MODE_SPECS[this.mode].formation;
+    const form = COMPANION_MODE_SPECS[this.mode].formation;
     this._off.set(form[0], form[1], form[2]).applyQuaternion(player.ship.quaternion);
     this._to.copy(player.pos).add(this._off);
     this._dir.copy(this._to).sub(this.pos);
@@ -276,7 +276,7 @@ export class Wingman {
   }
 
   private fireAt(target: EnemyEntity, dt: number): void {
-    const spec = WINGMAN_MODE_SPECS[this.mode];
+    const spec = COMPANION_MODE_SPECS[this.mode];
     const leadT = target.pos.distanceTo(this.pos) / spec.bulletSpeed;
     this._aim.copy(target.pos).addScaledVector(target.vel, leadT);
     this._dir.copy(this._aim).sub(this.pos).normalize();
@@ -337,23 +337,23 @@ export class Wingman {
     this.repairT = REPAIR_COOLDOWN;
     const shieldGain = Math.round(player.shield - oldShield);
     const hullGain = Math.round(player.hp - oldHp);
-    this.ctx.fx?.ring?.(player.pos, WINGMAN_MODE_SPECS.repair.color, 3, 32, 0.75);
-    this.ctx.fx?.ring?.(this.pos, WINGMAN_MODE_SPECS.repair.accent, 2, 18, 0.55);
+    this.ctx.fx?.ring?.(player.pos, COMPANION_MODE_SPECS.repair.color, 3, 32, 0.75);
+    this.ctx.fx?.ring?.(this.pos, COMPANION_MODE_SPECS.repair.accent, 2, 18, 0.55);
     this.repairAura.pulse();
     this.ctx.audio?.pickup?.();
-    this.ctx.hud.toast(`月澜修复脉冲 · 护盾 +${shieldGain} · 结构 +${hullGain}`, WINGMAN_MODE_SPECS.repair.color);
-    this.ctx.game.onWingmanEvent?.('repair');
+    this.ctx.hud.toast(`月澜修复脉冲 · 护盾 +${shieldGain} · 结构 +${hullGain}`, COMPANION_MODE_SPECS.repair.color);
+    this.ctx.game.onCompanionEvent?.('repair');
   }
 
   private collectSalvagePowerup(powerup: Powerup): void {
     powerup.active = false;
     powerup.group.visible = false;
-    this.ctx.fx?.ring?.(powerup.pos, WINGMAN_MODE_SPECS.salvage.color, 1, 9, 0.38);
-    this.ctx.fx?.flash?.(this.pos, WINGMAN_MODE_SPECS.salvage.accent, 4);
+    this.ctx.fx?.ring?.(powerup.pos, COMPANION_MODE_SPECS.salvage.color, 1, 9, 0.38);
+    this.ctx.fx?.flash?.(this.pos, COMPANION_MODE_SPECS.salvage.accent, 4);
     this.ctx.player.applyPowerup(powerup.type);
     if (this.lastSalvageQuipT <= 0) {
       this.lastSalvageQuipT = 8;
-      this.ctx.game.onWingmanEvent?.('salvage');
+      this.ctx.game.onCompanionEvent?.('salvage');
     }
   }
 
@@ -404,7 +404,7 @@ export class Wingman {
       this.model.visible = true;
       this.model.scale.setScalar(0.08);
       this.transitionSwapped = true;
-      const spec = WINGMAN_MODE_SPECS[this.mode];
+      const spec = COMPANION_MODE_SPECS[this.mode];
       this.ctx.fx?.flash?.(this.pos, spec.accent, 10);
       this.ctx.fx?.ring?.(this.pos, spec.color, 2, 24, 0.45);
       this.ctx.fx?.sparks?.(this.pos, spec.color, 16);
@@ -433,10 +433,10 @@ export class Wingman {
     }
     this.updatePowerAura();
     this.updateFormation(dt);
-    updateWingmanSilhouette(this.model, this.mode, time);
+    updateCompanionSilhouette(this.model, this.mode, time);
     if (this.transitionOutModel) {
-      const outgoingMode = this.transitionOutModel.userData.mode as WingmanMode | undefined;
-      if (outgoingMode) updateWingmanSilhouette(this.transitionOutModel, outgoingMode, time);
+      const outgoingMode = this.transitionOutModel.userData.mode as CompanionMode | undefined;
+      if (outgoingMode) updateCompanionSilhouette(this.transitionOutModel, outgoingMode, time);
     }
     if (this.updateTransition(dt)) {
       this.repairAura.update(dt, time, this.ctx.player.pos, false);
@@ -448,7 +448,7 @@ export class Wingman {
 
     const target = this.nearestTarget();
     if (target) {
-      if (WINGMAN_MODE_SPECS[this.mode].attacks) this.fireAt(target, dt);
+      if (COMPANION_MODE_SPECS[this.mode].attacks) this.fireAt(target, dt);
       this.dmgT -= dt;
       if (target.pos.distanceTo(this.pos) < 9 && this.dmgT <= 0) {
         this.dmgT = 0.4;
@@ -466,7 +466,7 @@ export class Wingman {
       this.repairAura.hide();
       this.rootEl?.classList.add('hidden');
       this.syncSalvageState();
-      this.ctx.hud.toast('AI 僚机被击落，战术化身重组中…', WINGMAN_MODE_SPECS[this.mode].color);
+      this.ctx.hud.toast('AI 僚机被击落，战术化身重组中…', COMPANION_MODE_SPECS[this.mode].color);
     }
     this._syncBars();
   }

@@ -29,9 +29,9 @@
 | `metrics.js` | 帧时间、对象池和编队分离统计 |
 | `touch-controls.js` | 触屏摇杆、技能按钮簇、自动开火与各触屏子模块装配 |
 | `touch-preferences.js` | 左右手布局、按钮尺寸与控件透明度到 CSS 变量的即时同步 |
-| `touch-wingman-selector.js` | AI 化身轻触轮换、长按扇形选择、冷却环与临时战斗降速 |
+| `touch-companion-selector.js` | AI 化身轻触轮换、长按扇形选择、冷却环与临时战斗降速 |
 | `touch-missile-chip.js` | 导弹武器条的短按切换、长按快速发射与取消释放 |
-| `wingman-repair-aura.js` | 月澜修复模式的双层能量环、环绕加号与脉冲亮度动画 |
+| `companion-repair-aura.js` | 月澜修复模式的双层能量环、环绕加号与脉冲亮度动画 |
 
 ## 规则层
 
@@ -45,14 +45,14 @@
 | `homing.js` | 导弹每帧最大转向量 |
 | `control-mode.js` | 操作模式检测、持久化和摇杆转向速率 |
 | `settings.js` | 设置项校验、持久化、触控布局参数和画质档位参数 |
-| `wingman-modes.js` | AI 战术化身的名称、配色、编队位置、射击参数和设置顺序 |
+| `companion-modes.js` | AI 战术化身的名称、配色、编队位置、射击参数和设置顺序 |
 | `progression.js` | 累计得分、机体与涂装解锁门槛 |
 | `leaderboard.js` | 排行榜昵称与分数校验、响应清洗和 API 封装 |
 | `feedback.js` | 许愿池反馈文本校验与同源 `/api/feedback` 提交封装（fail-soft） |
 
 `functions/api/feedback.ts` 是同源 Cloudflare Pages Function：`POST` 写入绑定的 `FEEDBACK_KV` 命名空间，`GET`（需 `FEEDBACK_VIEW_TOKEN` 口令）列出历史反馈供 `/feedback-admin.html` 查看。排行榜的后端 `guan-arcade-api` 是独立外部 Worker，二者互不依赖。
 
-`EnemyManager` 和 `Projectiles` 仍保存对象池与运行时更新，但数值决策和碰撞数学由规则层提供。`Wingman` 首屏只创建当前低面数机体，其他化身在首次切换时创建并缓存；切换动画只缩放和切换已缓存机体，不在每帧路径创建或销毁几何体。月澜修复光环在 `Wingman` 初始化时一次创建，运行时只更新可见性、变换和材质透明度。
+`EnemyManager` 和 `Projectiles` 仍保存对象池与运行时更新，但数值决策和碰撞数学由规则层提供。`Companion` 首屏只创建当前低面数机体，其他化身在首次切换时创建并缓存；切换动画只缩放和切换已缓存机体，不在每帧路径创建或销毁几何体。月澜修复光环在 `Companion` 初始化时一次创建，运行时只更新可见性、变换和材质透明度。
 
 ## 运行时依赖
 

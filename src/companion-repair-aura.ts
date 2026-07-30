@@ -21,7 +21,7 @@ function buildPlusGeometry(): THREE.BufferGeometry {
   return geometry;
 }
 
-export class WingmanRepairAura {
+export class CompanionRepairAura {
   group: THREE.Group;
   ringA: THREE.Mesh;
   ringB: THREE.Mesh;

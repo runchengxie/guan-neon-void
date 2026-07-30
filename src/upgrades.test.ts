@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyUpgrade, applyWingmanUpgrade, rollUpgrades, rollWingmanUpgrades, UPGRADES, WINGMAN_UPGRADES } from './upgrades.js';
+import { applyCompanionUpgrade, applyUpgrade, COMPANION_UPGRADES, rollCompanionUpgrades, rollUpgrades, UPGRADES } from './upgrades.js';
 
 function makePlayer(): any {
   return {
@@ -117,8 +117,8 @@ describe('applyUpgrade', () => {
   });
 });
 
-describe('WINGMAN_UPGRADES', () => {
-  function makeWingman(): any {
+describe('COMPANION_UPGRADES', () => {
+  function makeCompanion(): any {
     return {
       upStacks: {},
       dmgMul: 1,
@@ -133,37 +133,37 @@ describe('WINGMAN_UPGRADES', () => {
   }
 
   it('uses unique ids and positive stack limits, separate from the player track', () => {
-    const ids = WINGMAN_UPGRADES.map((u: any) => u.id);
+    const ids = COMPANION_UPGRADES.map((u: any) => u.id);
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids.some((id: any) => UPGRADES.some((u: any) => u.id === id))).toBe(false);
-    for (const u of WINGMAN_UPGRADES) expect(u.max).toBeGreaterThan(0);
+    for (const u of COMPANION_UPGRADES) expect(u.max).toBeGreaterThan(0);
   });
 
-  it('applies the w-dmg effect to the wingman instance', () => {
-    const w = makeWingman();
-    const dmg = WINGMAN_UPGRADES.find((u: any) => u.id === 'w-dmg') as any;
-    applyWingmanUpgrade(w, dmg);
+  it('applies the w-dmg effect to the companion instance', () => {
+    const w = makeCompanion();
+    const dmg = COMPANION_UPGRADES.find((u: any) => u.id === 'w-dmg') as any;
+    applyCompanionUpgrade(w, dmg);
     expect(w.dmgMul).toBeCloseTo(1.2);
     expect(w.upStacks['w-dmg']).toBe(1);
   });
 
   it('provides dedicated repair and salvage upgrades', () => {
-    const w = makeWingman();
-    applyWingmanUpgrade(w, WINGMAN_UPGRADES.find((u: any) => u.id === 'w-repair') as any);
-    applyWingmanUpgrade(w, WINGMAN_UPGRADES.find((u: any) => u.id === 'w-salvage') as any);
+    const w = makeCompanion();
+    applyCompanionUpgrade(w, COMPANION_UPGRADES.find((u: any) => u.id === 'w-repair') as any);
+    applyCompanionUpgrade(w, COMPANION_UPGRADES.find((u: any) => u.id === 'w-salvage') as any);
     expect(w.repairMul).toBeCloseTo(1.18);
     expect(w.salvageMul).toBeCloseTo(1.18);
   });
 
-  it('rolls available wingman upgrades and respects the stack limit', () => {
-    const w = makeWingman();
-    const picks = rollWingmanUpgrades(w, 4, () => 0.1);
+  it('rolls available companion upgrades and respects the stack limit', () => {
+    const w = makeCompanion();
+    const picks = rollCompanionUpgrades(w, 4, () => 0.1);
     expect(picks.length).toBeGreaterThan(0);
     const item = picks[0];
-    applyWingmanUpgrade(w, item);
+    applyCompanionUpgrade(w, item);
     expect(w.upStacks[item.id]).toBe(1);
     // maxed out -> further apply refused
     w.upStacks[item.id] = item.max;
-    expect(applyWingmanUpgrade(w, item)).toBe(false);
+    expect(applyCompanionUpgrade(w, item)).toBe(false);
   });
 });

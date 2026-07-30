@@ -2,14 +2,14 @@
 // render quality. Pure logic only - persistence, clamping and quality
 // profiles - so the module stays unit-testable without a DOM or renderer.
 
+import { COMPANION_MODE_ORDER, isCompanionMode } from './companion-modes.js';
 import type {
+  CompanionMode,
   QualityLevel,
   Settings,
   ThemeLevel,
   TouchHand,
-  WingmanMode,
 } from './types/settings';
-import { isWingmanMode, WINGMAN_MODE_ORDER } from './wingman-modes.js';
 
 type KeyValueStore = {
   getItem(key: string): string | null;
@@ -36,8 +36,8 @@ export const QUALITY_LEVELS = ['high', 'low'];
 export const THEME_LEVELS = ['dark', 'light'];
 export const THEME_DEFAULT = 'dark';
 
-export const WINGMAN_MODES = WINGMAN_MODE_ORDER;
-export const WINGMAN_MODE_DEFAULT: WingmanMode = 'assault';
+export const COMPANION_MODES = COMPANION_MODE_ORDER;
+export const COMPANION_MODE_DEFAULT: CompanionMode = 'assault';
 
 // Start every new installation at the intended visual quality. Runtime frame
 // sampling can recommend low quality later when a device genuinely struggles,
@@ -57,7 +57,7 @@ export function defaultSettings(quality: QualityLevel = 'high', theme: ThemeLeve
     touchButtonOpacity: TOUCH_BUTTON_OPACITY_DEFAULT,
     quality: QUALITY_LEVELS.includes(quality) ? quality : 'high',
     theme: THEME_LEVELS.includes(theme) ? theme : THEME_DEFAULT,
-    wingmanMode: WINGMAN_MODE_DEFAULT,
+    companionMode: COMPANION_MODE_DEFAULT,
   };
 }
 
@@ -93,15 +93,15 @@ export function clampTouchButtonOpacity(value: unknown): number {
 
 // Coerce anything (stored JSON, UI input) into a valid settings object.
 export function normalizeSettings(raw: unknown, defaults: Settings = defaultSettings()): Settings {
-  const src: Partial<Settings> & { wingmanPersonality?: unknown } =
+  const src: Partial<Settings> & { companionPersonality?: unknown } =
     raw && typeof raw === 'object' && !Array.isArray(raw)
-      ? (raw as Partial<Settings> & { wingmanPersonality?: unknown })
+      ? (raw as Partial<Settings> & { companionPersonality?: unknown })
       : {};
   // v3 stored only a voice pack. Preserve the player's intent when migrating:
   // energetic -> assault, original dry wit -> salvage.
-  const legacyMode: WingmanMode | null = src.wingmanPersonality === 'classic'
+  const legacyMode: CompanionMode | null = src.companionPersonality === 'classic'
     ? 'salvage'
-    : src.wingmanPersonality === 'sweet'
+    : src.companionPersonality === 'sweet'
       ? 'assault'
       : null;
   return {
@@ -127,7 +127,7 @@ export function normalizeSettings(raw: unknown, defaults: Settings = defaultSett
       typeof src.theme === 'string' && (THEME_LEVELS as string[]).includes(src.theme)
         ? (src.theme as ThemeLevel)
         : defaults.theme,
-    wingmanMode: isWingmanMode(src.wingmanMode) ? src.wingmanMode : legacyMode ?? defaults.wingmanMode,
+    companionMode: isCompanionMode(src.companionMode) ? src.companionMode : legacyMode ?? defaults.companionMode,
   };
 }
 

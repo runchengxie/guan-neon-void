@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { setupStory } from './story.js';
-import { WINGMAN_VOICE_PACKS } from './story-data.js';
+import { COMPANION_VOICE_PACKS } from './story-data.js';
 
 // setupStory 在入口就访问 document.getElementById，Node 测试环境没有 document，给个最小 stub。
 const noopEl = { addEventListener() {}, style: {}, classList: { add() {}, remove() {} }, textContent: '' } as any;
@@ -13,7 +13,7 @@ function createStoryFixture() {
     proj: {},
     enemies: { list: [] },
     player: { variantId: 0 },
-    settings: { wingmanMode: 'assault' },
+    settings: { companionMode: 'assault' },
     env: {},
     hud: { comm },
     audio: {},
@@ -23,11 +23,11 @@ function createStoryFixture() {
   return { ctx, game, comm };
 }
 
-describe('wingman event hooks (星羽)', () => {
+describe('companion event hooks (星羽)', () => {
   it('plays a battle-faced quip on kill', () => {
     const { ctx, game, comm } = createStoryFixture();
     setupStory(ctx, game, { enabled: true });
-    game.onWingmanEvent('kill');
+    game.onCompanionEvent('kill');
     expect(comm).toHaveBeenCalledTimes(1);
     const opts = comm.mock.calls[0][2];
     expect(opts.mood).toBe('battle');
@@ -36,7 +36,7 @@ describe('wingman event hooks (星羽)', () => {
   it('plays a neutral-faced comfort on player-hit', () => {
     const { ctx, game, comm } = createStoryFixture();
     setupStory(ctx, game, { enabled: true });
-    game.onWingmanEvent('player-hit');
+    game.onCompanionEvent('player-hit');
     expect(comm).toHaveBeenCalledTimes(1);
     const opts = comm.mock.calls[0][2];
     expect(opts.mood).toBe('neutral');
@@ -44,11 +44,11 @@ describe('wingman event hooks (星羽)', () => {
 
   it('uses the selected tactical incarnation line pack', () => {
     const { ctx, game, comm } = createStoryFixture();
-    ctx.settings.wingmanMode = 'salvage';
+    ctx.settings.companionMode = 'salvage';
     const random = vi.spyOn(Math, 'random').mockReturnValue(0);
     setupStory(ctx, game, { enabled: true });
-    game.onWingmanEvent('kill');
-    expect(comm.mock.calls[0][1]).toBe(WINGMAN_VOICE_PACKS.salvage.lines.kill[0]);
+    game.onCompanionEvent('kill');
+    expect(comm.mock.calls[0][1]).toBe(COMPANION_VOICE_PACKS.salvage.lines.kill[0]);
     expect(comm.mock.calls[0][0]).toContain('露可');
     random.mockRestore();
   });
@@ -57,16 +57,16 @@ describe('wingman event hooks (星羽)', () => {
     const { ctx, game, comm } = createStoryFixture();
     const random = vi.spyOn(Math, 'random').mockReturnValue(0);
     setupStory(ctx, game, { enabled: true });
-    ctx.settings.wingmanMode = 'repair';
-    game.onWingmanEvent('repair');
-    expect(comm.mock.calls[0][1]).toBe(WINGMAN_VOICE_PACKS.repair.lines.repair?.[0]);
+    ctx.settings.companionMode = 'repair';
+    game.onCompanionEvent('repair');
+    expect(comm.mock.calls[0][1]).toBe(COMPANION_VOICE_PACKS.repair.lines.repair?.[0]);
     random.mockRestore();
   });
 
   it('does nothing when story is disabled', () => {
     const { ctx, game, comm } = createStoryFixture();
     setupStory(ctx, game, { enabled: false });
-    game.onWingmanEvent('kill');
+    game.onCompanionEvent('kill');
     expect(comm).not.toHaveBeenCalled();
   });
 
@@ -74,7 +74,7 @@ describe('wingman event hooks (星羽)', () => {
     const { ctx, game, comm } = createStoryFixture();
     game.state = 'menu';
     setupStory(ctx, game, { enabled: true });
-    game.onWingmanEvent('kill');
+    game.onCompanionEvent('kill');
     expect(comm).not.toHaveBeenCalled();
   });
 });

@@ -1,6 +1,6 @@
-import type { WingmanMode } from './types/settings.js';
+import type { CompanionMode } from './types/settings.js';
 
-export interface WingmanModeSpec {
+export interface CompanionModeSpec {
   label: string;
   persona: string;
   callsign: string;
@@ -16,9 +16,9 @@ export interface WingmanModeSpec {
   portrait: string;
 }
 
-export const WINGMAN_MODE_ORDER: WingmanMode[] = ['assault', 'repair', 'salvage'];
+export const COMPANION_MODE_ORDER: CompanionMode[] = ['assault', 'repair', 'salvage'];
 
-export const WINGMAN_MODE_SPECS: Record<WingmanMode, WingmanModeSpec> = {
+export const COMPANION_MODE_SPECS: Record<CompanionMode, CompanionModeSpec> = {
   assault: {
     label: '强袭',
     persona: '星羽',
@@ -32,7 +32,7 @@ export const WINGMAN_MODE_SPECS: Record<WingmanMode, WingmanModeSpec> = {
     attacks: true,
     description: '仅剧情模式 · 元气甜妹 · 双联火力与导弹协同',
     switchLine: '星羽强袭上线！前面的交给我们一起拿下。',
-    portrait: '/story/wingman-smile-v4.webp',
+    portrait: '/story/companion-smile-v4.webp',
   },
   repair: {
     label: '修复',
@@ -47,7 +47,7 @@ export const WINGMAN_MODE_SPECS: Record<WingmanMode, WingmanModeSpec> = {
     attacks: false,
     description: '仅剧情模式 · 温柔腹黑大姐姐 · 专职修复结构并加速护盾恢复',
     switchLine: '月澜接管修复阵列。放心，我会尽量赶在你把机体拆完前修好。',
-    portrait: '/story/wingman-repair-smile-v1.webp',
+    portrait: '/story/companion-repair-smile-v1.webp',
   },
   salvage: {
     label: '回收',
@@ -64,15 +64,15 @@ export const WINGMAN_MODE_SPECS: Record<WingmanMode, WingmanModeSpec> = {
     attacks: false,
     description: '仅剧情模式 · 全场召回补给 · 火力科技权重提升至 35%',
     switchLine: '露可。回收。磁场展开。',
-    portrait: '/story/wingman-salvage-smile-v2.webp',
+    portrait: '/story/companion-salvage-smile-v2.webp',
   },
 };
 
-export function isWingmanMode(value: unknown): value is WingmanMode {
-  return typeof value === 'string' && WINGMAN_MODE_ORDER.includes(value as WingmanMode);
+export function isCompanionMode(value: unknown): value is CompanionMode {
+  return typeof value === 'string' && COMPANION_MODE_ORDER.includes(value as CompanionMode);
 }
 
-export function nextWingmanMode(mode: WingmanMode): WingmanMode {
-  const index = WINGMAN_MODE_ORDER.indexOf(mode);
-  return WINGMAN_MODE_ORDER[(index + 1) % WINGMAN_MODE_ORDER.length];
+export function nextCompanionMode(mode: CompanionMode): CompanionMode {
+  const index = COMPANION_MODE_ORDER.indexOf(mode);
+  return COMPANION_MODE_ORDER[(index + 1) % COMPANION_MODE_ORDER.length];
 }

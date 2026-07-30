@@ -12,11 +12,11 @@ vi.mock('./utils.js', async (importActual: any) => {
 import {
   BOSS_KINDS,
   createBoss,
+  createCompanionShip,
   createMissileMesh,
   createPlayerShip,
   createPowerup,
   createShip,
-  createWingmanShip,
   getAssets,
   PLAYER_VARIANTS,
   POWERUP_DEFS,
@@ -118,8 +118,8 @@ describe('friendly ship silhouettes', () => {
       salvage: '露可',
     } as const;
     for (const [mode, persona] of Object.entries(expected)) {
-      const ship = createWingmanShip(mode as keyof typeof expected);
-      expect(ship.userData.type).toBe('wingman');
+      const ship = createCompanionShip(mode as keyof typeof expected);
+      expect(ship.userData.type).toBe('companion');
       expect(ship.userData.autonomous).toBe(true);
       expect(ship.userData.mode).toBe(mode);
       expect(ship.userData.pilotPersona).toBe(persona);

@@ -5,30 +5,30 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { BOSS_KINDS } from './ships.js';
 import {
+  ASSAULT,
   BOSS_TAUNTS,
   CHAPTER_COMMS,
+  COMPANION_BOSS_LINES,
+  COMPANION_VOICE_PACKS,
   EPILOGUE,
   PROLOGUE,
-  WINGMAN,
-  WINGMAN_BOSS_LINES,
-  WINGMAN_VOICE_PACKS,
 } from './story-data.js';
 
-describe('WINGMAN portrait is wired', () => {
+describe('ASSAULT portrait is wired', () => {
   // 立绘只有四种表情（portrait map），与台词分组 key 不同。
   const PORTRAIT_MOODS = ['neutral', 'smile', 'serious', 'battle'] as const;
   // 台词按情境分组：四种表情立绘 + 两个事件钩子分组（kill/playerHit）。
   const LINE_GROUPS = ['neutral', 'smile', 'serious', 'battle', 'kill', 'playerHit'] as const;
 
   it('exposes a 4-expression portrait map under /story/', () => {
-    expect(WINGMAN.portrait).toBeTypeOf('object');
+    expect(ASSAULT.portrait).toBeTypeOf('object');
     for (const m of PORTRAIT_MOODS) {
-      expect((WINGMAN.portrait as any)[m]).toMatch(/^\/story\/.+\.webp$/);
+      expect((ASSAULT.portrait as any)[m]).toMatch(/^\/story\/.+\.webp$/);
     }
   });
 
   it('every portrait asset exists on disk', () => {
-    for (const pack of Object.values(WINGMAN_VOICE_PACKS)) {
+    for (const pack of Object.values(COMPANION_VOICE_PACKS)) {
       for (const m of PORTRAIT_MOODS) {
         const url = new URL(`../public/${pack.portrait[m]}`, import.meta.url);
         expect(existsSync(fileURLToPath(url)), `${pack.name}.${m}`).toBe(true);
@@ -37,14 +37,14 @@ describe('WINGMAN portrait is wired', () => {
   });
 
   it('groups lines by mood and covers all moods', () => {
-    expect(WINGMAN.lines).toBeTypeOf('object');
+    expect(ASSAULT.lines).toBeTypeOf('object');
     for (const m of LINE_GROUPS) {
-      expect(Array.isArray((WINGMAN.lines as any)[m]) && (WINGMAN.lines as any)[m].length > 0, `lines.${m}`).toBe(true);
+      expect(Array.isArray((ASSAULT.lines as any)[m]) && (ASSAULT.lines as any)[m].length > 0, `lines.${m}`).toBe(true);
     }
   });
 
   it('keeps every radio context varied', () => {
-    for (const [personality, pack] of Object.entries(WINGMAN_VOICE_PACKS)) {
+    for (const [personality, pack] of Object.entries(COMPANION_VOICE_PACKS)) {
       for (const mood of LINE_GROUPS) {
         expect(pack.lines[mood].length, `${personality}.lines.${mood}`).toBeGreaterThanOrEqual(8);
       }
@@ -56,11 +56,11 @@ describe('WINGMAN portrait is wired', () => {
       PROLOGUE.text,
       ...PROLOGUE.beats.map((beat) => beat.text),
       EPILOGUE.text,
-      ...Object.values(WINGMAN.lines).flat(),
+      ...Object.values(ASSAULT.lines).flat(),
       ...Object.values(BOSS_TAUNTS).flat(),
-      ...Object.values(WINGMAN_BOSS_LINES).flat(),
-      ...Object.values(WINGMAN_VOICE_PACKS).flatMap((pack) => Object.values(pack.lines).flat()),
-      ...Object.values(WINGMAN_VOICE_PACKS).flatMap((pack) => Object.values(pack.bossLines).flat()),
+      ...Object.values(COMPANION_BOSS_LINES).flat(),
+      ...Object.values(COMPANION_VOICE_PACKS).flatMap((pack) => Object.values(pack.lines).flat()),
+      ...Object.values(COMPANION_VOICE_PACKS).flatMap((pack) => Object.values(pack.bossLines).flat()),
       ...Object.values(CHAPTER_COMMS).map((comm) => comm.text),
     ].join('\n');
 
@@ -68,19 +68,19 @@ describe('WINGMAN portrait is wired', () => {
     expect(copy).not.toMatch(/不是[^。！？\n]*而是/);
   });
 
-  it('indexes boss-specific wingman lines by boss kind', () => {
-    expect(WINGMAN_BOSS_LINES).toBeTypeOf('object');
+  it('indexes boss-specific companion lines by boss kind', () => {
+    expect(COMPANION_BOSS_LINES).toBeTypeOf('object');
     // 每种 Boss（按 BOSS_KINDS 数量）各有一组非空专属台词
     for (let kind = 0; kind < BOSS_KINDS.length; kind++) {
-      const group = (WINGMAN_BOSS_LINES as Record<number, string[]>)[kind];
-      expect(Array.isArray(group) && group.length > 0, `WINGMAN_BOSS_LINES[${kind}]`).toBe(true);
+      const group = (COMPANION_BOSS_LINES as Record<number, string[]>)[kind];
+      expect(Array.isArray(group) && group.length > 0, `COMPANION_BOSS_LINES[${kind}]`).toBe(true);
     }
     // BOSS_TAUNTS 也覆盖全部 Boss
     for (let kind = 0; kind < BOSS_KINDS.length; kind++) {
       const group = (BOSS_TAUNTS as Record<number, string[]>)[kind];
       expect(Array.isArray(group) && group.length > 0, `BOSS_TAUNTS[${kind}]`).toBe(true);
     }
-    for (const [personality, pack] of Object.entries(WINGMAN_VOICE_PACKS)) {
+    for (const [personality, pack] of Object.entries(COMPANION_VOICE_PACKS)) {
       for (let kind = 0; kind < BOSS_KINDS.length; kind++) {
         const group = pack.bossLines[kind];
         expect(Array.isArray(group) && group.length > 0, `${personality}.bossLines[${kind}]`).toBe(true);

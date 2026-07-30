@@ -5,7 +5,7 @@ vi.mock('./ships.js', async (importActual: any) => {
   const actual = await importActual() as any;
   return {
     ...actual,
-    createWingmanShip: (mode: string) => {
+    createCompanionShip: (mode: string) => {
       const group = new THREE.Group();
       group.userData = {
         mode,
@@ -18,9 +18,9 @@ vi.mock('./ships.js', async (importActual: any) => {
   };
 });
 
+import { Companion } from './companion.js';
 import { choosePowerupType } from './drops.js';
 import type { RuntimeContext } from './types/runtime.js';
-import { Wingman } from './wingman.js';
 
 function makeCtx(): RuntimeContext {
   const fill = { style: {} };
@@ -44,19 +44,19 @@ function makeCtx(): RuntimeContext {
     },
     enemies: { list: [], powerups: [] },
     proj: { spawnBullet: vi.fn() },
-    hud: { toast: vi.fn(), el: { wingmanFill: fill, wingman: root } },
-    settings: { wingmanMode: 'salvage' },
+    hud: { toast: vi.fn(), el: { companionFill: fill, companion: root } },
+    settings: { companionMode: 'salvage' },
     fx: { ring: vi.fn(), flash: vi.fn(), sparks: vi.fn() },
     audio: { tone: vi.fn(), pickup: vi.fn() },
-    game: { onWingmanEvent: vi.fn() },
+    game: { onCompanionEvent: vi.fn() },
   } as unknown as RuntimeContext;
 }
 
-describe('Wingman full-field salvage recall', () => {
+describe('Companion full-field salvage recall', () => {
   it('pulls a distant expiring powerup toward the player and preserves it', () => {
     const ctx = makeCtx();
-    const wingman = new Wingman(ctx);
-    wingman.spawn();
+    const companion = new Companion(ctx);
+    companion.spawn();
     const powerup = {
       type: 'W',
       group: new THREE.Group(),
@@ -67,7 +67,7 @@ describe('Wingman full-field salvage recall', () => {
     };
     (ctx.enemies.powerups as any[]).push(powerup);
 
-    wingman.update(0.05, 1);
+    companion.update(0.05, 1);
 
     expect(powerup.pos.x).toBeLessThan(500);
     expect(powerup.life).toBe(5);
@@ -76,11 +76,11 @@ describe('Wingman full-field salvage recall', () => {
 
   it('enables the 35% W weighting only while salvage is alive', () => {
     const ctx = makeCtx();
-    const wingman = new Wingman(ctx);
-    wingman.spawn();
+    const companion = new Companion(ctx);
+    companion.spawn();
     expect(choosePowerupType(0.7)).toBe('W');
 
-    wingman.reset();
+    companion.reset();
     expect(choosePowerupType(0.7)).toBe('M');
   });
 });

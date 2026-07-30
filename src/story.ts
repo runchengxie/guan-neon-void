@@ -4,9 +4,9 @@ import { BOSS_KINDS, PLAYER_VARIANTS } from './ships.js';
 import {
   BOSS_TAUNTS,
   CHAPTER_COMMS,
+  COMPANION_VOICE_PACKS,
   EPILOGUE,
   PROLOGUE,
-  WINGMAN_VOICE_PACKS,
 } from './story-data.js';
 import type { PortraitMap } from './types/entities.js';
 import type { RuntimeContext } from './types/runtime.js';
@@ -21,9 +21,9 @@ import type { RuntimeContext } from './types/runtime.js';
 
 const PROLOGUE_SEEN_KEY = 'neonvoid.prologueSeen';
 
-// WINGMAN.lines 的键集合：PortraitMap 的四种情绪 + kill/playerHit 两组事件台词。
-type WingmanGroupKey = keyof PortraitMap | 'kill' | 'playerHit' | 'modeSwitch' | 'repair' | 'salvage';
-type WingmanEventType = 'kill' | 'player-hit' | 'mode-switch' | 'repair' | 'salvage';
+// ASSAULT.lines 的键集合：PortraitMap 的四种情绪 + kill/playerHit 两组事件台词。
+type CompanionGroupKey = keyof PortraitMap | 'kill' | 'playerHit' | 'modeSwitch' | 'repair' | 'salvage';
+type CompanionEventType = 'kill' | 'player-hit' | 'mode-switch' | 'repair' | 'salvage';
 
 // 解析某个情绪对应的立绘 URL：支持字符串（单图）或按情绪分发的映射。
 function portraitUrl(portrait: string | PortraitMap | null, mood?: keyof PortraitMap): string | null {
@@ -102,14 +102,14 @@ function captainQuip(ctx: RuntimeContext): void {
  * 僚机无线电：按事件类型选台词组与立绘表情。
  * @param eventType 有事件则精准触发，无则走氛围轮询兜底
  */
-function wingmanLine(ctx: RuntimeContext, eventType?: WingmanEventType): void {
-  const voicePack = WINGMAN_VOICE_PACKS[ctx.settings?.wingmanMode || 'assault'];
+function companionLine(ctx: RuntimeContext, eventType?: CompanionEventType): void {
+  const voicePack = COMPANION_VOICE_PACKS[ctx.settings?.companionMode || 'assault'];
   const lines = voicePack.lines;
   if (!lines) return;
   // 事件钩子优先：游戏关键时刻直接锁定对应台词组与立绘表情。
   // kill→俏皮狠话 + battle 脸；player-hit→温柔安抚 + neutral 脸。
   // 这两组是台词分组 key（kill/playerHit），不是立绘 mood key。
-  let groupKey: WingmanGroupKey;
+  let groupKey: CompanionGroupKey;
   let mood: keyof PortraitMap;
   if (eventType === 'kill') {
     groupKey = 'kill';
@@ -159,9 +159,9 @@ function bossTaunt(ctx: RuntimeContext, kind: number): void {
 function chapterComm(ctx: RuntimeContext, wave: number): void {
   const beat = CHAPTER_COMMS[wave];
   if (!beat) return;
-  if (beat.speaker === 'wingman') {
-    const mode = ctx.settings?.wingmanMode || 'assault';
-    const voicePack = WINGMAN_VOICE_PACKS[mode];
+  if (beat.speaker === 'companion') {
+    const mode = ctx.settings?.companionMode || 'assault';
+    const voicePack = COMPANION_VOICE_PACKS[mode];
     emitComms(ctx, voicePack.name, beat.byMode?.[mode] ?? beat.text, {
       colorHex: voicePack.color,
       portrait: voicePack.portrait,
@@ -214,7 +214,7 @@ export function setupStory(
   try { prologueSeen = localStorage.getItem(PROLOGUE_SEEN_KEY) === '1'; } catch { /* no storage */ }
 
   // in-game comms timers (only advance while actually playing)
-  let wingmanTimer = 16 + Math.random() * 10; // first wingman line ~16-26s in
+  let companionTimer = 16 + Math.random() * 10; // first companion line ~16-26s in
   let bossTimer = 12;
   let eventCdT = 0; // 事件钩子（击杀/受击）冷却，避免连杀时刷屏
   let bossKind = -1;
@@ -291,7 +291,7 @@ export function setupStory(
     if (!enabled || game.state !== 'playing') return;
     bossKind = kind; // 记录当前 BOSS 种类，供周期嘲讽使用
     const boss = BOSS_KINDS[kind] || BOSS_KINDS[0];
-    wingmanTimer = 14; // 别在 BOSS 登场瞬间插僚机台词
+    companionTimer = 14; // 别在 BOSS 登场瞬间插僚机台词
     open(
       [{ name: boss.persona, text: boss.intro, portrait: boss.portrait, mood: (boss.mood || 'serious') as keyof PortraitMap }],
       { screen: 'none', state: 'playing', autoAdvance: 3.5 },
@@ -309,10 +309,10 @@ export function setupStory(
 
   // 游戏事件钩子：击杀 / 受击等关键时刻即时触发僚机台词 + 换脸。
   // 作为内部闭包，可直接访问本作用域的 eventCdT 冷却计时。
-  function dispatchWingmanEvent(type: string): void {
+  function dispatchCompanionEvent(type: string): void {
     if (!enabled || game.state !== 'playing') return;
     if (eventCdT > 0) return; // 冷却中，跳过本次事件触发
-    wingmanLine(ctx, type as WingmanEventType | undefined);
+    companionLine(ctx, type as CompanionEventType | undefined);
     eventCdT = 6; // 事件台词 6 秒内不再因击杀/受击触发
   }
 
@@ -325,7 +325,7 @@ export function setupStory(
       lastChapterWave = wave;
       if (!ctx.enemies.list.some((e) => e.active && e.isBoss)) {
         chapterComm(ctx, wave);
-        wingmanTimer = 12;
+        companionTimer = 12;
       }
     }
     const boss = ctx.enemies.list.find((e) => e.active && e.isBoss);
@@ -334,7 +334,7 @@ export function setupStory(
       if (bossTimer <= 0) {
         // Boss 战里以 Boss 嘲讽为主，僚机专属台词按概率穿插，
         // 且两者共用一个计时器，避免同一时刻两条通讯挤在一起。
-        const voicePack = WINGMAN_VOICE_PACKS[ctx.settings?.wingmanMode || 'assault'];
+        const voicePack = COMPANION_VOICE_PACKS[ctx.settings?.companionMode || 'assault'];
         const wingLines = voicePack.bossLines[bossKind >= 0 ? bossKind : 0];
         if (wingLines && wingLines.length > 0 && Math.random() < 0.4) {
           const line = wingLines[Math.floor(Math.random() * wingLines.length)];
@@ -350,10 +350,10 @@ export function setupStory(
       }
       return; // BOSS 战里不插普通僚机闲聊
     }
-    wingmanTimer -= dt;
-    if (wingmanTimer <= 0) {
-      wingmanLine(ctx);
-      wingmanTimer = 32 + Math.random() * 16;
+    companionTimer -= dt;
+    if (companionTimer <= 0) {
+      companionLine(ctx);
+      companionTimer = 32 + Math.random() * 16;
     }
   }
 
@@ -362,7 +362,7 @@ export function setupStory(
 
   // 钩子：enemies.ts / player.ts 在击杀、受击关键时刻调用。
   // 事件触发时即时播出台词 + 换脸，仍受 enabled/state 门控。
-  game.onWingmanEvent = (type) => dispatchWingmanEvent(type);
+  game.onCompanionEvent = (type) => dispatchCompanionEvent(type);
 
   return {
     get enabled() {

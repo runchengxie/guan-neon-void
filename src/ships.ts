@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { COMPANION_MODE_SPECS } from './companion-modes.js';
 import type { PortraitMap, ShipModel } from './types/entities.js';
-import type { WingmanMode } from './types/settings.js';
+import type { CompanionMode } from './types/settings.js';
 import { makeGlowTexture, neon } from './utils.js';
-import { WINGMAN_MODE_SPECS } from './wingman-modes.js';
 
 // Every ship is built from merged primitives: one dark hull mesh + one HDR neon
 // edge-line mesh, so each ship costs only 2 draw calls regardless of part count.
@@ -369,9 +369,9 @@ export function createPlayerShip(variantId: string, skinHex: number): ShipModel 
   return group;
 }
 
-const wingmanAssets: Partial<Record<WingmanMode, PlayerShipAssets>> = {};
+const companionAssets: Partial<Record<CompanionMode, PlayerShipAssets>> = {};
 
-function buildAssaultWingman(): PlayerShipAssets {
+function buildAssaultCompanion(): PlayerShipAssets {
   const parts = [
     // 无座舱中央核心。环形传感器朝向机首，轮廓与玩家飞机完全分开。
     T(new THREE.OctahedronGeometry(0.82, 0), [0, 0, 0.1], [0, 0, 0], [1.2, 0.5, 1.55]),
@@ -404,7 +404,7 @@ function buildAssaultWingman(): PlayerShipAssets {
   };
 }
 
-function buildRepairWingman(): PlayerShipAssets {
+function buildRepairCompanion(): PlayerShipAssets {
   const parts = [
     // A soft central AI core surrounded by an open medical halo.
     T(new THREE.IcosahedronGeometry(0.9, 1), [0, 0, 0], [0, 0, 0], [1.15, 0.62, 1.35]),
@@ -434,7 +434,7 @@ function buildRepairWingman(): PlayerShipAssets {
   };
 }
 
-function buildSalvageWingman(): PlayerShipAssets {
+function buildSalvageCompanion(): PlayerShipAssets {
   const parts = [
     // Compact asymmetric collector core with twin magnetic grabber arms.
     T(new THREE.OctahedronGeometry(0.9, 0), [0, 0, 0.12], [0, 0, 0.16], [1.25, 0.65, 1.45]),
@@ -467,20 +467,20 @@ function buildSalvageWingman(): PlayerShipAssets {
   };
 }
 
-function getWingmanAssets(mode: WingmanMode): PlayerShipAssets {
-  if (!wingmanAssets[mode]) {
-    wingmanAssets[mode] = mode === 'repair'
-      ? buildRepairWingman()
+function getCompanionAssets(mode: CompanionMode): PlayerShipAssets {
+  if (!companionAssets[mode]) {
+    companionAssets[mode] = mode === 'repair'
+      ? buildRepairCompanion()
       : mode === 'salvage'
-        ? buildSalvageWingman()
-        : buildAssaultWingman();
+        ? buildSalvageCompanion()
+        : buildAssaultCompanion();
   }
-  return wingmanAssets[mode]!;
+  return companionAssets[mode]!;
 }
 
-export function createWingmanShip(mode: WingmanMode = 'assault', skinHex = WINGMAN_MODE_SPECS[mode].color): ShipModel {
-  const a = getWingmanAssets(mode);
-  const spec = WINGMAN_MODE_SPECS[mode];
+export function createCompanionShip(mode: CompanionMode = 'assault', skinHex = COMPANION_MODE_SPECS[mode].color): ShipModel {
+  const a = getCompanionAssets(mode);
+  const spec = COMPANION_MODE_SPECS[mode];
   const fillMat = new THREE.MeshBasicMaterial({
     color: new THREE.Color(skinHex).multiplyScalar(0.06),
     polygonOffset: true,
@@ -523,7 +523,7 @@ export function createWingmanShip(mode: WingmanMode = 'assault', skinHex = WINGM
     engines.push(engine);
   }
   group.userData = {
-    type: 'wingman',
+    type: 'companion',
     autonomous: true,
     mode,
     chassis: `${mode}-ai-incarnation`,
