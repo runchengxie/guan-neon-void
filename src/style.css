@@ -1175,7 +1175,7 @@ body.touch-mode #radar {
    START DECK — game-like launch lobby
    ============================================================ */
 #menu {
-  justify-content: center;
+  justify-content: safe center;
   gap: 18px;
   padding: max(22px, env(safe-area-inset-top)) max(28px, env(safe-area-inset-right))
     max(18px, env(safe-area-inset-bottom)) max(28px, env(safe-area-inset-left));
@@ -1217,6 +1217,7 @@ body.touch-mode #radar {
 .menu-deck {
   width: min(1180px, 92vw);
   min-height: 380px;
+  flex-shrink: 0;
   display: grid;
   grid-template-columns: minmax(330px, 390px) minmax(290px, 340px);
   justify-content: space-between;
@@ -1425,6 +1426,7 @@ body.touch-mode #radar {
 }
 .menu-footer {
   width: min(1180px, 92vw);
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1503,7 +1505,7 @@ body.touch-mode #radar {
   #menu .title-wrap h1 { font-size: clamp(38px, 5vw, 56px); }
   #menu .subtitle { margin-top: 5px; font-size: 11px; }
   .title-kicker { display: none; }
-  .menu-deck { min-height: 0; height: min(360px, 56vh); }
+  .menu-deck { min-height: 0; height: auto; flex-shrink: 0; }
   .menu-card { padding: 13px 16px; }
   .menu-card-head { margin-bottom: 10px; padding-bottom: 7px; }
   #hangar { gap: 6px; }
@@ -1514,12 +1516,13 @@ body.touch-mode #radar {
   .menu-footer { gap: 12px; padding-top: 6px; }
 }
 
-/* 横屏手机继续采用左右双舱布局。内容紧凑后无需滚动即可看到主题选项。 */
+/* 横屏手机继续采用左右双舱布局。内容紧凑后中间甲板可滚动，底部选项固定贴底，
+ * 不再因固定高度挤压导致与菜单下半部分（挑战模式、涂装）重叠。 */
 @media (max-width: 900px) and (orientation: landscape) {
   #menu {
     justify-content: flex-start;
     gap: 5px;
-    overflow: hidden;
+    overflow-y: auto;
     padding: max(6px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right))
       max(6px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
   }
@@ -1532,8 +1535,10 @@ body.touch-mode #radar {
   #menu .title-wrap h1 { font-size: clamp(27px, 5.5vw, 38px); line-height: 0.86; }
   .menu-deck {
     width: 100%;
-    height: calc(100dvh - 78px);
+    flex: 1 1 auto;
     min-height: 0;
+    height: auto;
+    overflow-y: auto;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     align-items: stretch;
     gap: 9px;

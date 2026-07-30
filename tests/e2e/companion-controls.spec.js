@@ -28,6 +28,11 @@ test('@smoke touch AI selector cycles, expands, and preserves quick missiles', a
   await page.goto('/?e2e');
   await page.locator('button.mode-btn[data-mode="touch"]').click();
   await page.locator('#btn-start-story').click();
+  // 从第一章开局会重播序章（即便之前看过），这里显式跳过以聚焦触屏 AI 逻辑。
+  const skip = page.locator('#story-skip');
+  if (await skip.count()) {
+    await skip.click({ timeout: 5000 }).catch(() => {});
+  }
   await page.waitForFunction(
     () => globalThis.__NEON_VOID_TEST__?.snapshot().state === 'playing',
     null,

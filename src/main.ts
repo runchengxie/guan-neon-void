@@ -194,7 +194,7 @@ function startGame(forceStory: boolean = false, startWave = 1) {
     if (forceStory) story.setFinalChapter(startWave >= 26);
   }
   if (story?.enabled) {
-    story.playPrologue(() => {
+    story.playPrologue(startWave <= 1, () => {
       game.start(startWave);
       story.playChapterIntro(startWave);
     });

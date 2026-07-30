@@ -199,7 +199,7 @@ export function setupStory(
   { enabled: initial = false }: StoryOptions = {},
 ): {
   enabled: boolean;
-  playPrologue: (done?: () => void) => void;
+  playPrologue: (fromStart?: boolean, done?: () => void) => void;
   playChapterIntro: (startWave: number, done?: () => void) => void;
   playEnding: () => void;
   setFinalChapter: (v: boolean) => void;
@@ -284,10 +284,12 @@ export function setupStory(
     if (e.target === el.root) advance();
   });
 
-  // 序章：仅首次启动播放，看完或跳过都记到 localStorage，之后直接进战斗。
-  function playPrologue(done?: () => void): void {
+  // 序章：默认仅首次启动播放，看完或跳过都记到 localStorage，之后直接进战斗。
+  // fromStart 为真时（从第一章开局）忽略已看标记，每次都重播；跳章（startWave>1）
+  // 由调用方不传 fromStart 来跳过，避免打断后期章节的紧凑开局。
+  function playPrologue(fromStart?: boolean, done?: () => void): void {
     if (!enabled) { if (done) done(); return; }
-    if (prologueSeen) { if (done) done(); return; }
+    if (prologueSeen && !fromStart) { if (done) done(); return; }
     try { localStorage.setItem(prologueSeenKey, '1'); } catch { /* no storage */ }
     const prologue = getPrologue(identity);
     const portrait = prologue.portrait;
