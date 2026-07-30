@@ -11,6 +11,7 @@ import type { WingmanMode } from './types/settings.js';
 import { clamp } from './utils.js';
 import { WINGMAN_MODE_ORDER, WINGMAN_MODE_SPECS } from './wingman-modes.js';
 import { WingmanRepairAura } from './wingman-repair-aura.js';
+import { attachWingmanSilhouette, updateWingmanSilhouette } from './wingman-silhouettes.js';
 
 const FORWARD = new THREE.Vector3(0, 0, -1);
 const REPAIR_COOLDOWN = 38;
@@ -106,6 +107,7 @@ export class Wingman {
     let model = this.models[mode];
     if (!model) {
       model = createWingmanShip(mode);
+      attachWingmanSilhouette(model, mode);
       model.visible = false;
       this.models[mode] = model;
       this.ship.add(model);
@@ -411,6 +413,11 @@ export class Wingman {
     }
     this.updatePowerAura();
     this.updateFormation(dt);
+    updateWingmanSilhouette(this.model, this.mode, time);
+    if (this.transitionOutModel) {
+      const outgoingMode = this.transitionOutModel.userData.mode as WingmanMode | undefined;
+      if (outgoingMode) updateWingmanSilhouette(this.transitionOutModel, outgoingMode, time);
+    }
     if (this.updateTransition(dt)) {
       this.repairAura.update(dt, time, this.ctx.player.pos, false);
       this._syncBars();
