@@ -13,11 +13,11 @@ describe('salvage recall rules', () => {
   });
 
   it('pulls nearby and distant drops at bounded speeds', () => {
-    expect(salvageRecallSpeed(SALVAGE_COLLECT_RADIUS + 1)).toBe(130);
+    expect(salvageRecallSpeed(SALVAGE_COLLECT_RADIUS + 1)).toBe(150);
     expect(salvageRecallSpeed(1000)).toBe(360);
   });
 
   it('lets the Luko field upgrade scale recall speed', () => {
-    expect(salvageRecallSpeed(100, 1.18)).toBeCloseTo(130 * 1.18);
+    expect(salvageRecallSpeed(100, 1.18)).toBeCloseTo(150 * 1.18);
   });
 });
