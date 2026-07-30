@@ -6,6 +6,7 @@ import { neon } from './utils.js';
 import { WINGMAN_MODE_SPECS } from './wingman-modes.js';
 
 const HPI = Math.PI / 2;
+type Vec3 = readonly [number, number, number];
 
 interface SilhouetteAssets {
   fill: THREE.BufferGeometry;
@@ -15,23 +16,27 @@ interface SilhouetteAssets {
 
 function transform(
   geometry: THREE.BufferGeometry,
-  position: number[] = [0, 0, 0],
-  rotation: number[] = [0, 0, 0],
-  scale: number | number[] = 1,
+  position: Vec3 = [0, 0, 0],
+  rotation: Vec3 = [0, 0, 0],
+  scale: number | Vec3 = 1,
 ): THREE.BufferGeometry {
-  const scaleVector = Array.isArray(scale) ? scale : [scale, scale, scale];
+  const scaleVector: Vec3 = Array.isArray(scale) ? scale as Vec3 : [scale, scale, scale];
   geometry.applyMatrix4(new THREE.Matrix4().compose(
-    new THREE.Vector3(...position),
-    new THREE.Quaternion().setFromEuler(new THREE.Euler(...rotation)),
-    new THREE.Vector3(...scaleVector),
+    new THREE.Vector3(position[0], position[1], position[2]),
+    new THREE.Quaternion().setFromEuler(new THREE.Euler(rotation[0], rotation[1], rotation[2])),
+    new THREE.Vector3(scaleVector[0], scaleVector[1], scaleVector[2]),
   ));
   return geometry;
 }
 
 function mergeParts(parts: THREE.BufferGeometry[], profile: string): SilhouetteAssets {
+  const fills = parts.map((part) => (part.index ? part.toNonIndexed() : part));
   const edges = parts.map((part) => new THREE.EdgesGeometry(part, 16));
-  const fill = mergeGeometries(parts.map((part) => (part.index ? part.toNonIndexed() : part)));
+  const fill = mergeGeometries(fills);
   const edge = mergeGeometries(edges);
+  fills.forEach((part, index) => {
+    if (part !== parts[index]) part.dispose();
+  });
   parts.forEach((part) => part.dispose());
   edges.forEach((part) => part.dispose());
   if (!fill || !edge) throw new Error(`Failed to build wingman silhouette: ${profile}`);
@@ -69,16 +74,16 @@ function buildRepairKit(): SilhouetteAssets {
 function buildSalvageKit(): SilhouetteAssets {
   return mergeParts([
     // An oversized left magnetic claw and right cargo cage exaggerate asymmetry.
-    transform(new THREE.BoxGeometry(0.22, 0.28, 3.7), [-2.75, 0.72, -1.0], [0, -0.05, 0]),
-    transform(new THREE.BoxGeometry(0.22, 0.28, 3.7), [-2.75, -0.72, -1.0], [0, 0.05, 0]),
-    transform(new THREE.BoxGeometry(0.24, 1.65, 0.34), [-2.75, 0, 0.75]),
-    transform(new THREE.ConeGeometry(0.28, 1.1, 5), [-2.75, 0.72, -3.35], [-HPI, 0, 0]),
-    transform(new THREE.ConeGeometry(0.28, 1.1, 5), [-2.75, -0.72, -3.35], [-HPI, 0, 0]),
-    transform(new THREE.BoxGeometry(2.35, 1.45, 2.35), [2.25, 0, 0.7], [0.04, -0.12, 0.08]),
-    transform(new THREE.BoxGeometry(0.16, 2.2, 2.9), [3.4, 0, 0.65], [0, 0.08, 0]),
-    transform(new THREE.DodecahedronGeometry(0.68, 0), [2.25, 0.22, 2.2], [0, 0, 0], [1.25, 0.85, 1.1]),
-    transform(new THREE.BoxGeometry(0.2, 2.6, 0.28), [1.0, 1.45, 0.9], [0, 0, -0.45]),
-    transform(new THREE.TorusGeometry(1.45, 0.1, 6, 24), [1.7, 0, 2.4], [HPI, 0, 0]),
+    transform(new THREE.BoxGeometry(0.22, 0.28, 3.7), [-3.15, 0.72, -1.0], [0, -0.05, 0]),
+    transform(new THREE.BoxGeometry(0.22, 0.28, 3.7), [-3.15, -0.72, -1.0], [0, 0.05, 0]),
+    transform(new THREE.BoxGeometry(0.24, 1.65, 0.34), [-3.15, 0, 0.75]),
+    transform(new THREE.ConeGeometry(0.28, 1.1, 5), [-3.15, 0.72, -3.35], [-HPI, 0, 0]),
+    transform(new THREE.ConeGeometry(0.28, 1.1, 5), [-3.15, -0.72, -3.35], [-HPI, 0, 0]),
+    transform(new THREE.BoxGeometry(2.35, 1.45, 2.35), [2.65, 0, 0.7], [0.04, -0.12, 0.08]),
+    transform(new THREE.BoxGeometry(0.16, 2.2, 2.9), [4.0, 0, 0.65], [0, 0.08, 0]),
+    transform(new THREE.DodecahedronGeometry(0.68, 0), [2.65, 0.22, 2.2], [0, 0, 0], [1.25, 0.85, 1.1]),
+    transform(new THREE.BoxGeometry(0.2, 2.6, 0.28), [1.25, 1.45, 0.9], [0, 0, -0.45]),
+    transform(new THREE.TorusGeometry(1.45, 0.1, 6, 24), [2.1, 0, 2.4], [HPI, 0, 0]),
   ], 'asymmetric-claw');
 }
 
