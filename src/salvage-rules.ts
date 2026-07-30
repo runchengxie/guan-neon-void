@@ -2,7 +2,7 @@ import { clamp } from './utils.js';
 
 export const SALVAGE_COLLECT_RADIUS = 10;
 export const SALVAGE_LIFE_FLOOR = 5;
-const SALVAGE_PULL_MIN = 130;
+const SALVAGE_PULL_MIN = 150;
 const SALVAGE_PULL_MAX = 360;
 const SALVAGE_PULL_DISTANCE_FACTOR = 1.1;
 
