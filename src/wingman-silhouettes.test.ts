@@ -61,6 +61,8 @@ describe('wingman silhouette kits', () => {
     const kit = repair.userData.silhouetteKit as THREE.Group;
     updateWingmanSilhouette(repair, 'repair', 2);
     expect(kit.rotation.y).toBeCloseTo(0.84);
-    expect(repair.rotation.length()).toBe(0);
+    expect(repair.rotation.x).toBe(0);
+    expect(repair.rotation.y).toBe(0);
+    expect(repair.rotation.z).toBe(0);
   });
 });
