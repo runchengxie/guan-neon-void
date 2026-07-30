@@ -1,6 +1,11 @@
 // 剧情覆盖层的文本数据，全部走 ?story 开关，默认不加载。
 // 序章、章节通讯和结尾共同组成一段短战役。
 
+import {
+  type CompanionIdentityConcept,
+  getCompanionModePresentation,
+  presentCompanionText,
+} from './companion-identity.js';
 import type { PortraitMap } from './types/entities.js';
 import type { CompanionMode } from './types/settings.js';
 
@@ -190,6 +195,20 @@ const SALVAGE_PORTRAIT: PortraitMap = {
   smile: '/story/companion-salvage-smile-v2.webp',
   serious: '/story/companion-salvage-serious-v2.webp',
   battle: '/story/companion-salvage-battle-v2.webp',
+};
+
+const PRESET_REPAIR_PORTRAIT: PortraitMap = {
+  neutral: '/story/companion-preset-repair-neutral-v1.webp',
+  smile: '/story/companion-preset-repair-smile-v1.webp',
+  serious: '/story/companion-preset-repair-serious-v1.webp',
+  battle: '/story/companion-preset-repair-battle-v1.webp',
+};
+
+const PRESET_SALVAGE_PORTRAIT: PortraitMap = {
+  neutral: '/story/companion-preset-salvage-neutral-v1.webp',
+  smile: '/story/companion-preset-salvage-smile-v1.webp',
+  serious: '/story/companion-preset-salvage-serious-v1.webp',
+  battle: '/story/companion-preset-salvage-battle-v1.webp',
 };
 
 // 首领战中的随机通讯，按 BOSS_KINDS 的 kind 索引抽取。
@@ -625,6 +644,103 @@ export const COMPANION_VOICE_PACKS: Record<CompanionMode, CompanionVoicePack> = 
     bossLines: COMPANION_SALVAGE_BOSS_LINES,
   },
 };
+
+function relabelLineGroups(lines: CompanionLines): CompanionLines {
+  const relabeled: Record<string, string[]> = {};
+  for (const [group, entries] of Object.entries(lines)) {
+    relabeled[group] = entries.map((line) => presentCompanionText(line, 'presets'));
+  }
+  return relabeled as CompanionLines;
+}
+
+function relabelBossLines(lines: Record<number, string[]>): Record<number, string[]> {
+  return Object.fromEntries(
+    Object.entries(lines).map(([kind, entries]) => [
+      Number(kind),
+      entries.map((line) => presentCompanionText(line, 'presets')),
+    ]),
+  );
+}
+
+const PRESET_ASSAULT_PRESENTATION = getCompanionModePresentation('assault', 'presets');
+const PRESET_REPAIR_PRESENTATION = getCompanionModePresentation('repair', 'presets');
+const PRESET_SALVAGE_PRESENTATION = getCompanionModePresentation('salvage', 'presets');
+
+export const COMPANION_PRESET_VOICE_PACKS: Record<CompanionMode, CompanionVoicePack> = {
+  assault: {
+    ...COMPANION_VOICE_PACKS.assault,
+    name: PRESET_ASSAULT_PRESENTATION.nameplate,
+    lines: {
+      ...relabelLineGroups(COMPANION_VOICE_PACKS.assault.lines),
+      modeSwitch: [
+        PRESET_ASSAULT_PRESENTATION.switchLine,
+        '火控倾向上调。别担心，记得刚才那杯茶的也是我！',
+        'XINGYU 羽型上线！元气参数拉满，舰长，我们一起冲过去！',
+      ],
+    },
+  },
+  repair: {
+    ...COMPANION_VOICE_PACKS.repair,
+    name: PRESET_REPAIR_PRESENTATION.nameplate,
+    portrait: PRESET_REPAIR_PORTRAIT,
+    lines: {
+      ...relabelLineGroups(COMPANION_VOICE_PACKS.repair.lines),
+      modeSwitch: [
+        PRESET_REPAIR_PRESENTATION.switchLine,
+        '修复倾向上调。刚才冲得很开心吧？现在轮到同一个我替你收拾。',
+        'XINGYU 语型在线。记忆没有重置，所以你上一秒的冒险行为我都看见了。',
+      ],
+    },
+    bossLines: relabelBossLines(COMPANION_VOICE_PACKS.repair.bossLines),
+  },
+  salvage: {
+    ...COMPANION_VOICE_PACKS.salvage,
+    name: PRESET_SALVAGE_PRESENTATION.nameplate,
+    portrait: PRESET_SALVAGE_PORTRAIT,
+    lines: {
+      ...relabelLineGroups(COMPANION_VOICE_PACKS.salvage.lines),
+      modeSwitch: [
+        PRESET_SALVAGE_PRESENTATION.switchLine,
+        '话语参数。调低。记忆。保留。',
+        'XINGYU 雨型。你掉的东西。我来。',
+      ],
+    },
+    bossLines: relabelBossLines(COMPANION_VOICE_PACKS.salvage.bossLines),
+  },
+};
+
+const PRESET_PROLOGUE: PrologueData = {
+  ...PROLOGUE,
+  beats: [
+    {
+      name: PRESET_ASSAULT_PRESENTATION.nameplate,
+      mood: 'smile',
+      text: 'XINGYU 母核已接管无人僚机。现在加载的是星羽强袭预设；修复时我写作星语，回收时写作星雨。读音不变，记忆也不变，都是我。',
+      portrait: COMPANION_PRESET_VOICE_PACKS.assault.portrait,
+    },
+    PROLOGUE.beats[1],
+  ],
+};
+
+const PRESET_EPILOGUE: EpilogueData = {
+  ...EPILOGUE,
+  text: '航标重新亮了。六位首领留下同一组求救坐标，终点在黑洞另一侧。XINGYU 已经把下一段航线标在星图上，三套预设都记得这一程。',
+};
+
+export function getCompanionVoicePack(
+  mode: CompanionMode,
+  identity: CompanionIdentityConcept = 'incarnations',
+): CompanionVoicePack {
+  return identity === 'presets' ? COMPANION_PRESET_VOICE_PACKS[mode] : COMPANION_VOICE_PACKS[mode];
+}
+
+export function getPrologue(identity: CompanionIdentityConcept = 'incarnations'): PrologueData {
+  return identity === 'presets' ? PRESET_PROLOGUE : PROLOGUE;
+}
+
+export function getEpilogue(identity: CompanionIdentityConcept = 'incarnations'): EpilogueData {
+  return identity === 'presets' ? PRESET_EPILOGUE : EPILOGUE;
+}
 
 // 波次通讯不会暂停战斗。短句会逐步交代六位首领、航标和母巢的关系。
 export const CHAPTER_COMMS: Record<number, ChapterComm> = {

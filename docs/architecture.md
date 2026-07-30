@@ -46,6 +46,7 @@
 | `control-mode.js` | 操作模式检测、持久化和摇杆转向速率 |
 | `settings.js` | 设置项校验、持久化、触控布局参数和画质档位参数 |
 | `companion-modes.js` | AI 战术化身的名称、配色、编队位置、射击参数和设置顺序 |
+| `companion-identity.js` | 原三化身与同一 XINGYU 三预设两套表现配置；只管理称呼、头像和界面文案，不改变玩法 |
 | `progression.js` | 累计得分、机体与涂装解锁门槛 |
 | `leaderboard.js` | 排行榜昵称与分数校验、响应清洗和 API 封装 |
 | `feedback.js` | 许愿池反馈文本校验与同源 `/api/feedback` 提交封装（fail-soft） |
@@ -53,6 +54,8 @@
 `functions/api/feedback.ts` 是同源 Cloudflare Pages Function：`POST` 写入绑定的 `FEEDBACK_KV` 命名空间，`GET`（需 `FEEDBACK_VIEW_TOKEN` 口令）列出历史反馈供 `/feedback-admin.html` 查看。排行榜的后端 `guan-arcade-api` 是独立外部 Worker，二者互不依赖。
 
 `EnemyManager` 和 `Projectiles` 仍保存对象池与运行时更新，但数值决策和碰撞数学由规则层提供。`Companion` 首屏只创建当前低面数机体，其他化身在首次切换时创建并缓存；切换动画只缩放和切换已缓存机体，不在每帧路径创建或销毁几何体。月澜修复光环在 `Companion` 初始化时一次创建，运行时只更新可见性、变换和材质透明度。
+
+`?companionIdentity=presets` 只切换表现层。`assault`、`repair`、`salvage` 模式标识、数值、存档值与运行时状态保持不变；`story-data.js` 根据表现概念选择通讯名牌、头像和身份连续台词。默认 `incarnations` 路径继续使用原星羽、月澜、露可内容。
 
 ## 运行时依赖
 

@@ -3,7 +3,11 @@ import * as THREE from 'three';
 import { AudioSys } from './audio.js';
 import { AutotestController } from './autotest.js';
 import { Companion } from './companion.js';
-import { COMPANION_MODE_SPECS, nextCompanionMode } from './companion-modes.js';
+import {
+  companionConceptLabel,
+  getCompanionModePresentation,
+} from './companion-identity.js';
+import { nextCompanionMode } from './companion-modes.js';
 import { type ControlMode, detectDefaultMode, loadControlMode, saveControlMode } from './control-mode.js';
 import { Effects } from './effects.js';
 import { EnemyManager } from './enemies';
@@ -95,6 +99,7 @@ renderPipeline.attachResizeHandlers();
 const ctx = {
   renderer, scene, camera, composer: renderPipeline.composer,
   settings,
+  runtime,
   pipeline: renderPipeline,
   time: 0, dt: 0,
 } as RuntimeContext;
@@ -164,6 +169,10 @@ function updateMenuHi() {
   $('ui-hi')!.textContent = String(game.hi);
 }
 updateMenuHi();
+if (runtime.companionIdentity === 'presets') {
+  $('mission-copy')!.textContent = '边境航标失联。选择单人挑战，或与 XINGYU 的三套性格预设一同追踪黑洞后的神秘信号。';
+  $('story-companion-copy')!.textContent = '与 XINGYU 并肩 · 同一记忆，三种性格';
+}
 
 /* ---------------- hangar: ship & skin selection with meta unlocks ---------------- */
 const hangar = setupHangar(ctx, {
@@ -392,13 +401,18 @@ function syncSettingsUi() {
     button.classList.toggle('active', button.dataset.quality === settings.quality);
   }
   for (const button of document.querySelectorAll<HTMLButtonElement>('.companion-mode-btn')) {
+    const mode = button.dataset.companionMode as CompanionMode;
     button.classList.toggle('active', button.dataset.companionMode === settings.companionMode);
+    button.textContent = getCompanionModePresentation(mode, runtime.companionIdentity).optionLabel;
   }
   for (const button of document.querySelectorAll<HTMLButtonElement>('.touch-hand-btn')) {
     button.classList.toggle('active', button.dataset.touchHand === settings.touchHand);
   }
   const companionNote = $('companion-mode-note');
-  if (companionNote) companionNote.textContent = COMPANION_MODE_SPECS[settings.companionMode].description;
+  const presentation = getCompanionModePresentation(settings.companionMode, runtime.companionIdentity);
+  if (companionNote) companionNote.textContent = presentation.description;
+  const conceptLabel = $('companion-concept-label');
+  if (conceptLabel) conceptLabel.textContent = companionConceptLabel(runtime.companionIdentity);
 }
 
 function openSettings(from: string) {

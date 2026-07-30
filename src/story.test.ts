@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { setupStory } from './story.js';
-import { COMPANION_VOICE_PACKS } from './story-data.js';
+import { COMPANION_PRESET_VOICE_PACKS, COMPANION_VOICE_PACKS } from './story-data.js';
 
 // setupStory 在入口就访问 document.getElementById，Node 测试环境没有 document，给个最小 stub。
 const noopEl = { addEventListener() {}, style: {}, classList: { add() {}, remove() {} }, textContent: '' } as any;
@@ -60,6 +60,19 @@ describe('companion event hooks (星羽)', () => {
     ctx.settings.companionMode = 'repair';
     game.onCompanionEvent('repair');
     expect(comm.mock.calls[0][1]).toBe(COMPANION_VOICE_PACKS.repair.lines.repair?.[0]);
+    random.mockRestore();
+  });
+
+  it('uses the same-AI preset identity only when the experiment is enabled', () => {
+    const { ctx, game, comm } = createStoryFixture();
+    ctx.runtime = { companionIdentity: 'presets' };
+    ctx.settings.companionMode = 'repair';
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0);
+    setupStory(ctx, game, { enabled: true });
+    game.onCompanionEvent('repair');
+    expect(comm.mock.calls[0][0]).toContain('XINGYU');
+    expect(comm.mock.calls[0][0]).toContain('星语');
+    expect(comm.mock.calls[0][1]).toBe(COMPANION_PRESET_VOICE_PACKS.repair.lines.repair?.[0]);
     random.mockRestore();
   });
 

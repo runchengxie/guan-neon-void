@@ -4,6 +4,12 @@
 // All three share one durable AI core, upgrades and HP state.
 
 import * as THREE from 'three';
+import {
+  companionIdentityFromRuntime,
+  companionSpawnStatus,
+  companionSwitchStatus,
+  getCompanionModePresentation,
+} from './companion-identity.js';
 import { COMPANION_MODE_ORDER, COMPANION_MODE_SPECS, type CompanionModeSpec } from './companion-modes.js';
 import { CompanionRepairAura } from './companion-repair-aura.js';
 import { attachCompanionSilhouette, updateCompanionSilhouette } from './companion-silhouettes.js';
@@ -14,7 +20,7 @@ import {
   salvageRecallSpeed,
 } from './salvage-rules.js';
 import { createCompanionShip } from './ships.js';
-import { COMPANION_VOICE_PACKS } from './story-data.js';
+import { getCompanionVoicePack } from './story-data.js';
 import type { ShipModel } from './types/entities.js';
 import type { EnemyEntity, Powerup, RuntimeContext } from './types/runtime.js';
 import type { CompanionMode } from './types/settings.js';
@@ -112,7 +118,9 @@ export class Companion {
   private ensureModel(mode: CompanionMode): ShipModel {
     let model = this.models[mode];
     if (!model) {
-      model = createCompanionShip(mode);
+      const identity = companionIdentityFromRuntime(this.ctx.runtime);
+      const presentation = getCompanionModePresentation(mode, identity);
+      model = createCompanionShip(mode, COMPANION_MODE_SPECS[mode].color, presentation.persona);
       attachCompanionSilhouette(model, mode);
       model.visible = false;
       this.models[mode] = model;
@@ -158,12 +166,13 @@ export class Companion {
     this.syncModeHud();
     if (changed && announce) {
       const spec = COMPANION_MODE_SPECS[mode];
+      const identity = companionIdentityFromRuntime(this.ctx.runtime);
       this.ctx.audio?.tone?.({ type: 'sine', f0: 620, f1: 1180, dur: 0.12, vol: 0.06 });
       if (this.alive) {
         this.ctx.fx?.ring?.(this.pos, spec.color, 3, 18, 0.34);
         this.ctx.fx?.sparks?.(this.pos, spec.accent, 12);
       }
-      this.ctx.hud.toast(`${spec.persona} · ${spec.label}化身就位`, spec.color);
+      this.ctx.hud.toast(companionSwitchStatus(mode, identity), spec.color);
       this.ctx.game.onCompanionEvent?.('mode-switch');
       this.announceIncarnation(mode, spec);
     }
@@ -171,7 +180,7 @@ export class Companion {
 
   // 切换化身时播放该化身的登场台词，即使剧情总开关 ?story 没开也常驻显示
   private announceIncarnation(mode: CompanionMode, spec: CompanionModeSpec): void {
-    const pack = COMPANION_VOICE_PACKS[mode];
+    const pack = getCompanionVoicePack(mode, companionIdentityFromRuntime(this.ctx.runtime));
     const lines = pack?.lines?.modeSwitch;
     if (lines && lines.length > 0) {
       const line = lines[Math.floor(Math.random() * lines.length)];
@@ -185,10 +194,14 @@ export class Companion {
 
   private syncModeHud(): void {
     const spec = COMPANION_MODE_SPECS[this.mode];
+    const presentation = getCompanionModePresentation(
+      this.mode,
+      companionIdentityFromRuntime(this.ctx.runtime),
+    );
     if (this.rootEl) {
       if (this.rootEl.dataset) this.rootEl.dataset.mode = this.mode;
       const label = this.rootEl.querySelector?.('label');
-      if (label) label.textContent = `${spec.persona}·${spec.label}`;
+      if (label) label.textContent = `${presentation.persona}·${presentation.modeLabel}`;
     }
     if (this.fillEl) {
       this.fillEl.style.background = `#${spec.color.toString(16).padStart(6, '0')}`;
@@ -218,7 +231,8 @@ export class Companion {
     this.pos.copy(this.ctx.player.pos).add(this._off);
     this.rootEl?.classList.remove('hidden');
     const spec = COMPANION_MODE_SPECS[this.mode];
-    this.ctx.hud.toast(`${spec.persona}已就位 · ${spec.label}化身`, spec.color);
+    const identity = companionIdentityFromRuntime(this.ctx.runtime);
+    this.ctx.hud.toast(companionSpawnStatus(this.mode, identity), spec.color);
     this.lastPowerTiers = -1;
     this.updatePowerAura();
     this.syncSalvageState();
@@ -362,7 +376,14 @@ export class Companion {
     this.ctx.fx?.ring?.(this.pos, COMPANION_MODE_SPECS.repair.accent, 2, 18, 0.55);
     this.repairAura.pulse();
     this.ctx.audio?.pickup?.();
-    this.ctx.hud.toast(`月澜修复脉冲 · 护盾 +${shieldGain} · 结构 +${hullGain}`, COMPANION_MODE_SPECS.repair.color);
+    const repairName = getCompanionModePresentation(
+      'repair',
+      companionIdentityFromRuntime(this.ctx.runtime),
+    ).persona;
+    this.ctx.hud.toast(
+      `${repairName}修复脉冲 · 护盾 +${shieldGain} · 结构 +${hullGain}`,
+      COMPANION_MODE_SPECS.repair.color,
+    );
     this.ctx.game.onCompanionEvent?.('repair');
   }
 
