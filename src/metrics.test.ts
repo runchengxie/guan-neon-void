@@ -1,12 +1,15 @@
-
 import { describe, expect, it, vi } from 'vitest';
 import { RuntimeMetrics } from './metrics.js';
 
-function createContext(): any {
+function createContext(overrides: Record<string, unknown> = {}): any {
   return {
     enemies: { aliveCount: () => 4 },
     proj: { n: 12, missiles: [{ active: true }, { active: false }] },
     fx: { n: 30 },
+    game: { state: 'playing' },
+    settings: { quality: 'high' },
+    hud: { banner: vi.fn() },
+    ...overrides,
   } as any;
 }
 
@@ -27,11 +30,38 @@ describe('RuntimeMetrics', () => {
     expect(snapshot.maxima).toEqual({ enemies: 4, bullets: 12, missiles: 1, particles: 30 });
   });
 
-  it('does nothing when disabled', () => {
+  it('keeps debug metrics disabled without blocking the quality advisor', () => {
     const metrics = new RuntimeMetrics();
+    const ctx = createContext();
     metrics.recordPoolMiss('bullets');
-    metrics.frame(0.02, createContext());
+    metrics.frame(0.02, ctx);
     expect(metrics.snapshot().frames).toBe(0);
     expect(metrics.snapshot().poolMisses).toEqual({});
+  });
+
+  it('suggests low quality only after sustained poor high-quality performance', () => {
+    const metrics = new RuntimeMetrics();
+    const ctx = createContext();
+    for (let i = 0; i < 340; i++) metrics.frame(0.05, ctx);
+    expect(ctx.hud.banner).toHaveBeenCalledTimes(1);
+    expect(ctx.hud.banner).toHaveBeenCalledWith(
+      '检测到持续卡顿',
+      '暂停 → 设置 → 画质 → 低，可提升流畅度',
+      4.2,
+    );
+    for (let i = 0; i < 340; i++) metrics.frame(0.05, ctx);
+    expect(ctx.hud.banner).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not warn during stable play or while low quality is selected', () => {
+    const stableMetrics = new RuntimeMetrics();
+    const stableCtx = createContext();
+    for (let i = 0; i < 2000; i++) stableMetrics.frame(0.016, stableCtx);
+    expect(stableCtx.hud.banner).not.toHaveBeenCalled();
+
+    const lowMetrics = new RuntimeMetrics();
+    const lowCtx = createContext({ settings: { quality: 'low' } });
+    for (let i = 0; i < 500; i++) lowMetrics.frame(0.05, lowCtx);
+    expect(lowCtx.hud.banner).not.toHaveBeenCalled();
   });
 });

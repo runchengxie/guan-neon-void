@@ -1,5 +1,12 @@
-
 import type { RuntimeContext } from './types/runtime.js';
+
+const QUALITY_HINT_WARMUP_SECONDS = 6;
+const QUALITY_HINT_WINDOW_SECONDS = 5;
+const QUALITY_HINT_MIN_FPS = 42;
+const QUALITY_HINT_SLOW_FRAME_SECONDS = 1 / 30;
+const QUALITY_HINT_SLOW_RATIO = 0.2;
+const QUALITY_HINT_BAD_WINDOWS = 2;
+const QUALITY_HINT_MAX_FRAME_SECONDS = 0.2;
 
 export class RuntimeMetrics {
   enabled: boolean;
@@ -13,6 +20,12 @@ export class RuntimeMetrics {
   peakSeparationChecks: number;
   maxima: { enemies: number; bullets: number; missiles: number; particles: number };
   nextLog: number;
+  qualityWarmup: number;
+  qualityWindowTime: number;
+  qualityWindowFrames: number;
+  qualitySlowFrames: number;
+  qualityBadWindows: number;
+  qualityHintShown: boolean;
 
   constructor({ enabled = false, logger = console }: { enabled?: boolean; logger?: Console } = {}) {
     this.enabled = enabled;
@@ -31,6 +44,12 @@ export class RuntimeMetrics {
       particles: 0,
     };
     this.nextLog = 10;
+    this.qualityWarmup = 0;
+    this.qualityWindowTime = 0;
+    this.qualityWindowFrames = 0;
+    this.qualitySlowFrames = 0;
+    this.qualityBadWindows = 0;
+    this.qualityHintShown = false;
   }
 
   recordPoolMiss(pool: string): void {
@@ -44,7 +63,52 @@ export class RuntimeMetrics {
     this.peakSeparationChecks = Math.max(this.peakSeparationChecks, count);
   }
 
+  private resetQualitySampling(): void {
+    this.qualityWindowTime = 0;
+    this.qualityWindowFrames = 0;
+    this.qualitySlowFrames = 0;
+  }
+
+  private resetQualitySession(): void {
+    this.qualityWarmup = 0;
+    this.qualityBadWindows = 0;
+    this.resetQualitySampling();
+  }
+
+  private updateQualityHint(dt: number, ctx: RuntimeContext): void {
+    if (this.qualityHintShown) return;
+    const visible = typeof document === 'undefined' || document.visibilityState !== 'hidden';
+    if (ctx.game?.state !== 'playing' || ctx.settings?.quality !== 'high' || !visible) {
+      this.resetQualitySession();
+      return;
+    }
+    if (!Number.isFinite(dt) || dt <= 0) return;
+    const sampleDt = Math.min(dt, QUALITY_HINT_MAX_FRAME_SECONDS);
+    this.qualityWarmup += sampleDt;
+    if (this.qualityWarmup < QUALITY_HINT_WARMUP_SECONDS) return;
+
+    this.qualityWindowTime += sampleDt;
+    this.qualityWindowFrames++;
+    if (sampleDt >= QUALITY_HINT_SLOW_FRAME_SECONDS) this.qualitySlowFrames++;
+    if (this.qualityWindowTime < QUALITY_HINT_WINDOW_SECONDS) return;
+
+    const fps = this.qualityWindowFrames / this.qualityWindowTime;
+    const slowRatio = this.qualitySlowFrames / Math.max(1, this.qualityWindowFrames);
+    const struggling = fps < QUALITY_HINT_MIN_FPS || slowRatio >= QUALITY_HINT_SLOW_RATIO;
+    this.qualityBadWindows = struggling ? this.qualityBadWindows + 1 : 0;
+    this.resetQualitySampling();
+
+    if (this.qualityBadWindows < QUALITY_HINT_BAD_WINDOWS) return;
+    this.qualityHintShown = true;
+    ctx.hud?.banner?.(
+      '检测到持续卡顿',
+      '暂停 → 设置 → 画质 → 低，可提升流畅度',
+      4.2,
+    );
+  }
+
   frame(dt: number, ctx: RuntimeContext): void {
+    this.updateQualityHint(dt, ctx);
     if (!this.enabled) return;
     const frameMs = dt * 1000;
     this.frames++;
