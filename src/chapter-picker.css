@@ -1,0 +1,212 @@
+/* Collapsible chapter jump panel.
+ * Keeps the primary story/arcade actions visible while making chapter replay easy to find.
+ */
+.chapter-picker {
+  width: 100%;
+  margin-top: 14px;
+  overflow: hidden;
+  color: #eaffff;
+  background:
+    linear-gradient(100deg, rgba(0, 246, 255, 0.08), transparent 62%),
+    rgba(0, 12, 24, 0.56);
+  border: 1px solid rgba(0, 246, 255, 0.24);
+  border-radius: 12px;
+  transition:
+    border-color 0.18s ease,
+    background 0.18s ease;
+}
+
+.chapter-picker:hover,
+.chapter-picker[open] {
+  border-color: rgba(0, 246, 255, 0.5);
+  background:
+    linear-gradient(100deg, rgba(0, 246, 255, 0.13), transparent 68%),
+    rgba(0, 15, 28, 0.72);
+}
+
+.chapter-picker-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 58px;
+  padding: 10px 14px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.chapter-picker-summary::-webkit-details-marker {
+  display: none;
+}
+
+.chapter-picker-summary:focus-visible {
+  outline: 2px solid var(--cy);
+  outline-offset: -3px;
+  border-radius: 10px;
+}
+
+.chapter-picker-copy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+  text-align: left;
+}
+
+.chapter-picker-copy strong {
+  font-family: var(--font-display);
+  font-size: 13px;
+  letter-spacing: 0.18em;
+  color: #eaffff;
+}
+
+.chapter-picker-copy small {
+  overflow: hidden;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  color: rgba(190, 235, 255, 0.56);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chapter-picker-meta {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 11px;
+}
+
+.chapter-picker-count {
+  padding: 4px 8px;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: rgba(0, 246, 255, 0.82);
+  background: rgba(0, 246, 255, 0.08);
+  border: 1px solid rgba(0, 246, 255, 0.2);
+  border-radius: 999px;
+}
+
+.chapter-picker-chevron {
+  width: 9px;
+  height: 9px;
+  margin-right: 3px;
+  border-right: 2px solid rgba(0, 246, 255, 0.72);
+  border-bottom: 2px solid rgba(0, 246, 255, 0.72);
+  transform: rotate(45deg) translate(-2px, -2px);
+  transition: transform 0.18s ease;
+}
+
+.chapter-picker[open] .chapter-picker-chevron {
+  transform: rotate(225deg) translate(-2px, -2px);
+}
+
+.chapter-picker .chapter-map {
+  margin: 0;
+  padding: 10px;
+  border-top: 1px solid rgba(0, 246, 255, 0.16);
+  animation: chapter-map-in 0.18s ease-out;
+  transform-origin: top;
+}
+
+@keyframes chapter-map-in {
+  from {
+    opacity: 0;
+    transform: translateY(-5px) scaleY(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scaleY(1);
+  }
+}
+
+:root[data-theme="light"] .chapter-picker {
+  color: var(--text);
+  background: var(--panel-bg-strong);
+  border-color: var(--border);
+  box-shadow: var(--panel-shadow);
+}
+
+:root[data-theme="light"] .chapter-picker:hover,
+:root[data-theme="light"] .chapter-picker[open] {
+  background: var(--panel-soft);
+  border-color: var(--border-strong);
+}
+
+:root[data-theme="light"] .chapter-picker-copy strong {
+  color: var(--text-strong);
+}
+
+:root[data-theme="light"] .chapter-picker-copy small {
+  color: var(--text-dim);
+}
+
+:root[data-theme="light"] .chapter-picker-count {
+  color: var(--text-strong);
+  background: #ffffff;
+  border-color: var(--border);
+}
+
+:root[data-theme="light"] .chapter-picker-chevron {
+  border-color: var(--text-strong);
+}
+
+:root[data-theme="light"] .chapter-picker .chapter-map {
+  border-top-color: var(--border);
+}
+
+:root[data-theme="light"] .chapter-card {
+  color: var(--text);
+  background: #ffffff;
+  border-color: var(--border);
+  box-shadow: none;
+}
+
+:root[data-theme="light"] .chapter-card:hover {
+  color: var(--on-accent);
+  background: #0a0a0a;
+  border-color: #0a0a0a;
+  box-shadow: none;
+}
+
+:root[data-theme="light"] .chapter-title {
+  color: var(--text-strong);
+}
+
+:root[data-theme="light"] .chapter-blurb {
+  color: var(--text-dim);
+}
+
+:root[data-theme="light"] .chapter-go {
+  color: var(--text-strong);
+}
+
+:root[data-theme="light"] .chapter-card:hover .chapter-title,
+:root[data-theme="light"] .chapter-card:hover .chapter-blurb,
+:root[data-theme="light"] .chapter-card:hover .chapter-go {
+  color: var(--on-accent);
+}
+
+@media (max-width: 720px) {
+  .chapter-picker-summary {
+    min-height: 54px;
+    padding: 9px 12px;
+  }
+
+  .chapter-picker-copy small {
+    max-width: 58vw;
+  }
+
+  .chapter-picker .chapter-map {
+    padding: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chapter-picker,
+  .chapter-picker-chevron,
+  .chapter-picker .chapter-map {
+    animation: none;
+    transition: none;
+  }
+}
