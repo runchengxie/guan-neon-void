@@ -148,8 +148,13 @@ export class TouchWingmanSelector {
   }
 
   private choose(mode: WingmanMode): void {
-    if (this.settings.wingmanMode !== undefined) this.settings.wingmanMode = mode;
+    // The settings object is shared with main.ts. Let the owner callback apply the
+    // runtime change before we mirror the value locally; mutating first made
+    // applyWingmanMode see an already-equal setting and skip Wingman.setMode().
     this.onMode(mode);
+    if (this.settings.wingmanMode !== undefined && this.settings.wingmanMode !== mode) {
+      this.settings.wingmanMode = mode;
+    }
     this.syncUi();
   }
 
