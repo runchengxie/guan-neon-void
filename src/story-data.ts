@@ -199,24 +199,24 @@ const SALVAGE_PORTRAIT: PortraitMap = {
 };
 
 const PRESET_ASSAULT_PORTRAIT: PortraitMap = {
-  neutral: '/story/companion-preset-assault-neutral-v1.webp',
-  smile: '/story/companion-preset-assault-smile-v1.webp',
-  serious: '/story/companion-preset-assault-serious-v1.webp',
-  battle: '/story/companion-preset-assault-battle-v1.webp',
+  neutral: '/story/companion-preset-assault-neutral-v2.webp',
+  smile: '/story/companion-preset-assault-smile-v2.webp',
+  serious: '/story/companion-preset-assault-serious-v2.webp',
+  battle: '/story/companion-preset-assault-battle-v2.webp',
 };
 
 const PRESET_REPAIR_PORTRAIT: PortraitMap = {
-  neutral: '/story/companion-preset-repair-neutral-v2.webp',
-  smile: '/story/companion-preset-repair-smile-v2.webp',
-  serious: '/story/companion-preset-repair-serious-v2.webp',
-  battle: '/story/companion-preset-repair-battle-v2.webp',
+  neutral: '/story/companion-preset-repair-neutral-v3.webp',
+  smile: '/story/companion-preset-repair-smile-v3.webp',
+  serious: '/story/companion-preset-repair-serious-v3.webp',
+  battle: '/story/companion-preset-repair-battle-v3.webp',
 };
 
 const PRESET_SALVAGE_PORTRAIT: PortraitMap = {
-  neutral: '/story/companion-preset-salvage-neutral-v2.webp',
-  smile: '/story/companion-preset-salvage-smile-v2.webp',
-  serious: '/story/companion-preset-salvage-serious-v2.webp',
-  battle: '/story/companion-preset-salvage-battle-v2.webp',
+  neutral: '/story/companion-preset-salvage-neutral-v3.webp',
+  smile: '/story/companion-preset-salvage-smile-v3.webp',
+  serious: '/story/companion-preset-salvage-serious-v3.webp',
+  battle: '/story/companion-preset-salvage-battle-v3.webp',
 };
 
 // 首领战中的随机通讯，按 BOSS_KINDS 的 kind 索引抽取。

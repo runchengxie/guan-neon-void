@@ -6,6 +6,7 @@ import {
   presentCompanionText,
 } from './companion-identity.js';
 import { COMPANION_MODE_ORDER, COMPANION_MODE_SPECS, nextCompanionMode } from './companion-modes.js';
+import { COMPANION_PRESET_VOICE_PACKS } from './story-data.js';
 
 describe('AI incarnation order', () => {
   it('cycles assault → repair → salvage → assault', () => {
@@ -44,6 +45,13 @@ describe('companion identity concepts', () => {
     expect(aliases.map(({ persona }) => persona)).toEqual(['星羽', '星语', '星雨']);
     expect(aliases.every(({ nameplate }) => nameplate.startsWith('XINGYU · '))).toBe(true);
     expect(companionConceptLabel('presets')).toBe('XINGYU 预设');
+  });
+
+  it('uses the matching smile portrait everywhere each preset is presented', () => {
+    for (const mode of COMPANION_MODE_ORDER) {
+      expect(getCompanionModePresentation(mode, 'presets').portrait)
+        .toBe(COMPANION_PRESET_VOICE_PACKS[mode].portrait.smile);
+    }
   });
 
   it('relabels old incarnation copy without flattening its personality', () => {
