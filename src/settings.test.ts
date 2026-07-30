@@ -25,11 +25,8 @@ function createStorage(initial = {}): any {
 }
 
 describe('detectDefaultQuality', () => {
-  it('defaults coarse-pointer (touch) devices to low quality', () => {
-    expect(detectDefaultQuality({ coarsePointer: true })).toBe('low');
-  });
-
-  it('defaults desktop to high quality', () => {
+  it('defaults both touch and desktop devices to high quality', () => {
+    expect(detectDefaultQuality({ coarsePointer: true })).toBe('high');
     expect(detectDefaultQuality({ coarsePointer: false })).toBe('high');
     expect(detectDefaultQuality()).toBe('high');
   });
