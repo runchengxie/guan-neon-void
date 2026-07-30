@@ -4,6 +4,9 @@
   "version": "1.0.0",
   "type": "module",
   "description": "NEON VOID - 3D neon sci-fi space dogfight game",
+  "author": "runchengxie",
+  "license": "UNLICENSED",
+  "copyright": "Copyright © 2026 runchengxie. All rights reserved.",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
