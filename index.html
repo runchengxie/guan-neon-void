@@ -220,6 +220,14 @@
   <h2 class="alt-title">· 设 置 ·</h2>
   <div class="settings-body">
     <div class="setting-row">
+      <label>操作模式</label>
+      <div id="mode-sel-settings" class="seg-slider">
+        <button class="mode-btn" data-mode="desktop" type="button">键鼠</button>
+        <button class="mode-btn" data-mode="touch" type="button">触屏</button>
+        <span class="mode-thumb" aria-hidden="true"></span>
+      </div>
+    </div>
+    <div class="setting-row">
       <label for="set-sens">触屏灵敏度</label>
       <input id="set-sens" type="range" min="0.5" max="2" step="0.05" value="1" />
       <b id="set-sens-val">1.0x</b>
