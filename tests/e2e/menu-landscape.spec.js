@@ -34,7 +34,7 @@ test('@smoke landscape: iPhone 15 (932×430) menu fits one screen', async ({ pag
     .toBeLessThanOrEqual(menuFit.clientHeight + 1);
 
   // 底部选项、两个启动按钮与章节跳转都必须在首屏内完整可见。
-  for (const selector of ['#theme-sel', '#mode-sel', '#btn-start', '#btn-start-story', '.chapter-picker-summary']) {
+  for (const selector of ['#theme-sel', '#mode-sel', '#btn-start', '#btn-start-story', '#btn-chapter-select']) {
     const box = await page.locator(selector).boundingBox();
     expect(box, `${selector} 应在首屏内可见`).not.toBeNull();
     expect(box.y + box.height, `${selector} 底部不应超出视口`).toBeLessThanOrEqual(430);

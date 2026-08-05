@@ -26,7 +26,7 @@ test('@smoke mobile: tapping a skill card returns to play and keeps touch contro
   await page.goto('/?e2e');
 
   // Force touch controls (also sets body.touch-mode so weapon chips become tappable).
-  await page.locator('button.mode-btn[data-mode="touch"]').click();
+  await page.locator('#mode-sel button.mode-btn[data-mode="touch"]').click();
 
   // Enter the battlefield.
   await page.locator('#btn-start').click();

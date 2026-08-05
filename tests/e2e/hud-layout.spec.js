@@ -54,7 +54,7 @@ test('@smoke landscape: HUD does not overlap (weapons vs status, pause vs skills
 
   // Force touch controls (sets body.touch-mode so the landscape touch rules
   // run). The compact launch deck keeps every menu option in this first screen.
-  await page.locator('button.mode-btn[data-mode="touch"]').click();
+  await page.locator('#mode-sel button.mode-btn[data-mode="touch"]').click();
   await page.locator('#btn-start').click();
 
   await page.waitForFunction(
@@ -114,7 +114,7 @@ test('short landscape: lobby and thumb zones stay unclipped and separated', asyn
     }
   }
 
-  await page.locator('button.mode-btn[data-mode="touch"]').click();
+  await page.locator('#mode-sel button.mode-btn[data-mode="touch"]').click();
   await page.locator('#btn-start').click();
   await page.waitForFunction(
     () => globalThis.__NEON_VOID_TEST__?.snapshot().state === 'playing',
@@ -256,7 +256,7 @@ test('mobile settings: AI and touch layout controls fit, persist, and mirror saf
   await expect(page.locator('#set-touch-opacity')).toHaveValue('0.65');
 
   await page.locator('#btn-settings-back').click();
-  await page.locator('button.mode-btn[data-mode="touch"]').click();
+  await page.locator('#mode-sel button.mode-btn[data-mode="touch"]').click();
   await page.locator('#btn-start').click();
   await page.waitForFunction(
     () => globalThis.__NEON_VOID_TEST__?.snapshot().state === 'playing',

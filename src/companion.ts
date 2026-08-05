@@ -343,6 +343,21 @@ export class Companion {
     }
   }
 
+  // 给玩家叠加一层 shield/hull 回复（已按上限截断），基础速率与脱战加成共用。
+  private applyRepairRegen(
+    player: typeof this.ctx.player,
+    shieldRate: number,
+    hullRate: number,
+    dt: number,
+  ): void {
+    if (player.shield < player.maxShield) {
+      player.shield = clamp(player.shield + shieldRate * this.repairMul * dt, 0, player.maxShield);
+    }
+    if (player.hp < player.maxHp) {
+      player.hp = clamp(player.hp + hullRate * this.repairMul * dt, 0, player.maxHp);
+    }
+  }
+
   private updateRepair(dt: number, time: number): void {
     this.repairT = Math.max(0, this.repairT - dt);
     if (this.mode !== 'repair') {
@@ -356,29 +371,11 @@ export class Companion {
     }
     const player = this.ctx.player;
     // 基础修复：始终生效，即便在交火中受到伤害也不会被打断（底层恒定速率）
-    if (player.shield < player.maxShield) {
-      player.shield = clamp(
-        player.shield + REPAIR_SHIELD_REGEN * this.repairMul * dt,
-        0,
-        player.maxShield,
-      );
-    }
-    if (player.hp < player.maxHp) {
-      player.hp = clamp(player.hp + REPAIR_HULL_REGEN * this.repairMul * dt, 0, player.maxHp);
-    }
+    this.applyRepairRegen(player, REPAIR_SHIELD_REGEN, REPAIR_HULL_REGEN, dt);
     // 脱离战斗加成：一段时间未受击后，在基础速率之上再叠加一层更快的回复
     const outOfCombat = time - player.lastHit > REPAIR_REGEN_DELAY;
     if (outOfCombat) {
-      if (player.shield < player.maxShield) {
-        player.shield = clamp(
-          player.shield + REPAIR_SHIELD_REGEN_BONUS * this.repairMul * dt,
-          0,
-          player.maxShield,
-        );
-      }
-      if (player.hp < player.maxHp) {
-        player.hp = clamp(player.hp + REPAIR_HULL_REGEN_BONUS * this.repairMul * dt, 0, player.maxHp);
-      }
+      this.applyRepairRegen(player, REPAIR_SHIELD_REGEN_BONUS, REPAIR_HULL_REGEN_BONUS, dt);
     }
     const needsAura = player.shield < player.maxShield || player.hp < player.maxHp;
     this.repairAura.update(dt, time, player.pos, needsAura);
