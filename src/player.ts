@@ -85,6 +85,9 @@ export class Player {
   novaCd!: number;
   flareCd!: number;
   flareCdMax!: number;
+  /* coordinated strike (协同合击) energy gauge */
+  strikeCharge!: number;
+  maxStrikeCharge!: number;
   fireT!: number;
   missileT!: number;
   laserActive!: boolean;
@@ -192,6 +195,8 @@ export class Player {
     this.novaCd = 0;
     this.flareCd = 0;
     this.flareCdMax = 7;
+    this.strikeCharge = 0;
+    this.maxStrikeCharge = 100;
     this.fireT = 0;
     this.missileT = 0;
     this.laserActive = false;
@@ -368,6 +373,20 @@ export class Player {
       this.audio.flare();
       hud.skillFlash('flare');
     }
+
+    /* coordinated strike (协同合击)：能量满即可发动。无僚机为弱化版，
+       强袭僚机在附近时为满功率（额外倾泻强化光束弹幕）。 */
+    if (input.pressed('KeyQ') && this.strikeCharge >= this.maxStrikeCharge) {
+      this.strikeCharge = 0;
+      this.fx.nova(this.pos);
+      this.proj.novaBlast(this.pos);
+      const c = this.ctx.companion;
+      const full = !!c && c.alive && c.mode === 'assault' && c.pos.distanceTo(this.pos) < 60;
+      if (full) c.assaultStrike(this.pos);
+      this.audio.nova();
+      hud.skillFlash('strike');
+      if (!full) hud.toast('合击未满功率 · 携强袭僚机贴近可解锁全功率', 0xffb020);
+    }
   }
 
   updateWeaponSwitching(): void {
@@ -409,6 +428,12 @@ export class Player {
     if (time - this.lastHit > 3.2) {
       this.shield = clamp(this.shield + 14 * dt, 0, this.maxShield);
     }
+    // 协同合击能量：脱战与平时都缓慢回充，配合击杀加速积累。
+    this.strikeCharge = clamp(this.strikeCharge + 6 * dt, 0, this.maxStrikeCharge);
+  }
+
+  addStrikeCharge(n: number): void {
+    this.strikeCharge = clamp(this.strikeCharge + n, 0, this.maxStrikeCharge);
   }
 
   /* engine glow scale, exhaust trails and boost speed streaks */

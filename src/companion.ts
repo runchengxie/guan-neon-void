@@ -358,6 +358,39 @@ export class Companion {
     }
   }
 
+  // 协同合击：玩家触发合击且强袭僚机在附近时，僚机倾泻一轮强化光束弹幕。
+  assaultStrike(_origin?: THREE.Vector3): void {
+    const spec = COMPANION_MODE_SPECS.assault;
+    const target = this.nearestTarget();
+    const baseDir = target
+      ? target.pos.clone().sub(this.pos).normalize()
+      : FORWARD.clone();
+    const mounts = this.model.userData.mounts as THREE.Vector3[] | undefined;
+    const up = new THREE.Vector3(0, 1, 0);
+    const n = 6;
+    for (let i = 0; i < n; i++) {
+      this._dir.copy(baseDir).applyAxisAngle(up, ((i - (n - 1) / 2) / n) * 0.7);
+      const muzzle = mounts?.length
+        ? (mounts[i % mounts.length] as THREE.Vector3).clone().applyQuaternion(this.ship.quaternion).add(this.pos)
+        : this.pos.clone().addScaledVector(this._dir, 4);
+      this.ctx.proj.spawnBullet({
+        pos: muzzle,
+        dir: this._dir,
+        kind: 'beam',
+        speed: spec.bulletSpeed * 1.4,
+        dmg: spec.damage * this.dmgMul * 1.6,
+        radius: 0.95,
+        life: 2.6,
+        color: spec.color,
+        colorIntensity: 3,
+        isPlayer: true,
+        ally: true,
+        scale: 1.1,
+      });
+    }
+    this.ctx.fx?.ring?.(this.pos, spec.color, 3, 26, 0.5);
+  }
+
   private updateRepair(dt: number, time: number): void {
     this.repairT = Math.max(0, this.repairT - dt);
     if (this.mode !== 'repair') {
