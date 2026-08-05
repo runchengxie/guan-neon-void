@@ -857,7 +857,7 @@ export const CHAPTER_COMMS: Record<number, ChapterComm> = {
   1: {
     speaker: 'companion',
     mood: 'smile',
-    text: '当前战术化身编入右翼。第一盏航标就在前面，我们一起把灯点回来。',
+    text: '防区「烛龙」已点亮，当前战术化身编入右翼。第一盏航标就在前面，我们一起把灯点回来。',
     byMode: {
       repair: '修复阵列编入左后方。放心，我会尽量在你弄坏机体之前接住它。',
       salvage: '露可。已编队。航标，前面。',
@@ -877,7 +877,7 @@ export const CHAPTER_COMMS: Record<number, ChapterComm> = {
   6: {
     speaker: 'companion',
     mood: 'neutral',
-    text: '青蛙提督留下了一枚坐标碎片，上面只有一句警告：小心母巢。',
+    text: '防区「毕方」就在土星环背面，青蛙提督留下了一枚坐标碎片，上面只有一句警告：小心母巢。',
     byMode: {
       repair: '青蛙留下坐标，警告只有四个字：小心母巢。很体贴，知道你没空读长报告。',
       salvage: '坐标碎片。警告：母巢。',
@@ -897,7 +897,7 @@ export const CHAPTER_COMMS: Record<number, ChapterComm> = {
   11: {
     speaker: 'companion',
     mood: 'serious',
-    text: '黑洞边缘的星光被拉成了圆环。舰长，跟住我的尾灯，别追那道假的星光。',
+    text: '防区「陵鱼」的星丝正在退，黑洞边缘的星光被拉成了圆环。舰长，跟住我的尾灯，别追那道假的星光。',
     byMode: {
       repair: '引力透镜正在制造假星光。跟住薄荷色尾灯，这次别相信漂亮的东西。',
       salvage: '假星光。看尾灯。',
@@ -914,7 +914,7 @@ export const CHAPTER_COMMS: Record<number, ChapterComm> = {
     },
   },
   14: { speaker: 'navigator', mood: 'serious', text: '三枚坐标碎片已经对齐。母巢藏在引力透镜形成的假星空后面。' },
-  16: { speaker: 'navigator', mood: 'battle', text: '母巢开始收拢星丝。最后一盏航标就在事件视界外侧。现在全速突入。' },
+  16: { speaker: 'navigator', mood: 'battle', text: '防区「当康」开始收口，母巢开始收拢星丝。最后一盏航标就在事件视界外侧。现在全速突入。' },
   17: {
     speaker: 'companion',
     mood: 'neutral',
@@ -929,7 +929,7 @@ export const CHAPTER_COMMS: Record<number, ChapterComm> = {
   21: {
     speaker: 'companion',
     mood: 'smile',
-    text: '公共频道有人重复我的导航口令。声音很好听，可惜是一只太健谈的鹦鹉。',
+    text: '防区「陆吾」浮标场亮起，公共频道有人重复我的导航口令。声音很好听，可惜是一只太健谈的鹦鹉。',
     byMode: {
       repair: '鹦鹉正在复读导航口令。真羡慕它，说过的话有人认真听。',
       salvage: '鹦鹉。很吵。',
@@ -954,7 +954,7 @@ export const CHAPTER_COMMS: Record<number, ChapterComm> = {
       salvage: '最后坐标。热。前方，蹄声。',
     },
   },
-  26: { speaker: 'navigator', mood: 'battle', text: '烈鬃战马守住了事件视界前的直线航道。避开冲锋，再夺回坐标。' },
+  26: { speaker: 'navigator', mood: 'battle', text: '终章防区「帝江」就在眼前，烈鬃战马守住了事件视界前的直线航道。避开冲锋，再夺回坐标。' },
   27: { speaker: 'navigator', mood: 'battle', text: '母巢就在黑洞另一侧。它把漂过来的访客和失联的航标都收在了一起。打通它，这道裂缝就能合上。' },
   28: {
     speaker: 'companion',

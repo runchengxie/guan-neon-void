@@ -1,3 +1,4 @@
+import { CHAPTERS } from './chapters.js';
 import type { Companion } from './companion.js';
 import {
   companionIdentityFromRuntime,
@@ -45,6 +46,16 @@ export function createUpgradePresenter(ctx: RuntimeContext, game: RuntimeContext
     ctx.audio.laserStop();
     ctx.audio.upgradeShow();
     if (game.shouldLockPointer()) ctx.input.unlock();
+
+    // 母舰机库徽标：显示当前防区与防御层代号。
+    const wave = ctx.enemies?.wave ?? 0;
+    const chapter = CHAPTERS.find((c) => wave >= c.startWave && wave <= c.endWave);
+    const badge = document.getElementById('up-chapter');
+    if (badge) {
+      badge.textContent = chapter
+        ? `第${CHAPTERS.indexOf(chapter) + 1}防区 · 代号「${chapter.code}」`
+        : '';
+    }
 
     const wrap = ctx.hud.el.upgradeCards;
     const confirmBtn = document.getElementById('up-confirm') as HTMLButtonElement;
