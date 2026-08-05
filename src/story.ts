@@ -3,6 +3,7 @@ import {
   companionIdentityFromRuntime,
   presentCompanionText,
 } from './companion-identity.js';
+import type { ControlMode } from './control-mode.js';
 import type { GameSession } from './game-session.js';
 import type { PlayerVariant } from './ships.js';
 import { BOSS_KINDS, PLAYER_VARIANTS } from './ships.js';
@@ -13,6 +14,7 @@ import {
   getEnding,
   getEpilogue,
   getPrologue,
+  getTutorialBeats,
   PROLOGUE,
 } from './story-data.js';
 import type { PortraitMap } from './types/entities.js';
@@ -190,16 +192,17 @@ function chapterComm(ctx: RuntimeContext, wave: number): void {
 // 受 enabled / game.state 门控，与 setupStory 内部开关保持一致。
 interface StoryOptions {
   enabled?: boolean;
+  getControlMode?: () => ControlMode;
 }
 
 // oxlint-disable-next-line max-lines-per-function -- 剧情装配函数，计划拆分为序章/首领登场/间歇的子流程
 export function setupStory(
   ctx: RuntimeContext,
   game: GameSession,
-  { enabled: initial = false }: StoryOptions = {},
+  { enabled: initial = false, getControlMode }: StoryOptions = {},
 ): {
   enabled: boolean;
-  playPrologue: (fromStart?: boolean, done?: () => void) => void;
+  playPrologue: (fromStart?: boolean, done?: () => void, opts?: { toMenu?: boolean }) => void;
   playChapterIntro: (startWave: number, done?: () => void) => void;
   playEnding: () => void;
   setFinalChapter: (v: boolean) => void;
@@ -313,12 +316,16 @@ export function setupStory(
   // 序章：默认仅首次启动播放，看完或跳过都记到 localStorage，之后直接进战斗。
   // fromStart 为真时（从第一章开局）忽略已看标记，每次都重播；跳章（startWave>1）
   // 由调用方不传 fromStart 来跳过，避免打断后期章节的紧凑开局。
-  function playPrologue(fromStart?: boolean, done?: () => void): void {
+  function playPrologue(fromStart?: boolean, done?: () => void, opts?: { toMenu?: boolean }): void {
     if (!enabled) { if (done) done(); return; }
     if (prologueSeen && !fromStart) { if (done) done(); return; }
     try { localStorage.setItem(prologueSeenKey, '1'); } catch { /* no storage */ }
     const prologue = getPrologue(identity);
     const portrait = prologue.portrait;
+    const cm = getControlMode?.() ?? 'desktop';
+    // getTutorialBeats 返回 story-data 的 StoryBeat（mood 为 string），与此处本地
+    // StoryBeat（mood 为 keyof PortraitMap）名义不同但结构兼容，运行期一致，故转译。
+    const ops = getTutorialBeats(cm, identity) as unknown as StoryBeat[];
     const beats: StoryBeat[] = [
       { name: prologue.name, text: prologue.text, portrait, mood: (prologue.mood || 'neutral') as keyof PortraitMap },
       ...prologue.beats.map((b) => ({
@@ -327,8 +334,9 @@ export function setupStory(
         portrait: b.portrait || portrait,
         mood: (b.mood || 'neutral') as keyof PortraitMap,
       })),
+      ...ops,
     ];
-    open(beats, { onDone: done, screen: 'none', state: 'playing' });
+    open(beats, { onDone: done, screen: opts?.toMenu ? 'menu' : 'none', state: opts?.toMenu ? 'menu' : 'playing' });
   }
 
   // 跳章前置摘要：从后期章节开局时，游戏进行中逐句飘出浓缩背景，不暂停战斗。

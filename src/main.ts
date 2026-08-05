@@ -135,7 +135,7 @@ ctx.enemies.reset();
 // 默认开启：新玩家首次进入播放可跳过的序章，之后直接进战斗（不拖沓）。
 // e2e / autotest 下强制关闭，避免序章挡住自动化流程。?story 仍可显式覆盖。
 const storyEnabled = runtime.story ?? !(runtime.e2e || runtime.autotest);
-const story = setupStory(ctx, game, { enabled: storyEnabled });
+const story = setupStory(ctx, game, { enabled: storyEnabled, getControlMode: () => controlMode });
 ctx.story = story;
 
 /* ---------------- companion (story-mode companion) ---------------- */
@@ -171,7 +171,7 @@ function updateMenuHi() {
 }
 updateMenuHi();
 if (runtime.companionIdentity === 'presets') {
-  $('mission-copy')!.textContent = '边境航标一夜失联。选择单人挑战，或与 XINGYU AI 一同追踪木星背面的神秘信号。';
+  $('mission-copy')!.textContent = '边境航标一夜失联。选择单人挑战，或与 XINGYU AI 一同追踪土星背面的神秘信号。';
   $('story-companion-copy')!.textContent = '与 XINGYU AI 并肩 · 同一记忆，三种性格';
 }
 
@@ -204,6 +204,14 @@ function startGame(forceStory: boolean = false, startWave = 1) {
 }
 $('btn-start')!.addEventListener('click', () => startGame(false));
 $('btn-start-story')!.addEventListener('click', () => startGame(true));
+$('btn-rewatch')?.addEventListener('click', () => {
+  ctx.audio.resume();
+  if (story) {
+    // 临时开启剧情以重看序章/操作教学，关闭后回到菜单（不进入战斗）。
+    story.enabled = true;
+    story.playPrologue(true, () => {}, { toMenu: true });
+  }
+});
 $('btn-retry')!.addEventListener('click', () => { ctx.audio.resume(); game.start(); });
 
 // 章节地图：动态生成卡片，点选即从该章起始波次开局（仅剧情模式）。

@@ -7,6 +7,7 @@ import {
   getCompanionModePresentation,
   presentCompanionText,
 } from './companion-identity.js';
+import type { ControlMode } from './control-mode.js';
 import type { PortraitMap } from './types/entities.js';
 import type { CompanionMode } from './types/settings.js';
 
@@ -50,23 +51,31 @@ export interface ChapterComm {
   byMode?: Partial<Record<CompanionMode, string>>;
 }
 
+const NAVIGATOR_PORTRAIT: PortraitMap = {
+  neutral: '/avatars/navigator-neutral.webp',
+  smile: '/avatars/navigator-smile.webp',
+  serious: '/avatars/navigator-serious.webp',
+  battle: '/avatars/navigator-battle.webp',
+};
+
+// 序章开场只抛悬念，不揭起因：外星人像凭空冒出来，没人知道为什么，这趟是去调查。
+// 土星黑洞的真相留到波次通讯（第 18 波）由调查逐步揭开，民宿误会则在结局（最后一章）揭晓，
+// 与「民宿结局反转」自洽。两身份共用同一段开场叙述。
+const MYSTERY_BEAT: StoryBeat = {
+  name: '领航员 · 星',
+  mood: 'serious',
+  text: '说来蹊跷，这些外星人像是凭空冒出来的。我们翻遍星图也找不着他们的母星，连他们的语言都只懂个半截。六位首领守着封锁线，像在防着什么，又像在守着什么。这趟先别急着定性谁是入侵者，我们是去查清楚：他们到底从哪儿来。',
+  portrait: NAVIGATOR_PORTRAIT,
+};
+
 export const PROLOGUE: PrologueData = {
   name: '领航员 · 星',
-  portrait: {
-    neutral: '/avatars/navigator-neutral.webp',
-    smile: '/avatars/navigator-smile.webp',
-    serious: '/avatars/navigator-serious.webp',
-    battle: '/avatars/navigator-battle.webp',
-  },
+  portrait: NAVIGATOR_PORTRAIT,
   mood: 'neutral',
   text: '欢迎回到舰桥，舰长。边境航标一夜之间全灭了，最先飘来的三段通讯，分别来自一只青蛙、一只鸭子，还有一只珠颈斑鸠。更深处还藏着三个没报上名的信号。先别管它们，我给你配了个 AI 僚机，叫 XINGYU。',
   beats: [
-    { name: '领航员 · 星', mood: 'smile', text: '它有三个模式，强袭、修复、回收，随时切换。本来设计得挺好，结果工程组微调各模式的功能时用力过猛，现在三个模式性格完全不一样。你切换的时候别被吓到。', portrait: {
-      neutral: '/avatars/navigator-neutral.webp',
-      smile: '/avatars/navigator-smile.webp',
-      serious: '/avatars/navigator-serious.webp',
-      battle: '/avatars/navigator-battle.webp',
-    } },
+    MYSTERY_BEAT,
+    { name: '领航员 · 星', mood: 'smile', text: '它有三个模式，强袭、修复、回收，随时切换。本来设计得挺好，结果工程组微调各模式的功能时用力过猛，现在三个模式性格完全不一样。你切换的时候别被吓到。', portrait: NAVIGATOR_PORTRAIT },
     { name: '强袭化身 · 星羽', mood: 'smile', text: '星羽母核已接管无人僚机！现在是强袭形态，话多、火力也多。修复和回收那两位也在云端待命，就是脾气不太一样。', portrait: {
       neutral: '/avatars/companion-neutral-v4.webp',
       smile: '/avatars/companion-smile-v4.webp',
@@ -101,7 +110,7 @@ export const ENDING: PrologueData = {
     battle: '/avatars/navigator-battle.webp',
   },
   mood: 'serious',
-  text: '裂缝合上了，黑洞另一侧露出来的不是母巢，是一片度假村。六位首领守在封锁线，不是要侵略，是怕你误冲进去把人家的民宿搞塌。',
+  text: '裂缝合上，黑洞另一侧露出一片度假村。六位首领守着封锁线，只想护住民宿，怕你冲进去撞塌它。',
   beats: [
     { name: '领航员 · 星', mood: 'smile', text: '青蛙提督刚才那句小心母巢，翻译过来是：别踩坏门口的睡莲。鸭子绕你飞三圈，是在确认你没带违规烟花。' },
     { name: '强袭化身 · 星羽', mood: 'smile', text: '所以这一路，我们是在帮一群来度假的动物看门？星羽觉得这趟活儿接得挺值。' },
@@ -125,7 +134,7 @@ export const ASSAULT: CompanionData = {
     battle: '/avatars/companion-battle-v4.webp',
   },
   // 台词按情绪和战斗事件分组。
-  // 注意：通用台词刻意不提任何首领，避免前期剧透后方 Boss；
+  // 注意：通用台词刻意不提任何首领，避免前期剧透后方 Boss。
   // 提及具体首领的台词统一放在 COMPANION_BOSS_LINES，只在对应首领战触发。
   lines: {
     serious: [
@@ -755,9 +764,10 @@ const PRESET_PROLOGUE: PrologueData = {
     {
       name: PRESET_ASSAULT_PRESENTATION.nameplate,
       mood: 'smile',
-      text: 'XINGYU 母核已接管无人僚机。现在加载的是星羽强袭预设；修复时我写作星语，回收时写作星雨。读音不变，记忆也不变，都是我。',
+      text: 'XINGYU 母核已接管无人僚机。现在加载的是星羽强袭预设。修复时我写作星语，回收时写作星雨。读音不变，记忆也不变，都是我。',
       portrait: COMPANION_PRESET_VOICE_PACKS.assault.portrait,
     },
+    MYSTERY_BEAT,
     PROLOGUE.beats[1],
   ],
 };
@@ -799,9 +809,49 @@ export function getEnding(identity: CompanionIdentityConcept = COMPANION_IDENTIT
   return identity === 'presets' ? PRESET_ENDING : ENDING;
 }
 
+// 操作教学 beats：序章末尾由领航员与 XINGYU 逐句讲操作。按控制模式给两套文案
+// （键鼠 / 触屏），其余背景与 AI 介绍 beat 由 getPrologue 提供。三模式名称动态取，
+// 避免硬编码。切换不丢记忆的设定在这里点明。
+function tutorialBeat(name: string, mood: string, text: string, portrait?: PortraitMap): StoryBeat {
+  return { name, mood, text, portrait };
+}
+
+export function getTutorialBeats(
+  controlMode: ControlMode,
+  identity: CompanionIdentityConcept = COMPANION_IDENTITY_DEFAULT,
+): StoryBeat[] {
+  const assault = getCompanionVoicePack('assault', identity).name;
+  const repair = getCompanionVoicePack('repair', identity).name;
+  const salvage = getCompanionVoicePack('salvage', identity).name;
+  const wingPortrait = ASSAULT.portrait;
+  const repairPortrait = REPAIR_PORTRAIT;
+  const memoryLine = `切换模式不打断记忆，你刚才怎么莽的，我都记着。`;
+  const sameAiLine = `${assault}、${repair}、${salvage} 性格不一样，但都是同一个 XINGYU，记忆一直保留。`;
+  const shieldLine = '护盾先于装甲承伤，脱战几秒后自动回充。装甲见底飞船就撑不住。没有手动开盾的按钮，靠走位和僚机。';
+
+  if (controlMode === 'touch') {
+    return [
+      tutorialBeat('领航员 · 星', 'serious', '触屏端操作不太一样，听星羽说。'),
+      tutorialBeat(assault, 'smile', '左摇杆拖动移动飞船，准星对准敌人就自动开火。导弹走专属芯片，手动点发。', wingPortrait),
+      tutorialBeat(assault, 'neutral', '屏幕右下角是技能键：闪避、热诱、新星、加速，点到哪个放哪个。', wingPortrait),
+      tutorialBeat('领航员 · 星', 'serious', shieldLine),
+      tutorialBeat(repair, 'smile', `我切到修复形态时会一直替你回血回盾。${memoryLine}`, repairPortrait),
+      tutorialBeat('领航员 · 星', 'neutral', `点右下角僚机头像切换僚机三形态：轻点循环，长按开菜单。${sameAiLine}`),
+    ];
+  }
+  return [
+    tutorialBeat('领航员 · 星', 'serious', '先学怎么飞。桌面端靠鼠标转向，机头跟着准星走。W 推油门前进，S 减速倒退，A / D 横滚闪避。'),
+    tutorialBeat(assault, 'smile', '开火：鼠标左键打脉冲炮，右键发射导弹。按 1 / 2 / 3 在脉冲、导弹、激光三种武器间切换。', wingPortrait),
+    tutorialBeat(assault, 'neutral', '保命技能：空格闪避（那一小下是无敌的），R 放新星爆破清场，C 投热诱弹骗掉导弹，Shift 按住加速冲刺。', wingPortrait),
+    tutorialBeat('领航员 · 星', 'serious', shieldLine),
+    tutorialBeat(repair, 'smile', `我切到修复形态时会一直替你回血回盾。${memoryLine}`, repairPortrait),
+    tutorialBeat('领航员 · 星', 'neutral', `按 F 轻点循环切换僚机三形态，长按打开径向菜单直接选。${sameAiLine}`),
+  ];
+}
+
 // 波次通讯不会暂停战斗。短句会逐步交代六位首领、航标和母巢的关系。
-// 其中 18 / 23 / 27 三波补充了背景起因线：木星背面超光速试飞折出迷你黑洞，
-// 平行宇宙的访客顺着裂缝漂来，母巢把它们与失联航标收在一起。三条线在长局里交织展开。
+// 其中 18 / 23 / 27 三波补充了背景起因线：土星环背面超光速试飞折出迷你黑洞，
+// 外星民宿的游客顺着裂缝漂了过来，母巢把它们与失联航标收在一起。三条线在长局里交织展开。
 // 注意：此字典没有 seen 标记，剧情模式下每次开局都会按波次重播，背景故事因此反复渗透。
 export const CHAPTER_COMMS: Record<number, ChapterComm> = {
   1: {
@@ -874,7 +924,7 @@ export const CHAPTER_COMMS: Record<number, ChapterComm> = {
       salvage: '脚步声。长耳朵。',
     },
   },
-  18: { speaker: 'navigator', mood: 'serious', text: '木星背面那次超光速试飞，是整件事的起点。一台外星驱动炉点火时没算好余量，把那片空域折成了一个迷你黑洞。我们这次，就是去收这个尾的。' },
+  18: { speaker: 'navigator', mood: 'serious', text: '调查有了线索，源头在土星环背面。一支外星文明超光速试飞没算好驱动炉余量，折出了一个迷你黑洞，把一批外来者卷了进来。可他们到底是什么来头，为什么守着封锁线，还得接着查。' },
   19: { speaker: 'navigator', mood: 'serious', text: '第四枚碎片被冻进棱晶要塞。雪兔执政已经听见我们的引擎声。' },
   21: {
     speaker: 'companion',
@@ -889,9 +939,9 @@ export const CHAPTER_COMMS: Record<number, ChapterComm> = {
   23: {
     speaker: 'companion',
     mood: 'neutral',
-    text: '那些会说话的动物，多半不是本宇宙的居民。迷你黑洞撕开过几道缝隙，平行宇宙的访客顺着缝隙漂了过来，有的还顺手占了指挥岗。',
+    text: '那些会说话的动物，不像本宇宙的居民。黑洞撕开的缝隙把他们漂了过来，可他们守着的那套家当，怎么看都不像军队，也不像来打架的。六位首领紧张地守着封锁线，里头好像另有文章。',
     byMode: {
-      repair: '会说话的动物，大多不是本宇宙的居民。黑洞撕开的缝隙把它们漂了过来，有几个还抢了指挥位，挺会挑。',
+      repair: '会说话的动物，大多不是本宇宙的居民。黑洞撕开的缝隙把他们漂了过来，守着的那套家当可不像军队。',
       salvage: '动物。异宇宙。缝隙漂来的。',
     },
   },
