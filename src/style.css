@@ -896,6 +896,97 @@ body.touch-mode .controls-desktop { display: none; }
 .touch-ai-menu.opens-up .touch-ai-assault { top: 38px; }
 .touch-ai-menu.opens-up .touch-ai-repair { top: -15px; }
 .touch-ai-menu.opens-up .touch-ai-salvage { top: -72px; }
+
+/* desktop keyboard/mouse companion picker: a HUD chip that shows the active
+ * incarnation (tap F cycles, hold F opens the 1/2/3 picker below it). Hidden in
+ * touch mode, where the touch AI button owns the same job. */
+#desk-ai {
+  position: absolute;
+  top: max(14px, env(safe-area-inset-top));
+  right: max(14px, env(safe-area-inset-right));
+  display: flex; align-items: center; gap: 8px;
+  padding: 4px 10px 4px 5px;
+  border: 1px solid color-mix(in srgb, var(--ai-color, var(--cy)) 70%, transparent);
+  border-radius: 14px;
+  background: rgba(2, 10, 18, 0.82);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--ai-color, var(--cy)) 30%, transparent);
+  cursor: pointer;
+  user-select: none; -webkit-user-select: none;
+  z-index: 6;
+}
+.desk-ai-portrait {
+  width: 34px; height: 34px;
+  border-radius: 10px;
+  background-size: 142%;
+  background-position: center 24%;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+}
+.desk-ai-label {
+  color: #eaffff;
+  font: 700 12px/1 var(--font-display);
+  letter-spacing: 1px;
+  white-space: nowrap;
+}
+.desk-ai-key {
+  padding: 1px 5px;
+  border: 1px solid rgba(160, 225, 255, 0.4);
+  border-radius: 5px;
+  background: rgba(0, 16, 26, 0.8);
+  color: rgba(190, 235, 255, 0.85);
+  font: 600 9px/13px inherit;
+  letter-spacing: 0;
+}
+#desk-ai-menu {
+  position: absolute;
+  top: max(66px, calc(env(safe-area-inset-top) + 66px));
+  right: max(14px, env(safe-area-inset-right));
+  display: flex; gap: 10px;
+  z-index: 6;
+}
+.desk-ai-option {
+  position: relative;
+  display: flex; flex-direction: column; align-items: center; gap: 5px;
+  width: 92px; padding: 8px 6px 7px;
+  border: 1px solid rgba(210, 245, 255, 0.55);
+  border-radius: 14px;
+  background: rgba(2, 10, 18, 0.92);
+  color: #eaffff;
+  font: 700 11px/1.3 var(--font-display);
+  cursor: pointer;
+  user-select: none; -webkit-user-select: none;
+  transition: transform 90ms ease, border-color 90ms ease, box-shadow 90ms ease;
+}
+.desk-ai-option:hover,
+.desk-ai-option.hovered {
+  border-color: var(--cy);
+  box-shadow: 0 0 18px rgba(0, 246, 255, 0.35);
+  transform: translateY(-2px);
+}
+.desk-ai-option.active {
+  border-color: var(--ai-color, var(--cy));
+  box-shadow: 0 0 12px color-mix(in srgb, var(--ai-color, var(--cy)) 40%, transparent);
+}
+.desk-ai-option-portrait {
+  width: 44px; height: 44px;
+  border-radius: 12px;
+  background-size: 142%;
+  background-position: center 24%;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+}
+.desk-ai-option-key {
+  position: absolute; top: -6px; right: -6px;
+  min-width: 18px; height: 18px;
+  display: grid; place-items: center;
+  border-radius: 50%;
+  border: 1px solid rgba(160, 225, 255, 0.5);
+  background: rgba(0, 16, 26, 0.95);
+  color: #bfefff;
+  font: 700 10px/1 inherit;
+  letter-spacing: 0;
+}
+body.touch-mode #desk-ai,
+body.touch-mode #desk-ai-menu { display: none; }
+
 .touch-count {
   position: absolute; right: 6px; top: 6px; z-index: 2;
   font-style: normal; font-size: 11px; line-height: 1;
@@ -2460,6 +2551,36 @@ body.touch-mode #touch-pause {
   background: radial-gradient(circle, #ffffff 0%, #f2f2f2 100%);
   border: 1px solid var(--border-strong);
   box-shadow: none;
+}
+
+/* desktop companion picker: white chip + cards, black borders, flat highlight */
+:root[data-theme="light"] #desk-ai {
+  background: #ffffff;
+  border-color: var(--border-strong);
+  box-shadow: none;
+}
+:root[data-theme="light"] #desk-ai .desk-ai-label {
+  color: var(--text-strong);
+}
+:root[data-theme="light"] #desk-ai .desk-ai-key {
+  border-color: var(--border-strong);
+  background: #f2f2f2;
+  color: var(--text-strong);
+}
+:root[data-theme="light"] #desk-ai-menu .desk-ai-option {
+  background: #ffffff;
+  border-color: var(--border-strong);
+  color: var(--text-strong);
+}
+:root[data-theme="light"] .desk-ai-option:hover,
+:root[data-theme="light"] .desk-ai-option.hovered {
+  border-color: var(--text-strong);
+  box-shadow: none;
+}
+:root[data-theme="light"] .desk-ai-option-key {
+  border-color: var(--border-strong);
+  background: #f2f2f2;
+  color: var(--text-strong);
 }
 
 /* bottom-center bars: white track, flat colored fill */

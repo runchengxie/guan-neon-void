@@ -166,8 +166,8 @@ export function createRenderPipeline({ renderer, scene, camera, settings }: Rend
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, profile.pixelRatioCap));
     bloom.enabled = profile.bloomEnabled;
     buildComposer(profile.msaaSamples);
-    // Gravitational lensing only on the high-quality profile (weak GPUs skip it).
-    lensPass.enabled = settings.quality === 'high';
+    // Gravitational lensing on high and ultra quality (weak GPUs skip it).
+    lensPass.enabled = settings.quality !== 'low';
   }
 
   // Called each frame by the environment with the black hole's projected UV

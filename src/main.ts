@@ -8,8 +8,8 @@ import {
   companionConceptLabel,
   getCompanionModePresentation,
 } from './companion-identity.js';
-import { nextCompanionMode } from './companion-modes.js';
 import { type ControlMode, detectDefaultMode, loadControlMode, saveControlMode } from './control-mode.js';
+import { DesktopCompanionSelector } from './desktop-companion-selector.js';
 import { Effects } from './effects.js';
 import { EnemyManager } from './enemies';
 import { Environment } from './environment.js';
@@ -499,6 +499,13 @@ const touch = new TouchControls(ctx, {
   settings,
 });
 
+// Desktop keyboard/mouse gets the same in-combat incarnation switching: a HUD
+// chip shows the current mode, tap F cycles, holding F opens the 1/2/3 picker
+// (time slows like the touch radial menu). Only built once; the chip follows
+// #hud visibility so it disappears with the rest of the HUD.
+const deskAI = new DesktopCompanionSelector(ctx, document, settings, (mode) => applyCompanionMode(mode));
+deskAI.build($('hud')!);
+
 function persistTouchPreferences(): void {
   touch.applyPreferences();
   saveSettings(localStorage, settings);
@@ -591,9 +598,6 @@ window.addEventListener('keydown', (e: KeyboardEvent) => {
     const muted = ctx.audio.toggleMute();
     if (game.state !== 'menu') ctx.hud.toast(muted ? '静音' : '声音开启', 0x88ccff);
   }
-  if (e.code === 'KeyF' && !e.repeat && game.state === 'playing' && story?.enabled) {
-    applyCompanionMode(nextCompanionMode(settings.companionMode));
-  }
   if (e.code === 'Enter'
     && (game.state === 'menu' || game.state === 'gameover')
     && (ctx.hud.current === 'menu' || ctx.hud.current === 'gameover')) {
@@ -630,7 +634,24 @@ if (runtime.e2e) {
       companionMode: settings.companionMode,
       quickMissileHeld: ctx.input.btn(2),
       aiSelectorOpen: touch.gameplayTimeScale < 1,
+      aiPickerOpen: deskAI.gameplayTimeScale < 1,
       upgradeVisible: !ctx.hud.el.upgrade.classList.contains('hidden'),
+      // Projected screen position (UV) of the black hole so visual e2e checks
+      // know where to sample the accretion disk. Null outside a built scene.
+      blackHole: (() => {
+        const hole = ctx.env?.blackHole;
+        if (!hole) return null;
+        const p = new THREE.Vector3().copy(hole.position).project(camera);
+        return { x: p.x * 0.5 + 0.5, y: -p.y * 0.5 + 0.5, visible: p.z < 1 };
+      })(),
+      // Same projection for the ultra-tier Saturn showcase, plus its runtime
+      // visibility (quality + hardware gated) so e2e can assert the tier logic.
+      saturn: (() => {
+        const saturn = ctx.env?.saturn;
+        if (!saturn) return null;
+        const p = new THREE.Vector3().copy(saturn.position).project(camera);
+        return { x: p.x * 0.5 + 0.5, y: -p.y * 0.5 + 0.5, visible: p.z < 1, shown: saturn.visible };
+      })(),
       lockCalls,
     }),
   };
@@ -651,6 +672,7 @@ renderer.setAnimationLoop(() => {
 
   autotest.tick(rdt);
   touch.update(rdt);
+  deskAI.update(rdt);
 
   const state = game.state;
 
@@ -674,7 +696,7 @@ renderer.setAnimationLoop(() => {
     ctx.fx.update(rdt, ctx.time);
     ctx.env.update(rdt, ctx.time);
   } else if (state === 'playing' || state === 'dying') {
-    let dt = rdt * touch.gameplayTimeScale;
+    let dt = rdt * touch.gameplayTimeScale * deskAI.gameplayTimeScale;
     if (state === 'dying') {
       dt = rdt * 0.3; // slow-mo death
       game.dieT -= rdt;

@@ -85,27 +85,100 @@ function makePlanetRingTexture(): THREE.CanvasTexture {
   });
 }
 
+// Warm cream/gold banded surface for the ultra-tier Saturn showcase.
+function makeSaturnTexture(): THREE.CanvasTexture {
+  return canvasTexture(768, (g, size) => {
+    const bands = g.createLinearGradient(0, 0, 0, size);
+    bands.addColorStop(0, '#c8a878');
+    bands.addColorStop(0.2, '#e8d5a8');
+    bands.addColorStop(0.42, '#d8b888');
+    bands.addColorStop(0.6, '#c09860');
+    bands.addColorStop(0.8, '#e0c898');
+    bands.addColorStop(1, '#b09060');
+    g.fillStyle = bands;
+    g.fillRect(0, 0, size, size);
+    for (let y = 0; y < size; y += 7) {
+      const warm = Math.sin(y * 0.11) > 0;
+      g.strokeStyle = warm ? 'rgba(255, 238, 200, 0.22)' : 'rgba(140, 100, 60, 0.2)';
+      g.lineWidth = 3 + (y % 13) * 0.3;
+      g.beginPath();
+      for (let x = 0; x <= size; x += 10) {
+        const yy = y + Math.sin(x * 0.02 + y * 0.06) * 4;
+        if (x === 0) g.moveTo(x, yy);
+        else g.lineTo(x, yy);
+      }
+      g.stroke();
+    }
+  });
+}
+
+// Saturn-like rings with a Cassini-style gap, in tan tones. The ring geometry
+// maps its inner edge to ~0.595 of the texture radius, so the bands sit just
+// outside it.
+function makeSaturnRingTexture(): THREE.CanvasTexture {
+  return canvasTexture(512, (g, size) => {
+    const r = size / 2;
+    const ring = g.createRadialGradient(r, r, 0, r, r, r);
+    ring.addColorStop(0, 'rgba(0,0,0,0)');
+    ring.addColorStop(0.58, 'rgba(0,0,0,0)');
+    ring.addColorStop(0.6, 'rgba(235, 215, 170, 0.9)');
+    ring.addColorStop(0.71, 'rgba(205, 180, 130, 0.8)');
+    ring.addColorStop(0.74, 'rgba(0,0,0,0)');
+    ring.addColorStop(0.78, 'rgba(232, 208, 158, 0.75)');
+    ring.addColorStop(0.9, 'rgba(198, 168, 118, 0.42)');
+    ring.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = ring;
+    g.fillRect(0, 0, size, size);
+  });
+}
+
 function makeAccretionTexture(): THREE.CanvasTexture {
   return canvasTexture(768, (g, size) => {
     const r = size / 2;
-    const heat = g.createRadialGradient(r, r, r * 0.19, r, r, r * 0.5);
+    // The ring geometry maps its inner edge to this fraction of the texture.
+    const innerUv = DISK_INNER / DISK_OUTER;
+    // Thin, blazing inner rim + hot body. The inner edge is where the disk is
+    // brightest (the movie look); the outer disk fades into the void instead of
+    // glowing evenly.
+    const heat = g.createRadialGradient(r, r, 0, r, r, r);
     heat.addColorStop(0, 'rgba(0,0,0,0)');
-    heat.addColorStop(0.36, 'rgba(0,0,0,0)');
-    heat.addColorStop(0.4, 'rgba(255,246,220,0.98)');
-    heat.addColorStop(0.44, 'rgba(255,181,91,0.92)');
-    heat.addColorStop(0.56, 'rgba(255,100,39,0.7)');
-    heat.addColorStop(0.72, 'rgba(210,43,39,0.42)');
+    heat.addColorStop(Math.max(0, innerUv - 0.05), 'rgba(0,0,0,0)');
+    heat.addColorStop(innerUv, 'rgba(255,252,238,0.98)');
+    heat.addColorStop(innerUv + 0.035, 'rgba(255,208,120,0.92)');
+    heat.addColorStop(innerUv + 0.15, 'rgba(255,120,46,0.7)');
+    heat.addColorStop(0.55, 'rgba(226,82,42,0.34)');
+    heat.addColorStop(0.74, 'rgba(150,46,42,0.14)');
+    heat.addColorStop(0.92, 'rgba(120,40,42,0.06)');
     heat.addColorStop(1, 'rgba(0,0,0,0)');
     g.fillStyle = heat;
     g.fillRect(0, 0, size, size);
 
+    // Doppler beaming: one side of the disk moves toward the viewer and burns
+    // brighter and warmer while the receding side dims. A soft wedge breaks the
+    // radial symmetry so the disk reads one-sided instead of symmetric.
+    const beam = g.createLinearGradient(r * 0.1, 0, r * 1.9, 0);
+    beam.addColorStop(0, 'rgba(255,246,220,0.5)');
+    beam.addColorStop(0.28, 'rgba(255,222,170,0.34)');
+    beam.addColorStop(0.5, 'rgba(255,140,60,0.14)');
+    beam.addColorStop(0.74, 'rgba(90,60,96,0.16)');
+    beam.addColorStop(1, 'rgba(36,40,72,0.3)');
+    g.fillStyle = beam;
+    g.fillRect(0, 0, size, size);
+
+    // Plasma filaments, densest near the inner rim, with per-streak brightness
+    // that follows the same doppler asymmetry.
     g.globalCompositeOperation = 'lighter';
-    for (let i = 0; i < 140; i++) {
-      const rr = r * (0.22 + (i % 70) / 130);
-      const start = (i * 2.399) % (Math.PI * 2);
-      const arc = 0.12 + (i % 9) * 0.035;
-      g.strokeStyle = i % 4 === 0 ? 'rgba(255,245,213,0.42)' : 'rgba(255,105,48,0.2)';
-      g.lineWidth = 0.8 + (i % 5) * 0.45;
+    for (let i = 0; i < 170; i++) {
+      const t = (i % 85) / 85;
+      const rr = r * (innerUv + 0.03 + t * (0.97 - innerUv));
+      const start = (i * 2.399 + Math.sin(i * 1.7) * 0.6) % (Math.PI * 2);
+      const arc = 0.12 + (i % 11) * 0.03;
+      const side = Math.cos(start) > 0 ? 1 : 0.42;
+      const bright = 0.5 + ((i * 37) % 19) / 26;
+      g.strokeStyle = i % 5 === 0
+        ? `rgba(255,248,226,${(0.55 * side * bright).toFixed(3)})`
+        : `rgba(255,118,50,${(0.3 * side * bright).toFixed(3)})`;
+      g.lineWidth = 0.6 + (i % 7) * 0.5;
       g.beginPath();
       g.arc(r, r, rr, start, start + arc);
       g.stroke();
@@ -119,6 +192,17 @@ function makeAccretionTexture(): THREE.CanvasTexture {
 // accretion disk still stays beyond ARENA_R.
 const BLACK_HOLE_RADIUS = 300;
 
+// Interstellar-style thin accretion disk, in units of the horizon radius. A
+// sharp blazing inner rim feeding a compact filamented body reads as
+// Gargantua's disk; the old full-radius glow read as a flat donut.
+const DISK_INNER = 1.05;
+const DISK_OUTER = 2.8;
+const DISK_ECHO_INNER = 1.08;
+const DISK_ECHO_OUTER = 2.35;
+
+// Hardware gate for the cinematic / ultra black-hole extras and the Saturn
+// showcase: desktop pointer, a real (non-software) GPU and a large enough
+// viewport. Which extras actually appear still depends on the quality tier.
 function supportsCinematicBlackHole(ctx: RuntimeContext): boolean {
   const coarsePointer =
     typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
@@ -134,8 +218,7 @@ function supportsCinematicBlackHole(ctx: RuntimeContext): boolean {
     softwareRenderer = true;
   }
   return (
-    ctx.settings.quality === 'high'
-    && !coarsePointer
+    !coarsePointer
     && !softwareRenderer
     && window.innerWidth >= 900
     && window.innerHeight >= 560
@@ -144,8 +227,8 @@ function supportsCinematicBlackHole(ctx: RuntimeContext): boolean {
 
 function makeAccretionDisk(texture: THREE.Texture, echo = false): THREE.Mesh {
   const geometry = new THREE.RingGeometry(
-    BLACK_HOLE_RADIUS * (echo ? 1.08 : 1.03),
-    BLACK_HOLE_RADIUS * (echo ? 2.9 : 3.5),
+    BLACK_HOLE_RADIUS * (echo ? DISK_ECHO_INNER : DISK_INNER),
+    BLACK_HOLE_RADIUS * (echo ? DISK_ECHO_OUTER : DISK_OUTER),
     echo ? 80 : 112,
   );
   const material = new THREE.MeshBasicMaterial({
@@ -208,17 +291,17 @@ function makeCinematicBlackHole(): {
   } as const;
   const hotCrescent = new THREE.Mesh(
     new THREE.TorusGeometry(BLACK_HOLE_RADIUS * 1.08, 9, 10, 128, Math.PI * 0.76),
-    new THREE.MeshBasicMaterial({ color: 0xfff2c7, opacity: 0.9, ...additive }),
+    new THREE.MeshBasicMaterial({ color: 0xfff6d8, opacity: 1, ...additive }),
   );
   hotCrescent.rotation.z = -0.34;
   const coolCrescent = new THREE.Mesh(
     new THREE.TorusGeometry(BLACK_HOLE_RADIUS * 1.14, 6, 8, 112, Math.PI * 0.62),
-    new THREE.MeshBasicMaterial({ color: 0x72bfff, opacity: 0.38, ...additive }),
+    new THREE.MeshBasicMaterial({ color: 0x72bfff, opacity: 0.48, ...additive }),
   );
   coolCrescent.rotation.z = Math.PI * 0.92;
   const lensHalo = new THREE.Mesh(
     new THREE.TorusGeometry(BLACK_HOLE_RADIUS * 1.48, 3.5, 6, 144),
-    new THREE.MeshBasicMaterial({ color: 0xffb17a, opacity: 0.24, ...additive }),
+    new THREE.MeshBasicMaterial({ color: 0xffb17a, opacity: 0.3, ...additive }),
   );
 
   const jetMat = new THREE.MeshBasicMaterial({
@@ -242,6 +325,50 @@ function makeCinematicBlackHole(): {
   lowerJet.rotation.z = 0;
   group.add(hotCrescent, coolCrescent, lensHalo, upperJet, lowerJet, makePlasmaOrbit());
   return { group, jetMat };
+}
+
+// Ultra-only black hole spectacle: a doppler hot spot slowly orbiting inside
+// the disk plane and a faint gravity-well glow around the shadow. Both are
+// cheap additive meshes that only exist on the ultra tier.
+function makeUltraBlackHoleExtras(): THREE.Group {
+  const group = new THREE.Group();
+  const additive = {
+    transparent: true,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    toneMapped: false,
+    fog: false,
+  } as const;
+
+  // Doppler hot spot: a bright warm arc that orbits inside the disk plane
+  // (rotation.x = PI/2, like the accretion disk) and reads as the blazing
+  // plasma region approaching the viewer.
+  const hotSpotMat = new THREE.MeshBasicMaterial({ color: 0xffe9b8, opacity: 0.85, ...additive });
+  const hotSpot = new THREE.Mesh(
+    new THREE.TorusGeometry(BLACK_HOLE_RADIUS * 1.6, 7, 6, 96, Math.PI * 0.5),
+    hotSpotMat,
+  );
+  hotSpot.rotation.x = Math.PI / 2;
+
+  // Gravity-well glow: a wide soft halo that makes the lensed shadow read as a
+  // deep well instead of a flat black disc.
+  const glowMat = new THREE.SpriteMaterial({
+    map: makeGlowTexture(),
+    color: 0xffa050,
+    opacity: 0.16,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    toneMapped: false,
+    fog: false,
+  });
+  const glow = new THREE.Sprite(glowMat);
+  glow.scale.setScalar(BLACK_HOLE_RADIUS * 5.2);
+
+  group.add(hotSpot, glow);
+  group.userData.hotSpot = hotSpot;
+  group.userData.hotSpotMat = hotSpotMat;
+  group.userData.glowMat = glowMat;
+  return group;
 }
 
 interface Shard {
@@ -285,6 +412,9 @@ export class Environment {
   astFillMat!: THREE.MeshBasicMaterial;
   astLineMats!: THREE.LineBasicMaterial[];
   blackHole!: THREE.Group;
+  saturn!: THREE.Group;
+  saturnRings!: THREE.Group;
+  saturnGate = false;
   chapterLandmarks: THREE.Group[] = [];
   activeLandmark: THREE.Group | null = null;
   landmarkAnchorChapter = -1;
@@ -303,6 +433,7 @@ export class Environment {
     this.buildBoundary(scene);
     this.buildAsteroids(scene);
     this.buildBlackHole(scene);
+    this.buildSaturn(scene);
     this.applyVisualChapter(0);
   }
 
@@ -749,18 +880,30 @@ export class Environment {
     const diskEcho = makeAccretionDisk(accretionTexture, true);
     // Photon ring and lensed caps: the caps mimic light from the far side of
     // the disk wrapping over and under the event horizon.
+    // The ring is a crisp bright line hugging the shadow (Gargantua's
+    // signature), backed by a soft halo instead of one wide glow.
+    const photonMat = new THREE.MeshBasicMaterial({
+      color: 0xfff8e2, side: THREE.DoubleSide,
+      transparent: true, opacity: 0.95,
+      blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false,
+    });
     const photon = new THREE.Mesh(
-      new THREE.RingGeometry(BLACK_HOLE_RADIUS + 1, BLACK_HOLE_RADIUS + 16, 96),
-      new THREE.MeshBasicMaterial({
-        color: 0xfff6df, side: THREE.DoubleSide,
-        transparent: true, opacity: 1,
-        blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false,
-      }),
+      new THREE.RingGeometry(BLACK_HOLE_RADIUS * 1.02, BLACK_HOLE_RADIUS * 1.07, 128),
+      photonMat,
+    );
+    const haloMat = new THREE.MeshBasicMaterial({
+      color: 0xffc07a, side: THREE.DoubleSide,
+      transparent: true, opacity: 0.22,
+      blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false,
+    });
+    const photonHalo = new THREE.Mesh(
+      new THREE.RingGeometry(BLACK_HOLE_RADIUS * 1.07, BLACK_HOLE_RADIUS * 1.34, 96),
+      haloMat,
     );
     const arcMat = new THREE.MeshBasicMaterial({
       color: 0xffc47a,
       transparent: true,
-      opacity: 0.9,
+      opacity: 0.95,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
       toneMapped: false,
@@ -781,29 +924,88 @@ export class Environment {
       disk,
       diskEcho,
       photon,
+      photonHalo,
       upperArc,
       lowerArc,
     );
 
     // 大视口增加多普勒亮弧、远侧回声和喷流。软件渲染与手机跳过这些
     // 透明叠层，继续使用上面的主吸积盘、光子环和上下引力弧。
+    // 高画质桌面拿到整套电影级叠层；极高画质在其上再叠加旋转热斑与引力辉光。
     let cinematicGroup: THREE.Group | null = null;
     let jetMat: THREE.MeshBasicMaterial | null = null;
+    let ultraGroup: THREE.Group | null = null;
     if (supportsCinematicBlackHole(this.ctx)) {
-      const cinematic = makeCinematicBlackHole();
-      cinematicGroup = cinematic.group;
-      jetMat = cinematic.jetMat;
-      hole.add(cinematicGroup);
+      if (this.ctx.settings.quality !== 'low') {
+        const cinematic = makeCinematicBlackHole();
+        cinematicGroup = cinematic.group;
+        jetMat = cinematic.jetMat;
+        hole.add(cinematicGroup);
+      }
+      if (this.ctx.settings.quality === 'ultra') {
+        ultraGroup = makeUltraBlackHoleExtras();
+        hole.add(ultraGroup);
+      }
     }
 
     hole.userData.spin = 0.06;
     hole.userData.horizonRadius = BLACK_HOLE_RADIUS;
     hole.userData.disk = disk;
     hole.userData.diskEcho = diskEcho;
+    hole.userData.photonMat = photonMat;
+    hole.userData.haloMat = haloMat;
+    hole.userData.arcMat = arcMat;
     hole.userData.cinematicGroup = cinematicGroup;
     hole.userData.jetMat = jetMat;
+    hole.userData.ultraGroup = ultraGroup;
     this.blackHole = hole;
     scene.add(hole);
+  }
+
+  /* ---- ultra-tier Saturn showcase. A warm banded ringed giant parked beside
+   * the black hole so the 极高 preset has a second landmark. Built once and
+   * toggled by quality every frame; invisible below ultra and never shown on
+   * weak or software renderers. ---- */
+  buildSaturn(scene: THREE.Scene) {
+    this.saturnGate = supportsCinematicBlackHole(this.ctx);
+    const saturn = new THREE.Group();
+    const R = 520;
+    const body = new THREE.Mesh(
+      new THREE.SphereGeometry(R, 48, 28),
+      new THREE.MeshBasicMaterial({ map: makeSaturnTexture(), fog: false }),
+    );
+    const atmo = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: makeGlowTexture(),
+      color: neon(0xd8a05a, 0.4),
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      toneMapped: false,
+      fog: false,
+    }));
+    atmo.scale.setScalar(R * 2.4);
+    const rings = new THREE.Mesh(
+      new THREE.RingGeometry(R * 1.25, R * 2.1, 160),
+      new THREE.MeshBasicMaterial({
+        map: makeSaturnRingTexture(),
+        transparent: true,
+        opacity: 0.95,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+        fog: false,
+      }),
+    );
+    rings.rotation.x = Math.PI / 2;
+    const ringGroup = new THREE.Group();
+    ringGroup.add(rings);
+    // Saturn's ~26 degree ring tilt; the group owns the tilt so the rings stay put.
+    ringGroup.rotation.x = 0.46;
+    saturn.add(body, atmo, ringGroup);
+    saturn.position.set(2650, -300, -3450);
+    saturn.rotation.z = 0.35;
+    saturn.visible = this.ctx.settings.quality === 'ultra' && this.saturnGate;
+    scene.add(saturn);
+    this.saturn = saturn;
+    this.saturnRings = ringGroup;
   }
 
   applyVisualChapter(wave: number) {
@@ -892,13 +1094,35 @@ export class Environment {
     diskEcho.rotation.z -= dt * (this.blackHole.userData.spin as number) * 0.55;
     const cinematicGroup = this.blackHole.userData.cinematicGroup as THREE.Group | null;
     if (cinematicGroup) {
-      cinematicGroup.visible = this.ctx.settings.quality === 'high';
+      cinematicGroup.visible = this.ctx.settings.quality !== 'low';
       if (cinematicGroup.visible) {
         cinematicGroup.rotation.y += dt * 0.012;
         const jetMat = this.blackHole.userData.jetMat as THREE.MeshBasicMaterial;
         jetMat.opacity = 0.07 + 0.025 * (0.5 + 0.5 * Math.sin(time * 0.8));
       }
     }
+    // Ultra-only spectacle: a doppler hot spot orbits inside the disk plane and
+    // the gravity-well glow breathes. Scalar-only, no allocation.
+    const ultraGroup = this.blackHole.userData.ultraGroup as THREE.Group | null;
+    if (ultraGroup) {
+      ultraGroup.visible = this.ctx.settings.quality === 'ultra';
+      if (ultraGroup.visible) {
+        const hotSpot = ultraGroup.userData.hotSpot as THREE.Mesh;
+        hotSpot.rotation.z += dt * 0.15;
+        const hotSpotMat = ultraGroup.userData.hotSpotMat as THREE.MeshBasicMaterial;
+        hotSpotMat.opacity = 0.72 + 0.14 * (0.5 + 0.5 * Math.sin(time * 2.4));
+        const glowMat = ultraGroup.userData.glowMat as THREE.SpriteMaterial;
+        glowMat.opacity = 0.13 + 0.05 * (0.5 + 0.5 * Math.sin(time * 0.7));
+      }
+    }
+    // Live plasma shimmer: the photon ring, halo and lensed arcs breathe subtly
+    // so the disk never reads as a static decal. Scalar-only, no allocation.
+    const photonMat = this.blackHole.userData.photonMat as THREE.MeshBasicMaterial;
+    photonMat.opacity = 0.9 + 0.07 * (0.5 + 0.5 * Math.sin(time * 1.6));
+    const haloMat = this.blackHole.userData.haloMat as THREE.MeshBasicMaterial;
+    haloMat.opacity = 0.18 + 0.07 * (0.5 + 0.5 * Math.sin(time * 1.1 + 0.8));
+    const arcMat = this.blackHole.userData.arcMat as THREE.MeshBasicMaterial;
+    arcMat.opacity = 0.82 + 0.16 * (0.5 + 0.5 * Math.sin(time * 2.2 + 1.3));
     // project the hole to screen UV and feed the lensing pass (no-op unless high quality)
     _v.copy(this.blackHole.position).project(this.ctx.camera);
     const u = _v.x * 0.5 + 0.5;
@@ -942,6 +1166,13 @@ export class Environment {
     this.planet.rotation.y += dt * 0.011;
     (this.planetGrid.material as THREE.LineBasicMaterial).opacity = 0.45 + 0.15 * Math.sin(time * 0.7);
     this.updateBlackHole(dt, time);
+    if (this.saturn) {
+      this.saturn.visible = this.ctx.settings.quality === 'ultra' && this.saturnGate;
+      if (this.saturn.visible) {
+        this.saturn.rotation.y += dt * 0.02;
+        this.saturnRings.rotation.y += dt * 0.03;
+      }
+    }
     this.updateShards(dt, time);
   }
 
