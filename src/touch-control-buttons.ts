@@ -20,4 +20,5 @@ export const TAP_BUTTONS: TouchButtonDef[] = [
   { act: 'dash', label: '闪避', code: { key: 'Space' }, cd: ['dashCd', 'dashCdMax'] },
   { act: 'flare', label: '热诱', code: { key: 'KeyC' }, cd: ['flareCd', 'flareCdMax'] },
   { act: 'nova', label: '新星', code: { key: 'KeyR' }, cd: ['novaCd', 'novaCdMax'] },
+  { act: 'strike', label: '合击', code: { key: 'KeyQ' } },
 ];

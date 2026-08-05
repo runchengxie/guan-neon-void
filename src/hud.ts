@@ -57,7 +57,9 @@ export class HUD {
       missiles: $('ui-missiles'), power: $('ui-power'),
       wpnPulse: $('wpn-pulse'), wpnMissile: $('wpn-missile'), wpnLaser: $('wpn-laser'),
       dashCd: $('dash-cd'), novaCd: $('nova-cd'), flareCd: $('flare-cd'),
+      strikeFill: $('strike-fill'), strikeCd: $('strike-cd'),
       skillDash: $('skill-dash'), skillNova: $('skill-nova'), skillFlare: $('skill-flare'),
+      skillStrike: $('skill-strike'),
       hitmarker: $('hitmarker'), lockBox: $('lock-box'),
       leadDot: $('lead-dot'), crosshair: $('crosshair'),
       vignette: $('vignette'), lowhp: $('lowhp'),
@@ -370,6 +372,7 @@ export class HUD {
     this.el.hpFill.classList.toggle('low', player.hp < 30);
     this.el.shieldFill.style.transform = `scaleX(${clamp(player.shield / player.maxShield, 0, 1)})`;
     this.el.energyFill.style.transform = `scaleX(${clamp(player.energy / player.maxEnergy, 0, 1)})`;
+    this.el.strikeFill.style.transform = `scaleX(${clamp(player.strikeCharge / player.maxStrikeCharge, 0, 1)})`;
     this.el.lowhp.classList.toggle('hidden', !(player.hp < 30 && !player.dead));
   }
 
@@ -385,12 +388,15 @@ export class HUD {
     const dashF = clamp(player.dashCd / player.dashCdMax, 0, 1);
     const novaF = clamp(player.novaCd / player.novaCdMax, 0, 1);
     const flareF = clamp(player.flareCd / player.flareCdMax, 0, 1);
+    const strikeF = clamp(player.strikeCharge / player.maxStrikeCharge, 0, 1);
     this.el.dashCd.style.height = `${dashF * 100}%`;
     this.el.novaCd.style.height = `${novaF * 100}%`;
     this.el.flareCd.style.height = `${flareF * 100}%`;
+    this.el.strikeCd.style.height = `${(1 - strikeF) * 100}%`;
     this.el.skillDash.classList.toggle('oncd', dashF > 0);
     this.el.skillNova.classList.toggle('oncd', novaF > 0);
     this.el.skillFlare.classList.toggle('oncd', flareF > 0);
+    this.el.skillStrike.classList.toggle('oncd', strikeF < 1);
   }
 
   // incoming-missile warning: banner + beeper + edge arrow toward the threat

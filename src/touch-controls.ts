@@ -87,7 +87,7 @@ export class TouchControls {
 
     const cluster = doc.createElement('div');
     cluster.id = 'touch-buttons';
-    const ICON: Record<string, string> = { boost: 'engine', dash: 'dash', flare: 'flare', nova: 'nova' };
+    const ICON: Record<string, string> = { boost: 'engine', dash: 'dash', flare: 'flare', nova: 'nova', strike: 'nova' };
     for (const def of TAP_BUTTONS) {
       cluster.appendChild(this.buildActionButton(def, ICON));
     }
