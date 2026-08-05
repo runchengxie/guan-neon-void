@@ -64,7 +64,7 @@ const NAVIGATOR_PORTRAIT: PortraitMap = {
 const MYSTERY_BEAT: StoryBeat = {
   name: '领航员 · 星',
   mood: 'serious',
-  text: '说来蹊跷，这些外星人像是凭空冒出来的。我们翻遍星图也找不着他们的母星，连他们的语言都只懂个半截。六位首领守着封锁线，像在防着什么，又像在守着什么。这趟先别急着定性谁是入侵者，我们是去查清楚：他们到底从哪儿来。',
+  text: '说来蹊跷，这些外星人像是凭空冒出来的。我们翻遍星图也找不着他们的母星，连他们的语言都只懂个半截。那位青蛙首领最古怪，绕着封锁线念叨查通行证，可我们压根没收到过它的入境申请。六位首领守着封锁线，像在防着什么，又像在守着什么。这趟先别急着定性谁是入侵者，去查清楚他们到底从哪儿来。',
   portrait: NAVIGATOR_PORTRAIT,
 };
 
@@ -72,7 +72,7 @@ export const PROLOGUE: PrologueData = {
   name: '领航员 · 星',
   portrait: NAVIGATOR_PORTRAIT,
   mood: 'neutral',
-  text: '欢迎回到舰桥，舰长。边境航标一夜之间全灭了，最先飘来的三段通讯，分别来自一只青蛙、一只鸭子，还有一只珠颈斑鸠。更深处还藏着三个没报上名的信号。先别管它们，我给你配了个 AI 僚机，叫 XINGYU。',
+  text: '欢迎回到舰桥，舰长。边境航标一夜之间全灭，最先飘来的通讯里没见着求救信号，倒是一只青蛙、一只鸭子，还有一只珠颈斑鸠在各自广播。最离谱的是那只青蛙，翻来覆去只念一句：查通行证。我们连它们在哪儿都摸不清，它倒先要我们亮证。先别管这些，我给你配了个 AI 僚机，叫 XINGYU。',
   beats: [
     MYSTERY_BEAT,
     { name: '领航员 · 星', mood: 'smile', text: '它有三个模式，强袭、修复、回收，随时切换。本来设计得挺好，结果工程组微调各模式的功能时用力过猛，现在三个模式性格完全不一样。你切换的时候别被吓到。', portrait: NAVIGATOR_PORTRAIT },
@@ -113,6 +113,7 @@ export const ENDING: PrologueData = {
   text: '裂缝合上，黑洞另一侧露出一片度假村。六位首领守着封锁线，只想护住民宿，怕你冲进去撞塌它。',
   beats: [
     { name: '领航员 · 星', mood: 'smile', text: '青蛙提督刚才那句小心母巢，翻译过来是：别踩坏门口的睡莲。鸭子绕你飞三圈，是在确认你没带违规烟花。' },
+    { name: '领航员 · 星', mood: 'smile', text: '至于一路追着我们查通行证，翻译过来也是一句：先买门票再进院。它早把我们当不请自来的房客了。' },
     { name: '强袭化身 · 星羽', mood: 'smile', text: '所以这一路，我们是在帮一群来度假的动物看门？星羽觉得这趟活儿接得挺值。' },
     { name: '青蛙提督 · 诺娃', mood: 'smile', text: '呱。房间给你留着。下次来，记得先买门票。饮料在这，别用导弹开罐。', portrait: {
       neutral: '/avatars/boss-nova-neutral.webp',
@@ -868,10 +869,10 @@ export const CHAPTER_COMMS: Record<number, ChapterComm> = {
   4: {
     speaker: 'companion',
     mood: 'neutral',
-    text: '前方有青蛙的通讯信号。它一直在重复检查通行证。',
+    text: '前方又是那只青蛙的通讯。它还在念叨查通行证，可这片空域连个检查站都没有，它到底在查谁。',
     byMode: {
-      repair: '前方青蛙信号很认真。比某位舰长的损伤报告整齐。',
-      salvage: '青蛙。通行证。重复中。',
+      repair: '青蛙很较真，比某位舰长的损伤报告还整齐。它究竟在防什么，我也没想明白。',
+      salvage: '青蛙。还在查证。为什么。',
     },
   },
   6: {
