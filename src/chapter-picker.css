@@ -80,6 +80,46 @@
   }
 }
 
+/* 手机横屏（地址栏挤压可用高度）：进一步收紧垂直空间，尽量一屏显示 */
+@media (max-width: 1000px) and (orientation: landscape) and (max-height: 470px) {
+  #chapter-select {
+    gap: 6px;
+    padding: 6px 3vw;
+  }
+  .chapter-select-head {
+    min-height: 30px;
+  }
+  #chapter-select .alt-title {
+    font-size: 18px;
+    letter-spacing: 0.2em;
+  }
+  #btn-chapter-back {
+    padding: 4px 10px;
+    font-size: 11px;
+  }
+  .chapter-grid {
+    gap: 6px;
+    max-height: calc(100vh - 66px);
+    padding: 2px;
+  }
+  .chapter-card {
+    padding: 8px 10px;
+    gap: 3px;
+  }
+  .chapter-title {
+    font-size: 12px;
+  }
+  .chapter-blurb {
+    font-size: 10px;
+  }
+  .chapter-preview {
+    display: none;
+  }
+  .chapter-go {
+    font-size: 10px;
+  }
+}
+
 /* 卡片小预览：每章起止波次 + BOSS 名（仅桌面/宽屏显示，窄屏隐藏保持紧凑） */
 .chapter-preview {
   display: flex;
