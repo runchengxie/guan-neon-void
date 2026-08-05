@@ -80,6 +80,36 @@
   }
 }
 
+/* 卡片小预览：每章起止波次 + BOSS 名（仅桌面/宽屏显示，窄屏隐藏保持紧凑） */
+.chapter-preview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-top: 2px;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: rgba(190, 235, 255, 0.62);
+}
+
+.chapter-waves {
+  padding: 2px 7px;
+  border: 1px solid rgba(0, 246, 255, 0.22);
+  border-radius: 999px;
+  color: rgba(0, 246, 255, 0.78);
+}
+
+.chapter-boss {
+  color: rgba(255, 180, 90, 0.85);
+}
+
+/* 仅桌面/宽屏显示预览，手机等窄屏保持紧凑 */
+@media (max-width: 759px) {
+  .chapter-preview {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .chapter-grid {
     scroll-behavior: auto;
@@ -117,4 +147,17 @@
 :root[data-theme="light"] .chapter-card:hover .chapter-blurb,
 :root[data-theme="light"] .chapter-card:hover .chapter-go {
   color: var(--on-accent);
+}
+
+:root[data-theme="light"] .chapter-preview {
+  color: var(--text-dim);
+}
+
+:root[data-theme="light"] .chapter-waves {
+  color: var(--text-strong);
+  border-color: var(--border);
+}
+
+:root[data-theme="light"] .chapter-boss {
+  color: #b25a00;
 }
