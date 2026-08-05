@@ -55,6 +55,7 @@ function makeElement() {
 function makeDocument() {
   return {
     createElement: () => makeElement(),
+    getElementById: () => null,
   } as unknown as Document;
 }
 

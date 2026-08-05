@@ -85,53 +85,6 @@ function makePlanetRingTexture(): THREE.CanvasTexture {
   });
 }
 
-// Warm cream/gold banded surface for the ultra-tier Saturn showcase.
-function makeSaturnTexture(): THREE.CanvasTexture {
-  return canvasTexture(768, (g, size) => {
-    const bands = g.createLinearGradient(0, 0, 0, size);
-    bands.addColorStop(0, '#c8a878');
-    bands.addColorStop(0.2, '#e8d5a8');
-    bands.addColorStop(0.42, '#d8b888');
-    bands.addColorStop(0.6, '#c09860');
-    bands.addColorStop(0.8, '#e0c898');
-    bands.addColorStop(1, '#b09060');
-    g.fillStyle = bands;
-    g.fillRect(0, 0, size, size);
-    for (let y = 0; y < size; y += 7) {
-      const warm = Math.sin(y * 0.11) > 0;
-      g.strokeStyle = warm ? 'rgba(255, 238, 200, 0.22)' : 'rgba(140, 100, 60, 0.2)';
-      g.lineWidth = 3 + (y % 13) * 0.3;
-      g.beginPath();
-      for (let x = 0; x <= size; x += 10) {
-        const yy = y + Math.sin(x * 0.02 + y * 0.06) * 4;
-        if (x === 0) g.moveTo(x, yy);
-        else g.lineTo(x, yy);
-      }
-      g.stroke();
-    }
-  });
-}
-
-// Saturn-like rings with a Cassini-style gap, in tan tones. The ring geometry
-// maps its inner edge to ~0.595 of the texture radius, so the bands sit just
-// outside it.
-function makeSaturnRingTexture(): THREE.CanvasTexture {
-  return canvasTexture(512, (g, size) => {
-    const r = size / 2;
-    const ring = g.createRadialGradient(r, r, 0, r, r, r);
-    ring.addColorStop(0, 'rgba(0,0,0,0)');
-    ring.addColorStop(0.58, 'rgba(0,0,0,0)');
-    ring.addColorStop(0.6, 'rgba(235, 215, 170, 0.9)');
-    ring.addColorStop(0.71, 'rgba(205, 180, 130, 0.8)');
-    ring.addColorStop(0.74, 'rgba(0,0,0,0)');
-    ring.addColorStop(0.78, 'rgba(232, 208, 158, 0.75)');
-    ring.addColorStop(0.9, 'rgba(198, 168, 118, 0.42)');
-    ring.addColorStop(1, 'rgba(0,0,0,0)');
-    g.fillStyle = ring;
-    g.fillRect(0, 0, size, size);
-  });
-}
-
 function makeAccretionTexture(): THREE.CanvasTexture {
   return canvasTexture(768, (g, size) => {
     const r = size / 2;
@@ -200,9 +153,9 @@ const DISK_OUTER = 2.8;
 const DISK_ECHO_INNER = 1.08;
 const DISK_ECHO_OUTER = 2.35;
 
-// Hardware gate for the cinematic / ultra black-hole extras and the Saturn
-// showcase: desktop pointer, a real (non-software) GPU and a large enough
-// viewport. Which extras actually appear still depends on the quality tier.
+// Hardware gate for the cinematic / ultra black-hole extras: desktop pointer,
+// a real (non-software) GPU and a large enough viewport. Which extras actually
+// appear still depends on the quality tier.
 function supportsCinematicBlackHole(ctx: RuntimeContext): boolean {
   const coarsePointer =
     typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
@@ -412,9 +365,6 @@ export class Environment {
   astFillMat!: THREE.MeshBasicMaterial;
   astLineMats!: THREE.LineBasicMaterial[];
   blackHole!: THREE.Group;
-  saturn!: THREE.Group;
-  saturnRings!: THREE.Group;
-  saturnGate = false;
   chapterLandmarks: THREE.Group[] = [];
   activeLandmark: THREE.Group | null = null;
   landmarkAnchorChapter = -1;
@@ -433,7 +383,6 @@ export class Environment {
     this.buildBoundary(scene);
     this.buildAsteroids(scene);
     this.buildBlackHole(scene);
-    this.buildSaturn(scene);
     this.applyVisualChapter(0);
   }
 
@@ -962,52 +911,6 @@ export class Environment {
     scene.add(hole);
   }
 
-  /* ---- ultra-tier Saturn showcase. A warm banded ringed giant parked beside
-   * the black hole so the 极高 preset has a second landmark. Built once and
-   * toggled by quality every frame; invisible below ultra and never shown on
-   * weak or software renderers. ---- */
-  buildSaturn(scene: THREE.Scene) {
-    this.saturnGate = supportsCinematicBlackHole(this.ctx);
-    const saturn = new THREE.Group();
-    const R = 520;
-    const body = new THREE.Mesh(
-      new THREE.SphereGeometry(R, 48, 28),
-      new THREE.MeshBasicMaterial({ map: makeSaturnTexture(), fog: false }),
-    );
-    const atmo = new THREE.Sprite(new THREE.SpriteMaterial({
-      map: makeGlowTexture(),
-      color: neon(0xd8a05a, 0.4),
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-      toneMapped: false,
-      fog: false,
-    }));
-    atmo.scale.setScalar(R * 2.4);
-    const rings = new THREE.Mesh(
-      new THREE.RingGeometry(R * 1.25, R * 2.1, 160),
-      new THREE.MeshBasicMaterial({
-        map: makeSaturnRingTexture(),
-        transparent: true,
-        opacity: 0.95,
-        side: THREE.DoubleSide,
-        depthWrite: false,
-        fog: false,
-      }),
-    );
-    rings.rotation.x = Math.PI / 2;
-    const ringGroup = new THREE.Group();
-    ringGroup.add(rings);
-    // Saturn's ~26 degree ring tilt; the group owns the tilt so the rings stay put.
-    ringGroup.rotation.x = 0.46;
-    saturn.add(body, atmo, ringGroup);
-    saturn.position.set(2650, -300, -3450);
-    saturn.rotation.z = 0.35;
-    saturn.visible = this.ctx.settings.quality === 'ultra' && this.saturnGate;
-    scene.add(saturn);
-    this.saturn = saturn;
-    this.saturnRings = ringGroup;
-  }
-
   applyVisualChapter(wave: number) {
     const chapter = Math.floor(Math.max(0, wave - 1) / 5) % VISUAL_CHAPTERS.length;
     if (chapter === this.visualChapter) return;
@@ -1166,13 +1069,6 @@ export class Environment {
     this.planet.rotation.y += dt * 0.011;
     (this.planetGrid.material as THREE.LineBasicMaterial).opacity = 0.45 + 0.15 * Math.sin(time * 0.7);
     this.updateBlackHole(dt, time);
-    if (this.saturn) {
-      this.saturn.visible = this.ctx.settings.quality === 'ultra' && this.saturnGate;
-      if (this.saturn.visible) {
-        this.saturn.rotation.y += dt * 0.02;
-        this.saturnRings.rotation.y += dt * 0.03;
-      }
-    }
     this.updateShards(dt, time);
   }
 

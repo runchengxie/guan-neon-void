@@ -36,6 +36,7 @@ export class DesktopCompanionSelector {
   private holdT: number;
   private menuOpen: boolean;
   private highlight: CompanionMode;
+  private skillHint: HTMLElement | null;
   private handlers: {
     keydown: (event: KeyboardEvent) => void;
     keyup: (event: KeyboardEvent) => void;
@@ -57,6 +58,7 @@ export class DesktopCompanionSelector {
     this.holdT = 0;
     this.menuOpen = false;
     this.highlight = 'assault';
+    this.skillHint = null;
 
     this.handlers = {
       keydown: (event) => {
@@ -150,6 +152,11 @@ export class DesktopCompanionSelector {
       this.openMenu();
     });
     root.appendChild(this.chip);
+
+    // Static hint in the in-game skill bar (SPACE 闪避 / C 热诱 / R 新星 / F 僚机).
+    // Hidden while no companion session is active; the whole bar is hidden in
+    // touch mode by CSS, so this hint only shows for keyboard/mouse players.
+    this.skillHint = this.doc.getElementById('skill-companion');
 
     this.menu = this.doc.createElement('div');
     this.menu.id = 'desk-ai-menu';
@@ -251,6 +258,7 @@ export class DesktopCompanionSelector {
   update(dt: number): void {
     const available = this.hasCompanionSession();
     this.chip?.classList.toggle('hidden', !available);
+    this.skillHint?.classList.toggle('hidden', !available);
     if (!available) {
       this.keyFDown = false;
       this.holdT = 0;

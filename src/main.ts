@@ -644,14 +644,6 @@ if (runtime.e2e) {
         const p = new THREE.Vector3().copy(hole.position).project(camera);
         return { x: p.x * 0.5 + 0.5, y: -p.y * 0.5 + 0.5, visible: p.z < 1 };
       })(),
-      // Same projection for the ultra-tier Saturn showcase, plus its runtime
-      // visibility (quality + hardware gated) so e2e can assert the tier logic.
-      saturn: (() => {
-        const saturn = ctx.env?.saturn;
-        if (!saturn) return null;
-        const p = new THREE.Vector3().copy(saturn.position).project(camera);
-        return { x: p.x * 0.5 + 0.5, y: -p.y * 0.5 + 0.5, visible: p.z < 1, shown: saturn.visible };
-      })(),
       lockCalls,
     }),
   };
