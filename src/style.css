@@ -1085,6 +1085,7 @@ body.touch-mode #radar {
     display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
     overflow: hidden; font-size: 11.5px; line-height: 1.5;
   }
+  .ship-lineage { font-size: 11px; line-height: 1.5; color: var(--or); margin-top: 4px; opacity: 0.85; }
 
   /* HUD：手机上统一套用触屏排布，消除左下/右下/底部三角重叠 */
   #panel-tl { top: max(10px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); min-width: 0; font-size: 12px; padding: 8px 10px; }

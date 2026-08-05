@@ -55,13 +55,17 @@ export function setupHangar(ctx: RuntimeContext, {
   const showShipDesc = (variant: typeof PLAYER_VARIANTS[number]) => {
     const stats = VARIANT_STATS[variant.id];
     get('ship-desc')!.textContent =
-      `${variant.desc} · 结构 ${stats.hp} · 护盾 ${stats.shield} · 速度 ${Math.round(stats.speed * 100)}% · 火力 ${Math.round(stats.dmg * 100)}%`;
+      `${variant.desc} · ${variant.series} · 结构 ${stats.hp} · 护盾 ${stats.shield} · 速度 ${Math.round(stats.speed * 100)}% · 火力 ${Math.round(stats.dmg * 100)}%`;
+    const lineEl = get('ship-lineage');
+    if (lineEl) lineEl.textContent = `谱系：${variant.lineage}`;
   };
 
   const showLockHint = (el: HTMLElement, threshold: number) => {
     const { remaining } = unlockProgress(threshold, getTotalScore());
     el.textContent =
       `未解锁 · 需累计 ${fmt(threshold)} 分（当前 ${fmt(getTotalScore())}，还差 ${fmt(remaining)}）`;
+    const lineEl = get('ship-lineage');
+    if (lineEl) lineEl.textContent = '';
   };
 
   const refresh = () => {

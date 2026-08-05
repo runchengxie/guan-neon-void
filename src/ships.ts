@@ -75,6 +75,9 @@ export interface PlayerVariant {
   id: string;
   name: string;
   desc: string;
+  // 原创系列名与谱系说明（虚构厂商「流光动力」，不借用任何现实产品名）。
+  series: string;
+  lineage: string;
   build: () => PlayerShipAssets;
   persona: Persona;
 }
@@ -280,6 +283,8 @@ export const PLAYER_VARIANTS: PlayerVariant[] = [
     id: 'interceptor',
     name: '疾风',
     desc: '均衡 · 多用途战机',
+    series: '流光·游隼系列',
+    lineage: '流光动力首款多用途战机，由游隼验证机改良，主打灵活全能。',
     build: buildInterceptor,
     persona: {
       captain: '林夜',
@@ -296,6 +301,8 @@ export const PLAYER_VARIANTS: PlayerVariant[] = [
     id: 'striker',
     name: '重锤',
     desc: '重装 · 强袭炮艇',
+    series: '流光·巨锤系列',
+    lineage: '流光动力重装线，沿用巨锤炮艇装甲框架，火力与承压并重。',
     build: buildStriker,
     persona: {
       captain: '雷瑾',
@@ -312,6 +319,8 @@ export const PLAYER_VARIANTS: PlayerVariant[] = [
     id: 'phantom',
     name: '幻影',
     desc: '高速 · 隐身轻锐',
+    series: '流光·夜枭系列',
+    lineage: '流光动力隐身轻锐，夜枭计划产物，以高速与低可探测见长。',
     build: buildPhantom,
     persona: {
       captain: '霜',
