@@ -31,7 +31,7 @@ export const TOUCH_BUTTON_OPACITY_MIN = 0.5;
 export const TOUCH_BUTTON_OPACITY_MAX = 1;
 export const TOUCH_BUTTON_OPACITY_DEFAULT = 1;
 
-export const QUALITY_LEVELS = ['high', 'low'];
+export const QUALITY_LEVELS = ['ultra', 'high', 'low'];
 
 export const THEME_LEVELS = ['dark', 'light'];
 export const THEME_DEFAULT = 'dark';
@@ -151,10 +151,15 @@ export function saveSettings(storage: KeyValueStore, settings: Settings): void {
 }
 
 // Renderer parameters for each quality level. Low quality caps pixel ratio at
-// 1, drops MSAA and disables bloom entirely.
+// 1, drops MSAA and disables bloom entirely. Ultra pushes pixel ratio and MSAA
+// further for high-end desktops; the extra scene spectacle (Saturn, enhanced
+// black hole) is gated separately on hardware in environment.ts.
 export function qualityProfile(quality: QualityLevel): { pixelRatioCap: number; msaaSamples: number; bloomEnabled: boolean } {
   if (quality === 'low') {
     return { pixelRatioCap: 1, msaaSamples: 0, bloomEnabled: false };
+  }
+  if (quality === 'ultra') {
+    return { pixelRatioCap: 2, msaaSamples: 8, bloomEnabled: true };
   }
   return { pixelRatioCap: 1.5, msaaSamples: 4, bloomEnabled: true };
 }

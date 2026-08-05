@@ -46,8 +46,12 @@ describe('defaultSettings', () => {
     });
   });
 
+  it('accepts the ultra tier as a first-class quality level', () => {
+    expect(defaultSettings('ultra').quality).toBe('ultra');
+  });
+
   it('falls back to high for unknown quality values', () => {
-    expect(defaultSettings('ultra' as any).quality).toBe('high');
+    expect(defaultSettings('extreme' as any).quality).toBe('high');
   });
 });
 
@@ -92,7 +96,8 @@ describe('normalizeSettings', () => {
         companionMode: COMPANION_MODE_DEFAULT,
       });
     expect(normalizeSettings(null)).toEqual(defaultSettings());
-    expect(normalizeSettings({ quality: 'ultra' }).quality).toBe('high');
+    expect(normalizeSettings({ quality: 'ultra' }).quality).toBe('ultra');
+    expect(normalizeSettings({ quality: 'extreme' }).quality).toBe('high');
     expect(normalizeSettings({ companionMode: 'repair' }).companionMode).toBe('repair');
     expect(normalizeSettings({ companionMode: 'unknown' }).companionMode).toBe('assault');
     expect(normalizeSettings({
@@ -169,5 +174,9 @@ describe('qualityProfile', () => {
 
   it('high quality keeps the original render pipeline', () => {
     expect(qualityProfile('high')).toEqual({ pixelRatioCap: 1.5, msaaSamples: 4, bloomEnabled: true });
+  });
+
+  it('ultra quality pushes pixel ratio and MSAA for the showcase tier', () => {
+    expect(qualityProfile('ultra')).toEqual({ pixelRatioCap: 2, msaaSamples: 8, bloomEnabled: true });
   });
 });

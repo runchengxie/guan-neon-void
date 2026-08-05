@@ -2,7 +2,7 @@
 // settings.js `defaultSettings` / `normalizeSettings`. Imported by modules
 // that read/writer persisted settings so theme/quality typos fail at build.
 
-export type QualityLevel = 'high' | 'low';
+export type QualityLevel = 'ultra' | 'high' | 'low';
 export type ThemeLevel = 'dark' | 'light';
 export type CompanionMode = 'assault' | 'repair' | 'salvage';
 export type TouchHand = 'right' | 'left';
