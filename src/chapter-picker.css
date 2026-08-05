@@ -143,10 +143,18 @@
   color: rgba(255, 180, 90, 0.85);
 }
 
-/* 仅桌面/宽屏显示预览，手机等窄屏保持紧凑 */
+/* 窄屏（竖屏手机）：默认只显示标题+简介，保持紧凑；
+   点按卡片使其聚焦（:focus-within）即展开预览与「进入」按钮，纯 CSS、无 JS。 */
 @media (max-width: 759px) {
-  .chapter-preview {
+  .chapter-preview,
+  .chapter-go {
     display: none;
+  }
+  .chapter-card:focus-within .chapter-preview {
+    display: flex;
+  }
+  .chapter-card:focus-within .chapter-go {
+    display: inline-block;
   }
 }
 

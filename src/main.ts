@@ -212,9 +212,11 @@ function buildChapterMap() {
   if (!map) return;
   map.innerHTML = '';
   for (const ch of CHAPTERS) {
-    const card = document.createElement('button');
+    // 卡片本体改为可聚焦的 div：窄屏下点按聚焦（:focus-within）即展开详情，
+    // 「进入」作为独立按钮承载开始游戏的点击，避免整卡点击与展开行为冲突。
+    const card = document.createElement('div');
     card.className = 'chapter-card';
-    card.type = 'button';
+    card.tabIndex = 0;
     card.innerHTML =
       `<span class="chapter-title">${ch.title}</span>` +
       `<span class="chapter-blurb">${ch.blurb}</span>` +
@@ -222,8 +224,12 @@ function buildChapterMap() {
         `<span class="chapter-waves">第 ${ch.startWave}–${ch.endWave} 波</span>` +
         `<span class="chapter-boss">BOSS · ${BOSS_KINDS[ch.bossKind]?.name ?? ''}</span>` +
       `</span>` +
-      `<span class="chapter-go">进入 ▸</span>`;
-    card.addEventListener('click', () => startGame(true, ch.startWave));
+      `<button type="button" class="chapter-go">进入 ▸</button>`;
+    const go = card.querySelector('.chapter-go') as HTMLButtonElement;
+    go.addEventListener('click', (event) => {
+      event.stopPropagation();
+      startGame(true, ch.startWave);
+    });
     map.appendChild(card);
   }
 }

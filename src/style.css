@@ -1491,6 +1491,10 @@ body.touch-mode #radar {
     linear-gradient(100deg, rgba(0, 246, 255, 0.24), rgba(0, 80, 112, 0.08) 72%),
     rgba(0, 20, 34, 0.82);
 }
+.chapter-card:focus-visible {
+  outline: 2px solid rgba(0, 246, 255, 0.8);
+  outline-offset: 2px;
+}
 .chapter-title {
   font-size: 14px;
   letter-spacing: 0.18em;
@@ -1506,6 +1510,12 @@ body.touch-mode #radar {
   font-size: 11px;
   letter-spacing: 0.12em;
   color: rgba(0, 246, 255, 0.7);
+  /* 现在是真正的 <button>，去掉默认按钮外观，保留文字链样式 */
+  background: none;
+  border: none;
+  padding: 2px 0;
+  font-family: inherit;
+  cursor: pointer;
 }
 .menu-footer {
   width: min(1180px, 92vw);
