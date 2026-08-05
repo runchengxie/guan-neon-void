@@ -88,7 +88,7 @@ npm run check:all
 
 - `npm run check`（Biome 检查、Vitest、生产构建）
 - `npm run lint:complexity`（oxlint 函数级复杂度检查，错误级阻断）
-- `npm run test:e2e:smoke`（仅 `@smoke` 标记的快而稳浏览器用例）
+- `npm run test:e2e:smoke`（仅 `@smoke` 标记的快而稳浏览器用例；以 `CI=1` 运行，即单 worker 串行执行并允许一次重试，避免多浏览器并行抢占内存导致超时误报）
 
 涉及画面、输入、音频、自动测试或玩法节奏的改动，提交前也要跑 `npm run test:e2e` 完成手工回归清单。
 
