@@ -33,6 +33,9 @@ const REPAIR_HULL = 10;
 const REPAIR_SHIELD_REGEN = 10;
 const REPAIR_HULL_REGEN = 3;
 const REPAIR_REGEN_DELAY = 2.4;
+// 脱离战斗后的额外加速回复：在基础速率之上叠加（基础始终生效，脱离交火再提速）
+const REPAIR_SHIELD_REGEN_BONUS = 10;
+const REPAIR_HULL_REGEN_BONUS = 3;
 const MODE_TRANSITION_DURATION = 0.72;
 const MODE_TRANSITION_OUT = 0.28;
 
@@ -352,19 +355,32 @@ export class Companion {
       this._syncBars();
     }
     const player = this.ctx.player;
-    const regenReady = time - player.lastHit > REPAIR_REGEN_DELAY;
-    if (regenReady && player.shield < player.maxShield) {
+    // 基础修复：始终生效，即便在交火中受到伤害也不会被打断（底层恒定速率）
+    if (player.shield < player.maxShield) {
       player.shield = clamp(
         player.shield + REPAIR_SHIELD_REGEN * this.repairMul * dt,
         0,
         player.maxShield,
       );
     }
-    // 结构(血量)持续回复：与护盾共用同一道受击延迟门槛，脱离交火后稳定回血
-    if (regenReady && player.hp < player.maxHp) {
+    if (player.hp < player.maxHp) {
       player.hp = clamp(player.hp + REPAIR_HULL_REGEN * this.repairMul * dt, 0, player.maxHp);
     }
-    const needsAura = regenReady && (player.shield < player.maxShield || player.hp < player.maxHp);
+    // 脱离战斗加成：一段时间未受击后，在基础速率之上再叠加一层更快的回复
+    const outOfCombat = time - player.lastHit > REPAIR_REGEN_DELAY;
+    if (outOfCombat) {
+      if (player.shield < player.maxShield) {
+        player.shield = clamp(
+          player.shield + REPAIR_SHIELD_REGEN_BONUS * this.repairMul * dt,
+          0,
+          player.maxShield,
+        );
+      }
+      if (player.hp < player.maxHp) {
+        player.hp = clamp(player.hp + REPAIR_HULL_REGEN_BONUS * this.repairMul * dt, 0, player.maxHp);
+      }
+    }
+    const needsAura = player.shield < player.maxShield || player.hp < player.maxHp;
     this.repairAura.update(dt, time, player.pos, needsAura);
     if (this.repairT > 0) return;
     const shieldNeed = player.maxShield > 0 && player.shield < player.maxShield * 0.62;
