@@ -463,6 +463,21 @@ canvas.game { display: block; position: fixed; inset: 0; }
 .story-actions { display: flex; gap: 12px; width: 100%; justify-content: flex-end; margin-top: 4px; }
 .story-actions .neon-btn { align-self: auto; }
 
+/* 键盘 fallback 提示：键帽样式；触屏模式下不需要，隐藏 */
+.story-actions .neon-btn kbd {
+  margin-left: 6px;
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 0.72em;
+  line-height: 1;
+  padding: 2px 5px;
+  border-radius: 5px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.07);
+  color: inherit;
+  opacity: 0.85;
+}
+body.touch-mode .story-actions .neon-btn kbd { display: none; }
+
 /* hangar: ship & skin selection */
 #hangar { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: -6px 0 4px; }
 .sel-label { font-size: 13px; letter-spacing: 6px; color: rgba(190, 235, 255, 0.55); }
