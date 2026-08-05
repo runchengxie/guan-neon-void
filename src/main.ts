@@ -42,7 +42,7 @@ import {
   THEME_DEFAULT,
   THEME_LEVELS,
 } from './settings';
-import { PLAYER_VARIANTS, SKINS } from './ships.js';
+import { BOSS_KINDS, PLAYER_VARIANTS, SKINS } from './ships.js';
 import { setupStory } from './story.js';
 import { TouchControls } from './touch-controls.js';
 import type { PlayerWeapon } from './types/entities';
@@ -218,6 +218,10 @@ function buildChapterMap() {
     card.innerHTML =
       `<span class="chapter-title">${ch.title}</span>` +
       `<span class="chapter-blurb">${ch.blurb}</span>` +
+      `<span class="chapter-preview">` +
+        `<span class="chapter-waves">第 ${ch.startWave}–${ch.endWave} 波</span>` +
+        `<span class="chapter-boss">BOSS · ${BOSS_KINDS[ch.bossKind]?.name ?? ''}</span>` +
+      `</span>` +
       `<span class="chapter-go">进入 ▸</span>`;
     card.addEventListener('click', () => startGame(true, ch.startWave));
     map.appendChild(card);
