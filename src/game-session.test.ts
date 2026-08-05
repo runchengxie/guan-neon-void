@@ -50,6 +50,14 @@ describe('GameSession', () => {
     expect(ctx.input.lock).toHaveBeenCalledOnce();
   });
 
+  it('forwards the chosen start wave to the wave runner', () => {
+    const { ctx, storage } = createFixture();
+    const game = new GameSession(ctx as any, { storage: storage as any });
+    game.start(6);
+    expect(ctx.enemies.startWaves).toHaveBeenCalledOnce();
+    expect(ctx.enemies.startWaves).toHaveBeenCalledWith(6);
+  });
+
   it('applies combo scoring and player kill effects', () => {
     const { ctx, storage } = createFixture();
     const game = new GameSession(ctx as any, { storage: storage as any });
