@@ -9,6 +9,8 @@ export interface ChapterDef {
   endWave: number;
   bossKind: number;
   blurb: string;
+  // 防御层代号：每章一条原创神话代号（山海经公共词，非任何现实产品名），用于母舰机库与枢纽屏。
+  code: string;
   isFinal?: boolean;
 }
 
@@ -20,6 +22,7 @@ export const CHAPTERS: ChapterDef[] = [
     endWave: 5,
     bossKind: 0,
     blurb: '边境航标一夜全灭，先弄清六位首领守在这里的原因。',
+    code: '烛龙',
   },
   {
     id: 'ch2',
@@ -28,6 +31,7 @@ export const CHAPTERS: ChapterDef[] = [
     endWave: 10,
     bossKind: 1,
     blurb: '线索指向土星环背面，第二位首领正在那里绕圈巡航。',
+    code: '毕方',
   },
   {
     id: 'ch3',
@@ -36,6 +40,7 @@ export const CHAPTERS: ChapterDef[] = [
     endWave: 15,
     bossKind: 2,
     blurb: '星丝缠着失踪的运输舱，斑鸠似乎一直在守着它们。',
+    code: '陵鱼',
   },
   {
     id: 'ch4',
@@ -44,6 +49,7 @@ export const CHAPTERS: ChapterDef[] = [
     endWave: 20,
     bossKind: 3,
     blurb: '母巢开始收拢星丝，最后一盏航标就在事件视界外侧。',
+    code: '当康',
   },
   {
     id: 'ch5',
@@ -52,6 +58,7 @@ export const CHAPTERS: ChapterDef[] = [
     endWave: 25,
     bossKind: 4,
     blurb: '公共频道里有人复读导航口令，声音很好听，可惜是只鹦鹉。',
+    code: '陆吾',
   },
   {
     id: 'ch6',
@@ -61,6 +68,7 @@ export const CHAPTERS: ChapterDef[] = [
     bossKind: 5,
     isFinal: true,
     blurb: '六枚坐标拼好了，烈鬃战马守在事件视界前，母巢就在另一侧。',
+    code: '帝江',
   },
 ];
 

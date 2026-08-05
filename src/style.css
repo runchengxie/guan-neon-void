@@ -233,6 +233,7 @@ canvas.game { display: block; position: fixed; inset: 0; }
 /* upgrade screen */
 .up-title { text-shadow: 0 0 18px var(--cy), 0 0 50px var(--cy) !important; }
 .up-sub { font-size: 15px; letter-spacing: 4px; color: rgba(190, 235, 255, 0.7); margin-top: -8px; }
+.up-chapter { font-size: 14px; letter-spacing: 3px; color: var(--or); margin-top: 8px; text-shadow: 0 0 12px var(--or); }
 #upgrade-cards { display: flex; gap: 22px; margin-top: 14px; }
 .up-card {
   pointer-events: auto; cursor: pointer;
