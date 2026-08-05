@@ -1607,83 +1607,107 @@ body.touch-mode #radar {
   .menu-footer { gap: 12px; padding-top: 6px; }
 }
 
-/* 横屏手机继续采用左右双舱布局。内容紧凑后中间甲板可滚动，底部选项固定贴底，
- * 不再因固定高度挤压导致与菜单下半部分（挑战模式、涂装）重叠。 */
-@media (max-width: 900px) and (orientation: landscape) {
+/* 横屏手机主菜单一屏适配。
+ * 触发条件按高度判定（横屏 + 高度 ≤ 470px），而不是按宽度：iPhone 15 的
+ * 逻辑视口宽 932px、iPhone 16 Pro Max 宽 956px，都超出了旧的
+ * max-width: 900px 档位而落到桌面低高度布局（deck min-height 380px + 大间距），
+ * 导致菜单必须滚动才能看到底部选项。按高度判定可同时覆盖各代 iPhone 与
+ * 安卓手机横屏，又不会误伤 iPad（横屏高度 ≥ 744px）。内容整体收进一屏，
+ * 用 safe center 居中，避开移动端浏览器地址栏占用的上下空间。 */
+@media (max-width: 1000px) and (orientation: landscape) and (max-height: 470px) {
   #menu {
-    justify-content: flex-start;
-    gap: 5px;
+    justify-content: safe center;
+    gap: 4px;
     overflow-y: auto;
-    padding: max(6px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right))
-      max(6px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+    padding: max(4px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right))
+      max(4px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
   }
   .menu-header {
     width: 100%;
-    min-height: 26px;
+    min-height: 22px;
     align-items: center;
   }
   .title-kicker, #menu .subtitle, #menu-hi { display: none; }
-  #menu .title-wrap h1 { font-size: clamp(27px, 5.5vw, 38px); line-height: 0.86; }
+  #menu .title-wrap h1 { font-size: clamp(24px, 4.2vw, 32px); line-height: 0.9; }
   .menu-deck {
     width: 100%;
-    flex: 1 1 auto;
+    flex: 0 1 auto;
     min-height: 0;
     height: auto;
-    overflow-y: auto;
+    overflow: visible;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     align-items: stretch;
-    gap: 9px;
+    gap: 8px;
   }
   .menu-card {
     width: auto;
     height: 100%;
-    padding: 9px 11px;
+    padding: 8px 10px;
     overflow: hidden;
   }
   .menu-card-head {
     gap: 8px;
-    margin-bottom: 6px;
-    padding-bottom: 5px;
+    margin-bottom: 5px;
+    padding-bottom: 4px;
   }
-  .menu-card-head > span { width: 26px; height: 26px; font-size: 10px; }
-  .menu-card-head b { font-size: 13px; letter-spacing: 3px; }
+  .menu-card-head > span { width: 24px; height: 24px; font-size: 10px; }
+  .menu-card-head b { font-size: 12px; letter-spacing: 3px; }
   .menu-card-head small { display: none; }
-  #hangar { gap: 4px; }
-  .hangar-card .sel-label { font-size: 9px; }
-  .ship-btn { padding: 5px 10px; font-size: 11px; }
-  .skin-btn { width: 30px; height: 30px; }
-  .hangar-card .sel-desc, .hangar-card .unlock-hint {
-    min-height: 13px;
-    font-size: 9px;
-    line-height: 1.3;
+
+  /* 机库：机体/涂装各占一行，描述只保留机体一行（溢出省略） */
+  #hangar { gap: 3px; }
+  .hangar-card .sel-label { font-size: 8px; letter-spacing: 3px; padding-left: 10px; }
+  .hangar-card .sel-row { flex-wrap: nowrap; gap: 5px; }
+  .ship-btn { flex: 1 1 0; min-width: 0; padding: 4px 5px; font-size: 10px; letter-spacing: 1px; }
+  .skin-btn { width: 22px; height: 22px; }
+  .hangar-card .sel-desc {
+    min-height: 11px;
+    margin-top: 0;
+    font-size: 8px;
+    line-height: 1.25;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
+  .hangar-card #skin-desc, .hangar-card .unlock-hint { display: none; }
+
   .mission-copy { display: none; }
+  /* 两个启动按钮并排，进一步压缩一屏高度 */
   #menu-start {
     display: grid;
-    grid-template-columns: 1fr;
+    grid-template-columns: 1fr 1fr;
     gap: 6px;
   }
-  #menu-start .mode-launch { min-height: 52px; padding: 7px 11px; }
+  #menu-start .mode-launch { min-height: 46px; padding: 6px 10px; }
   #menu-start .mode-launch > span { font-size: 7px; }
-  #menu-start .mode-launch > strong { margin-top: 3px; font-size: 14px; }
+  #menu-start .mode-launch > strong { margin-top: 2px; font-size: 13px; letter-spacing: 0.16em; }
   #menu-start .mode-launch > small { display: none; }
-  #menu-links { margin-top: 6px; }
-  #menu-links .neon-btn.ghost { padding: 5px 10px; font-size: 10px; }
+
+  /* 章节跳转压缩成单行条（chapter-picker.css 在 style.css 之后加载，
+   * 需要 #menu 前缀提升特异性才能覆盖默认 58px 高 summary） */
+  #menu .chapter-picker { margin-top: 6px; }
+  #menu .chapter-picker-summary { min-height: 30px; padding: 5px 10px; gap: 8px; }
+  #menu .chapter-picker-copy strong { font-size: 11px; letter-spacing: 0.12em; }
+  #menu .chapter-picker-copy small { display: none; }
+  #menu .chapter-picker-count { padding: 2px 6px; font-size: 9px; }
+
+  #menu-links { margin-top: 4px; }
+  #menu-links .neon-btn.ghost { padding: 4px 8px; font-size: 10px; }
   .menu-footer {
     width: 100%;
-    min-height: 27px;
+    min-height: 24px;
     flex-direction: row;
     justify-content: center;
     gap: 8px;
     padding-top: 0;
     border-top: 0;
   }
-  #menu-options { justify-content: center; flex-wrap: nowrap; gap: 12px; }
-  #menu-options .opt-row { gap: 6px; }
-  #menu-options .opt-label { font-size: 9px; }
+  #menu-options { justify-content: center; flex-wrap: nowrap; gap: 10px; }
+  #menu-options .opt-row { gap: 5px; }
+  #menu-options .opt-label { font-size: 9px; letter-spacing: 1px; }
   #menu-options .seg-slider .mode-btn,
   #menu-options .seg-slider .theme-btn {
-    min-width: 48px;
+    min-width: 44px;
     padding: 4px 0;
     font-size: 10px;
   }
