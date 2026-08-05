@@ -38,6 +38,7 @@ function makeCtx() {
       vel: new THREE.Vector3(),
       dead: false,
       takeDamage: fn(),
+      addStrikeCharge: fn(),
     },
     hud: {
       setWave: fn(), banner: fn(), showBoss: fn(), hideBoss: fn(), bossHp: fn(),
