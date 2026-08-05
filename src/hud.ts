@@ -68,6 +68,7 @@ export class HUD {
       menu: $('menu'), pause: $('pause'), gameover: $('gameover'), upgrade: $('upgrade'),
       settings: $('settings'), leaderboard: $('leaderboard'), wishpool: $('wishpool'),
       story: $('story'), chapter: $('chapter-select'),
+      hub: $('hub'),
       comm: $('comm'),
       commAvatar: $('comm-avatar'),
       commName: $('comm-name'),
@@ -299,7 +300,7 @@ export class HUD {
 
   /* ---------------- screens ---------------- */
   showScreen(name: string): void {
-    for (const s of ['menu', 'pause', 'gameover', 'upgrade', 'settings', 'leaderboard', 'wishpool', 'story', 'chapter']) {
+    for (const s of ['menu', 'pause', 'gameover', 'upgrade', 'settings', 'leaderboard', 'wishpool', 'story', 'chapter', 'hub']) {
       this.el[s].classList.toggle('hidden', s !== name);
     }
     this.current = name;

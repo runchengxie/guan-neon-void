@@ -380,6 +380,7 @@ export class EnemyManager {
     this.ctx.hud.banner('旗舰击破', `+${b.score * b.level}`, 2.6);
     this.audio.setIntensity(1);
     this.game.pendingUpgrade = true;
+    this.game.hubShown = false;
     this.ctx.player.addStrikeCharge(40);
     for (let i = 0; i < 4; i++) {
       _v.copy(b.pos).addScaledVector(_v2.randomDirection(), rand(6, 22));

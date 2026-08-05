@@ -212,6 +212,10 @@ $('btn-rewatch')?.addEventListener('click', () => {
     story.playPrologue(true, () => {}, { toMenu: true });
   }
 });
+$('btn-hub-continue')?.addEventListener('click', () => {
+  // 继续后回到战斗循环，主循环会接着弹出升级（pendingUpgrade 仍为真）。
+  game.state = 'playing';
+});
 $('btn-retry')!.addEventListener('click', () => { ctx.audio.resume(); game.start(); });
 
 // 章节地图：动态生成卡片，点选即从该章起始波次开局（仅剧情模式）。
@@ -717,6 +721,21 @@ renderer.setAnimationLoop(() => {
     }
     ctx.dt = dt;
     if (game.pendingUpgrade && state === 'playing' && ctx.enemies.state === 'intermission') {
+      const w = ctx.enemies.wave;
+      // 每章清完 Boss 后先回母舰机库（终章前的最后一波 30 走结局，不弹枢纽）。
+      if (w % 5 === 0 && w < 30 && !game.hubShown) {
+        game.hubShown = true;
+        game.state = 'hub';
+        ctx.hud.showScreen('hub');
+        const idx = CHAPTERS.findIndex((c) => w >= c.startWave && w <= c.endWave);
+        const cur = CHAPTERS[idx];
+        const next = CHAPTERS[idx + 1];
+        const clearedEl = document.getElementById('hub-cleared');
+        const nextEl = document.getElementById('hub-next');
+        if (clearedEl) clearedEl.textContent = cur ? `第${idx + 1}防区 · 代号「${cur.code}」已肃清` : '';
+        if (nextEl) nextEl.textContent = next ? `下一防区代号「${next.code}」 · 母舰补给已就位` : '';
+        return;
+      }
       game.pendingUpgrade = false;
       const canCompanion = !!(ctx.companion && story?.enabled);
       if (canCompanion && upgradeToggle) {
