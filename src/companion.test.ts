@@ -129,13 +129,14 @@ describe('Companion support roles', () => {
     ctx.player.lastHit = 0.8;
     w.repairT = 0;
     w.update(0.1, 0.9);
-    expect(ctx.player.hp).toBe(50);
-    expect(ctx.player.shield).toBe(48);
+    // 最近受击（仍在交火）：基础修复照常生效（护盾+1/结构+0.3），再叠加 38s 脉冲
+    expect(ctx.player.hp).toBe(50.3);
+    expect(ctx.player.shield).toBe(49);
     expect(w.repairT).toBeGreaterThan(30);
     expect(ctx.game.onCompanionEvent).toHaveBeenCalledWith('repair');
   });
 
-  it('repair mode accelerates shield recovery after the hit delay', () => {
+  it('repair mode adds out-of-combat bonus on top of base regen', () => {
     const ctx = makeCtx();
     const w = new Companion(ctx);
     w.spawn();
@@ -145,7 +146,8 @@ describe('Companion support roles', () => {
     ctx.player.lastHit = 0;
     w.repairT = 20;
     w.update(1, 4);
-    expect(ctx.player.shield).toBe(60);
+    // 脱离战斗：基础(10/s) + 加成(10/s) = 20/s，dt=1 → 护盾 50→70
+    expect(ctx.player.shield).toBe(70);
     expect(w.repairAura.group.visible).toBe(true);
   });
 
