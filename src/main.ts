@@ -208,7 +208,7 @@ $('btn-retry')!.addEventListener('click', () => { ctx.audio.resume(); game.start
 
 // 章节地图：动态生成卡片，点选即从该章起始波次开局（仅剧情模式）。
 function buildChapterMap() {
-  const map = $('chapter-map');
+  const map = $('chapter-grid');
   if (!map) return;
   map.innerHTML = '';
   for (const ch of CHAPTERS) {
@@ -225,6 +225,8 @@ function buildChapterMap() {
 }
 buildChapterMap();
 
+$('btn-chapter-select')!.addEventListener('click', () => ctx.hud.showScreen('chapter'));
+$('btn-chapter-back')!.addEventListener('click', () => ctx.hud.showScreen('menu'));
 $('btn-menu')!.addEventListener('click', () => game.toMenu());
 $('btn-quit')!.addEventListener('click', () => game.toMenu());
 $('btn-resume')!.addEventListener('click', () => {

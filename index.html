@@ -127,19 +127,13 @@
           <small>纯粹空战 · 冲击排行榜</small>
         </button>
       </div>
-      <details class="chapter-picker">
-        <summary class="chapter-picker-summary">
-          <span class="chapter-picker-copy">
-            <strong>章节跳转</strong>
-            <small>已完成序章？从指定章节继续调查</small>
-          </span>
-          <span class="chapter-picker-meta">
-            <span class="chapter-picker-count">6 章</span>
-            <span class="chapter-picker-chevron" aria-hidden="true"></span>
-          </span>
-        </summary>
-        <div id="chapter-map" class="chapter-map"></div>
-      </details>
+      <button id="btn-chapter-select" class="neon-btn ghost chapter-jump-btn" type="button">
+        <span class="chapter-picker-copy">
+          <strong>章节跳转</strong>
+          <small>已完成序章？从指定章节继续调查</small>
+        </span>
+        <span class="chapter-picker-count">6 章</span>
+      </button>
       <div id="menu-links">
         <button id="btn-settings" class="neon-btn ghost">设 置</button>
         <button id="btn-leaderboard" class="neon-btn ghost">排行榜</button>
@@ -181,6 +175,14 @@
       </div>
     </details>
   </footer>
+</div>
+
+<div id="chapter-select" class="screen hidden">
+  <div class="chapter-select-head">
+    <h2 class="alt-title">· 章 节 选 择 ·</h2>
+    <button id="btn-chapter-back" class="neon-btn ghost" type="button">返回主菜单</button>
+  </div>
+  <div id="chapter-grid" class="chapter-grid"></div>
 </div>
 
 <div id="upgrade" class="screen hidden">

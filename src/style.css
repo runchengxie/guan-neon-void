@@ -1465,14 +1465,7 @@ body.touch-mode #radar {
 }
 #menu-links { margin-top: 14px; }
 
-/* 章节地图：动态生成的章节卡片网格，沿用霓虹视觉语言 */
-.chapter-map {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 10px;
-  width: 100%;
-  margin-top: 14px;
-}
+/* 章节卡片基础样式（全屏章节选择界面复用，见 chapter-picker.css） */
 .chapter-card {
   display: flex;
   flex-direction: column;
@@ -1511,9 +1504,6 @@ body.touch-mode #radar {
   font-size: 11px;
   letter-spacing: 0.12em;
   color: rgba(0, 246, 255, 0.7);
-}
-@media (max-width: 720px) {
-  .chapter-map { grid-template-columns: 1fr; }
 }
 .menu-footer {
   width: min(1180px, 92vw);
@@ -1682,14 +1672,6 @@ body.touch-mode #radar {
   #menu-start .mode-launch > span { font-size: 7px; }
   #menu-start .mode-launch > strong { margin-top: 2px; font-size: 13px; letter-spacing: 0.16em; }
   #menu-start .mode-launch > small { display: none; }
-
-  /* 章节跳转压缩成单行条（chapter-picker.css 在 style.css 之后加载，
-   * 需要 #menu 前缀提升特异性才能覆盖默认 58px 高 summary） */
-  #menu .chapter-picker { margin-top: 6px; }
-  #menu .chapter-picker-summary { min-height: 30px; padding: 5px 10px; gap: 8px; }
-  #menu .chapter-picker-copy strong { font-size: 11px; letter-spacing: 0.12em; }
-  #menu .chapter-picker-copy small { display: none; }
-  #menu .chapter-picker-count { padding: 2px 6px; font-size: 9px; }
 
   #menu-links { margin-top: 4px; }
   #menu-links .neon-btn.ghost { padding: 4px 8px; font-size: 10px; }
