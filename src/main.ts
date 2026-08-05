@@ -143,8 +143,8 @@ ctx.story = story;
 // We hook start/toMenu so the companion follows the run lifecycle and resets
 // cleanly back to the menu. Non-story runs never spawn it.
 const _origStart = game.start.bind(game);
-game.start = () => {
-  _origStart();
+game.start = (startWave) => {
+  _origStart(startWave);
   if (ctx.companion && story?.enabled) ctx.companion.spawn();
 };
 const _origToMenu = game.toMenu.bind(game);
@@ -655,6 +655,7 @@ if (runtime.e2e) {
       quickMissileHeld: ctx.input.btn(2),
       aiSelectorOpen: touch.gameplayTimeScale < 1,
       aiPickerOpen: deskAI.gameplayTimeScale < 1,
+      enemyWave: ctx.enemies.wave,
       upgradeVisible: !ctx.hud.el.upgrade.classList.contains('hidden'),
       // Projected screen position (UV) of the black hole so visual e2e checks
       // know where to sample the accretion disk. Null outside a built scene.
