@@ -23,6 +23,8 @@ export class GameSession {
   dieT: number;
   pendingResume: boolean;
   pendingUpgrade: boolean;
+  // 每章之间「返回母舰」枢纽屏是否已在本章边界展示过（避免重复弹出）。
+  hubShown: boolean;
 
   constructor(ctx: RuntimeContext, {
     storage = globalThis.localStorage,
@@ -61,6 +63,7 @@ export class GameSession {
     this.dieT = 0;
     this.pendingResume = false;
     this.pendingUpgrade = false;
+    this.hubShown = false;
   }
 
   addScore(amount: number) {
@@ -90,6 +93,7 @@ export class GameSession {
     this.combo = 0;
     this.comboT = 0;
     this.pendingUpgrade = false;
+    this.hubShown = false;
     const { fx, proj, enemies, player, env, hud, audio, input } = this.ctx;
     fx.reset();
     proj.reset();
