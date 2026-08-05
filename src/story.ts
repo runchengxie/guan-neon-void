@@ -251,6 +251,7 @@ export function setupStory(
     returnState = state || 'playing';
     game.state = 'story';
     ctx.hud.showScreen('story');
+    attachStoryKeys();
     const first = queue.shift();
     if (first) render(el, first);
     clearTimeout(autoT);
@@ -264,6 +265,7 @@ export function setupStory(
       if (next) render(el, next);
       return;
     }
+    detachStoryKeys();
     ctx.hud.showScreen(returnScreen);
     game.state = returnState;
     const cb = onClose;
@@ -283,6 +285,30 @@ export function setupStory(
   el.root?.addEventListener('click', (e: MouseEvent) => {
     if (e.target === el.root) advance();
   });
+
+  // 键盘 fallback：桌面端指针被 game 捕获（指针锁定）时鼠标点击不便，
+  // 用 Enter / Space 推进「继续」、Esc 直接「跳过」。监听仅在对话开启期间挂载，
+  // 关闭即移除，避免污染其它状态；并镜像升级界面：开启时解锁指针、关闭时重新锁定。
+  function onStoryKey(e: KeyboardEvent): void {
+    if (game.state !== 'story') return;
+    if (e.code === 'Enter' || e.code === 'Space') {
+      e.preventDefault();
+      advance();
+    } else if (e.code === 'Escape') {
+      e.preventDefault();
+      skip();
+    }
+  }
+  function attachStoryKeys(): void {
+    if (typeof window === 'undefined') return;
+    if (game.shouldLockPointer()) ctx.input.unlock();
+    window.addEventListener('keydown', onStoryKey);
+  }
+  function detachStoryKeys(): void {
+    if (typeof window === 'undefined') return;
+    window.removeEventListener('keydown', onStoryKey);
+    if (game.shouldLockPointer()) ctx.input.lock();
+  }
 
   // 序章：默认仅首次启动播放，看完或跳过都记到 localStorage，之后直接进战斗。
   // fromStart 为真时（从第一章开局）忽略已看标记，每次都重播；跳章（startWave>1）
