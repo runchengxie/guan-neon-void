@@ -282,84 +282,97 @@
 <div id="settings" class="screen hidden">
   <h2 class="alt-title">· 设 置 ·</h2>
   <div class="settings-body">
-    <div class="setting-row">
-      <label>操作模式</label>
-      <div id="mode-sel-settings" class="seg-slider">
-        <button class="mode-btn" data-mode="desktop" type="button">键鼠</button>
-        <button class="mode-btn" data-mode="touch" type="button">触屏</button>
-        <span class="mode-thumb" aria-hidden="true"></span>
+    <div class="settings-tabs" role="tablist" aria-label="设置分组">
+      <button class="settings-tab active" data-tab="input" type="button" role="tab" aria-selected="true">输入</button>
+      <button class="settings-tab" data-tab="display" type="button" role="tab" aria-selected="false">显示</button>
+      <button class="settings-tab" data-tab="scene" type="button" role="tab" aria-selected="false">场景</button>
+      <button class="settings-tab" data-tab="companion" type="button" role="tab" aria-selected="false">僚机</button>
+    </div>
+    <div class="settings-panel" data-panel="input" role="tabpanel">
+      <div class="setting-row">
+        <label>操作模式</label>
+        <div id="mode-sel-settings" class="seg-slider">
+          <button class="mode-btn" data-mode="desktop" type="button">键鼠</button>
+          <button class="mode-btn" data-mode="touch" type="button">触屏</button>
+          <span class="mode-thumb" aria-hidden="true"></span>
+        </div>
+      </div>
+      <div class="setting-row">
+        <label for="set-sens">触屏灵敏度</label>
+        <input id="set-sens" type="range" min="0.5" max="2" step="0.05" value="1" />
+        <b id="set-sens-val">1.0x</b>
+      </div>
+      <div class="setting-row">
+        <label>常驻开火（触屏）</label>
+        <button id="set-fire" class="toggle-btn" type="button">关</button>
+      </div>
+      <div class="setting-row">
+        <label>触控布局</label>
+        <div class="seg touch-hand-seg">
+          <button class="touch-hand-btn" data-touch-hand="right" type="button">右手技能</button>
+          <button class="touch-hand-btn" data-touch-hand="left" type="button">左手技能</button>
+        </div>
+      </div>
+      <div class="setting-row">
+        <label for="set-touch-size">按钮尺寸</label>
+        <input id="set-touch-size" class="setting-range" type="range" min="0.85" max="1.15" step="0.05" value="1" />
+        <b id="set-touch-size-val">100%</b>
+      </div>
+      <div class="setting-row">
+        <label for="set-touch-opacity">控件透明度</label>
+        <input id="set-touch-opacity" class="setting-range" type="range" min="0.5" max="1" step="0.05" value="1" />
+        <b id="set-touch-opacity-val">100%</b>
       </div>
     </div>
-    <div class="setting-row">
-      <label for="set-sens">触屏灵敏度</label>
-      <input id="set-sens" type="range" min="0.5" max="2" step="0.05" value="1" />
-      <b id="set-sens-val">1.0x</b>
-    </div>
-    <div class="setting-row">
-      <label>常驻开火（触屏）</label>
-      <button id="set-fire" class="toggle-btn" type="button">关</button>
-    </div>
-    <div class="setting-row">
-      <label>触控布局</label>
-      <div class="seg touch-hand-seg">
-        <button class="touch-hand-btn" data-touch-hand="right" type="button">右手技能</button>
-        <button class="touch-hand-btn" data-touch-hand="left" type="button">左手技能</button>
+    <div class="settings-panel hidden" data-panel="display" role="tabpanel">
+      <div class="setting-row">
+        <label>画质</label>
+        <div class="seg">
+          <button class="seg-btn" data-quality="ultra" type="button">极高</button>
+          <button class="seg-btn" data-quality="high" type="button">高</button>
+          <button class="seg-btn" data-quality="low" type="button">低</button>
+        </div>
+      </div>
+      <div class="setting-row">
+        <label for="set-bloom">泛光</label>
+        <button id="set-bloom" class="toggle-btn effect-toggle" type="button">开</button>
+      </div>
+      <div class="setting-row">
+        <label for="set-sun-glare">太阳眩光（暗色）</label>
+        <button id="set-sun-glare" class="toggle-btn effect-toggle" type="button">开</button>
+      </div>
+      <div class="setting-row effect-intensity" id="row-sun-glare-int">
+        <label for="set-sun-glare-int">眩光强度</label>
+        <input id="set-sun-glare-int" class="setting-range" type="range" min="0" max="1" step="0.05" value="0.5" />
+        <b id="set-sun-glare-int-val">50%</b>
       </div>
     </div>
-    <div class="setting-row">
-      <label for="set-touch-size">按钮尺寸</label>
-      <input id="set-touch-size" class="setting-range" type="range" min="0.85" max="1.15" step="0.05" value="1" />
-      <b id="set-touch-size-val">100%</b>
-    </div>
-    <div class="setting-row">
-      <label for="set-touch-opacity">控件透明度</label>
-      <input id="set-touch-opacity" class="setting-range" type="range" min="0.5" max="1" step="0.05" value="1" />
-      <b id="set-touch-opacity-val">100%</b>
-    </div>
-    <div class="setting-row">
-      <label>画质</label>
-      <div class="seg">
-        <button class="seg-btn" data-quality="ultra" type="button">极高</button>
-        <button class="seg-btn" data-quality="high" type="button">高</button>
-        <button class="seg-btn" data-quality="low" type="button">低</button>
+    <div class="settings-panel hidden" data-panel="scene" role="tabpanel">
+      <div class="setting-row">
+        <label for="set-saturn">土星受光面</label>
+        <button id="set-saturn" class="toggle-btn effect-toggle" type="button">关</button>
+      </div>
+      <div class="setting-row">
+        <label for="set-jet">黑洞喷流</label>
+        <button id="set-jet" class="toggle-btn effect-toggle" type="button">开</button>
+      </div>
+      <div class="setting-row effect-intensity" id="row-jet-int">
+        <label for="set-jet-int">喷流强度</label>
+        <input id="set-jet-int" class="setting-range" min="0" max="1" step="0.05" value="1" />
+        <b id="set-jet-int-val">100%</b>
       </div>
     </div>
-    <div class="setting-group-title">视觉效果</div>
-    <div class="setting-row">
-      <label for="set-sun-glare">太阳眩光（暗色）</label>
-      <button id="set-sun-glare" class="toggle-btn effect-toggle" type="button">开</button>
-    </div>
-    <div class="setting-row effect-intensity" id="row-sun-glare-int">
-      <label for="set-sun-glare-int">眩光强度</label>
-      <input id="set-sun-glare-int" class="setting-range" type="range" min="0" max="1" step="0.05" value="0.5" />
-      <b id="set-sun-glare-int-val">50%</b>
-    </div>
-    <div class="setting-row">
-      <label for="set-saturn">土星受光面</label>
-      <button id="set-saturn" class="toggle-btn effect-toggle" type="button">关</button>
-    </div>
-    <div class="setting-row">
-      <label for="set-jet">黑洞喷流</label>
-      <button id="set-jet" class="toggle-btn effect-toggle" type="button">开</button>
-    </div>
-    <div class="setting-row effect-intensity" id="row-jet-int">
-      <label for="set-jet-int">喷流强度</label>
-      <input id="set-jet-int" class="setting-range" min="0" max="1" step="0.05" value="1" />
-      <b id="set-jet-int-val">100%</b>
-    </div>
-    <div class="setting-row">
-      <label for="set-bloom">泛光</label>
-      <button id="set-bloom" class="toggle-btn effect-toggle" type="button">开</button>
-    </div>
-    <div class="setting-row">
-      <label id="companion-concept-label">XINGYU 预设</label>
-      <div class="seg companion-mode-seg">
-        <button class="companion-mode-btn" data-companion-mode="assault" type="button">羽·强袭</button>
-        <button class="companion-mode-btn" data-companion-mode="repair" type="button">语·修复</button>
-        <button class="companion-mode-btn" data-companion-mode="salvage" type="button">雨·回收</button>
+    <div class="settings-panel hidden" data-panel="companion" role="tabpanel">
+      <div class="setting-row">
+        <label id="companion-concept-label">XINGYU 预设</label>
+        <div class="seg companion-mode-seg">
+          <button class="companion-mode-btn" data-companion-mode="assault" type="button">羽·强袭</button>
+          <button class="companion-mode-btn" data-companion-mode="repair" type="button">语·修复</button>
+          <button class="companion-mode-btn" data-companion-mode="salvage" type="button">雨·回收</button>
+        </div>
       </div>
+      <div id="companion-mode-note" class="setting-note">同一 XINGYU · 元气少女预设 · 双联火力与导弹协同</div>
     </div>
-    <div id="companion-mode-note" class="setting-note">同一 XINGYU · 元气少女预设 · 双联火力与导弹协同</div>
   </div>
   <button id="btn-settings-back" class="neon-btn">返 回</button>
 </div>

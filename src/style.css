@@ -412,16 +412,57 @@ canvas.game { display: block; position: fixed; inset: 0; }
     radial-gradient(1.5px 1.5px at 90px 140px, rgba(0, 246, 255, 0.38), transparent),
     radial-gradient(1px 1px at 160px 60px, rgba(255, 255, 255, 0.3), transparent),
     radial-gradient(circle at 78% 22%, rgba(255, 47, 214, 0.07), transparent 45%),
-    radial-gradient(circle at 18% 82%, rgba(0, 246, 255, 0.07), transparent 45%);
-  background-size: 220px 220px, 320px 320px, 180px 180px, 100% 100%, 100% 100%;
+    radial-gradient(circle at 18% 82%, rgba(0, 246, 255, 0.07), transparent 45%),
+    radial-gradient(ellipse 46% 34% at 55% 42%, rgba(120, 70, 255, 0.05), transparent 62%);
+  background-size: 220px 220px, 320px 320px, 180px 180px, 100% 100%, 100% 100%, 220% 180%;
   background-repeat: repeat;
   animation: void-drift 140s linear infinite;
 }
 @keyframes void-drift {
-  from { background-position: 0 0, 0 0, 0 0, 0 0, 0 0; }
-  to { background-position: 220px 440px, -320px 320px, 180px -360px, 0 0, 0 0; }
+  from { background-position: 0 0, 0 0, 0 0, 0 0, 0 0, 0 0; }
+  to { background-position: 220px 440px, -320px 320px, 180px -360px, 0 0, 0 0, -440px 240px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #void-bg { animation: none; }
 }
 #menu > *:not(#void-bg) { position: relative; z-index: 1; }
+
+/* homepage entrance: title first, then deck cards, then footer, staggered. */
+@keyframes menu-rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+#menu .menu-header { animation: menu-rise 0.5s ease-out both; }
+#menu .menu-deck .menu-card:first-child { animation: menu-rise 0.5s 0.08s ease-out both; }
+#menu .menu-deck .menu-card:last-child { animation: menu-rise 0.5s 0.16s ease-out both; }
+#menu .menu-footer { animation: menu-rise 0.5s 0.24s ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  #menu .menu-header,
+  #menu .menu-deck .menu-card,
+  #menu .menu-footer { animation: none; }
+}
+
+/* faint scanline texture layered over the menu only, so the lobby reads as a
+ * CRT bridge between the void backdrop and the DOM panels. No interaction. */
+#menu::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    0deg,
+    rgba(0, 246, 255, 0.025) 0 1px,
+    transparent 1px 3px
+  );
+}
+:root[data-theme="light"] #menu::after {
+  background: repeating-linear-gradient(
+    0deg,
+    rgba(0, 0, 0, 0.025) 0 1px,
+    transparent 1px 3px
+  );
+}
 
 .controls-legend {
   width: min(620px, 88vw);
@@ -597,12 +638,32 @@ body.touch-mode .story-actions .neon-btn kbd { display: none; }
 
 /* ---------------- settings screen ---------------- */
 .settings-body {
-  display: flex; flex-direction: column; gap: 20px;
-  width: min(460px, 86vw); padding: 26px 28px;
+  display: flex; flex-direction: column; gap: 18px;
+  width: min(460px, 86vw); padding: 24px 28px 26px;
   background: rgba(2, 14, 24, 0.72);
   border: 1px solid rgba(0, 246, 255, 0.35);
   box-shadow: 0 0 18px rgba(0, 246, 255, 0.15), inset 0 0 24px rgba(0, 246, 255, 0.05);
 }
+/* settings grouping tabs */
+.settings-tabs {
+  display: flex; gap: 8px; justify-content: center; flex-wrap: wrap;
+}
+.settings-tab {
+  pointer-events: auto; cursor: pointer; font-family: inherit;
+  font-size: 13px; font-weight: 700; letter-spacing: 2px;
+  padding: 7px 20px; color: rgba(190, 235, 255, 0.6);
+  background: rgba(0, 16, 26, 0.5); border: 1px solid rgba(0, 246, 255, 0.22);
+  transition: all 0.15s;
+}
+.settings-tab:hover { border-color: var(--cy); color: #fff; }
+.settings-tab.active {
+  color: #001018; background: var(--cy); border-color: var(--cy);
+  box-shadow: 0 0 14px rgba(0, 246, 255, 0.5);
+}
+.settings-panel {
+  display: flex; flex-direction: column; gap: 14px;
+}
+.settings-panel.hidden { display: none; }
 .setting-row { display: flex; align-items: center; gap: 14px; }
 .setting-row label { flex: 0 0 128px; text-align: right; font-size: 14px; letter-spacing: 2px; color: rgba(190, 235, 255, 0.85); }
 .setting-row b { min-width: 44px; text-align: left; color: var(--cy); }
@@ -697,11 +758,16 @@ body.touch-mode .story-actions .neon-btn kbd { display: none; }
 
 @media (orientation: landscape) and (max-height: 420px) {
   #settings .settings-body {
+    width: min(720px, 94vw);
+    gap: 6px;
+    padding: 8px 12px;
+  }
+  #settings .settings-tabs { gap: 4px; }
+  #settings .settings-tab { padding: 4px 10px; font-size: 11px; }
+  #settings .settings-panel:not(.hidden) {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    width: min(720px, 94vw);
-    gap: 6px 14px;
-    padding: 8px 12px;
+    gap: 4px 14px;
   }
   #settings .setting-row { min-width: 0; }
   #settings .setting-row label {
@@ -1457,7 +1523,7 @@ body.touch-mode #radar {
 .hangar-preview-frame {
   position: relative;
   flex: 1 1 auto;
-  min-height: 320px;
+  min-height: clamp(240px, 40vh, 340px);
   border: 1px solid rgba(0, 246, 255, 0.35);
   border-radius: 12px;
   background:
@@ -1527,6 +1593,29 @@ body.touch-mode #radar {
   .hangar-grid { flex-direction: column; max-height: none; }
   .hangar-preview-frame { min-height: 240px; }
 }
+/* short landscape phones: shrink the preview and let the config pane scroll
+ * inside its own column so the whole hangar stays within one screen. */
+@media (orientation: landscape) and (max-height: 560px) {
+  #hangar { gap: 6px; overflow: hidden; padding: max(4px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(4px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)); }
+  #hangar .alt-title { font-size: clamp(18px, 4vh, 26px); margin: 0; }
+  .hangar-grid {
+    width: min(1100px, 96vw);
+    max-height: none;
+    flex: 1 1 auto;
+    min-height: 0;
+    gap: 10px;
+  }
+  .hangar-preview-frame { min-height: 0; }
+  .hangar-config-pane { gap: 0; padding-right: 4px; }
+  #hangar .sel-label { margin-top: 6px; }
+  #hangar .setting-group-title { margin: 8px 0 2px; }
+  #hangar .setting-row { gap: 6px; }
+  #hangar .setting-row label { flex-basis: 72px; font-size: 11px; }
+  #hangar .setting-range { height: 5px; }
+  .loadout-list { max-height: 110px; gap: 5px; margin: 4px 0 2px; }
+  #hangar .neon-btn { padding: 6px 14px; font-size: 12px; }
+  .hangar-actions { margin-top: 8px; }
+}
 .mission-copy {
   min-height: 66px;
   margin: 0 0 18px;
@@ -1564,6 +1653,27 @@ body.touch-mode #radar {
   transform: translateY(-52%);
   color: rgba(0, 246, 255, 0.6);
   font: 300 34px/1 var(--font-display);
+}
+/* light sweep across the launch card on hover: a rotating sheen that reads as
+ * the bay energizing before launch. Purely decorative, ignores pointer events. */
+#menu-start .mode-launch::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -55%;
+  width: 38%;
+  transform: skewX(-22deg);
+  background: linear-gradient(90deg, transparent, rgba(0, 246, 255, 0.16), transparent);
+  transition: transform 0.5s ease;
+  pointer-events: none;
+  z-index: 1;
+}
+#menu-start .mode-launch:hover::before {
+  transform: skewX(-22deg) translateX(440%);
+}
+@media (prefers-reduced-motion: reduce) {
+  #menu-start .mode-launch::before { display: none; }
 }
 #menu-start .mode-launch > span {
   color: rgba(123, 222, 245, 0.55);
@@ -2278,7 +2388,10 @@ body.touch-mode #touch-pause {
     radial-gradient(1.5px 1.5px at 90px 140px, rgba(0, 0, 0, 0.22), transparent),
     radial-gradient(1px 1px at 160px 60px, rgba(0, 0, 0, 0.18), transparent),
     radial-gradient(circle at 78% 22%, rgba(176, 25, 107, 0.04), transparent 45%),
-    radial-gradient(circle at 18% 82%, rgba(0, 121, 140, 0.04), transparent 45%);
+    radial-gradient(circle at 18% 82%, rgba(0, 121, 140, 0.04), transparent 45%),
+    radial-gradient(ellipse 46% 34% at 55% 42%, rgba(60, 40, 140, 0.04), transparent 62%);
+  background-size: 220px 220px, 320px 320px, 180px 180px, 100% 100%, 100% 100%, 220% 180%;
+  animation: void-drift 140s linear infinite;
 }
 
 /* ============================================================
