@@ -1,4 +1,6 @@
 import { registerSW } from 'virtual:pwa-register';
+import '@fontsource/noto-sans-sc/400.css';
+import '@fontsource/noto-sans-sc/700.css';
 import * as THREE from 'three';
 import { AudioSys } from './audio.js';
 import { AutotestController } from './autotest.js';
@@ -115,6 +117,7 @@ const game = new GameSession(ctx, {
   autoTest: runtime.autotest,
   onMenuHighScore: updateMenuHi,
   onGameOver: handleGameOver,
+  onVictory: handleVictory,
   shouldLockPointer: () => controlMode === 'desktop',
 });
 ctx.game = game;
@@ -191,7 +194,7 @@ function startGame(forceStory: boolean = false, startWave = 1) {
   if (story) {
     story.enabled = forceStory;
     if (runtime && typeof runtime === 'object') runtime.story = forceStory;
-    if (forceStory) story.setFinalChapter(startWave >= 26);
+    if (forceStory) story.setFinalChapter(forceStory);
   }
   if (story?.enabled) {
     story.playPrologue(startWave <= 1, () => {
@@ -217,6 +220,8 @@ $('btn-hub-continue')?.addEventListener('click', () => {
   game.state = 'playing';
 });
 $('btn-retry')!.addEventListener('click', () => { ctx.audio.resume(); game.start(); });
+$('vo-retry')!.addEventListener('click', () => { ctx.audio.resume(); game.start(); });
+$('vo-menu')!.addEventListener('click', () => game.toMenu());
 
 // 章节地图：动态生成卡片，点选即从该章起始波次开局（仅剧情模式）。
 function buildChapterMap() {
@@ -306,32 +311,46 @@ function handleGameOver(score: number) {
   resetUploadUi(score);
 }
 
+function handleVictory(score: number) {
+  const before = metaState.totalScore;
+  metaState = addRunScore(metaState, score);
+  saveMeta(localStorage, metaState);
+  hangar.refresh();
+  $('vo-total')!.textContent = metaState.totalScore.toLocaleString('zh-CN');
+  const names = !UNLOCK_ALL
+    ? newlyUnlocked(before, metaState.totalScore).map(unlockDisplayName).filter(Boolean)
+    : [];
+  $('vo-unlocks')!.textContent = names.length > 0 ? `★ 新解锁：${names.join('、')} ★` : '';
+  $('vo-unlocks')!.classList.toggle('hidden', names.length === 0);
+  resetUploadUi(score, 'vo');
+}
+
 /* ---------------- leaderboard: score upload on the game-over screen ---------------- */
 let uploadBusy = false;
 let uploadScore = 0;
 
-function resetUploadUi(score: number) {
+function resetUploadUi(score: number, prefix = 'go') {
   uploadScore = sanitizeScore(score) ?? 0;
   uploadBusy = false;
-  const status = $('upload-status')!;
+  const status = $(`${prefix}-upload-status`)!;
   status.textContent = uploadScore > 0 ? '' : '得分为 0，本局无法上传';
   status.className = 'dim';
-  ($('upload-name')! as HTMLInputElement).value = loadPlayerName(localStorage);
-  ($('btn-upload')! as HTMLButtonElement).disabled = uploadScore <= 0;
-  $('btn-upload')!.textContent = '上传成绩';
+  ($(`${prefix}-upload-name`)! as HTMLInputElement).value = loadPlayerName(localStorage);
+  ($(`${prefix}-upload-btn`)! as HTMLButtonElement).disabled = uploadScore <= 0;
+  $(`${prefix}-upload-btn`)!.textContent = '上传成绩';
 }
 
-async function uploadRunScore() {
+async function uploadRunScore(prefix = 'go') {
   if (uploadBusy || uploadScore <= 0) return;
-  const status = $('upload-status')!;
-  const name = ($('upload-name')! as HTMLInputElement).value.trim();
+  const status = $(`${prefix}-upload-status`)!;
+  const name = ($(`${prefix}-upload-name`)! as HTMLInputElement).value.trim();
   if (!name) {
     status.textContent = '请先输入昵称';
     status.className = 'err';
     return;
   }
   uploadBusy = true;
-  ($('btn-upload')! as HTMLButtonElement).disabled = true;
+  ($(`${prefix}-upload-btn`)! as HTMLButtonElement).disabled = true;
   status.textContent = '上传中…';
   status.className = 'dim';
   try {
@@ -341,16 +360,17 @@ async function uploadRunScore() {
       ? `上传成功 · 当前第 ${rank} 名${total ? ` / 共 ${total} 条` : ''}`
       : '上传成功';
     status.className = 'ok';
-    $('btn-upload')!.textContent = '已上传';
+    $(`${prefix}-upload-btn`)!.textContent = '已上传';
   } catch {
     // network or API failure: report it and let the player retry
     status.textContent = '上传失败，请检查网络后重试';
     status.className = 'err';
     uploadBusy = false;
-    ($('btn-upload')! as HTMLButtonElement).disabled = false;
+    ($(`${prefix}-upload-btn`)! as HTMLButtonElement).disabled = false;
   }
 }
-$('btn-upload')!.addEventListener('click', uploadRunScore);
+$('go-upload-btn')!.addEventListener('click', () => uploadRunScore('go'));
+$('vo-upload-btn')!.addEventListener('click', () => uploadRunScore('vo'));
 
 /* ---------------- leaderboard: top-20 screen from the menu ---------------- */
 function openLeaderboard() {
@@ -756,10 +776,10 @@ renderer.setAnimationLoop(() => {
     ctx.player.updateCamera(rdt);
     if (ctx.companion) ctx.companion.update(dt, ctx.time);
     ctx.hud.update(rdt);
-  } else if (state === 'gameover' || state === 'paused' || state === 'upgrade' || state === 'story') {
+  } else if (state === 'gameover' || state === 'victory' || state === 'paused' || state === 'upgrade' || state === 'story') {
     // ambient world only
     ctx.fx.update(rdt * 0.5, ctx.time);
-    if (state === 'gameover') {
+    if (state === 'gameover' || state === 'victory') {
       ctx.env.update(rdt * 0.2, ctx.time);
       ctx.player.updateCamera(rdt);
     }

@@ -367,7 +367,7 @@ export function setupStory(
         mood: (b.mood || 'neutral') as keyof PortraitMap,
       })),
     ];
-    open(beats, { onDone: () => game.finishGameOver(), screen: 'gameover', state: 'gameover' });
+    open(beats, { onDone: () => game.finishVictory(), screen: 'victory', state: 'victory' });
   }
 
   // Boss 登场台词：战斗暂停，弹出该 Boss 的舰灵自白，几秒后或点击即继续。
@@ -453,10 +453,13 @@ export function setupStory(
   // 钩子：EnemyManager 在 spawnBoss 末尾调用。
   game.onBossSpawn = (kind) => playBossIntro(kind);
 
-  // 终章 Boss 被击败：仅当终章开局且剧情模式开启时触发 ending。
+  // 终章 Boss 被击败：剧情模式走 ending 收尾，挑战模式直接通关结算。
   game.onBossDefeated = (kind) => {
-    if (finalChapter && enabled && game.state === 'playing' && kind === BOSS_KINDS.length - 1) {
+    if (kind !== BOSS_KINDS.length - 1) return;
+    if (finalChapter && enabled && game.state === 'playing') {
       playEnding();
+    } else if (!enabled && game.state === 'playing') {
+      game.win();
     }
   };
 

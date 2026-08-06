@@ -8,6 +8,8 @@ export class GameSession {
   autoTest: boolean;
   onMenuHighScore: () => void;
   onGameOver: (score: number) => void;
+  // 通关（击败终章 Boss）时触发，胜利结算界面在此挂接，与 onGameOver 平行。
+  onVictory: (score: number) => void;
   // 运行时 EnemyManager.spawnBoss 以 (kind, name) 调用，与 runtime.ts 中保持一致。
   onBossSpawn: (kind: number, name?: string) => void;
   // 终章 Boss 被击败时触发（kind 为被击败 Boss 的种类），剧情模式 ending 在此挂接。
@@ -31,6 +33,7 @@ export class GameSession {
     autoTest = false,
     onMenuHighScore = () => {},
     onGameOver = (_score: number) => {},
+    onVictory = (_score: number) => {},
     shouldLockPointer = () => Boolean(true),
     onBossSpawn = (_kind: number, _name?: string) => {},
     onBossDefeated = (_kind: number) => {},
@@ -40,6 +43,7 @@ export class GameSession {
     autoTest?: boolean;
     onMenuHighScore?: () => void;
     onGameOver?: (score: number) => void;
+    onVictory?: (score: number) => void;
     shouldLockPointer?: () => boolean;
     onBossSpawn?: (kind: number, name?: string) => void;
     onBossDefeated?: (kind: number) => void;
@@ -50,6 +54,7 @@ export class GameSession {
     this.autoTest = autoTest;
     this.onMenuHighScore = onMenuHighScore;
     this.onGameOver = onGameOver;
+    this.onVictory = onVictory;
     this.onBossSpawn = onBossSpawn;
     this.onBossDefeated = onBossDefeated;
     this.onCompanionEvent = onCompanionEvent;
@@ -131,6 +136,28 @@ export class GameSession {
     this.ctx.hud.showGameOver(score, this.ctx.enemies.wave, this.kills, isNewHi);
     this.ctx.audio.stopMusic();
     this.onGameOver(score);
+  }
+
+  // 通关：仅在战斗进行中由终章 Boss 被击败触发，转入胜利结算。
+  win() {
+    if (this.state !== 'playing') return;
+    this.state = 'victory';
+    this.ctx.audio.setIntensity(1);
+    this.finishVictory();
+  }
+
+  finishVictory() {
+    this.state = 'victory';
+    const score = Math.floor(this.score);
+    const isNewHi = score > this.hi;
+    if (isNewHi) {
+      this.hi = score;
+      this.storage?.setItem('neonvoid.hi', String(score));
+    }
+    this.ctx.input.unlock();
+    this.ctx.hud.showVictory(score, this.ctx.enemies.wave, this.kills, isNewHi);
+    this.ctx.audio.stopMusic();
+    this.onVictory(score);
   }
 
   toMenu() {

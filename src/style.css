@@ -4,8 +4,8 @@
   --or: #ffa030;
   --rd: #ff3050;
   --gn: #3cff7b;
-  --font-body: "Courier New", "Consolas", monospace;
-  --font-display: "Orbitron", "Bank Gothic", "Eurostile", "Arial Narrow", system-ui, sans-serif;
+  --font-body: "Courier New", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", monospace;
+  --font-display: "Orbitron", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -697,20 +697,20 @@ body.touch-mode .story-actions .neon-btn kbd { display: none; }
 #lb-list .lb-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #d8f6ff; }
 #lb-list .lb-score { color: var(--cy); font-weight: 700; }
 
-/* ---------------- game over: score upload & unlocks ---------------- */
-#go-unlocks { color: var(--gn); text-shadow: 0 0 12px var(--gn); font-size: 16px; margin-top: 6px; }
-#upload-box { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+/* ---------------- game over / victory: score upload & unlocks ---------------- */
+#go-unlocks, #vo-unlocks { color: var(--gn); text-shadow: 0 0 12px var(--gn); font-size: 16px; margin-top: 6px; }
+#go-upload-box, #vo-upload-box { display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .upload-row { display: flex; gap: 10px; }
-#upload-name {
+#go-upload-name, #vo-upload-name {
   pointer-events: auto; font-family: inherit; font-size: 15px; letter-spacing: 2px;
   width: 200px; padding: 9px 12px; color: #d8f6ff;
   background: rgba(0, 16, 26, 0.6); border: 1px solid rgba(0, 246, 255, 0.35); outline: none;
 }
-#upload-name:focus { border-color: var(--cy); box-shadow: 0 0 12px rgba(0, 246, 255, 0.4); }
-#upload-name::placeholder { color: rgba(190, 235, 255, 0.35); }
-#upload-status { font-size: 13px; letter-spacing: 2px; min-height: 17px; }
-#upload-status.ok { color: var(--gn); opacity: 1; text-shadow: 0 0 10px var(--gn); }
-#upload-status.err { color: var(--rd); opacity: 1; text-shadow: 0 0 10px var(--rd); }
+#go-upload-name:focus, #vo-upload-name:focus { border-color: var(--cy); box-shadow: 0 0 12px rgba(0, 246, 255, 0.4); }
+#go-upload-name::placeholder, #vo-upload-name::placeholder { color: rgba(190, 235, 255, 0.35); }
+#go-upload-status, #vo-upload-status { font-size: 13px; letter-spacing: 2px; min-height: 17px; }
+#go-upload-status.ok, #vo-upload-status.ok { color: var(--gn); opacity: 1; text-shadow: 0 0 10px var(--gn); }
+#go-upload-status.err, #vo-upload-status.err { color: var(--rd); opacity: 1; text-shadow: 0 0 10px var(--rd); }
 
 /* ---------------- wish pool (许愿池) feedback ---------------- */
 #wp-note { font-size: 14px; letter-spacing: 2px; min-height: 18px; }
@@ -2807,26 +2807,26 @@ body.touch-mode #touch-pause {
   color: var(--gn);
   text-shadow: none;
 }
-:root[data-theme="light"] #upload-name {
+:root[data-theme="light"] #go-upload-name, :root[data-theme="light"] #vo-upload-name {
   color: var(--text);
   background: var(--panel-bg);
   border: 1px solid var(--border);
 }
-:root[data-theme="light"] #upload-name:focus {
+:root[data-theme="light"] #go-upload-name:focus, :root[data-theme="light"] #vo-upload-name:focus {
   border-color: #0a0a0a;
   box-shadow: var(--panel-shadow);
 }
-:root[data-theme="light"] #upload-name::placeholder {
+:root[data-theme="light"] #go-upload-name::placeholder, :root[data-theme="light"] #vo-upload-name::placeholder {
   color: var(--text-dim);
 }
-:root[data-theme="light"] #upload-status {
+:root[data-theme="light"] #go-upload-status, :root[data-theme="light"] #vo-upload-status {
   color: var(--text-dim);
 }
-:root[data-theme="light"] #upload-status.ok {
+:root[data-theme="light"] #go-upload-status.ok, :root[data-theme="light"] #vo-upload-status.ok {
   color: var(--gn);
   text-shadow: none;
 }
-:root[data-theme="light"] #upload-status.err {
+:root[data-theme="light"] #go-upload-status.err, :root[data-theme="light"] #vo-upload-status.err {
   color: var(--rd);
   text-shadow: none;
 }

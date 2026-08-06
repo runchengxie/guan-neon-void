@@ -65,7 +65,7 @@ export class HUD {
       vignette: $('vignette'), lowhp: $('lowhp'),
       toasts: $('toasts'), indicators: $('indicators'),
       dmgMarkers: $('dmg-markers'), popups: $('popups'),
-      menu: $('menu'), pause: $('pause'), gameover: $('gameover'), upgrade: $('upgrade'),
+      menu: $('menu'), pause: $('pause'), gameover: $('gameover'), victory: $('victory'), upgrade: $('upgrade'),
       settings: $('settings'), leaderboard: $('leaderboard'), wishpool: $('wishpool'),
       story: $('story'), chapter: $('chapter-select'),
       hub: $('hub'),
@@ -75,6 +75,7 @@ export class HUD {
       commText: $('comm-text'),
       upgradeCards: $('upgrade-cards'),
       goScore: $('go-score'), goWave: $('go-wave'), goKills: $('go-kills'), goHi: $('go-hi'),
+      voScore: $('vo-score'), voWave: $('vo-wave'), voKills: $('vo-kills'), voHi: $('vo-hi'),
       menuHi: $('menu-hi'),
     };
     this.decorateIcons();
@@ -300,7 +301,7 @@ export class HUD {
 
   /* ---------------- screens ---------------- */
   showScreen(name: string): void {
-    for (const s of ['menu', 'pause', 'gameover', 'upgrade', 'settings', 'leaderboard', 'wishpool', 'story', 'chapter', 'hub']) {
+    for (const s of ['menu', 'pause', 'gameover', 'victory', 'upgrade', 'settings', 'leaderboard', 'wishpool', 'story', 'chapter', 'hub']) {
       this.el[s].classList.toggle('hidden', s !== name);
     }
     this.current = name;
@@ -315,6 +316,14 @@ export class HUD {
     this.el.goKills.textContent = String(kills);
     this.el.goHi.classList.toggle('hidden', !isNewHi);
     this.showScreen('gameover');
+  }
+
+  showVictory(score: number, wave: number, kills: number, isNewHi: boolean): void {
+    this.el.voScore.textContent = String(score);
+    this.el.voWave.textContent = String(wave);
+    this.el.voKills.textContent = String(kills);
+    this.el.voHi.classList.toggle('hidden', !isNewHi);
+    this.showScreen('victory');
   }
 
   /* ---------------- per-frame ---------------- */
