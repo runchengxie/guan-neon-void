@@ -5,6 +5,9 @@ import { makeGlowTexture, neon, rand, randInt, TMP } from './utils.js';
 export const ARENA_R = 1200;
 
 const _v = new THREE.Vector3(); // scratch for black-hole screen projection
+const _camDir = new THREE.Vector3(); // scratch for sun-glare facing test
+const _toSun = new THREE.Vector3();
+const _camPos = new THREE.Vector3();
 
 // Five-wave visual chapters reuse the same collision space and geometry. Only
 // ambient accents and landmark weight change, so the campaign reads as a
@@ -29,19 +32,20 @@ function canvasTexture(size: number, draw: (g: CanvasRenderingContext2D, size: n
 }
 
 function makeGasGiantTexture(): THREE.CanvasTexture {
+  // Saturn palette: pale gold / cream bands, no Jupiter-blue, faint storm only.
   return canvasTexture(768, (g, size) => {
     const sky = g.createLinearGradient(0, 0, 0, size);
-    sky.addColorStop(0, '#18395d');
-    sky.addColorStop(0.28, '#3c6d88');
-    sky.addColorStop(0.5, '#d69a68');
-    sky.addColorStop(0.72, '#385f7b');
-    sky.addColorStop(1, '#102641');
+    sky.addColorStop(0, '#c6a468');
+    sky.addColorStop(0.25, '#e7d2a2');
+    sky.addColorStop(0.5, '#f3e6c4');
+    sky.addColorStop(0.72, '#d6b47c');
+    sky.addColorStop(1, '#b6915a');
     g.fillStyle = sky;
     g.fillRect(0, 0, size, size);
 
     for (let y = 12; y < size; y += 12) {
       const warm = Math.sin(y * 0.06) > 0;
-      g.strokeStyle = warm ? 'rgba(255, 197, 138, 0.26)' : 'rgba(76, 205, 226, 0.2)';
+      g.strokeStyle = warm ? 'rgba(255, 244, 214, 0.22)' : 'rgba(150, 112, 62, 0.18)';
       g.lineWidth = 5 + (y % 29) * 0.16;
       g.beginPath();
       for (let x = 0; x <= size; x += 10) {
@@ -52,33 +56,32 @@ function makeGasGiantTexture(): THREE.CanvasTexture {
       g.stroke();
     }
 
-    const storm = g.createRadialGradient(size * 0.7, size * 0.61, 2, size * 0.7, size * 0.61, size * 0.1);
-    storm.addColorStop(0, 'rgba(255, 218, 168, 0.88)');
-    storm.addColorStop(0.48, 'rgba(225, 100, 83, 0.72)');
-    storm.addColorStop(1, 'rgba(117, 35, 67, 0)');
-    g.save();
-    g.scale(1.8, 0.7);
+    // Saturn has no Great Red Spot — keep only a faint warm swirl.
+    const storm = g.createRadialGradient(size * 0.68, size * 0.6, 2, size * 0.68, size * 0.6, size * 0.07);
+    storm.addColorStop(0, 'rgba(255, 236, 202, 0.36)');
+    storm.addColorStop(1, 'rgba(255, 236, 202, 0)');
     g.fillStyle = storm;
     g.beginPath();
-    g.arc(size * 0.39, size * 0.87, size * 0.11, 0, Math.PI * 2);
+    g.arc(size * 0.68, size * 0.6, size * 0.07, 0, Math.PI * 2);
     g.fill();
-    g.restore();
   });
 }
 
 function makePlanetRingTexture(): THREE.CanvasTexture {
+  // Saturn ring system: warm A/B bands with a clear Cassini division gap.
   return canvasTexture(512, (g, size) => {
     const r = size / 2;
     const ring = g.createRadialGradient(r, r, r * 0.35, r, r, r);
     ring.addColorStop(0, 'rgba(0,0,0,0)');
     ring.addColorStop(0.46, 'rgba(0,0,0,0)');
-    ring.addColorStop(0.49, 'rgba(100,230,255,0.18)');
-    ring.addColorStop(0.56, 'rgba(239,181,132,0.55)');
-    ring.addColorStop(0.59, 'rgba(15,26,50,0.12)');
-    ring.addColorStop(0.66, 'rgba(107,220,255,0.44)');
-    ring.addColorStop(0.73, 'rgba(228,145,205,0.28)');
-    ring.addColorStop(0.8, 'rgba(255,210,164,0.34)');
-    ring.addColorStop(0.92, 'rgba(64,170,220,0.08)');
+    ring.addColorStop(0.5, 'rgba(222, 192, 142, 0.5)');
+    ring.addColorStop(0.55, 'rgba(246, 226, 182, 0.82)'); // bright A ring
+    ring.addColorStop(0.585, 'rgba(40, 33, 22, 0)');      // Cassini division
+    ring.addColorStop(0.6, 'rgba(214, 182, 132, 0.5)');   // B ring inner
+    ring.addColorStop(0.68, 'rgba(236, 212, 168, 0.66)'); // B ring
+    ring.addColorStop(0.74, 'rgba(184, 152, 106, 0.4)');  // C ring (crepe)
+    ring.addColorStop(0.8, 'rgba(226, 202, 157, 0.3)');
+    ring.addColorStop(0.9, 'rgba(162, 132, 92, 0.12)');
     ring.addColorStop(1, 'rgba(0,0,0,0)');
     g.fillStyle = ring;
     g.fillRect(0, 0, size, size);
@@ -356,6 +359,10 @@ export class Environment {
   stars!: THREE.Points;
   planet!: THREE.Group;
   planetGrid!: THREE.LineSegments;
+  sun!: THREE.Group;
+  sunGlareHalo!: THREE.Sprite;
+  sunGlareStreak!: THREE.Sprite;
+  sunWorldPos = new THREE.Vector3();
   dust!: THREE.Points;
   dustN!: number;
   dustBox!: number;
@@ -561,19 +568,19 @@ export class Environment {
     const gridGeo = new THREE.BufferGeometry();
     gridGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(verts), 3));
     const grid = new THREE.LineSegments(gridGeo, new THREE.LineBasicMaterial({
-      color: 0x0e4a66, transparent: true, opacity: 0.55, fog: false,
+      color: 0x6b5836, transparent: true, opacity: 0.32, fog: false,
     }));
     // dark occluder sphere so the far side of the graticule is hidden
     const body = new THREE.Mesh(
       new THREE.SphereGeometry(R * 0.995, 32, 20),
-      new THREE.MeshBasicMaterial({ map: makeGasGiantTexture(), color: 0xa8d7e8, fog: false }),
+      new THREE.MeshBasicMaterial({ map: makeGasGiantTexture(), color: 0xfff1dc, fog: false }),
     );
-    // atmosphere glow
+    // atmosphere glow — kept faint and warm so Saturn recedes behind combat
     const atmo = new THREE.Sprite(new THREE.SpriteMaterial({
-      map: makeGlowTexture(), color: neon(0x1a86b8, 0.55),
+      map: makeGlowTexture(), color: neon(0xb89254, 0.28),
       blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false,
     }));
-    atmo.scale.setScalar(R * 3.1);
+    atmo.scale.setScalar(R * 2.6);
     // planetary rings
     const ringGroup = new THREE.Group();
     const broadRings = new THREE.Mesh(
@@ -581,7 +588,7 @@ export class Environment {
       new THREE.MeshBasicMaterial({
         map: makePlanetRingTexture(),
         transparent: true,
-        opacity: 0.82,
+        opacity: 0.78,
         side: THREE.DoubleSide,
         depthWrite: false,
         fog: false,
@@ -589,7 +596,7 @@ export class Environment {
     );
     broadRings.rotation.x = Math.PI / 2;
     ringGroup.add(broadRings);
-    for (const [rr, hex, op] of [[R * 1.45, 0x00c8e8, 0.5], [R * 1.62, 0xd050ff, 0.4], [R * 1.78, 0x00c8e8, 0.25]] as Array<[number, number, number]>) {
+    for (const [rr, hex, op] of [[R * 1.45, 0xe8c98a, 0.35], [R * 1.62, 0xd8a85a, 0.28], [R * 1.78, 0xe8c98a, 0.18]] as Array<[number, number, number]>) {
       const rverts: number[] = [];
       const SEG = 96;
       for (let s = 0; s < SEG; s++) {
@@ -602,7 +609,7 @@ export class Environment {
         color: hex, transparent: true, opacity: op, fog: false,
       })));
     }
-    ringGroup.rotation.set(0.42, 0, 0.18);
+    ringGroup.rotation.set(0.466, 0, 0.13); // ~26.7° Saturn axial tilt
     planet.add(body, grid, atmo, ringGroup);
     planet.position.set(-2300, 750, -3100);
     planet.rotation.z = 0.2;
@@ -624,9 +631,27 @@ export class Environment {
       blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false,
     }));
     halo.scale.setScalar(1600);
-    sun.add(core, halo);
+    // Camera-facing lens-glare: a soft halo + an anamorphic streak that only
+    // intensify when the player looks at the sun. Gated to the dark/霓虹 theme
+    // (see update); kept additive + low-opacity so it never hides enemies/bullets.
+    const glareHalo = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: makeGlowTexture(), color: neon(0xfff0d8, 1.4),
+      blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false,
+      transparent: true, opacity: 0,
+    }));
+    const glareStreak = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: makeGlowTexture(), color: neon(0xffe6c0, 1.0),
+      blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false,
+      transparent: true, opacity: 0,
+    }));
+    glareStreak.scale.set(4200, 240, 1);
+    sun.add(core, halo, glareHalo, glareStreak);
     sun.position.set(2900, 1100, 2100);
     scene.add(sun);
+    this.sun = sun;
+    this.sunGlareHalo = glareHalo;
+    this.sunGlareStreak = glareStreak;
+    this.sunWorldPos.set(2900, 1100, 2100);
   }
 
   /* ---- near dust (parallax / speed feel) ---- */
@@ -1067,9 +1092,35 @@ export class Environment {
 
     this.stars.rotation.y += dt * 0.0035;
     this.planet.rotation.y += dt * 0.011;
-    (this.planetGrid.material as THREE.LineBasicMaterial).opacity = 0.45 + 0.15 * Math.sin(time * 0.7);
+    (this.planetGrid.material as THREE.LineBasicMaterial).opacity = 0.24 + 0.1 * Math.sin(time * 0.7);
+    this.updateSunGlare();
     this.updateBlackHole(dt, time);
     this.updateShards(dt, time);
+  }
+
+  // Soft lens-glare that grows as the camera points at the sun, and only in the
+  // dark 霓虹 theme (the light 纯白 theme uses the ink pass instead). Additive
+  // and low-opacity, so enemies and bullets stay readable.
+  private updateSunGlare() {
+    const glareOn = this.ctx.settings.theme === 'dark' && this.sunGlareHalo;
+    if (!glareOn) {
+      if (this.sunGlareHalo) this.sunGlareHalo.visible = false;
+      if (this.sunGlareStreak) this.sunGlareStreak.visible = false;
+      return;
+    }
+    this.ctx.camera.getWorldDirection(_camDir);
+    _toSun.copy(this.sunWorldPos).sub(this.ctx.camera.getWorldPosition(_camPos)).normalize();
+    const facing = _camDir.dot(_toSun);
+    const t = THREE.MathUtils.clamp((facing - 0.35) / 0.45, 0, 1);
+    const e = t * t * (3 - 2 * t); // smoothstep
+    const haloMat = this.sunGlareHalo.material as THREE.SpriteMaterial;
+    const streakMat = this.sunGlareStreak.material as THREE.SpriteMaterial;
+    haloMat.opacity = e * 0.6;
+    streakMat.opacity = e * 0.45;
+    this.sunGlareHalo.scale.setScalar(1800 + e * 1600);
+    const on = e > 0.001;
+    this.sunGlareHalo.visible = on;
+    this.sunGlareStreak.visible = on;
   }
 
   reset() {
