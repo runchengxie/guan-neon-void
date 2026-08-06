@@ -28,6 +28,7 @@ import {
   submitScore,
 } from './leaderboard';
 import { RuntimeMetrics } from './metrics.js';
+import { setupNeonCursor } from './neon-cursor.js';
 import { Player } from './player';
 import { addRunScore, loadMeta, newlyUnlocked, saveMeta, UNLOCK_ALL } from './progression';
 import { Projectiles } from './projectiles';
@@ -125,6 +126,8 @@ ctx.game = game;
 
 /* ---------------- systems ---------------- */
 ctx.input = new Input(renderer.domElement);
+// Neon follow-cursor for UI screens (no-op on touch / while pointer-locked).
+setupNeonCursor(document, () => ctx.input.locked);
 ctx.audio = new AudioSys();
 ctx.fx = new Effects(ctx);
 ctx.env = new Environment(ctx);
