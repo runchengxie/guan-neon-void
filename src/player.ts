@@ -516,6 +516,8 @@ export class Player {
     this.weapon = w;
     this.proj.laserFrame(false, this.pos, null, 0, 0);
     this.audio.tone({ type: 'square', f0: 520, f1: 760, dur: 0.06, vol: 0.06 });
+    // 互动序章教学检测「已切换武器」
+    this.ctx.game.onWeaponSwitch?.(w);
   }
 
   cycleWeapon(dir: number): void {
@@ -561,6 +563,8 @@ export class Player {
       }
     }
     audio.shoot();
+    // 互动序章教学检测「已开火」（每发一次；教学侧自行去重）
+    this.ctx.game.onPlayerFire?.();
   }
 
   fireMissile(): void {
@@ -578,6 +582,8 @@ export class Player {
     const opts: SpawnMissileOptions = { pos: _v, dir: _v2, target: this.target, dmg };
     this.proj.spawnMissile(opts);
     this.audio.missile();
+    // 互动序章教学检测「已开火」
+    this.ctx.game.onPlayerFire?.();
   }
 
   applyPowerup(type: string): void {

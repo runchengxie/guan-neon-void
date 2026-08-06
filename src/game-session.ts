@@ -1,5 +1,6 @@
 
 import { scoreForKill } from './scoring.js';
+import type { PlayerWeapon } from './types/entities.js';
 import type { RuntimeContext } from './types/runtime.js';
 
 export class GameSession {
@@ -15,6 +16,10 @@ export class GameSession {
   // 终章 Boss 被击败时触发（kind 为被击败 Boss 的种类），剧情模式 ending 在此挂接。
   onBossDefeated: (kind: number) => void;
   onCompanionEvent: (event: string) => void;
+  // 玩家开火（每发一次）时触发，互动序章教学用其检测「是否已射击」。
+  onPlayerFire: () => void;
+  // 玩家切换武器时触发，参数为切换后的武器；互动序章教学用其检测「是否已切武器」。
+  onWeaponSwitch: (w: PlayerWeapon) => void;
   shouldLockPointer: () => boolean;
   state: string;
   score: number;
@@ -38,6 +43,8 @@ export class GameSession {
     onBossSpawn = (_kind: number, _name?: string) => {},
     onBossDefeated = (_kind: number) => {},
     onCompanionEvent = (_event: string) => {},
+    onPlayerFire = () => {},
+    onWeaponSwitch = (_w: PlayerWeapon) => {},
   }: {
     storage?: Storage;
     autoTest?: boolean;
@@ -48,6 +55,8 @@ export class GameSession {
     onBossSpawn?: (kind: number, name?: string) => void;
     onBossDefeated?: (kind: number) => void;
     onCompanionEvent?: (event: string) => void;
+    onPlayerFire?: () => void;
+    onWeaponSwitch?: (w: PlayerWeapon) => void;
   } = {}) {
     this.ctx = ctx;
     this.storage = storage;
@@ -58,6 +67,8 @@ export class GameSession {
     this.onBossSpawn = onBossSpawn;
     this.onBossDefeated = onBossDefeated;
     this.onCompanionEvent = onCompanionEvent;
+    this.onPlayerFire = onPlayerFire;
+    this.onWeaponSwitch = onWeaponSwitch;
     this.shouldLockPointer = shouldLockPointer;
     this.state = 'menu';
     this.score = 0;
@@ -92,7 +103,9 @@ export class GameSession {
     if (this.comboT <= 0) this.combo = 0;
   }
 
-  start(startWave = 1) {
+  start(startWave = 1, opts: { waves?: boolean; banner?: boolean } = {}) {
+    const startWaves = opts.waves ?? true;
+    const showBanner = opts.banner ?? true;
     this.score = 0;
     this.kills = 0;
     this.combo = 0;
@@ -109,11 +122,12 @@ export class GameSession {
     hud.hideBoss();
     this.state = 'playing';
     hud.showScreen('none');
-    enemies.startWaves(startWave);
+    // 互动序章用 waves:false 搭好空场，教学结束后再由外部调 startWaves。
+    if (startWaves) enemies.startWaves(startWave);
     audio.resume();
     audio.startMusic();
     audio.setIntensity(1);
-    hud.banner('作战开始', '交战', 1.8);
+    if (showBanner) hud.banner('作战开始', '交战', 1.8);
     if (!this.autoTest && this.shouldLockPointer()) input.lock();
   }
 

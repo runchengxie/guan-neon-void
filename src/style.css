@@ -3259,3 +3259,15 @@ body.touch-mode[data-touch-hand="left"] .touch-ai-salvage { left: 85px; }
     left: 100px;
   }
 }
+
+/* 互动序章：跳过教学按钮（常驻顶层、默认隐藏，教学期由 JS 显隐） */
+#btn-skip-prologue {
+  position: fixed;
+  top: 14px;
+  right: 14px;
+  z-index: 60;
+  pointer-events: auto;
+  font-size: 13px;
+  letter-spacing: 2px;
+  padding: 8px 14px;
+}
