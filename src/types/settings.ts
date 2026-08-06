@@ -7,6 +7,24 @@ export type ThemeLevel = 'dark' | 'light';
 export type CompanionMode = 'assault' | 'repair' | 'salvage';
 export type TouchHand = 'right' | 'left';
 
+/** Per-effect visual toggles + intensities, independent of the coarse quality
+ * tier. Quality still drives raw performance (pixel ratio, MSAA); these let a
+ * player dial individual spectacle up or down. */
+export interface VisualEffects {
+  /** Lens glare that grows as the camera faces the sun (dark theme only). */
+  sunGlare: boolean;
+  /** Sun glare strength, clamped to [0, 1]. */
+  sunGlareIntensity: number;
+  /** Directional sun light that lights Saturn's near face + rings. */
+  saturnLighting: boolean;
+  /** Stylized black-hole polar jets. */
+  blackHoleJet: boolean;
+  /** Black-hole jet strength, clamped to [0, 1]. */
+  blackHoleJetIntensity: number;
+  /** UnrealBloom post pass. */
+  bloom: boolean;
+}
+
 export interface Settings {
   /** Touch steering sensitivity, clamped to [0.5, 2]. */
   sensitivity: number;
@@ -22,4 +40,6 @@ export interface Settings {
   theme: ThemeLevel;
   /** Active AI tactical incarnation. Each mode changes ability, model and radio persona. */
   companionMode: CompanionMode;
+  /** Independent visual-effect switches + intensities. */
+  effects: VisualEffects;
 }

@@ -9,6 +9,7 @@ import type {
   Settings,
   ThemeLevel,
   TouchHand,
+  VisualEffects,
 } from './types/settings';
 
 type KeyValueStore = {
@@ -30,6 +31,15 @@ export const TOUCH_BUTTON_SCALE_DEFAULT = 1;
 export const TOUCH_BUTTON_OPACITY_MIN = 0.5;
 export const TOUCH_BUTTON_OPACITY_MAX = 1;
 export const TOUCH_BUTTON_OPACITY_DEFAULT = 1;
+
+// Per-effect visual intensities, clamped to [0, 1]. Sun glare defaults lower
+// than 1 because the old always-on glare read as over-exposed (the low-quality
+// sun looked more "real"); black-hole jet ships at full strength.
+export const EFFECT_INTENSITY_MIN = 0;
+export const EFFECT_INTENSITY_MAX = 1;
+export const EFFECT_INTENSITY_DEFAULT = 1;
+export const SUN_GLARE_INTENSITY_DEFAULT = 0.5;
+export const BLACK_HOLE_JET_INTENSITY_DEFAULT = 1;
 
 export const QUALITY_LEVELS = ['ultra', 'high', 'low'];
 
@@ -58,6 +68,14 @@ export function defaultSettings(quality: QualityLevel = 'high', theme: ThemeLeve
     quality: QUALITY_LEVELS.includes(quality) ? quality : 'high',
     theme: THEME_LEVELS.includes(theme) ? theme : THEME_DEFAULT,
     companionMode: COMPANION_MODE_DEFAULT,
+    effects: {
+      sunGlare: true,
+      sunGlareIntensity: SUN_GLARE_INTENSITY_DEFAULT,
+      saturnLighting: false,
+      blackHoleJet: true,
+      blackHoleJetIntensity: BLACK_HOLE_JET_INTENSITY_DEFAULT,
+      bloom: qualityProfile(quality).bloomEnabled,
+    },
   };
 }
 
@@ -91,19 +109,54 @@ export function clampTouchButtonOpacity(value: unknown): number {
   );
 }
 
+export function clampEffectIntensity(value: unknown): number {
+  return clampNumeric(value, EFFECT_INTENSITY_MIN, EFFECT_INTENSITY_MAX, EFFECT_INTENSITY_DEFAULT);
+}
+
 // Coerce anything (stored JSON, UI input) into a valid settings object.
+// v3 stored only a voice pack. Map it onto the closest tactical mode so the
+// player's intent survives migration: energetic -> assault, original dry wit
+// -> salvage.
+function legacyCompanionMode(src: { companionPersonality?: unknown }): CompanionMode | null {
+  if (src.companionPersonality === 'classic') return 'salvage';
+  if (src.companionPersonality === 'sweet') return 'assault';
+  return null;
+}
+
+// Merge a stored effects block onto defaults. Bloom is a capability of the
+// quality tier (it lives inside the composer), so an unspecified bloom follows
+// the resolved tier — low quality defaults the toggle off — while an explicit
+// choice still overrides. The other effects are independent of quality.
+function normalizeEffects(
+  effSrc: Record<string, unknown>,
+  defaults: VisualEffects,
+  quality: QualityLevel,
+): VisualEffects {
+  return {
+    sunGlare: 'sunGlare' in effSrc ? Boolean(effSrc.sunGlare) : defaults.sunGlare,
+    sunGlareIntensity: 'sunGlareIntensity' in effSrc ? clampEffectIntensity(effSrc.sunGlareIntensity) : defaults.sunGlareIntensity,
+    saturnLighting: 'saturnLighting' in effSrc ? Boolean(effSrc.saturnLighting) : defaults.saturnLighting,
+    blackHoleJet: 'blackHoleJet' in effSrc ? Boolean(effSrc.blackHoleJet) : defaults.blackHoleJet,
+    blackHoleJetIntensity: 'blackHoleJetIntensity' in effSrc ? clampEffectIntensity(effSrc.blackHoleJetIntensity) : defaults.blackHoleJetIntensity,
+    bloom: 'bloom' in effSrc ? Boolean(effSrc.bloom) : qualityProfile(quality).bloomEnabled,
+  };
+}
+
 export function normalizeSettings(raw: unknown, defaults: Settings = defaultSettings()): Settings {
   const src: Partial<Settings> & { companionPersonality?: unknown } =
     raw && typeof raw === 'object' && !Array.isArray(raw)
       ? (raw as Partial<Settings> & { companionPersonality?: unknown })
       : {};
-  // v3 stored only a voice pack. Preserve the player's intent when migrating:
-  // energetic -> assault, original dry wit -> salvage.
-  const legacyMode: CompanionMode | null = src.companionPersonality === 'classic'
-    ? 'salvage'
-    : src.companionPersonality === 'sweet'
-      ? 'assault'
-      : null;
+  const legacyMode = legacyCompanionMode(src);
+  const effSrc: Record<string, unknown> = src.effects && typeof src.effects === 'object'
+    ? (src.effects as unknown as Record<string, unknown>)
+    : {};
+  const quality: QualityLevel =
+    typeof src.quality === 'string' && (QUALITY_LEVELS as string[]).includes(src.quality)
+      ? (src.quality as QualityLevel)
+      : defaults.quality;
+  const effects = normalizeEffects(effSrc, defaults.effects, quality);
+
   return {
     sensitivity: 'sensitivity' in src ? clampSensitivity(src.sensitivity) : defaults.sensitivity,
     alwaysFire: 'alwaysFire' in src ? Boolean(src.alwaysFire) : defaults.alwaysFire,
@@ -119,15 +172,13 @@ export function normalizeSettings(raw: unknown, defaults: Settings = defaultSett
       'touchButtonOpacity' in src
         ? clampTouchButtonOpacity(src.touchButtonOpacity)
         : defaults.touchButtonOpacity,
-    quality:
-      typeof src.quality === 'string' && (QUALITY_LEVELS as string[]).includes(src.quality)
-        ? (src.quality as QualityLevel)
-        : defaults.quality,
+    quality,
     theme:
       typeof src.theme === 'string' && (THEME_LEVELS as string[]).includes(src.theme)
         ? (src.theme as ThemeLevel)
         : defaults.theme,
     companionMode: isCompanionMode(src.companionMode) ? src.companionMode : legacyMode ?? defaults.companionMode,
+    effects,
   };
 }
 

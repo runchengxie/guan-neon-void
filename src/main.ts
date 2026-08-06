@@ -34,6 +34,7 @@ import { Projectiles } from './projectiles';
 import { createRenderPipeline } from './render-pipeline.js';
 import { parseRuntimeOptions } from './runtime-options.js';
 import {
+  clampEffectIntensity,
   clampSensitivity,
   clampTouchButtonOpacity,
   clampTouchButtonScale,
@@ -127,6 +128,9 @@ ctx.input = new Input(renderer.domElement);
 ctx.audio = new AudioSys();
 ctx.fx = new Effects(ctx);
 ctx.env = new Environment(ctx);
+// Apply the persisted visual-effect settings once the world + pipeline exist;
+// the black-hole jet in particular defaults on and is only enabled here.
+applyEffectSettings();
 ctx.proj = new Projectiles(ctx);
 ctx.enemies = new EnemyManager(ctx);
 ctx.player = new Player(ctx);
@@ -497,6 +501,26 @@ function syncSettingsUi() {
   if (companionNote) companionNote.textContent = presentation.description;
   const conceptLabel = $('companion-concept-label');
   if (conceptLabel) conceptLabel.textContent = companionConceptLabel(runtime.companionIdentity);
+  // Visual-effect toggles + intensity sliders (independent of the quality tier).
+  const fx = settings.effects;
+  const sunGlareBtn = $('set-sun-glare')!;
+  sunGlareBtn.textContent = fx.sunGlare ? '开' : '关';
+  sunGlareBtn.classList.toggle('on', fx.sunGlare);
+  ($('set-sun-glare-int')! as HTMLInputElement).value = String(fx.sunGlareIntensity);
+  $('set-sun-glare-int-val')!.textContent = `${Math.round(fx.sunGlareIntensity * 100)}%`;
+  $('row-sun-glare-int')!.classList.toggle('hidden', !fx.sunGlare);
+  const saturnBtn = $('set-saturn')!;
+  saturnBtn.textContent = fx.saturnLighting ? '开' : '关';
+  saturnBtn.classList.toggle('on', fx.saturnLighting);
+  const jetBtn = $('set-jet')!;
+  jetBtn.textContent = fx.blackHoleJet ? '开' : '关';
+  jetBtn.classList.toggle('on', fx.blackHoleJet);
+  ($('set-jet-int')! as HTMLInputElement).value = String(fx.blackHoleJetIntensity);
+  $('set-jet-int-val')!.textContent = `${Math.round(fx.blackHoleJetIntensity * 100)}%`;
+  $('row-jet-int')!.classList.toggle('hidden', !fx.blackHoleJet);
+  const bloomBtn = $('set-bloom')!;
+  bloomBtn.textContent = fx.bloom ? '开' : '关';
+  bloomBtn.classList.toggle('on', fx.bloom);
 }
 
 function openSettings(from: string) {
@@ -562,6 +586,48 @@ const touch = new TouchControls(ctx, {
 // #hud visibility so it disappears with the rest of the HUD.
 const deskAI = new DesktopCompanionSelector(ctx, document, settings, (mode) => applyCompanionMode(mode));
 deskAI.build($('hud')!);
+
+// Push the independent visual-effect settings to the world + render pipeline.
+// Called on init and whenever an effect control changes; the environment also
+// re-reads Saturn lighting live each frame as a safety net.
+function applyEffectSettings() {
+  const fx = settings.effects;
+  ctx.env.setSaturnLighting(fx.saturnLighting);
+  ctx.env.setBlackHoleJet(fx.blackHoleJet, fx.blackHoleJetIntensity);
+  renderPipeline.setBloom(fx.bloom);
+}
+
+type EffectToggleKey = 'sunGlare' | 'saturnLighting' | 'blackHoleJet' | 'bloom';
+function wireEffectToggle(id: string, key: EffectToggleKey) {
+  $(id)!.addEventListener('click', () => {
+    settings.effects[key] = !settings.effects[key];
+    ctx.audio.tone({ type: 'square', f0: 620, f1: 880, dur: 0.06, vol: 0.06 });
+    saveSettings(localStorage, settings);
+    syncSettingsUi();
+    applyEffectSettings();
+  });
+}
+
+wireEffectToggle('set-sun-glare', 'sunGlare');
+wireEffectToggle('set-saturn', 'saturnLighting');
+wireEffectToggle('set-jet', 'blackHoleJet');
+wireEffectToggle('set-bloom', 'bloom');
+
+$('set-sun-glare-int')!.addEventListener('input', () => {
+  settings.effects.sunGlareIntensity = clampEffectIntensity(
+    ($('set-sun-glare-int')! as HTMLInputElement).value,
+  );
+  $('set-sun-glare-int-val')!.textContent = `${Math.round(settings.effects.sunGlareIntensity * 100)}%`;
+  saveSettings(localStorage, settings);
+});
+$('set-jet-int')!.addEventListener('input', () => {
+  settings.effects.blackHoleJetIntensity = clampEffectIntensity(
+    ($('set-jet-int')! as HTMLInputElement).value,
+  );
+  $('set-jet-int-val')!.textContent = `${Math.round(settings.effects.blackHoleJetIntensity * 100)}%`;
+  saveSettings(localStorage, settings);
+  applyEffectSettings();
+});
 
 function persistTouchPreferences(): void {
   touch.applyPreferences();
