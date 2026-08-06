@@ -549,6 +549,22 @@ $('btn-settings')!.addEventListener('click', () => openSettings('menu'));
 $('btn-settings-pause')!.addEventListener('click', () => openSettings('pause'));
 $('btn-settings-back')!.addEventListener('click', () => ctx.hud.showScreen(settingsReturn));
 
+/* settings tabs: switch the visible panel, keeping the last opened tab so the
+ * pause menu can resume where the player left off. */
+function activateSettingsTab(tab: string) {
+  for (const button of document.querySelectorAll<HTMLButtonElement>('.settings-tab')) {
+    const active = button.dataset.tab === tab;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-selected', String(active));
+  }
+  for (const panel of document.querySelectorAll<HTMLElement>('.settings-panel')) {
+    panel.classList.toggle('hidden', panel.dataset.panel !== tab);
+  }
+}
+for (const button of document.querySelectorAll<HTMLButtonElement>('.settings-tab')) {
+  button.addEventListener('click', () => activateSettingsTab(button.dataset.tab!));
+}
+
 $('set-sens')!.addEventListener('input', () => {
   settings.sensitivity = clampSensitivity(($('set-sens')! as HTMLInputElement).value);
   saveSettings(localStorage, settings);
@@ -814,7 +830,107 @@ let lastT = performance.now();
 let menuCamA = 0;
 let upgradeToggle = false;
 
-// oxlint-disable-next-line complexity -- 主循环状态机，计划拆分为 updateMenu/updatePlaying/updateDying 子函数
+/* Showcase orbit around the idle player ship on the start menu. */
+function updateMenu(rdt: number) {
+  menuCamA += rdt * 0.22;
+  const p = ctx.player.pos;
+  camera.position.set(
+    p.x + Math.cos(menuCamA) * 15,
+    p.y + 3.5 + Math.sin(menuCamA * 0.6) * 2,
+    p.z + Math.sin(menuCamA) * 15,
+  );
+  camera.lookAt(p.x, p.y, p.z);
+  camera.rotateY(0.34); // frame the showcase ship right of the menu column
+  camera.fov = 60;
+  camera.updateProjectionMatrix();
+  ctx.player.ship.rotation.y += rdt * 0.25;
+  for (const s of ctx.player.model!.userData.engines) {
+    s.scale.setScalar(1.3 + Math.sin(ctx.time * 6) * 0.2);
+  }
+  ctx.fx.update(rdt, ctx.time);
+  ctx.env.update(rdt, ctx.time);
+}
+
+/* Return to the mothership hub between chapters (before the final wave 30). */
+function maybeShowHub(): boolean {
+  if (!game.pendingUpgrade) return false;
+  const w = ctx.enemies.wave;
+  if (w % 5 === 0 && w < 30 && !game.hubShown) {
+    game.hubShown = true;
+    game.state = 'hub';
+    ctx.hud.showScreen('hub');
+    const idx = CHAPTERS.findIndex((c) => w >= c.startWave && w <= c.endWave);
+    const cur = CHAPTERS[idx];
+    const next = CHAPTERS[idx + 1];
+    const clearedEl = document.getElementById('hub-cleared');
+    const nextEl = document.getElementById('hub-next');
+    if (clearedEl) clearedEl.textContent = cur ? `第${idx + 1}防区 · 代号「${cur.code}」已肃清` : '';
+    if (nextEl) nextEl.textContent = next ? `下一防区代号「${next.code}」 · 母舰补给已就位` : '';
+    return true;
+  }
+  return false;
+}
+
+/* Intermission upgrade pick between waves: companion upgrade alternates with
+ * the base three-card pick, then the story layer adds a quip. */
+function maybeShowUpgrade(): boolean {
+  if (!game.pendingUpgrade || ctx.enemies.state !== 'intermission') return false;
+  game.pendingUpgrade = false;
+  const canCompanion = !!(ctx.companion && story?.enabled);
+  if (canCompanion && upgradeToggle) {
+    showCompanionUpgrades();
+  } else {
+    showUpgrades();
+  }
+  upgradeToggle = !upgradeToggle;
+  if (story) story.quip();
+  return true;
+}
+
+function updatePlaying(dt: number, rdt: number) {
+  ctx.dt = dt;
+  if (ctx.enemies.state === 'intermission') {
+    if (maybeShowHub()) return;
+    maybeShowUpgrade();
+  }
+  game.updateCombo(dt);
+  if (story) story.tick(rdt);
+  ctx.player.update(dt, ctx.time);
+  ctx.enemies.update(dt, ctx.time);
+  ctx.proj.update(dt);
+  ctx.env.update(dt, ctx.time);
+  ctx.fx.update(dt, ctx.time);
+  ctx.player.updateCamera(rdt);
+  if (ctx.companion) ctx.companion.update(dt, ctx.time);
+  ctx.hud.update(rdt);
+}
+
+function updateDying(rdt: number) {
+  const dt = rdt * 0.3; // slow-mo death
+  game.dieT -= rdt;
+  if (game.dieT <= 0) game.finishGameOver();
+  ctx.dt = dt;
+  game.updateCombo(dt);
+  if (story) story.tick(rdt);
+  ctx.player.update(dt, ctx.time);
+  ctx.enemies.update(dt, ctx.time);
+  ctx.proj.update(dt);
+  ctx.env.update(dt, ctx.time);
+  ctx.fx.update(dt, ctx.time);
+  ctx.player.updateCamera(rdt);
+  if (ctx.companion) ctx.companion.update(dt, ctx.time);
+  ctx.hud.update(rdt);
+}
+
+/* Ambient world only: keeps the scene alive behind paused / static overlays. */
+function updateAmbient(rdt: number) {
+  ctx.fx.update(rdt * 0.5, ctx.time);
+  if (game.state === 'gameover' || game.state === 'victory') {
+    ctx.env.update(rdt * 0.2, ctx.time);
+    ctx.player.updateCamera(rdt);
+  }
+}
+
 renderer.setAnimationLoop(() => {
   const now = performance.now();
   const rawDt = (now - lastT) / 1000;
@@ -829,75 +945,14 @@ renderer.setAnimationLoop(() => {
   const state = game.state;
 
   if (state === 'menu') {
-    // showcase orbit around the idle player ship
-    menuCamA += rdt * 0.22;
-    const p = ctx.player.pos;
-    camera.position.set(
-      p.x + Math.cos(menuCamA) * 15,
-      p.y + 3.5 + Math.sin(menuCamA * 0.6) * 2,
-      p.z + Math.sin(menuCamA) * 15,
-    );
-    camera.lookAt(p.x, p.y, p.z);
-    camera.rotateY(0.34); // frame the showcase ship right of the menu column
-    camera.fov = 60;
-    camera.updateProjectionMatrix();
-    ctx.player.ship.rotation.y += rdt * 0.25;
-    for (const s of ctx.player.model!.userData.engines) {
-      s.scale.setScalar(1.3 + Math.sin(ctx.time * 6) * 0.2);
-    }
-    ctx.fx.update(rdt, ctx.time);
-    ctx.env.update(rdt, ctx.time);
-  } else if (state === 'playing' || state === 'dying') {
-    let dt = rdt * touch.gameplayTimeScale * deskAI.gameplayTimeScale;
-    if (state === 'dying') {
-      dt = rdt * 0.3; // slow-mo death
-      game.dieT -= rdt;
-      if (game.dieT <= 0) game.finishGameOver();
-    }
-    ctx.dt = dt;
-    if (game.pendingUpgrade && state === 'playing' && ctx.enemies.state === 'intermission') {
-      const w = ctx.enemies.wave;
-      // 每章清完 Boss 后先回母舰机库（终章前的最后一波 30 走结局，不弹枢纽）。
-      if (w % 5 === 0 && w < 30 && !game.hubShown) {
-        game.hubShown = true;
-        game.state = 'hub';
-        ctx.hud.showScreen('hub');
-        const idx = CHAPTERS.findIndex((c) => w >= c.startWave && w <= c.endWave);
-        const cur = CHAPTERS[idx];
-        const next = CHAPTERS[idx + 1];
-        const clearedEl = document.getElementById('hub-cleared');
-        const nextEl = document.getElementById('hub-next');
-        if (clearedEl) clearedEl.textContent = cur ? `第${idx + 1}防区 · 代号「${cur.code}」已肃清` : '';
-        if (nextEl) nextEl.textContent = next ? `下一防区代号「${next.code}」 · 母舰补给已就位` : '';
-        return;
-      }
-      game.pendingUpgrade = false;
-      const canCompanion = !!(ctx.companion && story?.enabled);
-      if (canCompanion && upgradeToggle) {
-        showCompanionUpgrades();
-      } else {
-        showUpgrades();
-      }
-      upgradeToggle = !upgradeToggle;
-      if (story) story.quip();
-    }
-    game.updateCombo(dt);
-    if (story) story.tick(rdt);
-    ctx.player.update(dt, ctx.time);
-    ctx.enemies.update(dt, ctx.time);
-    ctx.proj.update(dt);
-    ctx.env.update(dt, ctx.time);
-    ctx.fx.update(dt, ctx.time);
-    ctx.player.updateCamera(rdt);
-    if (ctx.companion) ctx.companion.update(dt, ctx.time);
-    ctx.hud.update(rdt);
-  } else if (state === 'gameover' || state === 'victory' || state === 'paused' || state === 'upgrade' || state === 'story') {
-    // ambient world only
-    ctx.fx.update(rdt * 0.5, ctx.time);
-    if (state === 'gameover' || state === 'victory') {
-      ctx.env.update(rdt * 0.2, ctx.time);
-      ctx.player.updateCamera(rdt);
-    }
+    updateMenu(rdt);
+  } else if (state === 'playing') {
+    const dt = rdt * touch.gameplayTimeScale * deskAI.gameplayTimeScale;
+    updatePlaying(dt, rdt);
+  } else if (state === 'dying') {
+    updateDying(rdt);
+  } else if (state === 'gameover' || state === 'victory' || state === 'paused' || state === 'upgrade' || state === 'story' || state === 'hub') {
+    updateAmbient(rdt);
   }
 
   ctx.metrics.frame(rawDt, ctx);
