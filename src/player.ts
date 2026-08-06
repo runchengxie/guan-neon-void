@@ -1,6 +1,12 @@
 import * as THREE from 'three';
 import type { AudioSys } from './audio.js';
 import type { Effects } from './effects.js';
+import {
+  clampPassive,
+  DEFAULT_PASSIVE,
+  PASSIVE_HULL_MAX,
+  PASSIVE_SHIELD_MAX,
+} from './loadout.js';
 import type { Projectiles } from './projectiles.js';
 import { createPlayerShip, POWERUP_DEFS } from './ships.js';
 import type {
@@ -11,6 +17,7 @@ import type {
   SpawnMissileOptions,
   VariantStats,
 } from './types/entities';
+import type { LoadoutPassive } from './types/loadout.js';
 import type { RuntimeContext } from './types/runtime';
 import { clamp, damp, rand, TMP } from './utils.js';
 
@@ -38,6 +45,8 @@ export class Player {
   ship: THREE.Group;
   variantId: string;
   skinHex: number;
+  // 机库装配的被动改装层（持久基础层），由 applyLoadoutPassive 写入，reset() 叠加在机型基准上。
+  loadoutPassive: LoadoutPassive = { ...DEFAULT_PASSIVE };
   model: ShipModel | null = null;
   shieldMesh: THREE.Mesh | null = null;
   // Aggregate "power aura": the hull's neon edge brightness ramps with total
@@ -170,18 +179,28 @@ export class Player {
     this.trailColor = new THREE.Color(skinHex).multiplyScalar(0.85).getHex();
   }
 
+  /* 注入机库装配的被动改装（局前准备间的持久基础层）。数值在 reset() 中叠加。 */
+  applyLoadoutPassive(p: LoadoutPassive): void {
+    this.loadoutPassive = clampPassive(p);
+  }
+
   reset(): void {
     const st = VARIANT_STATS[this.variantId];
-    this.hp = st.hp; this.maxHp = st.hp;
-    this.shield = st.shield; this.maxShield = st.shield;
+    // 被动改装层：叠加在机型基准之上（hull/shield 平加，firepower/engine 加成系数）。
+    // 结果再裁剪到合理上限，避免脏数据把数值撑爆。upStacks 当局临时层在其上继续叠加。
+    const p = this.loadoutPassive;
+    this.maxHp = clamp(st.hp + p.hull, 1, st.hp + PASSIVE_HULL_MAX);
+    this.hp = this.maxHp;
+    this.maxShield = clamp(st.shield + p.shield, 0, st.shield + PASSIVE_SHIELD_MAX);
+    this.shield = this.maxShield;
     this.energy = st.energy; this.maxEnergy = st.energy;
     this.missiles = st.missiles; this.maxMissiles = 24;
     this.power = 1;
     /* roguelite upgrade state */
     this.upStacks = {};
-    this.dmgMul = st.dmg;
+    this.dmgMul = st.dmg * (1 + p.firepower);
     this.fireRateMul = 1;
-    this.speedMul = st.speed;
+    this.speedMul = st.speed * (1 + p.engine);
     this.energyRegenMul = 1;
     this.laserCostMul = 1;
     this.dashCdMax = st.dashCd;
