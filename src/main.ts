@@ -17,7 +17,7 @@ import { EnemyManager } from './enemies';
 import { Environment } from './environment.js';
 import { sanitizeFeedback, submitFeedback } from './feedback.js';
 import { GameSession } from './game-session.js';
-import { setupHangar } from './hangar.js';
+import { createHangar } from './hangar.js';
 import { HUD } from './hud';
 import { Input } from './input.js';
 import {
@@ -188,8 +188,8 @@ if (runtime.companionIdentity === 'presets') {
   $('story-companion-copy')!.textContent = '与 XINGYU AI 并肩 · 同一记忆，三种性格';
 }
 
-/* ---------------- hangar: ship & skin selection with meta unlocks ---------------- */
-const hangar = setupHangar(ctx, {
+/* ---------------- hangar: 独立机库 screen（机型预览 + 浏览 + 被动改装 + 预设）------------ */
+const hangar = createHangar(ctx, {
   storage: localStorage,
   search: location.search,
   getTotalScore: () => metaState.totalScore,
@@ -201,6 +201,8 @@ const hangar = setupHangar(ctx, {
 // 僚机只在 story.enabled 为真时生成。startWave 来自章节地图，挑战模式强制从 1 连打。
 function startGame(forceStory: boolean = false, startWave = 1) {
   ctx.audio.resume();
+  // 把机库装配的被动改装层注入玩家（player.reset() 会叠加在机型基准之上）。
+  ctx.player.applyLoadoutPassive(hangar.getActiveLoadout().passive);
   if (story) {
     story.enabled = forceStory;
     if (runtime && typeof runtime === 'object') runtime.story = forceStory;
@@ -274,6 +276,17 @@ buildChapterMap();
 
 $('btn-chapter-select')!.addEventListener('click', () => ctx.hud.showScreen('chapter'));
 $('btn-chapter-back')!.addEventListener('click', () => ctx.hud.showScreen('menu'));
+// 机库：进入时启动 3D 预览并刷新解锁/滑块；离开即停预览省 GPU。
+$('btn-hangar')!.addEventListener('click', () => {
+  ctx.audio.resume();
+  hangar.refresh();
+  ctx.hud.showScreen('hangar');
+  hangar.preview?.start();
+});
+$('btn-hangar-back')!.addEventListener('click', () => {
+  hangar.preview?.stop();
+  ctx.hud.showScreen('menu');
+});
 $('btn-menu')!.addEventListener('click', () => game.toMenu());
 $('btn-quit')!.addEventListener('click', () => game.toMenu());
 $('btn-resume')!.addEventListener('click', () => {
@@ -716,6 +729,8 @@ for (const [id, weapon] of [
 
 /* ---------------- upgrade picks ---------------- */
 const { showUpgrades, showCompanionUpgrades } = createUpgradePresenter(ctx, game, { autoTest: runtime.autotest });
+
+window.addEventListener('resize', () => hangar.preview?.handleResize());
 
 window.addEventListener('keydown', (e: KeyboardEvent) => {
   if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return; // typing a nickname or feedback

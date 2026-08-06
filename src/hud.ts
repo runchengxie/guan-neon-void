@@ -68,7 +68,7 @@ export class HUD {
       menu: $('menu'), pause: $('pause'), gameover: $('gameover'), victory: $('victory'), upgrade: $('upgrade'),
       settings: $('settings'), leaderboard: $('leaderboard'), wishpool: $('wishpool'),
       story: $('story'), chapter: $('chapter-select'),
-      hub: $('hub'),
+      hub: $('hub'), hangar: $('hangar'),
       comm: $('comm'),
       commAvatar: $('comm-avatar'),
       commName: $('comm-name'),
@@ -301,12 +301,12 @@ export class HUD {
 
   /* ---------------- screens ---------------- */
   showScreen(name: string): void {
-    for (const s of ['menu', 'pause', 'gameover', 'victory', 'upgrade', 'settings', 'leaderboard', 'wishpool', 'story', 'chapter', 'hub']) {
+    for (const s of ['menu', 'pause', 'gameover', 'victory', 'upgrade', 'settings', 'leaderboard', 'wishpool', 'story', 'chapter', 'hub', 'hangar']) {
       this.el[s].classList.toggle('hidden', s !== name);
     }
     this.current = name;
-    // settings/leaderboard/wishpool/chapter opened from the main menu keep the HUD hidden
-    const overMenu = (name === 'settings' || name === 'leaderboard' || name === 'wishpool' || name === 'chapter') && this.ctx.game?.state === 'menu';
+    // settings/leaderboard/wishpool/chapter/hangar opened from the main menu keep the HUD hidden
+    const overMenu = (name === 'settings' || name === 'leaderboard' || name === 'wishpool' || name === 'chapter' || name === 'hangar') && this.ctx.game?.state === 'menu';
     this.el.hud.classList.toggle('hidden', name === 'menu' || overMenu);
   }
 

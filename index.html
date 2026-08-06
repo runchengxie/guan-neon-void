@@ -90,7 +90,7 @@
     <div id="menu-hi" class="dim"></div>
   </header>
   <main class="menu-deck">
-    <section class="menu-card hangar-card">
+    <section class="menu-card hangar-entry-card">
       <div class="menu-card-head">
         <span>01</span>
         <div>
@@ -98,16 +98,12 @@
           <small>HANGAR / LOADOUT</small>
         </div>
       </div>
-      <div id="hangar">
-        <div class="sel-label">机 体</div>
-        <div id="ship-sel" class="sel-row"></div>
-        <div id="ship-desc" class="sel-desc"></div>
-        <div id="ship-lineage" class="sel-desc ship-lineage"></div>
-        <div class="sel-label">涂 装</div>
-        <div id="skin-sel" class="sel-row"></div>
-        <div id="skin-desc" class="sel-desc"></div>
-        <div id="unlock-hint" class="unlock-hint dim"></div>
-      </div>
+      <p class="mission-copy">进入机库：3D 预览机型、浏览涂装、配置被动改装与预设装配。</p>
+      <button id="btn-hangar" class="neon-btn big" type="button">
+        <span>ENTER // HANGAR</span>
+        <strong>进 入 机 库</strong>
+        <small>机型预览 · 被动改装 · 预设装配</small>
+      </button>
     </section>
     <section class="menu-card launch-card">
       <div class="menu-card-head">
@@ -179,6 +175,57 @@
       </div>
     </details>
   </footer>
+</div>
+
+<div id="hangar" class="screen hidden">
+  <div class="hangar-grid">
+    <section class="hangar-preview-pane">
+      <div class="hangar-preview-frame">
+        <canvas id="hangar-canvas"></canvas>
+      </div>
+      <div id="ship-desc" class="sel-desc"></div>
+      <div id="ship-lineage" class="sel-desc ship-lineage"></div>
+    </section>
+    <section class="hangar-config-pane">
+      <h2 class="alt-title">· 整 备 舱 ·</h2>
+      <div class="sel-label">机 体</div>
+      <div id="ship-sel" class="sel-row"></div>
+      <div class="sel-label">涂 装</div>
+      <div id="skin-sel" class="sel-row"></div>
+      <div id="skin-desc" class="sel-desc"></div>
+      <div id="unlock-hint" class="unlock-hint dim"></div>
+
+      <div class="setting-group-title">被动改装</div>
+      <div class="setting-row">
+        <label for="lo-hull">结构强化</label>
+        <input id="lo-hull" class="setting-range" type="range" value="0" />
+        <b id="lo-hull-val">+0</b>
+      </div>
+      <div class="setting-row">
+        <label for="lo-shield">护盾强化</label>
+        <input id="lo-shield" class="setting-range" type="range" value="0" />
+        <b id="lo-shield-val">+0</b>
+      </div>
+      <div class="setting-row">
+        <label for="lo-firepower">火力加成</label>
+        <input id="lo-firepower" class="setting-range" type="range" value="0" />
+        <b id="lo-firepower-val">0%</b>
+      </div>
+      <div class="setting-row">
+        <label for="lo-engine">机动加成</label>
+        <input id="lo-engine" class="setting-range" type="range" value="0" />
+        <b id="lo-engine-val">0%</b>
+      </div>
+
+      <div class="setting-group-title">装配预设</div>
+      <div id="loadout-list" class="loadout-list"></div>
+      <button id="lo-save" class="neon-btn ghost" type="button">保存当前为新预设</button>
+
+      <div class="hangar-actions">
+        <button id="btn-hangar-back" class="neon-btn" type="button">返回主菜单</button>
+      </div>
+    </section>
+  </div>
 </div>
 
 <div id="chapter-select" class="screen hidden">
