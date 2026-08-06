@@ -4,6 +4,5 @@ npm run check || exit 1
 echo "[pre-push] 函数级复杂度与长函数门禁（oxlint，阻断）"
 npm run lint:complexity || exit 1
 
-echo "[pre-push] Playwright 冒烟（仅快而稳的 smoke，CI 模式串行 + 单次重试）"
-CI=1 npm run test:e2e:smoke || exit 1
+echo "[pre-push] Playwright 冒烟已移出本地钩子，改由 CI 运行（见 .github/workflows/ci.yml）"
 exit 0
