@@ -14,10 +14,9 @@ import {
   getEnding,
   getEpilogue,
   getPrologue,
-  getTutorialBeats,
   PROLOGUE,
 } from './story-data.js';
-import type { PortraitMap } from './types/entities.js';
+import type { EnemyEntity, PlayerWeapon, PortraitMap } from './types/entities.js';
 import type { RuntimeContext } from './types/runtime.js';
 
 // 视觉小说式剧情覆盖层：复用现有 .screen 机制，在战斗间隙弹对话。
@@ -202,7 +201,8 @@ export function setupStory(
   { enabled: initial = false, getControlMode }: StoryOptions = {},
 ): {
   enabled: boolean;
-  playPrologue: (fromStart?: boolean, done?: () => void, opts?: { toMenu?: boolean }) => void;
+  playPrologue: (fromStart?: boolean, done?: () => void, opts?: { toMenu?: boolean; force?: boolean }) => void;
+  skipPrologue: () => void;
   playChapterIntro: (startWave: number, done?: () => void) => void;
   playEnding: () => void;
   setFinalChapter: (v: boolean) => void;
@@ -229,6 +229,7 @@ export function setupStory(
   let prologueSeen = false;
   let finalChapter = false; // 终章（第六章）开局时为 true，击败终章 Boss 触发 ending
   const identity = companionIdentityFromRuntime(ctx.runtime);
+  const prologue = getPrologue(identity); // 领航员名/立绘，互动序章的 comm 署名用
   const prologueSeenKey = identity === 'presets' ? `${PROLOGUE_SEEN_KEY}.presets` : PROLOGUE_SEEN_KEY;
   try { prologueSeen = localStorage.getItem(prologueSeenKey) === '1'; } catch { /* no storage */ }
 
@@ -238,6 +239,16 @@ export function setupStory(
   let eventCdT = 0; // 事件钩子（击杀/受击）冷却，避免连杀时刷屏
   let bossKind = -1;
   let lastChapterWave = 0;
+
+  // 互动序章教学状态机
+  let prologueActive = false; // 教学进行中（空场、不自动起波次）
+  let tutStep = 0; // 0 开场→1 首敌等击杀→2 次敌等切武器→3 次敌等击杀
+  let tutFiredOnce = false; // 首敌阶段是否已开火（去重）
+  let tutSwitchedOnce = false; // 次敌阶段是否已切武器（去重）
+  let tutDone: (() => void) | null = null; // 教学结束后的回调（由调用方注入，通常起第 1 波）
+  let tutToMenu = false; // 教学结束后回主菜单（重玩序章按钮用）
+  let tutEnemyA: EnemyEntity | null = null;
+  let tutEnemyB: EnemyEntity | null = null;
 
   // beats：本轮对话的若干句；returnScreen/returnState：关闭后回到的界面与状态。
   // autoAdvance：>0 时若干秒后自动推进/关闭（用于 BOSS 登场等短狠话）。
@@ -313,30 +324,125 @@ export function setupStory(
     if (game.shouldLockPointer()) ctx.input.lock();
   }
 
-  // 序章：默认仅首次启动播放，看完或跳过都记到 localStorage，之后直接进战斗。
-  // fromStart 为真时（从第一章开局）忽略已看标记，每次都重播；跳章（startWave>1）
-  // 由调用方不传 fromStart 来跳过，避免打断后期章节的紧凑开局。
-  function playPrologue(fromStart?: boolean, done?: () => void, opts?: { toMenu?: boolean }): void {
+  // 序章：首次游玩（剧情模式、第 1 章、非自动化）进「互动教学」——空场、领航员用不独占的
+  // in-game intercom 推进，首敌教射击、次敌教切武器；可随时跳过。老玩家 / 跳章 / 自动化 /
+  // 重看菜单均不卡战斗，直接进游戏。
+  function playPrologue(fromStart?: boolean, done?: () => void, opts?: { toMenu?: boolean; force?: boolean }): void {
     if (!enabled) { if (done) done(); return; }
-    if (prologueSeen && !fromStart) { if (done) done(); return; }
+    const interactive = (!!opts?.force || !prologueSeen) && !!fromStart
+      && !ctx.runtime?.e2e && !ctx.runtime?.autotest;
+    if (interactive) {
+      runInteractivePrologue(done, !!opts?.toMenu);
+      return;
+    }
+    // 非互动路径：不弹文字墙、不暂停，直接进入
+    if (opts?.toMenu) game.toMenu();
+    else if (done) done();
+  }
+
+  // 领航员教学 comm（不独占、不碰 game.state）
+  function tutComm(text: string, mood: keyof PortraitMap = 'serious'): void {
+    emitComms(ctx, prologue.name, text, { colorHex: 0x00f6ff, portrait: prologue.portrait, mood });
+  }
+
+  // 按操控方式给出开火 / 切武器的提示文案
+  function controlMode(): ControlMode {
+    return getControlMode?.() ?? 'desktop';
+  }
+  function fireHint(): string {
+    return controlMode() === 'touch'
+      ? '校准完成。一架敌机出现了，按住右下角开火键，把它打下来。'
+      : '校准完成。一架敌机出现了，按住鼠标左键开火，把它打下来。';
+  }
+  function switchHint(): string {
+    return controlMode() === 'touch'
+      ? '再来一架。点右下角的武器芯片切换导弹或激光，再用新火力解决它。'
+      : '再来一架。按 2 或 E 切换导弹 / 激光，再用新火力解决它。';
+  }
+
+  function spawnTutorialEnemy(): EnemyEntity | null {
+    return ctx.enemies.spawnEnemy('scout');
+  }
+
+  function showSkipBtn(): void {
+    document.getElementById('btn-skip-prologue')?.classList.remove('hidden');
+  }
+  function hideSkipBtn(): void {
+    document.getElementById('btn-skip-prologue')?.classList.add('hidden');
+  }
+
+  // 互动教学：搭好空场（不起波次、不打横幅），用 hook 检测开火与切武器，按步推进。
+  function runInteractivePrologue(done?: () => void, toMenu = false): void {
     try { localStorage.setItem(prologueSeenKey, '1'); } catch { /* no storage */ }
-    const prologue = getPrologue(identity);
-    const portrait = prologue.portrait;
-    const cm = getControlMode?.() ?? 'desktop';
-    // getTutorialBeats 返回 story-data 的 StoryBeat（mood 为 string），与此处本地
-    // StoryBeat（mood 为 keyof PortraitMap）名义不同但结构兼容，运行期一致，故转译。
-    const ops = getTutorialBeats(cm, identity) as unknown as StoryBeat[];
-    const beats: StoryBeat[] = [
-      { name: prologue.name, text: prologue.text, portrait, mood: (prologue.mood || 'neutral') as keyof PortraitMap },
-      ...prologue.beats.map((b) => ({
-        name: b.name,
-        text: b.text,
-        portrait: b.portrait || portrait,
-        mood: (b.mood || 'neutral') as keyof PortraitMap,
-      })),
-      ...ops,
-    ];
-    open(beats, { onDone: done, screen: opts?.toMenu ? 'menu' : 'none', state: opts?.toMenu ? 'menu' : 'playing' });
+    prologueActive = true;
+    tutStep = 0;
+    tutFiredOnce = false;
+    tutSwitchedOnce = false;
+    tutDone = done ?? null;
+    tutToMenu = toMenu;
+    tutEnemyA = null;
+    tutEnemyB = null;
+    game.start(1, { waves: false, banner: false });
+    game.onPlayerFire = () => {
+      if (!prologueActive || tutStep !== 1 || tutFiredOnce) return;
+      tutFiredOnce = true;
+      tutComm('很好，火力压制到位。继续把它打下来。', 'battle');
+    };
+    game.onWeaponSwitch = (w: PlayerWeapon) => {
+      if (!prologueActive || tutStep !== 3 || tutSwitchedOnce) return;
+      if (w === 'pulse') return; // 必须切到导弹 / 激光
+      tutSwitchedOnce = true;
+      tutComm('武器已切换，用新火力解决这架敌机。', 'battle');
+    };
+    showSkipBtn();
+  }
+
+  // 教学状态机：每帧推进，靠 spawnEnemy 返回的实体 active 判定击杀。
+  function tickPrologue(_dt: number): void {
+    switch (tutStep) {
+      case 0:
+        tutComm(fireHint(), 'serious');
+        tutEnemyA = spawnTutorialEnemy();
+        tutStep = 1;
+        break;
+      case 1:
+        if (tutEnemyA && !tutEnemyA.active) {
+          tutComm('命中，节奏对了。这就是交战的感觉。', 'smile');
+          tutStep = 2;
+        }
+        break;
+      case 2:
+        tutComm(switchHint(), 'serious');
+        tutEnemyB = spawnTutorialEnemy();
+        tutStep = 3;
+        break;
+      case 3:
+        if (tutEnemyB && !tutEnemyB.active) {
+          tutComm('训练完成。真正的战斗，现在开始。', 'smile');
+          finishPrologue();
+        }
+        break;
+    }
+  }
+
+  // 结束教学：清空 hook、清残留敌机、隐藏跳过按钮，再回调（起第 1 波 / 回主菜单）。
+  function finishPrologue(): void {
+    prologueActive = false;
+    game.onPlayerFire = () => {};
+    game.onWeaponSwitch = () => {};
+    ctx.enemies.reset();
+    hideSkipBtn();
+    const cb = tutDone;
+    const toMenu = tutToMenu;
+    tutDone = null;
+    tutToMenu = false;
+    if (toMenu) game.toMenu();
+    else if (cb) cb();
+  }
+
+  // 供「跳过教学」按钮调用：与正常结束同路径，只是不再播最后一句 comm。
+  function skipPrologue(): void {
+    if (prologueActive) finishPrologue();
   }
 
   // 跳章前置摘要：从后期章节开局时，游戏进行中逐句飘出浓缩背景，不暂停战斗。
@@ -409,6 +515,7 @@ export function setupStory(
   // 每帧推进：仅在剧情开启且正在战斗时，按节奏喷出僚机/BOSS 通讯。
   function tick(dt: number): void {
     if (!enabled || game.state !== 'playing') return;
+    if (prologueActive) { tickPrologue(dt); return; }
     if (eventCdT > 0) eventCdT -= dt;
     const wave = ctx.enemies.wave;
     if (wave !== lastChapterWave) {
@@ -475,6 +582,7 @@ export function setupStory(
       enabled = !!value;
     },
     playPrologue,
+    skipPrologue,
     playChapterIntro,
     playEnding,
     setFinalChapter(v: boolean) {

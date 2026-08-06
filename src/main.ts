@@ -210,9 +210,19 @@ $('btn-start-story')!.addEventListener('click', () => startGame(true));
 $('btn-rewatch')?.addEventListener('click', () => {
   ctx.audio.resume();
   if (story) {
-    // 临时开启剧情以重看序章/操作教学，关闭后回到菜单（不进入战斗）。
+    // 临时开启剧情以重看序章/操作教学，结束后回到菜单（不进入战斗）。
     story.enabled = true;
-    story.playPrologue(true, () => {}, { toMenu: true });
+    story.playPrologue(true, () => {}, { toMenu: true, force: true });
+  }
+});
+// 教学进行中可随时跳过，直接进第 1 波。
+$('btn-skip-prologue')?.addEventListener('click', () => story?.skipPrologue());
+// 关卡选择目录内「重玩序章教学」：强制重跑互动教学，结束回菜单。
+$('btn-replay-prologue')?.addEventListener('click', () => {
+  ctx.audio.resume();
+  if (story) {
+    story.enabled = true;
+    story.playPrologue(true, () => {}, { toMenu: true, force: true });
   }
 });
 $('btn-hub-continue')?.addEventListener('click', () => {
@@ -641,6 +651,12 @@ window.addEventListener('keydown', (e: KeyboardEvent) => {
     ctx.audio.ensure();
     const muted = ctx.audio.toggleMute();
     if (game.state !== 'menu') ctx.hud.toast(muted ? '静音' : '声音开启', 0x88ccff);
+  }
+  // 跳过整个互动序章教学：桌面端指针被 game 捕获（指针锁定），Esc 已被浏览器
+  // 预留用于退出指针锁定（游戏映射为暂停），故用独立的 P 键；skipPrologue 内部
+  // 以 prologueActive 自护，非教学期间按 P 不触发任何行为。触屏端走页面按钮。
+  if (e.code === 'KeyP') {
+    if (game.state === 'playing' || game.state === 'story') story?.skipPrologue();
   }
   if (e.code === 'Enter'
     && (game.state === 'menu' || game.state === 'gameover')

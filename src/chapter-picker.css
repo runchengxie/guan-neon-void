@@ -74,6 +74,13 @@
   padding: 4px;
 }
 
+.chapter-select-foot {
+  display: flex;
+  justify-content: center;
+  width: min(1100px, 100%);
+  margin-top: 4px;
+}
+
 @media (min-width: 760px) {
   .chapter-grid {
     grid-template-columns: repeat(3, 1fr);
