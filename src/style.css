@@ -21,6 +21,48 @@ body {
   -webkit-user-select: none;
 }
 
+/* ---------------- neon cursor (UI-layer follow reticle) ----------------
+   Native cursor is hidden on UI screens (body.neon-cursor-on) and replaced by
+   a glowing ring that follows the mouse; it stands down during pointer lock
+   (gameplay) where the canvas draws the crosshair. Uses the theme --cy/--mg
+   vars so it recolors with the dark/light theme automatically. Touch devices
+   skip the module entirely, and text inputs keep a text caret. */
+#neon-cursor {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 22px;
+  height: 22px;
+  margin: -11px 0 0 -11px;
+  border: 1.5px solid var(--cy);
+  border-radius: 50%;
+  box-shadow: 0 0 10px var(--cy), inset 0 0 6px var(--cy);
+  pointer-events: none;
+  z-index: 99999;
+  opacity: 0;
+  transition: opacity 0.15s ease, width 0.12s ease, height 0.12s ease,
+    margin 0.12s ease, border-color 0.12s ease;
+  will-change: transform;
+}
+#neon-cursor.visible { opacity: 1; }
+#neon-cursor.hot {
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border-color: var(--mg);
+  box-shadow: 0 0 12px var(--mg), inset 0 0 8px var(--mg);
+}
+body.neon-cursor-on,
+body.neon-cursor-on button,
+body.neon-cursor-on a,
+body.neon-cursor-on summary,
+body.neon-cursor-on [role="button"],
+body.neon-cursor-on .neon-btn,
+body.neon-cursor-on .clickable { cursor: none; }
+body.neon-cursor-on input,
+body.neon-cursor-on textarea,
+body.neon-cursor-on [contenteditable="true"] { cursor: text; }
+
 canvas.game { display: block; position: fixed; inset: 0; }
 
 .hidden { display: none !important; }
