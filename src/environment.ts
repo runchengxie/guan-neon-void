@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { clampEffectIntensity } from './settings.js';
 import type { RuntimeContext } from './types/runtime.js';
 import { makeGlowTexture, neon, rand, randInt, TMP } from './utils.js';
 
@@ -8,6 +9,7 @@ const _v = new THREE.Vector3(); // scratch for black-hole screen projection
 const _camDir = new THREE.Vector3(); // scratch for sun-glare facing test
 const _toSun = new THREE.Vector3();
 const _camPos = new THREE.Vector3();
+const _saturnDir = new THREE.Vector3(); // scratch for the sun-facing Saturn light
 
 // Five-wave visual chapters reuse the same collision space and geometry. Only
 // ambient accents and landmark weight change, so the campaign reads as a
@@ -233,9 +235,86 @@ function makePlasmaOrbit(): THREE.Points {
   );
 }
 
+// Stylized polar jets: a tapering tube lit by a procedural plasma shader
+// (axial falloff, animated fbm filaments, gentle spiral) instead of a flat
+// cone. Additive blending over the dark backdrop gives a soft volumetric core
+// for free — the silhouette shows one shell, the centre shows front+back.
+const JET_HEIGHT = BLACK_HOLE_RADIUS * 4.2;
+const jetVertexShader = `
+  uniform float uHeight;
+  varying float vAxial;
+  varying float vAngle;
+  void main() {
+    vAxial = clamp(position.y / uHeight, 0.0, 1.0);
+    vAngle = atan(position.z, position.x);
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+const jetFragmentShader = `
+  uniform float uTime;
+  uniform float uIntensity;
+  uniform float uHeight;
+  varying float vAxial;
+  varying float vAngle;
+  float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+  float noise(vec2 p) {
+    vec2 i = floor(p); vec2 f = fract(p);
+    vec2 u = f * f * (3.0 - 2.0 * f);
+    float a = hash(i), b = hash(i + vec2(1.0, 0.0));
+    float c = hash(i + vec2(0.0, 1.0)), d = hash(i + vec2(1.0, 1.0));
+    return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+  }
+  float fbm(vec2 p) {
+    float s = 0.0, a = 0.5;
+    for (int k = 0; k < 4; k++) { s += a * noise(p); p *= 2.0; a *= 0.5; }
+    return s;
+  }
+  void main() {
+    // Bright at the disk, fading toward the tip; a short launch ramp just
+    // above the horizon so the beam emerges smoothly instead of popping.
+    float axial = pow(1.0 - vAxial, 1.4);
+    float launch = smoothstep(0.0, 0.08, vAxial);
+    float twist = vAngle + vAxial * 6.2831 * 0.9 - uTime * 0.6;
+    float n = fbm(vec2(twist * 1.5, vAxial * 5.0 - uTime * 0.8));
+    float filaments = 0.45 + 0.75 * n;
+    float streak = 0.6 + 0.4 * sin(vAngle * 14.0 + vAxial * 10.0 + uTime * 1.5);
+    float alpha = clamp(axial * launch * filaments * streak * uIntensity, 0.0, 1.0);
+    vec3 col = mix(vec3(0.62, 0.82, 1.0), vec3(0.85, 0.92, 1.0), vAxial);
+    gl_FragColor = vec4(col * alpha, alpha);
+  }
+`;
+function createJetMaterial(): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: { value: 0 },
+      uIntensity: { value: 1 },
+      uHeight: { value: JET_HEIGHT },
+    },
+    vertexShader: jetVertexShader,
+    fragmentShader: jetFragmentShader,
+    transparent: true,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    toneMapped: false,
+    fog: false,
+  });
+}
+function makeJetBeam(material: THREE.ShaderMaterial): THREE.Mesh {
+  // Geometry spans y in [0, JET_HEIGHT] so the wide base sits at the horizon
+  // and the beam tapers to a point far along the spin axis.
+  const geo = new THREE.CylinderGeometry(
+    BLACK_HOLE_RADIUS * 0.05, BLACK_HOLE_RADIUS * 0.22, JET_HEIGHT, 20, 28, true,
+  );
+  geo.translate(0, JET_HEIGHT / 2, 0);
+  return new THREE.Mesh(geo, material);
+}
+
 function makeCinematicBlackHole(): {
   group: THREE.Group;
-  jetMat: THREE.MeshBasicMaterial;
+  jetMaterial: THREE.ShaderMaterial;
+  jetUpper: THREE.Mesh;
+  jetLower: THREE.Mesh;
 } {
   const group = new THREE.Group();
   const additive = {
@@ -260,27 +339,14 @@ function makeCinematicBlackHole(): {
     new THREE.MeshBasicMaterial({ color: 0xffb17a, opacity: 0.3, ...additive }),
   );
 
-  const jetMat = new THREE.MeshBasicMaterial({
-    color: 0x78a8ff,
-    opacity: 0.085,
-    side: THREE.DoubleSide,
-    ...additive,
-  });
-  const jetGeometry = new THREE.ConeGeometry(
-    BLACK_HOLE_RADIUS * 0.23,
-    BLACK_HOLE_RADIUS * 4.2,
-    24,
-    1,
-    true,
-  );
-  const upperJet = new THREE.Mesh(jetGeometry, jetMat);
-  upperJet.position.y = BLACK_HOLE_RADIUS * 2.1;
-  upperJet.rotation.z = Math.PI;
-  const lowerJet = upperJet.clone();
-  lowerJet.position.y = -BLACK_HOLE_RADIUS * 2.1;
-  lowerJet.rotation.z = 0;
+  // Two counter-polar beams sharing one shader material (orientation is just
+  // a mesh flip; the shader reads local y, so both behave identically).
+  const jetMaterial = createJetMaterial();
+  const upperJet = makeJetBeam(jetMaterial);
+  const lowerJet = makeJetBeam(jetMaterial);
+  lowerJet.rotation.x = Math.PI; // mirror downward along the spin axis
   group.add(hotCrescent, coolCrescent, lensHalo, upperJet, lowerJet, makePlasmaOrbit());
-  return { group, jetMat };
+  return { group, jetMaterial, jetUpper: upperJet, jetLower: lowerJet };
 }
 
 // Ultra-only black hole spectacle: a doppler hot spot slowly orbiting inside
@@ -359,6 +425,16 @@ export class Environment {
   stars!: THREE.Points;
   planet!: THREE.Group;
   planetGrid!: THREE.LineSegments;
+  planetBody!: THREE.Mesh;
+  planetBroadRing!: THREE.Mesh;
+  planetBodyBasic!: THREE.MeshBasicMaterial;
+  planetBodyLit!: THREE.MeshStandardMaterial;
+  planetRingBasic!: THREE.MeshBasicMaterial;
+  planetRingLit!: THREE.MeshStandardMaterial;
+  saturnLight!: THREE.DirectionalLight;
+  saturnLightingOn = false;
+  blackHoleJetOn = false;
+  blackHoleJetIntensity = 1;
   sun!: THREE.Group;
   sunGlareHalo!: THREE.Sprite;
   sunGlareStreak!: THREE.Sprite;
@@ -611,6 +687,33 @@ export class Environment {
     }
     ringGroup.rotation.set(0.466, 0, 0.13); // ~26.7° Saturn axial tilt
     planet.add(body, grid, atmo, ringGroup);
+    // Cache body + main ring so the lighting toggle can swap materials without
+    // rebuilding geometry. Lit variants use a sun-facing DirectionalLight.
+    this.planetBody = body;
+    this.planetBroadRing = broadRings;
+    this.planetBodyBasic = body.material as THREE.MeshBasicMaterial;
+    this.planetBodyLit = new THREE.MeshStandardMaterial({
+      map: this.planetBodyBasic.map,
+      color: 0xfff1dc,
+      roughness: 0.92,
+      metalness: 0,
+      fog: false,
+    });
+    const ringBasic = broadRings.material as THREE.MeshBasicMaterial;
+    this.planetRingBasic = ringBasic;
+    this.planetRingLit = new THREE.MeshStandardMaterial({
+      map: ringBasic.map,
+      color: 0xffffff,
+      transparent: true,
+      opacity: ringBasic.opacity,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+      roughness: 0.8,
+      metalness: 0,
+      fog: false,
+    });
+    this.saturnLight = new THREE.DirectionalLight(0xfff0d8, 1.15);
+    this.saturnLight.target = planet;
     planet.position.set(-2300, 750, -3100);
     planet.rotation.z = 0.2;
     scene.add(planet);
@@ -907,13 +1010,17 @@ export class Environment {
     // 透明叠层，继续使用上面的主吸积盘、光子环和上下引力弧。
     // 高画质桌面拿到整套电影级叠层；极高画质在其上再叠加旋转热斑与引力辉光。
     let cinematicGroup: THREE.Group | null = null;
-    let jetMat: THREE.MeshBasicMaterial | null = null;
+    let jetMaterial: THREE.ShaderMaterial | null = null;
+    let jetUpper: THREE.Mesh | null = null;
+    let jetLower: THREE.Mesh | null = null;
     let ultraGroup: THREE.Group | null = null;
     if (supportsCinematicBlackHole(this.ctx)) {
       if (this.ctx.settings.quality !== 'low') {
         const cinematic = makeCinematicBlackHole();
         cinematicGroup = cinematic.group;
-        jetMat = cinematic.jetMat;
+        jetMaterial = cinematic.jetMaterial;
+        jetUpper = cinematic.jetUpper;
+        jetLower = cinematic.jetLower;
         hole.add(cinematicGroup);
       }
       if (this.ctx.settings.quality === 'ultra') {
@@ -930,7 +1037,9 @@ export class Environment {
     hole.userData.haloMat = haloMat;
     hole.userData.arcMat = arcMat;
     hole.userData.cinematicGroup = cinematicGroup;
-    hole.userData.jetMat = jetMat;
+    hole.userData.jetMaterial = jetMaterial;
+    hole.userData.jetUpper = jetUpper;
+    hole.userData.jetLower = jetLower;
     hole.userData.ultraGroup = ultraGroup;
     this.blackHole = hole;
     scene.add(hole);
@@ -1025,8 +1134,18 @@ export class Environment {
       cinematicGroup.visible = this.ctx.settings.quality !== 'low';
       if (cinematicGroup.visible) {
         cinematicGroup.rotation.y += dt * 0.012;
-        const jetMat = this.blackHole.userData.jetMat as THREE.MeshBasicMaterial;
-        jetMat.opacity = 0.07 + 0.025 * (0.5 + 0.5 * Math.sin(time * 0.8));
+        // Stylized jets are gated by the independent blackHoleJet effect; the
+        // shared shader animates plasma over time and scales by intensity.
+        const jetOn = this.blackHoleJetOn;
+        const jetMaterial = this.blackHole.userData.jetMaterial as THREE.ShaderMaterial | null;
+        const jetUpper = this.blackHole.userData.jetUpper as THREE.Mesh | null;
+        const jetLower = this.blackHole.userData.jetLower as THREE.Mesh | null;
+        if (jetMaterial) {
+          jetMaterial.uniforms.uTime.value = time;
+          jetMaterial.uniforms.uIntensity.value = this.blackHoleJetIntensity;
+        }
+        if (jetUpper) jetUpper.visible = jetOn;
+        if (jetLower) jetLower.visible = jetOn;
       }
     }
     // Ultra-only spectacle: a doppler hot spot orbits inside the disk plane and
@@ -1094,20 +1213,24 @@ export class Environment {
     this.planet.rotation.y += dt * 0.011;
     (this.planetGrid.material as THREE.LineBasicMaterial).opacity = 0.24 + 0.1 * Math.sin(time * 0.7);
     this.updateSunGlare();
+    this.setSaturnLighting(this.ctx.settings.effects.saturnLighting);
     this.updateBlackHole(dt, time);
     this.updateShards(dt, time);
   }
 
   // Soft lens-glare that grows as the camera points at the sun, and only in the
   // dark 霓虹 theme (the light 纯白 theme uses the ink pass instead). Additive
-  // and low-opacity, so enemies and bullets stay readable.
+  // and low-opacity, so enemies and bullets stay readable. Gated on the
+  // independent sunGlare effect so players can dial it down or off.
   private updateSunGlare() {
-    const glareOn = this.ctx.settings.theme === 'dark' && this.sunGlareHalo;
+    const fx = this.ctx.settings.effects;
+    const glareOn = this.ctx.settings.theme === 'dark' && fx.sunGlare && this.sunGlareHalo;
     if (!glareOn) {
       if (this.sunGlareHalo) this.sunGlareHalo.visible = false;
       if (this.sunGlareStreak) this.sunGlareStreak.visible = false;
       return;
     }
+    const intensity = fx.sunGlareIntensity;
     this.ctx.camera.getWorldDirection(_camDir);
     _toSun.copy(this.sunWorldPos).sub(this.ctx.camera.getWorldPosition(_camPos)).normalize();
     const facing = _camDir.dot(_toSun);
@@ -1115,12 +1238,46 @@ export class Environment {
     const e = t * t * (3 - 2 * t); // smoothstep
     const haloMat = this.sunGlareHalo.material as THREE.SpriteMaterial;
     const streakMat = this.sunGlareStreak.material as THREE.SpriteMaterial;
-    haloMat.opacity = e * 0.6;
-    streakMat.opacity = e * 0.45;
-    this.sunGlareHalo.scale.setScalar(1800 + e * 1600);
-    const on = e > 0.001;
+    // 强度收敛过曝：暗色主题下原 glare 偏亮，低强度更贴近“低画质太阳”的观感。
+    haloMat.opacity = e * 0.6 * intensity;
+    streakMat.opacity = e * 0.45 * intensity;
+    this.sunGlareHalo.scale.setScalar((1800 + e * 1600) * (0.6 + 0.4 * intensity));
+    const on = e > 0.001 && intensity > 0.001;
     this.sunGlareHalo.visible = on;
     this.sunGlareStreak.visible = on;
+  }
+
+  // Toggle Saturn's lit look: swap the body + broad ring between the always-on
+  // MeshBasicMaterial (unlit, matches the neon theme) and a MeshStandardMaterial
+  // lit by a sun-facing DirectionalLight. No geometry is rebuilt — only the
+  // cached material references are swapped. Driven live from settings.effects.
+  setSaturnLighting(on: boolean) {
+    if (on === this.saturnLightingOn) return;
+    this.saturnLightingOn = on;
+    const body = this.planetBody;
+    const ring = this.planetBroadRing;
+    if (!body || !ring || !this.saturnLight) return;
+    if (on) {
+      body.material = this.planetBodyLit;
+      ring.material = this.planetRingLit;
+      // Aim the key light from the sun's side so the camera-facing disc and the
+      // rings catch a warm terminator instead of flattening to a plain texture.
+      _saturnDir.copy(this.sunWorldPos).sub(this.planet.position).normalize();
+      this.saturnLight.position.copy(this.planet.position).addScaledVector(_saturnDir, 1000);
+      this.ctx.scene.add(this.saturnLight);
+    } else {
+      body.material = this.planetBodyBasic;
+      ring.material = this.planetRingBasic;
+      this.ctx.scene.remove(this.saturnLight);
+    }
+  }
+
+  // Independent black-hole jet gate + strength. The shader beams are parented
+  // to the cinematic group (desktop / non-low only); this just records intent
+  // and intensity — updateBlackHole applies visibility + uIntensity each frame.
+  setBlackHoleJet(on: boolean, intensity = this.blackHoleJetIntensity) {
+    this.blackHoleJetOn = on;
+    this.blackHoleJetIntensity = clampEffectIntensity(intensity);
   }
 
   reset() {

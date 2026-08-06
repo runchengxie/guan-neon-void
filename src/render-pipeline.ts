@@ -164,10 +164,12 @@ export function createRenderPipeline({ renderer, scene, camera, settings }: Rend
   function init() {
     const profile = qualityProfile(settings.quality);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, profile.pixelRatioCap));
-    bloom.enabled = profile.bloomEnabled;
     buildComposer(profile.msaaSamples);
     // Gravitational lensing on high and ultra quality (weak GPUs skip it).
     lensPass.enabled = settings.quality !== 'low';
+    // Bloom follows the independent effect toggle (off under the light theme,
+    // where the ink pass owns the look; no-op on low quality with no composer).
+    setBloom(settings.theme === 'light' ? false : settings.effects.bloom);
   }
 
   // Called each frame by the environment with the black hole's projected UV
@@ -188,21 +190,37 @@ export function createRenderPipeline({ renderer, scene, camera, settings }: Rend
   // Apply the light ("纯白") vs dark ("霓虹") world treatment. Light forces the
   // composer (so the ink pass exists) even on low quality; dark restores the
   // quality-driven bloom path and drops the composer on low quality.
+  function setBloom(enabled: boolean) {
+    // Bloom lives inside the composer, so it needs the composer to exist (a
+    // quality tier with MSAA). It is also always off under the light theme
+    // (the ink pass owns the final look), so low quality + bloom is a no-op —
+    // the quality tier gates the underlying capability.
+    if (enabled && settings.theme === 'dark') {
+      if (!composer) {
+        const samples = qualityProfile(settings.quality).msaaSamples;
+        if (samples > 0) buildComposer(samples);
+      }
+      if (composer) bloom.enabled = true;
+    } else {
+      bloom.enabled = false;
+    }
+  }
+
   function setWorldTheme(theme: Settings['theme']) {
     const light = theme === 'light';
     if (light) {
       if (!composer) buildComposer(Math.max(2, qualityProfile(settings.quality).msaaSamples || 2));
-      bloom.enabled = false;
       inkPass.enabled = true;
       if (composer) composer.setSize(window.innerWidth, window.innerHeight);
     } else {
       const profile = qualityProfile(settings.quality);
-      bloom.enabled = profile.bloomEnabled;
       inkPass.enabled = false;
       if (profile.msaaSamples <= 0) buildComposer(0);
       else if (composerSamples !== profile.msaaSamples) buildComposer(profile.msaaSamples);
       if (composer) composer.setSize(window.innerWidth, window.innerHeight);
     }
+    // Re-apply the bloom toggle against the new theme (off under light).
+    setBloom(settings.effects.bloom);
   }
 
   function setQuality(quality: Settings['quality']) {
@@ -253,7 +271,7 @@ export function createRenderPipeline({ renderer, scene, camera, settings }: Rend
 
   return {
     init, setQuality, setWorldTheme, handleResize, attachResizeHandlers, attachContextHandlers, render,
-    setLensTarget,
+    setLensTarget, setBloom,
     get composer() { return composer; },
   };
 }
@@ -269,5 +287,6 @@ export interface RenderPipeline {
   attachContextHandlers(): void;
   render(): void;
   setLensTarget(x: number, y: number, depth: number, screenRadius: number): void;
+  setBloom(enabled: boolean): void;
   readonly composer: EffectComposer | null;
 }

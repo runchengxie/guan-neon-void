@@ -566,6 +566,14 @@ body.touch-mode .story-actions .neon-btn kbd { display: none; }
 .setting-row b { min-width: 44px; text-align: left; color: var(--cy); }
 .setting-note { font-size: 12px; line-height: 1.8; letter-spacing: 1px; color: rgba(190, 235, 255, 0.5); text-align: left; }
 
+.setting-group-title {
+  margin: 18px 0 4px; padding-left: 8px; border-left: 3px solid var(--cy);
+  font-size: 13px; letter-spacing: 4px; color: rgba(0, 246, 255, 0.9);
+}
+/* Intensity sliders hang under their toggle, indented to the label column. */
+.effect-intensity { padding-left: 142px; }
+.effect-intensity label { flex: 0 0 auto; }
+
 #set-sens,
 .setting-range {
   pointer-events: auto; flex: 1; appearance: none; height: 6px;

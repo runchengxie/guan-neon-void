@@ -277,6 +277,33 @@
         <button class="seg-btn" data-quality="low" type="button">低</button>
       </div>
     </div>
+    <div class="setting-group-title">视觉效果</div>
+    <div class="setting-row">
+      <label for="set-sun-glare">太阳眩光（暗色）</label>
+      <button id="set-sun-glare" class="toggle-btn effect-toggle" type="button">开</button>
+    </div>
+    <div class="setting-row effect-intensity" id="row-sun-glare-int">
+      <label for="set-sun-glare-int">眩光强度</label>
+      <input id="set-sun-glare-int" class="setting-range" type="range" min="0" max="1" step="0.05" value="0.5" />
+      <b id="set-sun-glare-int-val">50%</b>
+    </div>
+    <div class="setting-row">
+      <label for="set-saturn">土星受光面</label>
+      <button id="set-saturn" class="toggle-btn effect-toggle" type="button">关</button>
+    </div>
+    <div class="setting-row">
+      <label for="set-jet">黑洞喷流</label>
+      <button id="set-jet" class="toggle-btn effect-toggle" type="button">开</button>
+    </div>
+    <div class="setting-row effect-intensity" id="row-jet-int">
+      <label for="set-jet-int">喷流强度</label>
+      <input id="set-jet-int" class="setting-range" min="0" max="1" step="0.05" value="1" />
+      <b id="set-jet-int-val">100%</b>
+    </div>
+    <div class="setting-row">
+      <label for="set-bloom">泛光</label>
+      <button id="set-bloom" class="toggle-btn effect-toggle" type="button">开</button>
+    </div>
     <div class="setting-row">
       <label id="companion-concept-label">XINGYU 预设</label>
       <div class="seg companion-mode-seg">

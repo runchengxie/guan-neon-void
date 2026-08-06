@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  BLACK_HOLE_JET_INTENSITY_DEFAULT,
   COMPANION_MODE_DEFAULT,
+  clampEffectIntensity,
   clampSensitivity,
   clampTouchButtonOpacity,
   clampTouchButtonScale,
@@ -12,6 +14,7 @@ import {
   SENSITIVITY_MAX,
   SENSITIVITY_MIN,
   SETTINGS_KEY,
+  SUN_GLARE_INTENSITY_DEFAULT,
   saveSettings,
 } from './settings';
 
@@ -43,6 +46,14 @@ describe('defaultSettings', () => {
       quality: 'low',
       theme: 'dark',
       companionMode: 'assault',
+      effects: {
+        sunGlare: true,
+        sunGlareIntensity: SUN_GLARE_INTENSITY_DEFAULT,
+        saturnLighting: false,
+        blackHoleJet: true,
+        blackHoleJetIntensity: BLACK_HOLE_JET_INTENSITY_DEFAULT,
+        bloom: qualityProfile('low').bloomEnabled,
+      },
     });
   });
 
@@ -94,6 +105,14 @@ describe('normalizeSettings', () => {
         quality: 'low',
         theme: 'dark',
         companionMode: COMPANION_MODE_DEFAULT,
+        effects: {
+          sunGlare: true,
+          sunGlareIntensity: SUN_GLARE_INTENSITY_DEFAULT,
+          saturnLighting: false,
+          blackHoleJet: true,
+          blackHoleJetIntensity: BLACK_HOLE_JET_INTENSITY_DEFAULT,
+          bloom: qualityProfile('low').bloomEnabled,
+        },
       });
     expect(normalizeSettings(null)).toEqual(defaultSettings());
     expect(normalizeSettings({ quality: 'ultra' }).quality).toBe('ultra');
@@ -136,6 +155,14 @@ describe('loadSettings / saveSettings', () => {
       quality: 'low',
       theme: 'dark',
       companionMode: 'assault',
+      effects: {
+        sunGlare: true,
+        sunGlareIntensity: SUN_GLARE_INTENSITY_DEFAULT,
+        saturnLighting: false,
+        blackHoleJet: true,
+        blackHoleJetIntensity: BLACK_HOLE_JET_INTENSITY_DEFAULT,
+        bloom: false,
+      },
     });
   });
 
@@ -152,6 +179,14 @@ describe('loadSettings / saveSettings', () => {
         quality: 'high',
         theme: 'dark',
         companionMode: 'assault',
+        effects: {
+          sunGlare: true,
+          sunGlareIntensity: SUN_GLARE_INTENSITY_DEFAULT,
+          saturnLighting: false,
+          blackHoleJet: true,
+          blackHoleJetIntensity: BLACK_HOLE_JET_INTENSITY_DEFAULT,
+          bloom: true,
+        },
       });
   });
 
@@ -164,6 +199,46 @@ describe('loadSettings / saveSettings', () => {
     } as any;
     expect(loadSettings(broken)).toEqual(defaultSettings());
     expect(() => saveSettings(broken, defaultSettings())).not.toThrow();
+  });
+});
+
+describe('visual effects (independent of quality)', () => {
+  it('defaults sun glare + black-hole jet on, saturn lighting off', () => {
+    const fx = defaultSettings('high').effects;
+    expect(fx.sunGlare).toBe(true);
+    expect(fx.saturnLighting).toBe(false);
+    expect(fx.blackHoleJet).toBe(true);
+    expect(fx.bloom).toBe(true); // high quality enables bloom
+    expect(fx.sunGlareIntensity).toBe(SUN_GLARE_INTENSITY_DEFAULT);
+    expect(fx.blackHoleJetIntensity).toBe(BLACK_HOLE_JET_INTENSITY_DEFAULT);
+  });
+
+  it('bloom follows the quality tier default', () => {
+    expect(defaultSettings('low').effects.bloom).toBe(false);
+    expect(defaultSettings('ultra').effects.bloom).toBe(true);
+  });
+
+  it('merges a partial effects object, falling back to defaults', () => {
+    const merged = normalizeSettings({ effects: { sunGlare: false, bloom: true } }).effects;
+    expect(merged.sunGlare).toBe(false);
+    expect(merged.bloom).toBe(true);
+    // untouched fields keep their defaults
+    expect(merged.saturnLighting).toBe(false);
+    expect(merged.blackHoleJet).toBe(true);
+    expect(merged.sunGlareIntensity).toBe(SUN_GLARE_INTENSITY_DEFAULT);
+  });
+
+  it('tolerates a missing or malformed effects block', () => {
+    expect(normalizeSettings({}).effects).toEqual(defaultSettings().effects);
+    expect(normalizeSettings({ effects: 'nope' }).effects).toEqual(defaultSettings().effects);
+  });
+
+  it('clamps effect intensities into [0, 1]', () => {
+    expect(clampEffectIntensity(-1)).toBe(0);
+    expect(clampEffectIntensity(9)).toBe(1);
+    expect(clampEffectIntensity('0.4')).toBe(0.4);
+    expect(clampEffectIntensity('bad')).toBe(1); // non-numeric -> default
+    expect(clampEffectIntensity(undefined)).toBe(1);
   });
 });
 
