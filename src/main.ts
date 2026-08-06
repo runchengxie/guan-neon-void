@@ -829,6 +829,12 @@ if (runtime.e2e) {
 let lastT = performance.now();
 let menuCamA = 0;
 let upgradeToggle = false;
+// Ambient (non-playing) screens advance their scene at a reduced cadence. The
+// menu/pause/story overlays still need the 3D world alive behind them, but they
+// don't need 60 fps, so we accumulate real time and render at most every
+// AMBIENT_DT seconds, which frees the main thread for the UI cursor and input.
+const AMBIENT_INTERVAL = 1 / 30;
+let ambientAcc = 0;
 
 /* Showcase orbit around the idle player ship on the start menu. */
 function updateMenu(rdt: number) {
@@ -943,20 +949,34 @@ renderer.setAnimationLoop(() => {
   deskAI.update(rdt);
 
   const state = game.state;
+  const ambient =
+    state === 'menu' || state === 'gameover' || state === 'victory' ||
+    state === 'paused' || state === 'upgrade' || state === 'story' || state === 'hub';
 
-  if (state === 'menu') {
-    updateMenu(rdt);
+  if (ambient) {
+    // Throttle ambient scenes to ~30 fps. We pass the accumulated elapsed time
+    // to the updater so animation speed stays time-correct even though it only
+    // runs every other frame; rendering is skipped entirely on the in-between
+    // frames to cut GPU work. Input and the end-of-frame key reset still run.
+    ambientAcc += rawDt;
+    if (ambientAcc >= AMBIENT_INTERVAL) {
+      const dt = ambientAcc;
+      ambientAcc = 0;
+      if (state === 'menu') updateMenu(dt);
+      else updateAmbient(dt);
+      ctx.metrics.frame(rawDt, ctx);
+      renderPipeline.render();
+    }
   } else if (state === 'playing') {
     const dt = rdt * touch.gameplayTimeScale * deskAI.gameplayTimeScale;
     updatePlaying(dt, rdt);
+    ctx.metrics.frame(rawDt, ctx);
+    renderPipeline.render();
   } else if (state === 'dying') {
     updateDying(rdt);
-  } else if (state === 'gameover' || state === 'victory' || state === 'paused' || state === 'upgrade' || state === 'story' || state === 'hub') {
-    updateAmbient(rdt);
+    ctx.metrics.frame(rawDt, ctx);
+    renderPipeline.render();
   }
-
-  ctx.metrics.frame(rawDt, ctx);
-  renderPipeline.render();
   ctx.input.endFrame();
 });
 
