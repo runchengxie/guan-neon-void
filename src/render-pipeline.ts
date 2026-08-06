@@ -121,6 +121,12 @@ export function createRenderPipeline({ renderer, scene, camera, settings }: Rend
   // Held separately so the lensing pass can read scene depth regardless of the
   // composer's ping-pong color buffers (depth only exists on the RenderPass RT).
   let depthTexture: THREE.DepthTexture | null = null;
+  // Runtime resolution knob: 1 = the full quality-tier pixel-ratio cap. When the
+  // metrics advisor detects sustained stutter it steps this down (×0.75 each),
+  // trading a bit of sharpness for frames. It never drops below 1 (native res).
+  let adaptiveScale = 1;
+  const ADAPTIVE_FLOOR = 0.5;
+  let lastPixelRatio = -1;
   const inkPass = new ShaderPass(InkShader);
   inkPass.enabled = false;
   const lensPass = new ShaderPass(LensShader);
@@ -157,10 +163,32 @@ export function createRenderPipeline({ renderer, scene, camera, settings }: Rend
     composerSamples = samples;
   }
 
-  function init() {
+  // Apply the quality-tier pixel-ratio cap, scaled by the adaptive knob when a
+  // sustained stutter has stepped it down. Idempotent per target ratio so the
+  // per-frame/quality paths don't thrash the GL drawing buffer.
+  function applyPixelRatio() {
     const profile = qualityProfile(settings.quality);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, profile.pixelRatioCap));
-    buildComposer(profile.msaaSamples);
+    const ratio = Math.max(1, Math.min(window.devicePixelRatio, profile.pixelRatioCap * adaptiveScale));
+    if (ratio === lastPixelRatio) return;
+    lastPixelRatio = ratio;
+    renderer.setPixelRatio(ratio);
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    if (composer) composer.setSize(window.innerWidth, window.innerHeight);
+  }
+
+  // One adaptive step down (×0.75, floor 0.5 of the tier cap). Called by the
+  // metrics advisor once it has confirmed sustained poor performance, so the
+  // game sheds resolution before the frame budget collapses.
+  function stepDownPixelRatio() {
+    if (adaptiveScale <= ADAPTIVE_FLOOR) return;
+    adaptiveScale = Math.max(ADAPTIVE_FLOOR, adaptiveScale * 0.75);
+    lastPixelRatio = -1; // force re-apply of the new (lower) ratio
+    applyPixelRatio();
+  }
+
+  function init() {
+    applyPixelRatio();
+    buildComposer(qualityProfile(settings.quality).msaaSamples);
     // Gravitational lensing on high and ultra quality (weak GPUs skip it).
     lensPass.enabled = settings.quality !== 'low';
     // Bloom follows the independent effect toggle (off under the light theme,
@@ -220,9 +248,12 @@ export function createRenderPipeline({ renderer, scene, camera, settings }: Rend
   }
 
   function setQuality(quality: Settings['quality']) {
-    const profile = qualityProfile(quality);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, profile.pixelRatioCap));
-    renderer.setSize(window.innerWidth, window.innerHeight);
+    settings.quality = quality;
+    // A manual quality change resets the adaptive knob so the tier's full cap
+    // is restored; the advisor will re-step it down if the new tier still lags.
+    adaptiveScale = 1;
+    lastPixelRatio = -1;
+    applyPixelRatio();
     // Composer/bloom/ink ownership now lives in setWorldTheme so the light theme
     // (which forces the composer) stays consistent across quality changes.
     setWorldTheme(settings.theme);
@@ -267,7 +298,7 @@ export function createRenderPipeline({ renderer, scene, camera, settings }: Rend
 
   return {
     init, setQuality, setWorldTheme, handleResize, attachResizeHandlers, attachContextHandlers, render,
-    setLensTarget, setBloom,
+    setLensTarget, setBloom, stepDownPixelRatio,
     get composer() { return composer; },
   };
 }
@@ -284,5 +315,6 @@ export interface RenderPipeline {
   render(): void;
   setLensTarget(x: number, y: number, depth: number, screenRadius: number): void;
   setBloom(enabled: boolean): void;
+  stepDownPixelRatio(): void;
   readonly composer: EffectComposer | null;
 }

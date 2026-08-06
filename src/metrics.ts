@@ -11,6 +11,7 @@ const QUALITY_HINT_MAX_FRAME_SECONDS = 0.2;
 export class RuntimeMetrics {
   enabled: boolean;
   logger: Console;
+  onAutoDownshift?: () => void;
   frames: number;
   elapsed: number;
   frameTimes: number[];
@@ -27,9 +28,20 @@ export class RuntimeMetrics {
   qualityBadWindows: number;
   qualityHintShown: boolean;
 
-  constructor({ enabled = false, logger = console }: { enabled?: boolean; logger?: Console } = {}) {
+  constructor({
+    enabled = false,
+    logger = console,
+    onAutoDownshift,
+  }: {
+    enabled?: boolean;
+    logger?: Console;
+    // Invoked once when the advisor confirms sustained poor high-quality
+    // performance. The render pipeline uses it to step the pixel ratio down.
+    onAutoDownshift?: () => void;
+  } = {}) {
     this.enabled = enabled;
     this.logger = logger;
+    this.onAutoDownshift = onAutoDownshift;
     this.frames = 0;
     this.elapsed = 0;
     this.frameTimes = [];
@@ -100,6 +112,9 @@ export class RuntimeMetrics {
 
     if (this.qualityBadWindows < QUALITY_HINT_BAD_WINDOWS) return;
     this.qualityHintShown = true;
+    // Auto-recover before asking the player: shed resolution, then keep the
+    // manual hint as a fallback for when the downshift isn't enough.
+    this.onAutoDownshift?.();
     ctx.hud?.banner?.(
       '检测到持续卡顿',
       '暂停 → 设置 → 画质 → 低，可提升流畅度',
