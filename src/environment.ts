@@ -66,6 +66,33 @@ function makeGasGiantTexture(): THREE.CanvasTexture {
     g.beginPath();
     g.arc(size * 0.68, size * 0.6, size * 0.07, 0, Math.PI * 2);
     g.fill();
+
+    // Ring shadow: a soft horizontal band where the rings cross the disc. This
+    // is the single most recognizable Saturn detail, cheaply baked into the
+    // body map so both the basic and lit materials pick it up.
+    const shadow = g.createLinearGradient(0, size * 0.42, 0, size * 0.6);
+    shadow.addColorStop(0, 'rgba(30, 22, 12, 0)');
+    shadow.addColorStop(0.5, 'rgba(22, 16, 9, 0.5)');
+    shadow.addColorStop(1, 'rgba(30, 22, 12, 0)');
+    g.fillStyle = shadow;
+    g.fillRect(0, size * 0.42, size, size * 0.18);
+
+    // Polar hexagon: a faint lighter six-sided patch at the north pole, a nod
+    // to Saturn's jet-stream hexagon without drawing attention away from play.
+    const hex = g.createRadialGradient(size * 0.5, size * 0.06, 2, size * 0.5, size * 0.06, size * 0.1);
+    hex.addColorStop(0, 'rgba(255, 244, 220, 0.28)');
+    hex.addColorStop(1, 'rgba(255, 244, 220, 0)');
+    g.fillStyle = hex;
+    g.beginPath();
+    for (let i = 0; i <= 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      const px = size * 0.5 + Math.cos(a) * size * 0.09;
+      const py = size * 0.06 + Math.sin(a) * size * 0.09;
+      if (i === 0) g.moveTo(px, py);
+      else g.lineTo(px, py);
+    }
+    g.closePath();
+    g.fill();
   });
 }
 
@@ -672,7 +699,7 @@ export class Environment {
     );
     broadRings.rotation.x = Math.PI / 2;
     ringGroup.add(broadRings);
-    for (const [rr, hex, op] of [[R * 1.45, 0xe8c98a, 0.35], [R * 1.62, 0xd8a85a, 0.28], [R * 1.78, 0xe8c98a, 0.18]] as Array<[number, number, number]>) {
+    for (const [rr, hex, op] of [[R * 1.45, 0xe8c98a, 0.35], [R * 1.62, 0xd8a85a, 0.28], [R * 1.78, 0xe8c98a, 0.18], [R * 2.0, 0xf4e0b8, 0.3]] as Array<[number, number, number]>) {
       const rverts: number[] = [];
       const SEG = 96;
       for (let s = 0; s < SEG; s++) {

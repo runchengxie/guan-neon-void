@@ -2,7 +2,7 @@
 // render quality. Pure logic only - persistence, clamping and quality
 // profiles - so the module stays unit-testable without a DOM or renderer.
 
-import { COMPANION_MODE_ORDER, isCompanionMode } from './companion-modes.js';
+import { isCompanionMode } from './companion-modes.js';
 import type {
   CompanionMode,
   QualityLevel,
@@ -46,7 +46,6 @@ export const QUALITY_LEVELS = ['ultra', 'high', 'low'];
 export const THEME_LEVELS = ['dark', 'light'];
 export const THEME_DEFAULT = 'dark';
 
-export const COMPANION_MODES = COMPANION_MODE_ORDER;
 export const COMPANION_MODE_DEFAULT: CompanionMode = 'assault';
 
 // Start every new installation at the intended visual quality. Runtime frame

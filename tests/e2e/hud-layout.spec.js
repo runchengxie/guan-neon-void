@@ -94,7 +94,7 @@ test('short landscape: lobby and thumb zones stay unclipped and separated', asyn
   for (const viewport of viewports) {
     await page.setViewportSize(viewport);
 
-    const hangarFit = await page.locator('.hangar-card').evaluate((element) => ({
+    const hangarFit = await page.locator('.hangar-entry-card').evaluate((element) => ({
       clientHeight: element.clientHeight,
       scrollHeight: element.scrollHeight,
     }));
@@ -103,7 +103,7 @@ test('short landscape: lobby and thumb zones stay unclipped and separated', asyn
       `${viewport.width}x${viewport.height} hangar content should not be clipped`,
     ).toBeLessThanOrEqual(hangarFit.clientHeight + 1);
 
-    for (const selector of ['.hangar-card', '.launch-card', '#mode-sel', '#theme-sel']) {
+    for (const selector of ['.hangar-entry-card', '.launch-card', '#mode-sel', '#theme-sel']) {
       const box = await page.locator(selector).boundingBox();
       expect(box, `${selector} should be visible`).not.toBeNull();
       expect(box.y, `${selector} should begin inside the viewport`).toBeGreaterThanOrEqual(0);
@@ -172,7 +172,7 @@ test('portrait: compact launch deck keeps every menu control in the first screen
       `${viewport.width}x${viewport.height} portrait menu should fit without vertical scrolling`,
     ).toBeLessThanOrEqual(menuFit.clientHeight + 1);
 
-    for (const selector of ['.hangar-card', '.launch-card', '#mode-sel', '#theme-sel']) {
+    for (const selector of ['.hangar-entry-card', '.launch-card', '#mode-sel', '#theme-sel']) {
       const box = await page.locator(selector).boundingBox();
       expect(box, `${selector} should be visible`).not.toBeNull();
       expect(box.y, `${selector} should begin inside the viewport`).toBeGreaterThanOrEqual(0);
@@ -186,6 +186,9 @@ test('portrait: compact launch deck keeps every menu control in the first screen
 
 test('mobile settings: AI and touch layout controls fit, persist, and mirror safely', async ({ page }) => {
   test.setTimeout(90_000);
+  const activateTab = async (tab) => {
+    await page.locator(`.settings-tab[data-tab="${tab}"]`).click();
+  };
   await page.goto('/?e2e');
   await page.locator('#btn-settings').click();
 
@@ -207,26 +210,35 @@ test('mobile settings: AI and touch layout controls fit, persist, and mirror saf
       `${viewport.width}x${viewport.height} settings should fit without vertical scrolling`,
     ).toBeLessThanOrEqual(settingsFit.clientHeight + 1);
 
+    await activateTab('input');
     for (const selector of [
       '.settings-body',
       '.touch-hand-btn[data-touch-hand="left"]',
       '#set-touch-size',
       '#set-touch-opacity',
-      '.companion-mode-btn[data-companion-mode="assault"]',
-      '#btn-settings-back',
     ]) {
       const box = await page.locator(selector).boundingBox();
       expect(box, `${selector} should be visible`).not.toBeNull();
       expect(box.y).toBeGreaterThanOrEqual(0);
       expect(box.y + box.height).toBeLessThanOrEqual(viewport.height);
     }
+    const settingsBack = await page.locator('#btn-settings-back').boundingBox();
+    expect(settingsBack, '#btn-settings-back should be visible').not.toBeNull();
+    expect(settingsBack.y).toBeGreaterThanOrEqual(0);
+    expect(settingsBack.y + settingsBack.height).toBeLessThanOrEqual(viewport.height);
 
+    await activateTab('companion');
     const assault = page.locator('.companion-mode-btn[data-companion-mode="assault"]');
     const salvage = page.locator('.companion-mode-btn[data-companion-mode="salvage"]');
+    const assaultBox = await assault.boundingBox();
+    expect(assaultBox, 'companion mode buttons should be visible').not.toBeNull();
+    expect(assaultBox.y).toBeGreaterThanOrEqual(0);
+    expect(assaultBox.y + assaultBox.height).toBeLessThanOrEqual(viewport.height);
     if (index === 0) {
       await expect(assault).toHaveClass(/active/);
       await salvage.click();
       await expect(salvage).toHaveClass(/active/);
+      await activateTab('input');
       await page.locator('.touch-hand-btn[data-touch-hand="left"]').click();
       await page.locator('#set-touch-size').evaluate((element) => {
         element.value = '1.15';
@@ -238,6 +250,7 @@ test('mobile settings: AI and touch layout controls fit, persist, and mirror saf
       });
     } else {
       await expect(salvage).toHaveClass(/active/);
+      await activateTab('input');
       await expect(page.locator('.touch-hand-btn[data-touch-hand="left"]')).toHaveClass(/active/);
     }
   }
@@ -250,7 +263,9 @@ test('mobile settings: AI and touch layout controls fit, persist, and mirror saf
 
   await page.reload();
   await page.locator('#btn-settings').click();
+  await activateTab('companion');
   await expect(page.locator('.companion-mode-btn[data-companion-mode="salvage"]')).toHaveClass(/active/);
+  await activateTab('input');
   await expect(page.locator('.touch-hand-btn[data-touch-hand="left"]')).toHaveClass(/active/);
   await expect(page.locator('#set-touch-size')).toHaveValue('1.15');
   await expect(page.locator('#set-touch-opacity')).toHaveValue('0.65');

@@ -7,7 +7,6 @@ import {
   getCompanionModePresentation,
   presentCompanionText,
 } from './companion-identity.js';
-import type { ControlMode } from './control-mode.js';
 import type { PortraitMap } from './types/entities.js';
 import type { CompanionMode } from './types/settings.js';
 
@@ -808,46 +807,6 @@ const PRESET_ENDING: PrologueData = {
 
 export function getEnding(identity: CompanionIdentityConcept = COMPANION_IDENTITY_DEFAULT): PrologueData {
   return identity === 'presets' ? PRESET_ENDING : ENDING;
-}
-
-// 操作教学 beats：序章末尾由领航员与 XINGYU 逐句讲操作。按控制模式给两套文案
-// （键鼠 / 触屏），其余背景与 AI 介绍 beat 由 getPrologue 提供。三模式名称动态取，
-// 避免硬编码。切换不丢记忆的设定在这里点明。
-function tutorialBeat(name: string, mood: string, text: string, portrait?: PortraitMap): StoryBeat {
-  return { name, mood, text, portrait };
-}
-
-export function getTutorialBeats(
-  controlMode: ControlMode,
-  identity: CompanionIdentityConcept = COMPANION_IDENTITY_DEFAULT,
-): StoryBeat[] {
-  const assault = getCompanionVoicePack('assault', identity).name;
-  const repair = getCompanionVoicePack('repair', identity).name;
-  const salvage = getCompanionVoicePack('salvage', identity).name;
-  const wingPortrait = ASSAULT.portrait;
-  const repairPortrait = REPAIR_PORTRAIT;
-  const memoryLine = `切换模式不打断记忆，你刚才怎么莽的，我都记着。`;
-  const sameAiLine = `${assault}、${repair}、${salvage} 性格不一样，但都是同一个 XINGYU，记忆一直保留。`;
-  const shieldLine = '护盾先于装甲承伤，脱战几秒后自动回充。装甲见底飞船就撑不住。没有手动开盾的按钮，靠走位和僚机。';
-
-  if (controlMode === 'touch') {
-    return [
-      tutorialBeat('领航员 · 星', 'serious', '触屏端操作不太一样，听星羽说。'),
-      tutorialBeat(assault, 'smile', '左摇杆拖动移动飞船，准星对准敌人就自动开火。导弹走专属芯片，手动点发。', wingPortrait),
-      tutorialBeat(assault, 'neutral', '屏幕右下角是技能键：闪避、热诱、新星、加速，点到哪个放哪个。', wingPortrait),
-      tutorialBeat('领航员 · 星', 'serious', shieldLine),
-      tutorialBeat(repair, 'smile', `我切到修复形态时会一直替你回血回盾。${memoryLine}`, repairPortrait),
-      tutorialBeat('领航员 · 星', 'neutral', `点右下角僚机头像切换僚机三形态：轻点循环，长按开菜单。${sameAiLine}`),
-    ];
-  }
-  return [
-    tutorialBeat('领航员 · 星', 'serious', '先学怎么飞。桌面端靠鼠标转向，机头跟着准星走。W 推油门前进，S 减速倒退，A / D 横滚闪避。'),
-    tutorialBeat(assault, 'smile', '开火：鼠标左键打脉冲炮，右键发射导弹。按 1 / 2 / 3 在脉冲、导弹、激光三种武器间切换。', wingPortrait),
-    tutorialBeat(assault, 'neutral', '保命技能：空格闪避（那一小下是无敌的），R 放新星爆破清场，C 投热诱弹骗掉导弹，Shift 按住加速冲刺。', wingPortrait),
-    tutorialBeat('领航员 · 星', 'serious', shieldLine),
-    tutorialBeat(repair, 'smile', `我切到修复形态时会一直替你回血回盾。${memoryLine}`, repairPortrait),
-    tutorialBeat('领航员 · 星', 'neutral', `按 F 轻点循环切换僚机三形态，长按打开径向菜单直接选。${sameAiLine}`),
-  ];
 }
 
 // 波次通讯不会暂停战斗。短句会逐步交代六位首领、航标和母巢的关系。
