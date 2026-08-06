@@ -146,8 +146,11 @@ ctx.story = story;
 // We hook start/toMenu so the companion follows the run lifecycle and resets
 // cleanly back to the menu. Non-story runs never spawn it.
 const _origStart = game.start.bind(game);
-game.start = (startWave) => {
-  _origStart(startWave);
+// Forward the full signature (incl. opts carrying { waves, banner }) so callers
+// like the interactive prologue's game.start(1, { waves:false, banner:false })
+// keep their intent. Without forwarding opts, real waves would start mid-tutorial.
+game.start = (startWave?: number, opts?: { waves?: boolean; banner?: boolean }) => {
+  _origStart(startWave, opts);
   if (ctx.companion && story?.enabled) ctx.companion.spawn();
 };
 const _origToMenu = game.toMenu.bind(game);
@@ -658,10 +661,22 @@ window.addEventListener('keydown', (e: KeyboardEvent) => {
   if (e.code === 'KeyP') {
     if (game.state === 'playing' || game.state === 'story') story?.skipPrologue();
   }
-  if (e.code === 'Enter'
-    && (game.state === 'menu' || game.state === 'gameover')
-    && (ctx.hud.current === 'menu' || ctx.hud.current === 'gameover')) {
-    startGame();
+  if (e.code === 'Enter') {
+    // 桌面端指针被 game 捕获（指针锁定），结算/间歇画面的按钮难以用鼠标点
+    // 击，故补上键盘导航：Enter 触发该画面主按钮的同款逻辑。
+    if (game.state === 'hub' && ctx.hud.current === 'hub') {
+      // 等价于 btn-hub-continue：回到战斗循环，主循环接着弹出升级。
+      game.state = 'playing';
+    } else if (game.state === 'victory' && ctx.hud.current === 'victory') {
+      // 等价于 vo-menu：回到机库。
+      game.toMenu();
+    } else if (
+      (game.state === 'menu' || game.state === 'gameover')
+      && (ctx.hud.current === 'menu' || ctx.hud.current === 'gameover')
+    ) {
+      // 菜单开始 / 结算重试。
+      startGame();
+    }
   }
 });
 
