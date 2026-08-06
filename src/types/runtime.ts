@@ -22,6 +22,7 @@ export type GameState =
   | 'paused'
   | 'dying'
   | 'gameover'
+  | 'victory'
   | 'upgrade'
   | 'story';
 
