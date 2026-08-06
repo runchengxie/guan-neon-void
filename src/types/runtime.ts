@@ -16,20 +16,6 @@ import type { parseRuntimeOptions } from '../runtime-options.js';
 import type { setupStory } from '../story.js';
 import type { Settings } from './settings.js';
 
-export type GameState =
-  | 'menu'
-  | 'playing'
-  | 'paused'
-  | 'dying'
-  | 'gameover'
-  | 'victory'
-  | 'upgrade'
-  | 'story';
-
-// The single source of truth for the game's runtime state machine. Typing it
-// as a union lets the main loop and UI logic get exhaustiveness checks and
-// prevents hand-typed variants like 'game-over' from compiling.
-//
 // Cross-module shared context. System fields are typed from their owning
 // modules; as those migrate to .ts (Phase 4) these references firm up
 // automatically. Entity collections should be consumed via the structural
@@ -63,4 +49,4 @@ export interface RuntimeContext {
   runtime: ReturnType<typeof parseRuntimeOptions>;
 }
 
-export type { BossEntity, EnemyEntity, Missile, Powerup } from './entities.js';
+export type { EnemyEntity, Powerup } from './entities.js';

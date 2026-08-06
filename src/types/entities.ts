@@ -69,7 +69,7 @@ export interface Powerup {
 }
 
 // In-flight missile (player or hostile), mirroring Projectiles.spawnMissile.
-export interface Missile {
+interface Missile {
   mesh: THREE.Object3D;
   pos: THREE.Vector3;
   dir: THREE.Vector3;
