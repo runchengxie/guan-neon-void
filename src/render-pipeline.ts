@@ -109,35 +109,29 @@ export interface RenderPipelineOptions {
   settings: Settings;
 }
 
-export function createRenderPipeline({ renderer, scene, camera, settings }: RenderPipelineOptions) {
-  const renderPass = new RenderPass(scene, camera);
-  const bloom = new UnrealBloomPass(
-    new THREE.Vector2(window.innerWidth, window.innerHeight), 1.25, 0.6, 0.5);
-  const outputPass = new OutputPass();
-  // null on low quality / non-light theme: the loop then renders straight to the canvas.
+interface ComposerPasses {
+  renderPass: RenderPass;
+  bloom: UnrealBloomPass;
+  lensPass: ShaderPass;
+  outputPass: OutputPass;
+  inkPass: ShaderPass;
+}
+
+// Owns the EffectComposer: the composer itself, its MSAA sample count and the
+// shared depth texture the lensing pass reads. `buildComposer(samples <= 0)`
+// drops the composer entirely (one fewer full-screen pass on weak GPUs) — the
+// render loop then draws straight to the canvas.
+function createComposer(renderer: THREE.WebGLRenderer, passes: ComposerPasses) {
   let composer: EffectComposer | null = null;
   let composerSamples = -1;
-  let contextLost = false;
   // Held separately so the lensing pass can read scene depth regardless of the
   // composer's ping-pong color buffers (depth only exists on the RenderPass RT).
   let depthTexture: THREE.DepthTexture | null = null;
-  // Runtime resolution knob: 1 = the full quality-tier pixel-ratio cap. When the
-  // metrics advisor detects sustained stutter it steps this down (×0.75 each),
-  // trading a bit of sharpness for frames. It never drops below 1 (native res).
-  let adaptiveScale = 1;
-  const ADAPTIVE_FLOOR = 0.5;
-  let lastPixelRatio = -1;
-  const inkPass = new ShaderPass(InkShader);
-  inkPass.enabled = false;
-  const lensPass = new ShaderPass(LensShader);
-  lensPass.enabled = false; // off unless high quality + black hole visible
 
   function buildComposer(samples: number) {
     composer?.dispose();
     depthTexture?.dispose();
     depthTexture = null;
-    // Low quality (samples <= 0) skips the EffectComposer altogether — one
-    // fewer full-screen pass on weak GPUs.
     if (samples <= 0) {
       composer = null;
       composerSamples = 0;
@@ -154,14 +148,42 @@ export function createRenderPipeline({ renderer, scene, camera, settings }: Rend
     depthTexture.type = THREE.UnsignedIntType;
     rt.depthTexture = depthTexture;
     composer = new EffectComposer(renderer, rt);
-    composer.addPass(renderPass);
-    composer.addPass(bloom);
-    composer.addPass(lensPass);
-    composer.addPass(outputPass);
+    composer.addPass(passes.renderPass);
+    composer.addPass(passes.bloom);
+    composer.addPass(passes.lensPass);
+    composer.addPass(passes.outputPass);
     // Ink pass is last so it operates on the final tone-mapped LDR image.
-    composer.addPass(inkPass);
+    composer.addPass(passes.inkPass);
     composerSamples = samples;
   }
+
+  return {
+    buildComposer,
+    get composer() { return composer; },
+    get composerSamples() { return composerSamples; },
+    get depthTexture() { return depthTexture; },
+  };
+}
+
+export function createRenderPipeline({ renderer, scene, camera, settings }: RenderPipelineOptions) {
+  const renderPass = new RenderPass(scene, camera);
+  const bloom = new UnrealBloomPass(
+    new THREE.Vector2(window.innerWidth, window.innerHeight), 1.25, 0.6, 0.5);
+  const outputPass = new OutputPass();
+  const inkPass = new ShaderPass(InkShader);
+  inkPass.enabled = false;
+  const lensPass = new ShaderPass(LensShader);
+  lensPass.enabled = false; // off unless high quality + black hole visible
+  const { buildComposer, composer, composerSamples, depthTexture } = createComposer(renderer, {
+    renderPass, bloom, lensPass, outputPass, inkPass,
+  });
+  let contextLost = false;
+  // Runtime resolution knob: 1 = the full quality-tier pixel-ratio cap. When the
+  // metrics advisor detects sustained stutter it steps this down (×0.75 each),
+  // trading a bit of sharpness for frames. It never drops below 1 (native res).
+  let adaptiveScale = 1;
+  const ADAPTIVE_FLOOR = 0.5;
+  let lastPixelRatio = -1;
 
   // Apply the quality-tier pixel-ratio cap, scaled by the adaptive knob when a
   // sustained stutter has stepped it down. Idempotent per target ratio so the
