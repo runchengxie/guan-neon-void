@@ -190,7 +190,7 @@ export function createRenderPipeline({ renderer, scene, camera, settings }: Rend
   // per-frame/quality paths don't thrash the GL drawing buffer.
   function applyPixelRatio() {
     const profile = qualityProfile(settings.quality);
-    const ratio = Math.max(1, Math.min(window.devicePixelRatio, profile.pixelRatioCap * adaptiveScale));
+    const ratio = Math.max(1, profile.pixelRatioCap * adaptiveScale);
     if (ratio === lastPixelRatio) return;
     lastPixelRatio = ratio;
     renderer.setPixelRatio(ratio);
