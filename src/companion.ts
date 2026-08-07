@@ -5,7 +5,6 @@
 
 import * as THREE from 'three';
 import {
-  companionIdentityFromRuntime,
   companionSpawnStatus,
   companionSwitchStatus,
   getCompanionModePresentation,
@@ -124,8 +123,7 @@ export class Companion {
   private ensureModel(mode: CompanionMode): ShipModel {
     let model = this.models[mode];
     if (!model) {
-      const identity = companionIdentityFromRuntime(this.ctx.runtime);
-      const presentation = getCompanionModePresentation(mode, identity);
+      const presentation = getCompanionModePresentation(mode);
       model = createCompanionShip(mode, COMPANION_MODE_SPECS[mode].color, presentation.persona);
       attachCompanionSilhouette(model, mode);
       model.visible = false;
@@ -181,21 +179,20 @@ export class Companion {
     this.syncModeHud();
     if (changed && announce) {
       const spec = COMPANION_MODE_SPECS[mode];
-      const identity = companionIdentityFromRuntime(this.ctx.runtime);
       this.ctx.audio?.tone?.({ type: 'sine', f0: 620, f1: 1180, dur: 0.12, vol: 0.06 });
       if (this.alive) {
         this.ctx.fx?.ring?.(this.pos, spec.color, 3, 18, 0.34);
         this.ctx.fx?.sparks?.(this.pos, spec.accent, 12);
       }
-      this.ctx.hud.toast(companionSwitchStatus(mode, identity), spec.color);
+      this.ctx.hud.toast(companionSwitchStatus(mode), spec.color);
       this.ctx.game.onCompanionEvent?.('mode-switch');
       this.announceIncarnation(mode, spec);
     }
   }
 
-  // 切换化身时播放该化身的登场台词，即使剧情总开关 ?story 没开也常驻显示
+  // 切换预设时播放该预设的登场台词，即使剧情总开关 ?story 没开也常驻显示
   private announceIncarnation(mode: CompanionMode, spec: CompanionModeSpec): void {
-    const pack = getCompanionVoicePack(mode, companionIdentityFromRuntime(this.ctx.runtime));
+    const pack = getCompanionVoicePack(mode);
     const lines = pack?.lines?.modeSwitch;
     if (lines && lines.length > 0) {
       const line = lines[Math.floor(Math.random() * lines.length)];
@@ -209,10 +206,7 @@ export class Companion {
 
   private syncModeHud(): void {
     const spec = COMPANION_MODE_SPECS[this.mode];
-    const presentation = getCompanionModePresentation(
-      this.mode,
-      companionIdentityFromRuntime(this.ctx.runtime),
-    );
+    const presentation = getCompanionModePresentation(this.mode);
     if (this.rootEl) {
       if (this.rootEl.dataset) this.rootEl.dataset.mode = this.mode;
       const label = this.rootEl.querySelector?.('label');
@@ -246,8 +240,7 @@ export class Companion {
     this.pos.copy(this.ctx.player.pos).add(this._off);
     this.rootEl?.classList.remove('hidden');
     const spec = COMPANION_MODE_SPECS[this.mode];
-    const identity = companionIdentityFromRuntime(this.ctx.runtime);
-    this.ctx.hud.toast(companionSpawnStatus(this.mode, identity), spec.color);
+    this.ctx.hud.toast(companionSpawnStatus(this.mode), spec.color);
     this.lastPowerTiers = -1;
     this.updatePowerAura();
     this.syncSalvageState();
@@ -412,7 +405,7 @@ export class Companion {
       this.repairAura.update(dt, time, this.ctx.player.pos, false);
       return;
     }
-    // repair 化身自身缓慢回血，与玩家护盾回复同速
+    // repair 预设自身缓慢回血，与玩家护盾回复同速
     if (this.hp < this.maxHp) {
       this.hp = Math.min(this.maxHp, this.hp + REPAIR_SHIELD_REGEN * this.repairMul * dt);
       this._syncBars();
@@ -442,10 +435,7 @@ export class Companion {
     this.ctx.fx?.ring?.(this.pos, COMPANION_MODE_SPECS.repair.accent, 2, 18, 0.55);
     this.repairAura.pulse();
     this.ctx.audio?.pickup?.();
-    const repairName = getCompanionModePresentation(
-      'repair',
-      companionIdentityFromRuntime(this.ctx.runtime),
-    ).persona;
+    const repairName = getCompanionModePresentation('repair').persona;
     this.ctx.hud.toast(
       `${repairName}修复脉冲 · 护盾 +${shieldGain} · 结构 +${hullGain}`,
       COMPANION_MODE_SPECS.repair.color,
@@ -575,11 +565,7 @@ export class Companion {
       this.rootEl?.classList.add('hidden');
       this.syncSalvageState();
       this.syncPlayerShieldBoost();
-      const identity = companionIdentityFromRuntime(this.ctx.runtime);
-      const message = identity === 'presets'
-        ? 'AI 僚机被击落，XINGYU 载荷重组中…'
-        : 'AI 僚机被击落，战术化身重组中…';
-      this.ctx.hud.toast(message, COMPANION_MODE_SPECS[this.mode].color);
+      this.ctx.hud.toast('AI 僚机被击落，XINGYU 载荷重组中…', COMPANION_MODE_SPECS[this.mode].color);
     }
     this._syncBars();
   }

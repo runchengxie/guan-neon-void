@@ -33,7 +33,7 @@
 | `metrics.js` | 帧时间、对象池和编队分离统计 |
 | `touch-controls.js` | 触屏摇杆、技能按钮簇、自动开火与各触屏子模块装配 |
 | `touch-preferences.js` | 左右手布局、按钮尺寸与控件透明度到 CSS 变量的即时同步 |
-| `touch-companion-selector.js` | AI 化身轻触轮换、长按扇形选择、冷却环与临时战斗降速 |
+| `touch-companion-selector.js` | AI 预设轻触轮换、长按扇形选择、冷却环与临时战斗降速 |
 | `touch-missile-chip.js` | 导弹武器条的短按切换、长按快速发射与取消释放 |
 | `companion-repair-aura.js` | 修复模式的双层能量环、环绕加号与脉冲亮度动画 |
 
@@ -49,8 +49,8 @@
 | `homing.js` | 导弹每帧最大转向量 |
 | `control-mode.js` | 操作模式检测、持久化和摇杆转向速率 |
 | `settings.js` | 设置项校验、持久化、触控布局参数和画质档位参数 |
-| `companion-modes.js` | AI 战术化身的名称、配色、编队位置、射击参数和设置顺序 |
-| `companion-identity.js` | 原三化身与同一 XINGYU 三预设两套表现配置；只管理称呼、头像和界面文案，不改变玩法 |
+| `companion-modes.js` | AI 预设的名称、配色、编队位置、射击参数和设置顺序 |
+| `companion-identity.js` | 同一 XINGYU 三预设的称呼、头像和界面文案配置；只管理表现层，不改变玩法 |
 | `progression.js` | 累计得分、机体与涂装解锁门槛 |
 | `leaderboard.js` | 排行榜昵称与分数校验、响应清洗和 API 封装 |
 | `feedback.js` | 许愿池反馈文本校验与同源 `/api/feedback` 提交封装（fail-soft） |
@@ -59,7 +59,7 @@
 
 `EnemyManager` 和 `Projectiles` 仍保存对象池与运行时更新，但数值决策和碰撞数学由规则层提供。`Companion` 首屏只创建当前低面数机体，其他载荷在首次切换时创建并缓存；切换动画只缩放和切换已缓存机体，不在每帧路径创建或销毁几何体。修复光环在 `Companion` 初始化时一次创建，运行时只更新可见性、变换和材质透明度。
 
-同一 XINGYU 的三预设是默认表现层；`?version=old` 切换到原星羽、月澜、露可三化身表现。`assault`、`repair`、`salvage` 模式标识、数值、存档值与运行时状态保持不变；`story-data.js` 根据表现概念选择通讯名牌、头像和身份连续台词。
+同一 XINGYU 的三预设是唯一的僚机表现层。`assault`、`repair`、`salvage` 模式标识、数值、存档值与运行时状态保持不变；`story-data.js` 提供通讯名牌、头像和身份连续台词。
 
 ## 运行时依赖
 

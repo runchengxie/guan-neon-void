@@ -183,10 +183,8 @@ function updateMenuHi() {
   $('ui-hi')!.textContent = String(game.hi);
 }
 updateMenuHi();
-if (runtime.companionIdentity === 'presets') {
-  $('mission-copy')!.textContent = '边境航标一夜失联。选择单人挑战，或与 XINGYU AI 一同追踪土星背面的神秘信号。';
-  $('story-companion-copy')!.textContent = '与 XINGYU AI 并肩 · 同一记忆，三种性格';
-}
+$('mission-copy')!.textContent = '边境航标一夜失联。选择单人挑战，或与 XINGYU AI 一同追踪土星背面的神秘信号。';
+$('story-companion-copy')!.textContent = '与 XINGYU AI 并肩 · 同一记忆，三种性格';
 
 /* ---------------- hangar: 独立机库 screen（机型预览 + 浏览 + 被动改装 + 预设）------------ */
 const hangar = createHangar(ctx, {
@@ -507,16 +505,16 @@ function syncSettingsUi() {
   for (const button of document.querySelectorAll<HTMLButtonElement>('.companion-mode-btn')) {
     const mode = button.dataset.companionMode as CompanionMode;
     button.classList.toggle('active', button.dataset.companionMode === settings.companionMode);
-    button.textContent = getCompanionModePresentation(mode, runtime.companionIdentity).optionLabel;
+    button.textContent = getCompanionModePresentation(mode).optionLabel;
   }
   for (const button of document.querySelectorAll<HTMLButtonElement>('.touch-hand-btn')) {
     button.classList.toggle('active', button.dataset.touchHand === settings.touchHand);
   }
   const companionNote = $('companion-mode-note');
-  const presentation = getCompanionModePresentation(settings.companionMode, runtime.companionIdentity);
+  const presentation = getCompanionModePresentation(settings.companionMode);
   if (companionNote) companionNote.textContent = presentation.description;
   const conceptLabel = $('companion-concept-label');
-  if (conceptLabel) conceptLabel.textContent = companionConceptLabel(runtime.companionIdentity);
+  if (conceptLabel) conceptLabel.textContent = companionConceptLabel();
   // Visual-effect toggles + intensity sliders (independent of the quality tier).
   const fx = settings.effects;
   const sunGlareBtn = $('set-sun-glare')!;

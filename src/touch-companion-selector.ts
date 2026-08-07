@@ -1,6 +1,5 @@
 import {
   companionConceptLabel,
-  companionIdentityFromRuntime,
   getCompanionModePresentation,
 } from './companion-identity.js';
 import { COMPANION_MODE_ORDER, COMPANION_MODE_SPECS, nextCompanionMode } from './companion-modes.js';
@@ -53,8 +52,7 @@ export class TouchCompanionSelector {
     this.button.type = 'button';
     this.button.id = 'touch-ai';
     this.button.className = 'touch-btn touch-ai';
-    const identity = companionIdentityFromRuntime(this.ctx.runtime);
-    this.button.setAttribute('aria-label', `切换${companionConceptLabel(identity)}`);
+    this.button.setAttribute('aria-label', `切换${companionConceptLabel()}`);
     this.portrait = this.doc.createElement('span');
     this.portrait.className = 'touch-ai-portrait';
     this.label = this.doc.createElement('span');
@@ -72,7 +70,7 @@ export class TouchCompanionSelector {
   }
 
   private addOption(mode: CompanionMode): void {
-    const presentation = getCompanionModePresentation(mode, companionIdentityFromRuntime(this.ctx.runtime));
+    const presentation = getCompanionModePresentation(mode);
     const option = this.doc.createElement('button');
     option.type = 'button';
     option.className = `touch-ai-option touch-ai-${mode}`;
@@ -218,7 +216,7 @@ export class TouchCompanionSelector {
     if (!this.button) return;
     const mode = this.currentMode();
     const spec = COMPANION_MODE_SPECS[mode];
-    const presentation = getCompanionModePresentation(mode, companionIdentityFromRuntime(this.ctx.runtime));
+    const presentation = getCompanionModePresentation(mode);
     this.button.dataset.mode = mode;
     this.button.style.setProperty('--ai-color', `#${spec.color.toString(16).padStart(6, '0')}`);
     this.portrait.style.backgroundImage = `url("${presentation.portrait}")`;

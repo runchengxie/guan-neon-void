@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 test.describe.configure({ timeout: 90_000 });
 
-test('@smoke XINGYU presets are default while the old presentation stays isolated', async ({ page }) => {
+test('@smoke XINGYU presets are the only companion presentation', async ({ page }) => {
   const openCompanionTab = async () => {
     await page.locator('#btn-settings').click();
     await page.locator('.settings-tab[data-tab="companion"]').click();
@@ -16,8 +16,8 @@ test('@smoke XINGYU presets are default while the old presentation stays isolate
 
   await page.goto('/?e2e&version=old');
   await openCompanionTab();
-  await expect(page.locator('#companion-concept-label')).toHaveText('AI 战术化身');
-  await expect(page.locator('.companion-mode-btn')).toHaveText(['强袭', '修复', '回收']);
+  await expect(page.locator('#companion-concept-label')).toHaveText('XINGYU 预设');
+  await expect(page.locator('.companion-mode-btn')).toHaveText(['羽·强袭', '语·修复', '雨·回收']);
 
   await page.goto('/?e2e');
   await openCompanionTab();

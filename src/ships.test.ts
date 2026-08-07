@@ -114,8 +114,8 @@ describe('friendly ship silhouettes', () => {
   it('uses three dedicated AI-incarnation models', () => {
     const expected = {
       assault: '星羽',
-      repair: '月澜',
-      salvage: '露可',
+      repair: '星语',
+      salvage: '星雨',
     } as const;
     for (const [mode, persona] of Object.entries(expected)) {
       const ship = createCompanionShip(mode as keyof typeof expected);

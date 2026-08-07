@@ -2,10 +2,7 @@
 // 序章、章节通讯和结尾共同组成一段短战役。
 
 import {
-  COMPANION_IDENTITY_DEFAULT,
-  type CompanionIdentityConcept,
   getCompanionModePresentation,
-  presentCompanionText,
 } from './companion-identity.js';
 import type { PortraitMap } from './types/entities.js';
 import type { CompanionMode } from './types/settings.js';
@@ -73,15 +70,19 @@ export const PROLOGUE: PrologueData = {
   mood: 'neutral',
   text: '欢迎回到舰桥，舰长。边境航标一夜之间全灭，最先飘来的通讯里没见着求救信号，倒是一只青蛙、一只鸭子，还有一只珠颈斑鸠在各自广播。最离谱的是那只青蛙，翻来覆去只念一句：查通行证。我们连它们在哪儿都摸不清，它倒先要我们亮证。先别管这些，我给你配了个 AI 僚机，叫 XINGYU。',
   beats: [
+    {
+      name: 'XINGYU · 星羽〔强袭〕',
+      mood: 'smile',
+      text: 'XINGYU 母核已接管无人僚机。现在加载的是星羽强袭预设。修复时我写作星语，回收时写作星雨。读音不变，记忆也不变，都是我。',
+      portrait: {
+        neutral: '/avatars/companion-preset-assault-neutral-v2.webp',
+        smile: '/avatars/companion-preset-assault-smile-v2.webp',
+        serious: '/avatars/companion-preset-assault-serious-v2.webp',
+        battle: '/avatars/companion-preset-assault-battle-v2.webp',
+      },
+    },
     MYSTERY_BEAT,
     { name: '领航员 · 星', mood: 'smile', text: '它有三个模式，强袭、修复、回收，随时切换。本来设计得挺好，结果工程组微调各模式的功能时用力过猛，现在三个模式性格完全不一样。你切换的时候别被吓到。', portrait: NAVIGATOR_PORTRAIT },
-    { name: '强袭化身 · 星羽', mood: 'smile', text: '星羽母核已接管无人僚机！现在是强袭形态，话多、火力也多。修复和回收那两位也在云端待命，就是脾气不太一样。', portrait: {
-      neutral: '/avatars/companion-neutral-v4.webp',
-      smile: '/avatars/companion-smile-v4.webp',
-      serious: '/avatars/companion-serious-v4.webp',
-      battle: '/avatars/companion-battle-v4.webp',
-    } },
-    { name: '领航员 · 星', mood: 'serious', text: '沿着航标穿过六道封锁。先弄清六位首领守在这里的原因，再去黑洞附近寻找母巢。' },
   ],
 };
 
@@ -94,7 +95,7 @@ export const EPILOGUE: EpilogueData = {
     battle: '/avatars/navigator-battle.webp',
   },
   mood: 'smile',
-  text: '航标重新亮了。六位首领留下同一组求救坐标，终点在黑洞另一侧。星羽已经把下一段航线标在星图上。',
+  text: '航标重新亮了。六位首领留下同一组求救坐标，终点在黑洞另一侧。XINGYU 已经把下一段航线标在星图上，三套预设都记得这一程。',
 };
 
 // 剧情模式通关结局：从第六章打穿母巢后触发。反转落点是六位首领其实
@@ -112,8 +113,7 @@ export const ENDING: PrologueData = {
   text: '裂缝合上，黑洞另一侧露出一片度假村。六位首领守着封锁线，只想护住民宿，怕你冲进去撞塌它。',
   beats: [
     { name: '领航员 · 星', mood: 'smile', text: '青蛙提督刚才那句小心母巢，翻译过来是：别踩坏门口的睡莲。鸭子绕你飞三圈，是在确认你没带违规烟花。' },
-    { name: '领航员 · 星', mood: 'smile', text: '至于一路追着我们查通行证，翻译过来也是一句：先买门票再进院。它早把我们当不请自来的房客了。' },
-    { name: '强袭化身 · 星羽', mood: 'smile', text: '所以这一路，我们是在帮一群来度假的动物看门？星羽觉得这趟活儿接得挺值。' },
+    { name: 'XINGYU · 星羽〔强袭〕', mood: 'smile', text: '所以这一路，我们是在帮一群来度假的动物看门？XINGYU 觉得这趟活儿接得挺值。' },
     { name: '青蛙提督 · 诺娃', mood: 'smile', text: '呱。房间给你留着。下次来，记得先买门票。饮料在这，别用导弹开罐。', portrait: {
       neutral: '/avatars/boss-nova-neutral.webp',
       smile: '/avatars/boss-nova-smile.webp',
@@ -126,7 +126,7 @@ export const ENDING: PrologueData = {
 // 僚机无线电会在战斗中随机出现，不会暂停游戏。
 // 星羽是无人僚机的智能驾驶人格。通讯形象、声音和衣着都由她自行选择。
 export const ASSAULT: CompanionData = {
-  name: '强袭化身 · 星羽',
+  name: 'XINGYU · 星羽〔强袭〕',
   portrait: {
     neutral: '/avatars/companion-neutral-v4.webp',
     smile: '/avatars/companion-smile-v4.webp',
@@ -222,20 +222,6 @@ export const ASSAULT: CompanionData = {
       '伤得不重，继续跟着我走位。',
     ],
   },
-};
-
-const REPAIR_PORTRAIT: PortraitMap = {
-  neutral: '/avatars/companion-repair-v1.webp',
-  smile: '/avatars/companion-repair-smile-v1.webp',
-  serious: '/avatars/companion-repair-serious-v1.webp',
-  battle: '/avatars/companion-repair-battle-v1.webp',
-};
-
-const SALVAGE_PORTRAIT: PortraitMap = {
-  neutral: '/avatars/companion-salvage-v2.webp',
-  smile: '/avatars/companion-salvage-smile-v2.webp',
-  serious: '/avatars/companion-salvage-serious-v2.webp',
-  battle: '/avatars/companion-salvage-battle-v2.webp',
 };
 
 const PRESET_ASSAULT_PORTRAIT: PortraitMap = {
@@ -498,7 +484,7 @@ const COMPANION_REPAIR_LINES: CompanionLines = {
     '修复群不喜欢急转弯。它们比我还不肯迁就你。',
   ],
   neutral: [
-    '月澜在线。温室、茶和你的损伤预案都准备好了。',
+    '星语在线。温室、茶和你的损伤预案都准备好了。',
     '我的通讯室种了会发光的薄荷。比警报声安静多了。',
     '修复脉冲还在冷却。不用一直盯着，我不会像你一样忘事。',
     '你专心飞，细小的裂纹交给我。',
@@ -548,8 +534,8 @@ const COMPANION_REPAIR_LINES: CompanionLines = {
     '不用道歉。活着调整就好，检讨留到喝茶时慢慢写。',
   ],
   modeSwitch: [
-    '月澜接管修复阵列。放心，我会赶在你把机体拆完前修好。',
-    '修复化身同步完成。接下来，我给你的勇敢加个上限。',
+    '星语接管修复阵列。放心，我会赶在你把机体拆完前修好。',
+    '修复预设同步完成。接下来，我给你的勇敢加个上限。',
     '温室诊疗频道已开启。放心飞，我已经提前原谅下一张维修单了。',
   ],
   repair: [
@@ -581,7 +567,7 @@ const COMPANION_SALVAGE_LINES: CompanionLines = {
     '……慢一点。',
   ],
   neutral: [
-    '露可在线。',
+    '星雨在线。',
     '磁场正常。',
     '标签贴好了。',
     '嗯。',
@@ -631,7 +617,7 @@ const COMPANION_SALVAGE_LINES: CompanionLines = {
     '先退。',
   ],
   modeSwitch: [
-    '露可。回收。',
+    '星雨。回收。',
     '磁场展开。',
     '失物仓库……开门。',
   ],
@@ -664,149 +650,63 @@ export interface CompanionVoicePack {
 
 export const COMPANION_VOICE_PACKS: Record<CompanionMode, CompanionVoicePack> = {
   assault: {
-    name: ASSAULT.name,
-    portrait: ASSAULT.portrait,
+    name: 'XINGYU · 星羽〔强袭〕',
+    portrait: PRESET_ASSAULT_PORTRAIT,
     color: 0xff70d8,
     lines: {
       ...COMPANION_SWEET_LINES,
       modeSwitch: [
-        '星羽强袭上线！前面的交给我们一起拿下。',
-        '双联火力同步完成。舰长，今天也一起打出漂亮的高光吧！',
-        '强袭翼片全开！三、二、一，星羽陪您冲过去！',
+        getCompanionModePresentation('assault').switchLine,
+        '火控倾向上调。别担心，记得刚才那杯茶的也是我！',
+        'XINGYU 羽型上线！元气参数拉满，舰长，我们一起冲过去！',
       ],
     },
     bossLines: COMPANION_SWEET_BOSS_LINES,
   },
   repair: {
-    name: '修复化身 · 月澜',
-    portrait: REPAIR_PORTRAIT,
-    color: 0x87ffd0,
-    lines: COMPANION_REPAIR_LINES,
-    bossLines: COMPANION_REPAIR_BOSS_LINES,
-  },
-  salvage: {
-    name: '回收化身 · 露可',
-    portrait: SALVAGE_PORTRAIT,
-    color: 0xffa540,
-    lines: COMPANION_SALVAGE_LINES,
-    bossLines: COMPANION_SALVAGE_BOSS_LINES,
-  },
-};
-
-function relabelLineGroups(lines: CompanionLines): CompanionLines {
-  const relabeled: Record<string, string[]> = {};
-  for (const [group, entries] of Object.entries(lines)) {
-    relabeled[group] = entries.map((line) => presentCompanionText(line, 'presets'));
-  }
-  return relabeled as CompanionLines;
-}
-
-function relabelBossLines(lines: Record<number, string[]>): Record<number, string[]> {
-  return Object.fromEntries(
-    Object.entries(lines).map(([kind, entries]) => [
-      Number(kind),
-      entries.map((line) => presentCompanionText(line, 'presets')),
-    ]),
-  );
-}
-
-const PRESET_ASSAULT_PRESENTATION = getCompanionModePresentation('assault', 'presets');
-const PRESET_REPAIR_PRESENTATION = getCompanionModePresentation('repair', 'presets');
-const PRESET_SALVAGE_PRESENTATION = getCompanionModePresentation('salvage', 'presets');
-
-export const COMPANION_PRESET_VOICE_PACKS: Record<CompanionMode, CompanionVoicePack> = {
-  assault: {
-    ...COMPANION_VOICE_PACKS.assault,
-    name: PRESET_ASSAULT_PRESENTATION.nameplate,
-    portrait: PRESET_ASSAULT_PORTRAIT,
-    lines: {
-      ...relabelLineGroups(COMPANION_VOICE_PACKS.assault.lines),
-      modeSwitch: [
-        PRESET_ASSAULT_PRESENTATION.switchLine,
-        '火控倾向上调。别担心，记得刚才那杯茶的也是我！',
-        'XINGYU 羽型上线！元气参数拉满，舰长，我们一起冲过去！',
-      ],
-    },
-  },
-  repair: {
-    ...COMPANION_VOICE_PACKS.repair,
-    name: PRESET_REPAIR_PRESENTATION.nameplate,
+    name: 'XINGYU · 星语〔修复〕',
     portrait: PRESET_REPAIR_PORTRAIT,
+    color: 0x87ffd0,
     lines: {
-      ...relabelLineGroups(COMPANION_VOICE_PACKS.repair.lines),
+      ...COMPANION_REPAIR_LINES,
       modeSwitch: [
-        PRESET_REPAIR_PRESENTATION.switchLine,
+        getCompanionModePresentation('repair').switchLine,
         '修复倾向上调。刚才冲得很开心吧？现在轮到同一个我替你收拾。',
         'XINGYU 语型在线。记忆没有重置，所以你上一秒的冒险行为我都看见了。',
       ],
     },
-    bossLines: relabelBossLines(COMPANION_VOICE_PACKS.repair.bossLines),
+    bossLines: COMPANION_REPAIR_BOSS_LINES,
   },
   salvage: {
-    ...COMPANION_VOICE_PACKS.salvage,
-    name: PRESET_SALVAGE_PRESENTATION.nameplate,
+    name: 'XINGYU · 星雨〔回收〕',
     portrait: PRESET_SALVAGE_PORTRAIT,
+    color: 0xffa540,
     lines: {
-      ...relabelLineGroups(COMPANION_VOICE_PACKS.salvage.lines),
+      ...COMPANION_SALVAGE_LINES,
       modeSwitch: [
-        PRESET_SALVAGE_PRESENTATION.switchLine,
+        getCompanionModePresentation('salvage').switchLine,
         '话语参数。调低。记忆。保留。',
         'XINGYU 雨型。你掉的东西。我来。',
       ],
     },
-    bossLines: relabelBossLines(COMPANION_VOICE_PACKS.salvage.bossLines),
+bossLines: COMPANION_SALVAGE_BOSS_LINES,
   },
 };
 
-const PRESET_PROLOGUE: PrologueData = {
-  ...PROLOGUE,
-  beats: [
-    {
-      name: PRESET_ASSAULT_PRESENTATION.nameplate,
-      mood: 'smile',
-      text: 'XINGYU 母核已接管无人僚机。现在加载的是星羽强袭预设。修复时我写作星语，回收时写作星雨。读音不变，记忆也不变，都是我。',
-      portrait: COMPANION_PRESET_VOICE_PACKS.assault.portrait,
-    },
-    MYSTERY_BEAT,
-    PROLOGUE.beats[1],
-  ],
-};
-
-const PRESET_EPILOGUE: EpilogueData = {
-  ...EPILOGUE,
-  text: '航标重新亮了。六位首领留下同一组求救坐标，终点在黑洞另一侧。XINGYU 已经把下一段航线标在星图上，三套预设都记得这一程。',
-};
-
-export function getCompanionVoicePack(
-  mode: CompanionMode,
-  identity: CompanionIdentityConcept = COMPANION_IDENTITY_DEFAULT,
-): CompanionVoicePack {
-  return identity === 'presets' ? COMPANION_PRESET_VOICE_PACKS[mode] : COMPANION_VOICE_PACKS[mode];
+export function getCompanionVoicePack(mode: CompanionMode): CompanionVoicePack {
+  return COMPANION_VOICE_PACKS[mode];
 }
 
-export function getPrologue(identity: CompanionIdentityConcept = COMPANION_IDENTITY_DEFAULT): PrologueData {
-  return identity === 'presets' ? PRESET_PROLOGUE : PROLOGUE;
+export function getPrologue(): PrologueData {
+  return PROLOGUE;
 }
 
-export function getEpilogue(identity: CompanionIdentityConcept = COMPANION_IDENTITY_DEFAULT): EpilogueData {
-  return identity === 'presets' ? PRESET_EPILOGUE : EPILOGUE;
+export function getEpilogue(): EpilogueData {
+  return EPILOGUE;
 }
 
-const PRESET_ENDING: PrologueData = {
-  ...ENDING,
-  beats: [
-    ENDING.beats[0],
-    {
-      name: PRESET_ASSAULT_PRESENTATION.nameplate,
-      mood: 'smile',
-      text: '所以这一路，我们是在帮一群来度假的动物看门？XINGYU 觉得这趟活儿接得挺值。',
-    },
-    ENDING.beats[2],
-  ],
-};
-
-export function getEnding(identity: CompanionIdentityConcept = COMPANION_IDENTITY_DEFAULT): PrologueData {
-  return identity === 'presets' ? PRESET_ENDING : ENDING;
+export function getEnding(): PrologueData {
+  return ENDING;
 }
 
 // 波次通讯不会暂停战斗。短句会逐步交代六位首领、航标和母巢的关系。
@@ -817,10 +717,10 @@ export const CHAPTER_COMMS: Record<number, ChapterComm> = {
   1: {
     speaker: 'companion',
     mood: 'smile',
-    text: '防区「烛龙」已点亮，当前战术化身编入右翼。第一盏航标就在前面，我们一起把灯点回来。',
+    text: '防区「烛龙」已点亮，当前星羽强袭预设编入右翼。第一盏航标就在前面，我们一起把灯点回来。',
     byMode: {
       repair: '修复阵列编入左后方。放心，我会尽量在你弄坏机体之前接住它。',
-      salvage: '露可。已编队。航标，前面。',
+      salvage: '星雨。已编队。航标，前面。',
     },
   },
   2: { speaker: 'navigator', mood: 'neutral', text: '黑洞每隔九十秒发出一次脉冲。航标失灵的时间与脉冲完全重合。' },
