@@ -23,7 +23,7 @@ export function setupNeonCursor(doc: Document, getLocked: () => boolean): void {
 
   // Interactive targets get the smaller magenta "hot" reticle.
   const interactiveSel =
-    'button, a, summary, [role="button"], .neon-btn, .clickable, input, select, textarea, label';
+    'button, a, summary, [role="button"], .neon-btn, .clickable, .up-card, .chapter-card, input, select, textarea, label';
 
   let shown = false;
   const show = () => {
