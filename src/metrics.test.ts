@@ -53,15 +53,26 @@ describe('RuntimeMetrics', () => {
     expect(ctx.hud.banner).toHaveBeenCalledTimes(1);
   });
 
-  it('does not warn during stable play or while low quality is selected', () => {
-    const stableMetrics = new RuntimeMetrics();
+  it('fires the auto-downshift once alongside the banner on sustained stutter', () => {
+    const onAutoDownshift = vi.fn();
+    const metrics = new RuntimeMetrics({ onAutoDownshift });
+    const ctx = createContext();
+    for (let i = 0; i < 340; i++) metrics.frame(0.05, ctx);
+    expect(onAutoDownshift).toHaveBeenCalledTimes(1);
+    for (let i = 0; i < 340; i++) metrics.frame(0.05, ctx);
+    expect(onAutoDownshift).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not auto-downshift during stable play or while low quality is selected', () => {
+    const onAutoDownshift = vi.fn();
+    const stableMetrics = new RuntimeMetrics({ onAutoDownshift });
     const stableCtx = createContext();
     for (let i = 0; i < 2000; i++) stableMetrics.frame(0.016, stableCtx);
-    expect(stableCtx.hud.banner).not.toHaveBeenCalled();
+    expect(onAutoDownshift).not.toHaveBeenCalled();
 
-    const lowMetrics = new RuntimeMetrics();
+    const lowMetrics = new RuntimeMetrics({ onAutoDownshift });
     const lowCtx = createContext({ settings: { quality: 'low' } });
     for (let i = 0; i < 500; i++) lowMetrics.frame(0.05, lowCtx);
-    expect(lowCtx.hud.banner).not.toHaveBeenCalled();
+    expect(onAutoDownshift).not.toHaveBeenCalled();
   });
 });

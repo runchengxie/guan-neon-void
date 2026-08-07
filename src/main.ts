@@ -108,7 +108,7 @@ const ctx = {
   pipeline: renderPipeline,
   time: 0, dt: 0,
 } as RuntimeContext;
-ctx.metrics = new RuntimeMetrics({ enabled: runtime.metrics });
+ctx.metrics = new RuntimeMetrics({ enabled: runtime.metrics, onAutoDownshift: () => renderPipeline.stepDownPixelRatio() });
 let controlMode = loadControlMode(localStorage, detectDefaultMode({
   coarsePointer,
   finePointer,
