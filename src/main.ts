@@ -798,8 +798,28 @@ if (runtime.e2e) {
   let lockCalls = 0;
   const origLock: (...args: any[]) => any = ctx.input.lock.bind(ctx.input);
   ctx.input.lock = (...args: any[]) => { lockCalls++; return origLock(...args); };
+  // 教学 e2e 的精确瞄准辅助：绕过 pointer lock 的合成鼠标精度限制，直接按
+  // 相机空间误差写输入增量并保持开火，效果等同 autotest 的 autoPilot。
+  const driveAim = new THREE.Vector3();
+  function driveAimAndFire(): { tutorial: boolean; aliveEnemies: number; weapon: PlayerWeapon } {
+    ctx.input.buttons.add(0);
+    const enemy = ctx.enemies.nearestTo(ctx.player.pos, 2000);
+    if (enemy) {
+      driveAim.copy(enemy.pos).applyMatrix4(ctx.camera.matrixWorldInverse);
+      const yawError = Math.atan2(driveAim.x, -driveAim.z);
+      const pitchError = Math.atan2(driveAim.y, -driveAim.z);
+      ctx.input.dx += Math.max(-1, Math.min(1, yawError)) * 55;
+      ctx.input.dy += Math.max(-1, Math.min(1, -pitchError)) * 55;
+    }
+    return {
+      tutorial: ctx.story?.prologueActive === true,
+      aliveEnemies: ctx.enemies.aliveCount(),
+      weapon: ctx.player.weapon,
+    };
+  }
   window.__NEON_VOID_TEST__ = {
     forceUpgrade: () => showUpgrades(),
+    driveAimAndFire,
     snapshot: () => ({
       ...((existing.snapshot ? existing.snapshot() : {}) as Record<string, unknown>),
       state: game.state,
@@ -812,6 +832,7 @@ if (runtime.e2e) {
       aiPickerOpen: deskAI.gameplayTimeScale < 1,
       enemyWave: ctx.enemies.wave,
       upgradeVisible: !ctx.hud.el.upgrade.classList.contains('hidden'),
+      prologueActive: ctx.story?.prologueActive === true,
       // Projected screen position (UV) of the black hole so visual e2e checks
       // know where to sample the accretion disk. Null outside a built scene.
       blackHole: (() => {
