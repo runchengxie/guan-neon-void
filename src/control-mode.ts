@@ -1,7 +1,7 @@
 // Control-mode selection: desktop (pointer lock + keyboard) vs touch overlay.
 export type ControlMode = 'desktop' | 'touch';
 
-export const CONTROL_MODES: string[] = ['desktop', 'touch'];
+const CONTROL_MODES: string[] = ['desktop', 'touch'];
 
 export const CONTROL_MODE_KEY = 'neonvoid.controls';
 

@@ -21,7 +21,7 @@ export const SHIP_COLORS: Record<string, number> = {
   boss: 0xff2040,
 };
 
-export interface SkinDef {
+interface SkinDef {
   id: string;
   name: string;
   hex: number;

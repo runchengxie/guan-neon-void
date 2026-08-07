@@ -11,26 +11,26 @@ const ENEMY_COSTS: Record<string, number> = {
   healer: 7,
 };
 
-export interface WavePlanBoss {
+interface WavePlanBoss {
   kind: 'boss';
   bossLevel: number;
   queue: EnemyType[];
   spawnDelay: number;
 }
 
-export interface WavePlanOpening {
+interface WavePlanOpening {
   kind: 'opening';
   queue: EnemyType[];
   spawnDelay: number;
 }
 
-export interface WavePlanNormal {
+interface WavePlanNormal {
   kind: 'normal';
   queue: EnemyType[];
   spawnDelay: number;
 }
 
-export type WavePlan = WavePlanBoss | WavePlanOpening | WavePlanNormal;
+type WavePlan = WavePlanBoss | WavePlanOpening | WavePlanNormal;
 
 export function getAimSpread(wave: number): number {
   return Math.max(0.02, 0.115 - wave * 0.008);

@@ -6,7 +6,7 @@ import { COMPANION_MODE_ORDER, COMPANION_MODE_SPECS, nextCompanionMode } from '.
 import type { RuntimeContext } from './types/runtime.js';
 import type { CompanionMode } from './types/settings.js';
 
-export interface CompanionTouchSettings {
+interface CompanionTouchSettings {
   companionMode?: CompanionMode;
 }
 

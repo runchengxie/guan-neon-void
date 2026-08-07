@@ -1,6 +1,6 @@
 import type { CompanionMode } from './types/settings.js';
 
-export interface CompanionModePresentation {
+interface CompanionModePresentation {
   modeLabel: string;
   optionLabel: string;
   persona: string;

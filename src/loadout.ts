@@ -10,17 +10,17 @@
 import type { Loadout, LoadoutPassive } from './types/loadout.js';
 import { clamp } from './utils.js';
 
-export const CFG_KEY = 'neonvoid.cfg';
-export const LOADOUT_KEY = 'neonvoid.loadouts';
+const CFG_KEY = 'neonvoid.cfg';
+const LOADOUT_KEY = 'neonvoid.loadouts';
 
-export const PASSIVE_HULL_MIN = 0;
+const PASSIVE_HULL_MIN = 0;
 export const PASSIVE_HULL_MAX = 300;
-export const PASSIVE_SHIELD_MIN = 0;
+const PASSIVE_SHIELD_MIN = 0;
 export const PASSIVE_SHIELD_MAX = 150;
-export const PASSIVE_FIREPOWER_MIN = -0.1;
-export const PASSIVE_FIREPOWER_MAX = 0.25;
-export const PASSIVE_ENGINE_MIN = -0.1;
-export const PASSIVE_ENGINE_MAX = 0.2;
+const PASSIVE_FIREPOWER_MIN = -0.1;
+const PASSIVE_FIREPOWER_MAX = 0.25;
+const PASSIVE_ENGINE_MIN = -0.1;
+const PASSIVE_ENGINE_MAX = 0.2;
 
 export const DEFAULT_PASSIVE: LoadoutPassive = {
   hull: 0,

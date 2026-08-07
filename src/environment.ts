@@ -3,7 +3,7 @@ import { clampEffectIntensity } from './settings.js';
 import type { RuntimeContext } from './types/runtime.js';
 import { makeGlowTexture, neon, rand, randInt, TMP } from './utils.js';
 
-export const ARENA_R = 1200;
+const ARENA_R = 1200;
 
 const _v = new THREE.Vector3(); // scratch for black-hole screen projection
 const _camDir = new THREE.Vector3(); // scratch for sun-glare facing test

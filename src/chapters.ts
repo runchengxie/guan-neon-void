@@ -2,7 +2,7 @@
 // 每章起始波次对齐现有 Boss 波（5 的倍数），Boss 种类沿用 BOSS_KINDS 的 kind。
 // 纯数据，UI 与开局逻辑都从这里读，新增或调整章节只改本文件。
 
-export interface ChapterDef {
+interface ChapterDef {
   id: string;
   title: string;
   startWave: number;

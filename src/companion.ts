@@ -40,7 +40,7 @@ const REPAIR_HULL_REGEN_BONUS = 3;
 const MODE_TRANSITION_DURATION = 0.72;
 const MODE_TRANSITION_OUT = 0.28;
 
-export interface SetCompanionModeOptions {
+interface SetCompanionModeOptions {
   announce?: boolean;
 }
 

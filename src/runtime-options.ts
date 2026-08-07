@@ -1,5 +1,5 @@
 
-export interface RuntimeOptions {
+interface RuntimeOptions {
   autotest: boolean;
   autoWave: number;
   metrics: boolean;

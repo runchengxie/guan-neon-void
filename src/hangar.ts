@@ -26,7 +26,8 @@ import {
   UNLOCK_ALL,
   unlockProgress,
 } from './progression.js';
-import { PLAYER_VARIANTS, SKINS } from './ships.js';
+import { PLAYER_VARIANTS, type PlayerVariant, SKINS } from './ships.js';
+import type { VariantStats } from './types/entities.js';
 import type { Loadout, LoadoutPassive } from './types/loadout.js';
 import type { RuntimeContext } from './types/runtime.js';
 
@@ -39,7 +40,7 @@ interface HangarOptions {
   getTotalScore?: () => number;
 }
 
-export interface HangarApi {
+interface HangarApi {
   preview: HangarPreview | null;
   refresh(): void;
   getActiveLoadout(): Loadout;
@@ -58,7 +59,215 @@ const PASSIVE_FIELDS: {
   { key: 'engine', min: -0.1, max: 0.2, step: 0.01, pct: true },
 ];
 
-// oxlint-disable-next-line max-lines-per-function -- 机库装配函数，按机型/涂装/被动/预设分区初始化
+// 机型描述：把基础属性与被动改装合并成一句文本。
+function formatShipDesc(variant: PlayerVariant, stats: VariantStats, p: LoadoutPassive): string {
+  return `${variant.desc} · ${variant.series} · 结构 ${Math.round(stats.hp + p.hull)} · 护盾 ${Math.round(stats.shield + p.shield)} · 速度 ${Math.round(stats.speed * (1 + p.engine) * 100)}% · 火力 ${Math.round(stats.dmg * (1 + p.firepower) * 100)}%`;
+}
+
+// 解锁提示：返回主提示文案与是否需要 debug 样式。
+function unlockHintText(total: number): { text: string; debug: boolean } {
+  if (UNLOCK_ALL) return { text: '全部机体与涂装已开放（调试模式）', debug: true };
+  const next = nextUnlock(total);
+  if (!next) return { text: '已解锁全部机体与涂装', debug: false };
+  const name = next.kind === 'ship'
+    ? PLAYER_VARIANTS.find((v) => v.id === next.id)?.name
+    : SKINS.find((s) => s.id === next.id)?.name;
+  const remaining = next.threshold - total;
+  return { text: `下个解锁：${name} · 还差 ${fmt(remaining)} 分（累计 ${fmt(total)}）`, debug: false };
+}
+
+// 预设卡片：生成一张可选用/删除的 preset 卡片 DOM。
+function buildPresetCard(lo: Loadout, onUse: () => void, onDelete: () => void, doc: Document): HTMLElement {
+  const shipName = PLAYER_VARIANTS.find((v) => v.id === lo.ship)?.name ?? lo.ship;
+  const skinName = SKINS.find((s) => s.id === lo.skin)?.name ?? lo.skin;
+  const p = lo.passive;
+  const summary = `结构 +${Math.round(p.hull)} · 护盾 +${Math.round(p.shield)} · 火力 ${Math.round(p.firepower * 100)}% · 机动 ${Math.round(p.engine * 100)}%`;
+  const card = doc.createElement('div');
+  card.className = 'loadout-card';
+  card.innerHTML =
+    `<div class="loadout-name">${lo.name}</div>` +
+    `<div class="loadout-meta">${shipName} · ${skinName}</div>` +
+    `<div class="loadout-sum">${summary}</div>`;
+  const actions = doc.createElement('div');
+  actions.className = 'loadout-card-actions';
+  const useBtn = doc.createElement('button');
+  useBtn.className = 'neon-btn ghost sm';
+  useBtn.type = 'button';
+  useBtn.textContent = '选用';
+  useBtn.addEventListener('click', onUse);
+  const delBtn = doc.createElement('button');
+  delBtn.className = 'neon-btn ghost sm danger';
+  delBtn.type = 'button';
+  delBtn.textContent = '删除';
+  delBtn.addEventListener('click', onDelete);
+  actions.append(useBtn, delBtn);
+  card.appendChild(actions);
+  return card;
+}
+
+// 装配机型选择按钮：点击切换机体或提示未解锁。
+function mountShipButtons(
+  get: (id: string) => HTMLElement | null,
+  getTotalScore: () => number,
+  onLocked: (variant: PlayerVariant) => void,
+  onSelect: (variant: PlayerVariant) => void,
+  doc: Document,
+): void {
+  for (const variant of PLAYER_VARIANTS) {
+    const button = doc.createElement('button');
+    button.className = 'ship-btn';
+    button.dataset.id = variant.id;
+    const threshold = shipUnlockThreshold(variant.id);
+    button.innerHTML = (threshold > 0 && !UNLOCK_ALL)
+      ? `${variant.name}<i class="lock-tag">🔒 ${fmt(threshold)}</i>`
+      : variant.name;
+    button.addEventListener('click', () => {
+      if (!isShipUnlocked(variant.id, getTotalScore())) {
+        onLocked(variant);
+        return;
+      }
+      onSelect(variant);
+    });
+    get('ship-sel')!.appendChild(button);
+  }
+}
+
+// 装配涂装选择按钮：点击切换涂装或提示未解锁。
+function mountSkinButtons(
+  get: (id: string) => HTMLElement | null,
+  getTotalScore: () => number,
+  onLocked: (skin: (typeof SKINS)[number]) => void,
+  onSelect: (skin: (typeof SKINS)[number]) => void,
+  doc: Document,
+): void {
+  for (const skin of SKINS) {    const button = doc.createElement('button');
+    button.className = 'skin-btn';
+    button.dataset.id = skin.id;
+    button.title = skin.name;
+    button.style.setProperty('--sw', `#${skin.hex.toString(16).padStart(6, '0')}`);
+    button.addEventListener('click', () => {
+      if (!isSkinUnlocked(skin.id, getTotalScore())) {
+        onLocked(skin);
+        return;
+      }
+      onSelect(skin);
+    });
+    get('skin-sel')!.appendChild(button);
+  }
+}
+
+// 装配被动改装滑条：拖动即时预览，松手后校验并持久化。
+function mountPassiveSliders(
+  get: (id: string) => HTMLElement | null,
+  active: Loadout,
+  storage: Storage,
+  onInput: () => void,
+  onSync: () => void,
+): void {
+  for (const f of PASSIVE_FIELDS) {
+    const input = get(`lo-${f.key}`) as HTMLInputElement | null;
+    if (!input) continue;
+    input.min = String(f.min);
+    input.max = String(f.max);
+    input.step = String(f.step);
+    input.addEventListener('input', () => {
+      const v = Number(input.value);
+      active.passive = { ...active.passive, [f.key]: v };
+      const val = get(`lo-${f.key}-val`);
+      if (val) val.textContent = f.pct ? `${Math.round(v * 100)}%` : `+${Math.round(v)}`;
+      onInput();
+    });
+    input.addEventListener('change', () => {
+      active.passive = clampPassive(active.passive);
+      writeActiveLoadout(storage, active);
+      onSync();
+    });
+  }
+}
+
+// 解锁状态可能随累计得分变化（局后刷新），重新点亮机型/涂装按钮。
+function refreshUnlockButtons(
+  doc: Document,
+  active: Loadout,
+  getTotalScore: () => number,
+): void {
+  const total = getTotalScore();
+  doc.querySelectorAll<HTMLButtonElement>('.ship-btn').forEach((button) => {
+    const unlocked = isShipUnlocked(button.dataset.id!, total);
+    button.classList.toggle('locked', !unlocked);
+    button.classList.toggle('active', button.dataset.id === active.ship);
+  });
+  doc.querySelectorAll<HTMLButtonElement>('.skin-btn').forEach((button) => {
+    const unlocked = isSkinUnlocked(button.dataset.id!, total);
+    button.classList.toggle('locked', !unlocked);
+    button.classList.toggle('active', button.dataset.id === active.skin);
+    const skin = SKINS.find((item) => item.id === button.dataset.id);
+    button.title = unlocked ? skin!.name : `${skin!.name} · 累计 ${fmt(skinUnlockThreshold(skin!.id))} 分解锁`;
+  });
+}
+
+// 装配「保存为新预设」按钮：把当前机型/涂装/被动存成一条预设。
+function mountSaveButton(
+  get: (id: string) => HTMLElement | null,
+  ensureValid: () => void,
+  getLoadouts: () => Loadout[],
+  setLoadouts: (list: Loadout[]) => void,
+  getActive: () => Loadout,
+  storage: Storage,
+  renderPresets: () => void,
+  onSaved: () => void,
+): void {
+  const saveBtn = get('lo-save');
+  saveBtn?.addEventListener('click', () => {
+    ensureValid();
+    const active = getActive();
+    const loadouts = getLoadouts();
+    const lo: Loadout = {
+      id: newLoadoutId(),
+      name: `预设 ${loadouts.length + 1}`,
+      ship: active.ship,
+      skin: active.skin,
+      passive: { ...active.passive },
+    };
+    setLoadouts([...loadouts, lo]);
+    saveLoadouts(storage, getLoadouts());
+    renderPresets();
+    onSaved();
+  });
+}
+
+// 机型描述区域：写入当前机型的描述与谱系文本。
+function showShipDesc(get: (id: string) => HTMLElement | null, active: Loadout): void {
+  const variant = PLAYER_VARIANTS.find((v) => v.id === active.ship);
+  if (!variant) return;
+  const stats = VARIANT_STATS[variant.id];
+  const p = active.passive;
+  const el = get('ship-desc');
+  if (el) el.textContent = formatShipDesc(variant, stats, p);
+  const lineEl = get('ship-lineage');
+  if (lineEl) lineEl.textContent = `谱系：${variant.lineage}`;
+}
+
+// 解锁提示区域：显示下一个解锁目标或调试开放状态。
+function refreshUnlockHint(get: (id: string) => HTMLElement | null, total: number): void {
+  const el = get('unlock-hint');
+  if (!el) return;
+  const hint = unlockHintText(total);
+  el.textContent = hint.text;
+  el.classList.toggle('debug', hint.debug);
+}
+
+// 被动滑条数值对齐到 active.passive。
+function syncSliders(get: (id: string) => HTMLElement | null, active: Loadout): void {
+  for (const f of PASSIVE_FIELDS) {
+    const input = get(`lo-${f.key}`) as HTMLInputElement | null;
+    const val = get(`lo-${f.key}-val`);
+    const v = active.passive[f.key];
+    if (input) input.value = String(v);
+    if (val) val.textContent = f.pct ? `${Math.round(v * 100)}%` : `+${Math.round(v)}`;
+  }
+}
+
 export function createHangar(
   ctx: RuntimeContext,
   {
@@ -86,51 +295,6 @@ export function createHangar(
     if (!SKINS.some((s) => s.id === active.skin)) active.skin = 'cyan';
   };
 
-  const showShipDesc = () => {
-    const variant = PLAYER_VARIANTS.find((v) => v.id === active.ship);
-    if (!variant) return;
-    const stats = VARIANT_STATS[variant.id];
-    const p = active.passive;
-    const el = get('ship-desc');
-    if (el) {
-      el.textContent =
-        `${variant.desc} · ${variant.series} · 结构 ${Math.round(stats.hp + p.hull)} · 护盾 ${Math.round(stats.shield + p.shield)} · 速度 ${Math.round(stats.speed * (1 + p.engine) * 100)}% · 火力 ${Math.round(stats.dmg * (1 + p.firepower) * 100)}%`;
-    }
-    const lineEl = get('ship-lineage');
-    if (lineEl) lineEl.textContent = `谱系：${variant.lineage}`;
-  };
-
-  const refreshUnlockHint = (total: number) => {
-    const el = get('unlock-hint');
-    if (!el) return;
-    if (UNLOCK_ALL) {
-      el.textContent = '全部机体与涂装已开放（调试模式）';
-      el.classList.add('debug');
-      return;
-    }
-    el.classList.remove('debug');
-    const next = nextUnlock(total);
-    if (!next) {
-      el.textContent = '已解锁全部机体与涂装';
-      return;
-    }
-    const name = next.kind === 'ship'
-      ? PLAYER_VARIANTS.find((v) => v.id === next.id)?.name
-      : SKINS.find((s) => s.id === next.id)?.name;
-    const remaining = next.threshold - total;
-    el.textContent = `下个解锁：${name} · 还差 ${fmt(remaining)} 分（累计 ${fmt(total)}）`;
-  };
-
-  const syncSliders = () => {
-    for (const f of PASSIVE_FIELDS) {
-      const input = get(`lo-${f.key}`) as HTMLInputElement | null;
-      const val = get(`lo-${f.key}-val`);
-      const v = active.passive[f.key];
-      if (input) input.value = String(v);
-      if (val) val.textContent = f.pct ? `${Math.round(v * 100)}%` : `+${Math.round(v)}`;
-    }
-  };
-
   const renderPresets = () => {
     const list = get('loadout-list');
     if (!list) return;
@@ -143,37 +307,19 @@ export function createHangar(
       return;
     }
     for (const lo of loadouts) {
-      const card = documentRef.createElement('div');
-      card.className = 'loadout-card';
-      const shipName = PLAYER_VARIANTS.find((v) => v.id === lo.ship)?.name ?? lo.ship;
-      const skinName = SKINS.find((s) => s.id === lo.skin)?.name ?? lo.skin;
-      const p = lo.passive;
-      const summary = `结构 +${Math.round(p.hull)} · 护盾 +${Math.round(p.shield)} · 火力 ${Math.round(p.firepower * 100)}% · 机动 ${Math.round(p.engine * 100)}%`;
-      card.innerHTML =
-        `<div class="loadout-name">${lo.name}</div>` +
-        `<div class="loadout-meta">${shipName} · ${skinName}</div>` +
-        `<div class="loadout-sum">${summary}</div>`;
-      const actions = documentRef.createElement('div');
-      actions.className = 'loadout-card-actions';
-      const useBtn = documentRef.createElement('button');
-      useBtn.className = 'neon-btn ghost sm';
-      useBtn.type = 'button';
-      useBtn.textContent = '选用';
-      useBtn.addEventListener('click', () => {
-        active = { ...lo, passive: { ...lo.passive } };
-        applyActive(true);
-      });
-      const delBtn = documentRef.createElement('button');
-      delBtn.className = 'neon-btn ghost sm danger';
-      delBtn.type = 'button';
-      delBtn.textContent = '删除';
-      delBtn.addEventListener('click', () => {
-        loadouts = loadouts.filter((x) => x.id !== lo.id);
-        saveLoadouts(storage, loadouts);
-        renderPresets();
-      });
-      actions.append(useBtn, delBtn);
-      card.appendChild(actions);
+      const card = buildPresetCard(
+        lo,
+        () => {
+          active = { ...lo, passive: { ...lo.passive } };
+          applyActive(true);
+        },
+        () => {
+          loadouts = loadouts.filter((x) => x.id !== lo.id);
+          saveLoadouts(storage, loadouts);
+          renderPresets();
+        },
+        documentRef,
+      );
       list.appendChild(card);
     }
   };
@@ -184,115 +330,67 @@ export function createHangar(
     if (reconfigure) ctx.player.configure(active.ship, skinHexOf(active.skin));
     writeActiveLoadout(storage, active);
     if (preview) preview.showShip(active.ship, skinHexOf(active.skin));
-    showShipDesc();
-    refreshUnlockHint(getTotalScore());
-    syncSliders();
+    showShipDesc(get, active);
+    refreshUnlockHint(get, getTotalScore());
+    syncSliders(get, active);
     renderPresets();
   };
 
-  for (const variant of PLAYER_VARIANTS) {
-    const button = documentRef.createElement('button');
-    button.className = 'ship-btn';
-    button.dataset.id = variant.id;
-    const threshold = shipUnlockThreshold(variant.id);
-    button.innerHTML = (threshold > 0 && !UNLOCK_ALL)
-      ? `${variant.name}<i class="lock-tag">🔒 ${fmt(threshold)}</i>`
-      : variant.name;
-    button.addEventListener('click', () => {
-      if (!isShipUnlocked(variant.id, getTotalScore())) {
-        ctx.audio.tone({ type: 'square', f0: 220, f1: 160, dur: 0.1, vol: 0.07 });
-        const lineEl = get('ship-lineage');
-        if (lineEl) lineEl.textContent = '';
-        const descEl = get('ship-desc');
-        if (descEl) {
-          const { remaining } = unlockProgress(threshold, getTotalScore());
-          descEl.textContent = `未解锁 · 需累计 ${fmt(threshold)} 分（当前 ${fmt(getTotalScore())}，还差 ${fmt(remaining)}）`;
-        }
-        return;
+  mountShipButtons(
+    get,
+    getTotalScore,
+    (variant) => {
+      ctx.audio.tone({ type: 'square', f0: 220, f1: 160, dur: 0.1, vol: 0.07 });
+      const lineEl = get('ship-lineage');
+      if (lineEl) lineEl.textContent = '';
+      const descEl = get('ship-desc');
+      if (descEl) {
+        const { remaining } = unlockProgress(shipUnlockThreshold(variant.id), getTotalScore());
+        descEl.textContent = `未解锁 · 需累计 ${fmt(shipUnlockThreshold(variant.id))} 分（当前 ${fmt(getTotalScore())}，还差 ${fmt(remaining)}）`;
       }
+    },
+    (variant) => {
       active.ship = variant.id;
       ctx.audio.tone({ type: 'square', f0: 620, f1: 880, dur: 0.06, vol: 0.06 });
       applyActive(true);
-    });
-    get('ship-sel')!.appendChild(button);
-  }
+    },
+    documentRef,
+  );
 
-  for (const skin of SKINS) {
-    const button = documentRef.createElement('button');
-    button.className = 'skin-btn';
-    button.dataset.id = skin.id;
-    button.title = skin.name;
-    button.style.setProperty('--sw', `#${skin.hex.toString(16).padStart(6, '0')}`);
-    button.addEventListener('click', () => {
-      if (!isSkinUnlocked(skin.id, getTotalScore())) {
-        ctx.audio.tone({ type: 'square', f0: 220, f1: 160, dur: 0.1, vol: 0.07 });
-        const descEl = get('skin-desc');
-        if (descEl) {
-          const { remaining } = unlockProgress(skinUnlockThreshold(skin.id), getTotalScore());
-          descEl.textContent = `未解锁 · 需累计 ${fmt(skinUnlockThreshold(skin.id))} 分（还差 ${fmt(remaining)}）`;
-        }
-        return;
+  mountSkinButtons(
+    get,
+    getTotalScore,
+    (skin) => {
+      ctx.audio.tone({ type: 'square', f0: 220, f1: 160, dur: 0.1, vol: 0.07 });
+      const descEl = get('skin-desc');
+      if (descEl) {
+        const { remaining } = unlockProgress(skinUnlockThreshold(skin.id), getTotalScore());
+        descEl.textContent = `未解锁 · 需累计 ${fmt(skinUnlockThreshold(skin.id))} 分（还差 ${fmt(remaining)}）`;
       }
+    },
+    (skin) => {
       active.skin = skin.id;
       ctx.audio.tone({ type: 'square', f0: 760, f1: 990, dur: 0.06, vol: 0.06 });
       applyActive(true);
-    });
-    get('skin-sel')!.appendChild(button);
-  }
+    },
+    documentRef,
+  );
 
-  for (const f of PASSIVE_FIELDS) {
-    const input = get(`lo-${f.key}`) as HTMLInputElement | null;
-    if (!input) continue;
-    input.min = String(f.min);
-    input.max = String(f.max);
-    input.step = String(f.step);
-    input.addEventListener('input', () => {
-      const v = Number(input.value);
-      active.passive = { ...active.passive, [f.key]: v };
-      const val = get(`lo-${f.key}-val`);
-      if (val) val.textContent = f.pct ? `${Math.round(v * 100)}%` : `+${Math.round(v)}`;
-      showShipDesc();
-    });
-    input.addEventListener('change', () => {
-      active.passive = clampPassive(active.passive);
-      writeActiveLoadout(storage, active);
-      syncSliders();
-    });
-  }
+  mountPassiveSliders(get, active, storage,
+    () => showShipDesc(get, active),
+    () => syncSliders(get, active),
+  );
 
-  const saveBtn = get('lo-save');
-  saveBtn?.addEventListener('click', () => {
-    ensureValid();
-    const lo: Loadout = {
-      id: newLoadoutId(),
-      name: `预设 ${loadouts.length + 1}`,
-      ship: active.ship,
-      skin: active.skin,
-      passive: { ...active.passive },
-    };
-    loadouts = [...loadouts, lo];
-    saveLoadouts(storage, loadouts);
-    renderPresets();
-    ctx.audio.tone({ type: 'square', f0: 660, f1: 990, dur: 0.08, vol: 0.06 });
-  });
+  mountSaveButton(get, ensureValid, () => loadouts,
+    (list) => { loadouts = list; }, () => active, storage, renderPresets,
+    () => ctx.audio.tone({ type: 'square', f0: 660, f1: 990, dur: 0.08, vol: 0.06 }),
+  );
 
   // 解锁状态可能随累计得分变化（局后刷新），重新点亮按钮与提示。
   const refresh = () => {
-    const total = getTotalScore();
-    documentRef.querySelectorAll<HTMLButtonElement>('.ship-btn').forEach((button) => {
-      const unlocked = isShipUnlocked(button.dataset.id!, total);
-      button.classList.toggle('locked', !unlocked);
-      button.classList.toggle('active', button.dataset.id === active.ship);
-    });
-    documentRef.querySelectorAll<HTMLButtonElement>('.skin-btn').forEach((button) => {
-      const unlocked = isSkinUnlocked(button.dataset.id!, total);
-      button.classList.toggle('locked', !unlocked);
-      button.classList.toggle('active', button.dataset.id === active.skin);
-      const skin = SKINS.find((item) => item.id === button.dataset.id);
-      button.title = unlocked ? skin!.name : `${skin!.name} · 累计 ${fmt(skinUnlockThreshold(skin!.id))} 分解锁`;
-    });
-    refreshUnlockHint(total);
-    showShipDesc();
+    refreshUnlockButtons(documentRef, active, getTotalScore);
+    refreshUnlockHint(get, getTotalScore());
+    showShipDesc(get, active);
   };
 
   // 初始化：配置玩家模型 + 填充预览 + 同步所有 UI。

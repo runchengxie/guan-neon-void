@@ -65,4 +65,4 @@ XINGYU 是玩家的无人僚机智能核心。默认加载三套功能与性格�
 
 ### 立绘资源
 
-三套预设的默认头像位于 `public/story/`，路径形如 `companion-preset-{assault,repair,salvage}-*-v{2,3}.webp`。该目录是 submodule，克隆主仓库后需 `git submodule update --init` 才能拿到立绘。详见根目录 README 的立绘资源与 submodule 一节。
+三套预设的默认头像位于主仓库 `public/avatars/`，路径形如 `companion-preset-{assault,repair,salvage}-*-v{2,3}.webp`，随源码一起构建。调试旧版与未启用立绘归档在 submodule `public/story`（私有仓库 `guan-neon-void-assets`），需要时用 `git submodule update --init` 拉取。详见根目录 README 的立绘资源与 submodule 一节。

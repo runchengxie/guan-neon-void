@@ -21,27 +21,27 @@ export const SETTINGS_KEY = 'neonvoid.settings';
 
 export const SENSITIVITY_MIN = 0.5;
 export const SENSITIVITY_MAX = 2;
-export const SENSITIVITY_DEFAULT = 1;
+const SENSITIVITY_DEFAULT = 1;
 
-export const TOUCH_HANDS: TouchHand[] = ['right', 'left'];
-export const TOUCH_HAND_DEFAULT: TouchHand = 'right';
-export const TOUCH_BUTTON_SCALE_MIN = 0.85;
-export const TOUCH_BUTTON_SCALE_MAX = 1.15;
-export const TOUCH_BUTTON_SCALE_DEFAULT = 1;
-export const TOUCH_BUTTON_OPACITY_MIN = 0.5;
-export const TOUCH_BUTTON_OPACITY_MAX = 1;
-export const TOUCH_BUTTON_OPACITY_DEFAULT = 1;
+const TOUCH_HANDS: TouchHand[] = ['right', 'left'];
+const TOUCH_HAND_DEFAULT: TouchHand = 'right';
+const TOUCH_BUTTON_SCALE_MIN = 0.85;
+const TOUCH_BUTTON_SCALE_MAX = 1.15;
+const TOUCH_BUTTON_SCALE_DEFAULT = 1;
+const TOUCH_BUTTON_OPACITY_MIN = 0.5;
+const TOUCH_BUTTON_OPACITY_MAX = 1;
+const TOUCH_BUTTON_OPACITY_DEFAULT = 1;
 
 // Per-effect visual intensities, clamped to [0, 1]. Sun glare defaults lower
 // than 1 because the old always-on glare read as over-exposed (the low-quality
 // sun looked more "real"); black-hole jet ships at full strength.
-export const EFFECT_INTENSITY_MIN = 0;
-export const EFFECT_INTENSITY_MAX = 1;
-export const EFFECT_INTENSITY_DEFAULT = 1;
+const EFFECT_INTENSITY_MIN = 0;
+const EFFECT_INTENSITY_MAX = 1;
+const EFFECT_INTENSITY_DEFAULT = 1;
 export const SUN_GLARE_INTENSITY_DEFAULT = 0.5;
 export const BLACK_HOLE_JET_INTENSITY_DEFAULT = 1;
 
-export const QUALITY_LEVELS = ['ultra', 'high', 'low'];
+const QUALITY_LEVELS = ['ultra', 'high', 'low'];
 
 export const THEME_LEVELS = ['dark', 'light'];
 export const THEME_DEFAULT = 'dark';

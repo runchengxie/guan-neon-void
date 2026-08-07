@@ -3,7 +3,7 @@ import { scoreForKill } from './scoring.js';
 import type { PlayerWeapon } from './types/entities.js';
 import type { RuntimeContext } from './types/runtime.js';
 
-export type PlayerSkill = 'dash' | 'flare' | 'nova' | 'strike';
+type PlayerSkill = 'dash' | 'flare' | 'nova' | 'strike';
 
 export class GameSession {
   ctx: RuntimeContext;
