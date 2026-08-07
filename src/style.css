@@ -58,7 +58,9 @@ body.neon-cursor-on a,
 body.neon-cursor-on summary,
 body.neon-cursor-on [role="button"],
 body.neon-cursor-on .neon-btn,
-body.neon-cursor-on .clickable { cursor: none; }
+body.neon-cursor-on .clickable,
+body.neon-cursor-on .up-card,
+body.neon-cursor-on .chapter-card { cursor: none; }
 body.neon-cursor-on input,
 body.neon-cursor-on textarea,
 body.neon-cursor-on [contenteditable="true"] { cursor: text; }
