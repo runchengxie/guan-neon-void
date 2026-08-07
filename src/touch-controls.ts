@@ -269,7 +269,7 @@ export class TouchControls {
 
     // auto-fire pulse/laser while a target sits in the crosshair cone
     // (or permanently with the always-fire setting);
-    // missiles stay manual so ammo is never wasted
+    // missiles stay manual so the cooldown volley is never spent carelessly
     const wantFire = playing && !player.dead && player.weapon !== 'missile'
       && (this.settings.alwaysFire || !!player.target);
     if (wantFire && !this.autoFiring) {

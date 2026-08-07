@@ -249,6 +249,7 @@ export class EnemyManager {
     const def = e.def as EnemyDef;
     e.active = true;
     e.group.visible = true;
+    e.tutorial = false;
     e.maxHp = def.hp * (1 + this.wave * 0.03);
     e.hp = e.maxHp;
     e.spawnT = 0.6;
@@ -442,7 +443,7 @@ export class EnemyManager {
     const { attackers: maxAtk, divers: maxDive } = getAttackCaps(this.wave);
     const cands: EnemyEntity[] = [];
     for (const e of this.list) {
-      if (!e.active || e.isBoss) continue;
+      if (!e.active || e.isBoss || e.tutorial) continue;
       const er = e as EnemyRuntime;
       er.canAttack = false;
       er.canDive = false;
@@ -815,6 +816,7 @@ export class EnemyManager {
     e.hitCd -= dt;
     const def = e.def as EnemyDef;
     if (e.hitCd > 0 || def.contactDmg <= 0 || p.dead) return;
+    if (e.tutorial) return; // 教学敌机不撞玩家、也不因碰撞自毁
     if (e.pos.distanceTo(p.pos) >= e.radius + 2.8) return;
     e.hitCd = 0.7;
     p.takeDamage(def.contactDmg, 'collision', e.pos);
@@ -826,7 +828,7 @@ export class EnemyManager {
 
   reset() {
     for (const pool of Object.values(this.pools)) {
-      for (const e of pool) { e.active = false; e.group.visible = false; }
+      for (const e of pool) { e.active = false; e.group.visible = false; e.tutorial = false; }
     }
     this.boss.active = false;
     this.boss.dying = false;

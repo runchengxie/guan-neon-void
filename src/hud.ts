@@ -366,7 +366,10 @@ export class HUD {
     this.setText('score', this.el.score, String(Math.floor(game.score)));
     this.setText('hi', this.el.hi, String(Math.max(game.hi, Math.floor(game.score))));
     this.setText('kills', this.el.kills, String(game.kills));
-    this.setText('missiles', this.el.missiles, String(player.missiles));
+    // 导弹无限但受冷却限制：过载时显示 ⚡，冷却中显示剩余秒数，就绪显示 ×N（每轮齐射数）
+    const missileReady = player.missileT <= 0;
+    this.setText('missiles', this.el.missiles,
+      player.overloaded ? '⚡' : missileReady ? `×${Math.max(1, player.missileVolley)}` : player.missileT.toFixed(1));
     this.setText('power', this.el.power, String(player.power));
 
     const showCombo = game.combo >= 2 && game.comboT > 0;

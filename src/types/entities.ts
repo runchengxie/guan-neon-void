@@ -24,6 +24,8 @@ export interface EnemyEntity {
   isBoss: boolean;
   canAttack?: boolean;
   canDive?: boolean;
+  /** 互动序章教学敌机：不参与攻击令牌、不受碰撞反伤，等玩家开火击杀。 */
+  tutorial?: boolean;
   fireT: number;
   burst: number;
   burstT: number;
@@ -89,7 +91,6 @@ export interface VariantStats {
   hp: number;
   shield: number;
   energy: number;
-  missiles: number;
   speed: number;
   dmg: number;
   dashCd: number;

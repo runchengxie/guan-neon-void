@@ -222,7 +222,7 @@ function buildInterceptor(): PlayerShipAssets {
 function buildStriker(): PlayerShipAssets {
   const parts = [
     T(new THREE.BoxGeometry(1.5, 0.8, 4.2)),                                              // central hull
-    T(new THREE.ConeGeometry(0.72, 1.8, 4), [0, 0, -2.9], [-HPI, 0, Math.PI / 4]),        // nose wedge
+    T(new THREE.ConeGeometry(0.72, 1.8, 4), [0, 0, -2.9], [-HPI, Math.PI / 4, 0]),        // nose wedge
     T(new THREE.OctahedronGeometry(0.55, 0), [0, 0.62, -1.1], [0, 0, 0], [0.6, 0.42, 1.15]), // canopy
     T(new THREE.CylinderGeometry(0.5, 0.62, 3.4, 6), [1.5, 0, 0.5], [-HPI, 0, 0]),        // side hulls
     T(new THREE.CylinderGeometry(0.5, 0.62, 3.4, 6), [-1.5, 0, 0.5], [-HPI, 0, 0]),
@@ -1202,7 +1202,7 @@ export const POWERUP_DEFS: Record<string, { color: number; label: string }> = {
   H: { color: 0x3cff7b, label: '结构修复' },
   S: { color: 0x40c8ff, label: '护盾充能' },
   W: { color: 0x00f6ff, label: '火力升级' },
-  M: { color: 0xffa030, label: '导弹补给' },
+  M: { color: 0xffa030, label: '导弹过载' },
 };
 
 interface PowerupAssets {

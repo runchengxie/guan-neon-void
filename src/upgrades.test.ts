@@ -12,8 +12,10 @@ function makePlayer(): any {
     hp: 50,
     speedMul: 1,
     energyRegenMul: 1,
-    maxMissiles: 8,
-    missiles: 2,
+    missileVolley: 1,
+    missileScatter: 0,
+    missileDmgMul: 1,
+    missileCdMul: 1,
     laserCostMul: 1,
     dashCdMax: 2.8,
     novaCdMax: 18,
@@ -84,10 +86,10 @@ describe('applyUpgrade', () => {
         expect(player.speedMul).toBeCloseTo(1.1);
         expect(player.energyRegenMul).toBeCloseTo(1.25);
       }],
-      ['missile', (player) => {
-        expect(player.maxMissiles).toBe(16);
-        expect(player.missiles).toBe(16);
-      }],
+      ['m-volley', (player) => expect(player.missileVolley).toBe(2)],
+      ['m-scatter', (player) => expect(player.missileScatter).toBe(1)],
+      ['m-dmg', (player) => expect(player.missileDmgMul).toBeCloseTo(1.2)],
+      ['m-rof', (player) => expect(player.missileCdMul).toBeCloseTo(0.85)],
       ['laser', (player) => expect(player.laserCostMul).toBeCloseTo(0.75)],
       ['dash', (player) => expect(player.dashCdMax).toBeCloseTo(2.1)],
       ['nova', (player) => expect(player.novaCdMax).toBeCloseTo(12.6)],

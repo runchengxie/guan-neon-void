@@ -51,6 +51,7 @@ function makeCtx(): RuntimeContext {
     fx: { ring: vi.fn(), flash: vi.fn(), sparks: vi.fn() },
     audio: { tone: vi.fn(), pickup: vi.fn() },
     game: { onCompanionEvent: vi.fn() },
+    story: { enabled: true, prologueActive: false },
   } as unknown as RuntimeContext;
 }
 
@@ -82,6 +83,18 @@ describe('Companion', () => {
     // distinct AI weapon: a thin/long teal beam bolt, not the player's pulse
     expect(call.kind).toBe('beam');
     expect((ctx.proj.spawnBullet as any).mock.calls.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('does not fire at enemies during the interactive prologue tutorial', () => {
+    const ctx = makeCtx();
+    ctx.enemies.list = [
+      { active: true, pos: new THREE.Vector3(0, 0, -50), vel: new THREE.Vector3(), isBoss: false } as any,
+    ];
+    ctx.story.prologueActive = true;
+    const w = new Companion(ctx);
+    w.spawn();
+    for (let i = 0; i < 20; i++) w.update(0.1, 0); // exceed the fire cooldown
+    expect(ctx.proj.spawnBullet).not.toHaveBeenCalled();
   });
 
   it('switches incarnation without resetting HP or upgrades', () => {

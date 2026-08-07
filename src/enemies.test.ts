@@ -211,6 +211,36 @@ describe('EnemyManager.assignTokens', () => {
     const others = em.list.filter((e: any) => !e.canAttack && !e.canDive).length;
     expect(others).toBe(3);
   });
+
+  it('skips tutorial enemies so they never receive attack tokens', () => {
+    em.list[0].tutorial = true;
+    em.list[1].tutorial = true;
+    em.assignTokens();
+    const attackers = em.list.filter((e: any) => e.canAttack).length;
+    expect(attackers).toBe(2);
+    const tutorialAttackers = em.list.filter((e: any) => e.tutorial && e.canAttack).length;
+    expect(tutorialAttackers).toBe(0);
+  });
+});
+
+describe('EnemyManager.updateEnemyContact', () => {
+  let em: any;
+  beforeEach(() => {
+    vi.spyOn(Math, 'random').mockImplementation(FIXED_RANDOM);
+    em = new EnemyManager(makeCtx());
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  it('does not damage the player or the enemy for tutorial enemies', () => {
+    const e = em.spawnEnemy('scout');
+    e.tutorial = true;
+    e.def.contactDmg = 8;
+    e.pos.copy(em.ctx.player.pos); // overlapping the player
+    const hpBefore = e.hp;
+    em.updateEnemyContact(e, 1 / 60);
+    expect(e.hp).toBe(hpBefore); // no collision self-damage
+    expect(em.ctx.player.takeDamage).not.toHaveBeenCalled();
+  });
 });
 
 describe('EnemyManager.startWaves chapter start', () => {

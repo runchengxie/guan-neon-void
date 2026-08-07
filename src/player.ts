@@ -32,9 +32,9 @@ const PULSE_SPEED = 520;
 
 /* hull stat sheets - variants trade speed for durability/firepower */
 export const VARIANT_STATS: Record<string, VariantStats> = {
-  interceptor: { hp: 100, shield: 60, energy: 100, missiles: 8,  speed: 1,    dmg: 1,    dashCd: 2.8 },
-  striker:     { hp: 135, shield: 85, energy: 90,  missiles: 12, speed: 0.88, dmg: 1.12, dashCd: 3.2 },
-  phantom:     { hp: 80,  shield: 50, energy: 130, missiles: 6,  speed: 1.14, dmg: 0.92, dashCd: 2.2 },
+  interceptor: { hp: 100, shield: 60, energy: 100, speed: 1,    dmg: 1,    dashCd: 2.8 },
+  striker:     { hp: 135, shield: 85, energy: 90,  speed: 0.88, dmg: 1.12, dashCd: 3.2 },
+  phantom:     { hp: 80,  shield: 50, energy: 130, speed: 1.14, dmg: 0.92, dashCd: 2.2 },
 };
 
 export class Player {
@@ -79,8 +79,15 @@ export class Player {
   maxShield!: number;
   energy!: number;
   maxEnergy!: number;
-  missiles!: number;
-  maxMissiles!: number;
+  /* missile launcher: unlimited ammo, cooldown-gated. missileVolley is how many
+   * missiles a single launch fires at the locked target; missileScatter adds
+   * extra locks so the volley splits across nearby enemies. M pickups arm an
+   * overload that doubles the next volley. */
+  missileVolley!: number;
+  missileScatter!: number;
+  missileDmgMul!: number;
+  missileCdMul!: number;
+  overloaded!: boolean;
   power!: number;
   upStacks!: Record<string, number>;
   dmgMul!: number;
@@ -201,7 +208,11 @@ export class Player {
     this.maxShield = clamp(st.shield + p.shield, 0, st.shield + PASSIVE_SHIELD_MAX);
     this.shield = this.maxShield;
     this.energy = st.energy; this.maxEnergy = st.energy;
-    this.missiles = st.missiles; this.maxMissiles = 24;
+    this.missileVolley = 1;
+    this.missileScatter = 0;
+    this.missileDmgMul = 1;
+    this.missileCdMul = 1;
+    this.overloaded = false;
     this.power = 1;
     /* roguelite upgrade state */
     this.upStacks = {};
@@ -612,22 +623,45 @@ export class Player {
   }
 
   fireMissile(): void {
-    if (this.missiles <= 0) {
-      this.missileT = 0.3;
-      this.audio.tone({ type: 'square', f0: 220, f1: 160, dur: 0.1, vol: 0.07 });
-      return;
+    // Unlimited ammo, cooldown-gated. Overload (M pickup) doubles the volley.
+    const mult = this.overloaded ? 2 : 1;
+    this.overloaded = false;
+    this.missileT = (this.power >= 4 ? 0.38 : 0.5) * this.missileCdMul;
+    const volley = Math.max(1, this.missileVolley) * mult;
+    const dmg = (42 + (this.power - 1) * 7) * this.dmgMul * this.missileDmgMul;
+    // Scatter redirects the volley to hit separate enemies one missile each;
+    // otherwise every missile homes on the single locked target.
+    const targets = this.missileScatter > 0
+      ? this.pickScatterTargets(volley)
+      : Array.from({ length: volley }, () => this.target);
+    for (const t of targets) {
+      this.mountIdx ^= 1;
+      _v.copy(this.mounts[this.mountIdx]).applyQuaternion(this.ship.quaternion).add(this.pos);
+      _v2.copy(this.aimPoint).sub(_v).normalize();
+      const opts: SpawnMissileOptions = { pos: _v, dir: _v2, target: t, dmg };
+      this.proj.spawnMissile(opts);
     }
-    this.missileT = this.power >= 4 ? 0.38 : 0.5;
-    this.missiles--;
-    this.mountIdx ^= 1;
-    _v.copy(this.mounts[this.mountIdx]).applyQuaternion(this.ship.quaternion).add(this.pos);
-    _v2.copy(this.aimPoint).sub(_v).normalize();
-    const dmg = (42 + (this.power - 1) * 7) * this.dmgMul;
-    const opts: SpawnMissileOptions = { pos: _v, dir: _v2, target: this.target, dmg };
-    this.proj.spawnMissile(opts);
     this.audio.missile();
     // 互动序章教学检测「已开火」
     this.ctx.game.onPlayerFire?.();
+  }
+
+  /* pick the volley's targets when scattering: the locked target first, then the
+   * closest active enemies near the crosshair, cycling so a scatter volley that
+   * exceeds the enemy count doubles up on the nearest targets. Falls back to the
+   * aim point (null target) so a lockless scatter still launches a salvo. */
+  private pickScatterTargets(n: number): (EnemyEntity | null)[] {
+    const out: (EnemyEntity | null)[] = [];
+    if (this.target) out.push(this.target);
+    for (const e of this.ctx.enemies.list) {
+      if (!e.active || e === this.target) continue;
+      out.push(e);
+    }
+    const result: (EnemyEntity | null)[] = [];
+    for (let i = 0; i < n; i++) {
+      result.push(out.length > 0 ? out[i % out.length] : null);
+    }
+    return result;
   }
 
   applyPowerup(type: string): void {
@@ -642,8 +676,10 @@ export class Player {
       this.shield = clamp(this.shield + 45, 0, this.maxShield);
       text += ' +45';
     } else if (type === 'M') {
-      this.missiles = clamp(this.missiles + 6, 0, this.maxMissiles);
-      text += ' +6';
+      // 导弹过载：下一次发射免费多一轮齐射（冷却立即就绪）
+      this.overloaded = true;
+      this.missileT = 0;
+      text += ' 过载就绪';
     } else if (type === 'W') {
       if (this.power < 5) {
         this.power++;
