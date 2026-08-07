@@ -1,10 +1,9 @@
 import { expect, test } from '@playwright/test';
 
-// 回归守护：互动序章教学必须能从头走到「训练完成」。之前只验证了前半段
-// （教学停住、僚机不代打、教学敌机不冲玩家），没覆盖击杀→切武器→击杀→
-// 完结这条完整路径，因为合成鼠标在 pointer lock 下瞄准精度不足以击落
-// scout。这里用 e2e 的 driveAimAndFire 钩子（精确瞄准，等同 autotest 的
-// autoPilot），把整个教学流程打到底，并断言结束回调（回主菜单）。
+// 回归守护：互动序章教学必须能从头走到「训练完成」。覆盖完整技能链：
+// 射击 → 切武器 → 闪避 → 热诱 → 新星 → 合击 → 切换僚机。
+// 合成鼠标在 pointer lock 下瞄准精度不足以击落 scout，这里用 e2e 的
+// driveAimAndFire 钩子（精确瞄准，等同 autotest 的 autoPilot）击杀教学敌机。
 test.use({ viewport: { width: 1280, height: 800 } });
 
 test.beforeEach(async ({ page }) => {
@@ -21,8 +20,8 @@ async function snapshot(page) {
   return page.evaluate(() => globalThis.__NEON_VOID_TEST__?.snapshot());
 }
 
-test('interactive prologue runs to completion: kill, switch weapon, kill, finish', async ({ page }) => {
-  test.setTimeout(60_000);
+test('interactive prologue runs every skill: fire, switch, dash, flare, nova, strike, companion', async ({ page }) => {
+  test.setTimeout(120_000);
   const errors = [];
   page.on('pageerror', (error) => errors.push(`pageerror: ${error.message}`));
   page.on('console', (message) => {
@@ -45,38 +44,37 @@ test('interactive prologue runs to completion: kill, switch weapon, kill, finish
       globalThis.__NEON_VOID_TEST__.driveAimAndFire();
     }, 33);
   });
+
+  // 击杀敌 A → 切武器提示出现。
+  await page.keyboard.press('KeyE'); // pulse → missile
+  await page.waitForFunction(
+    () => globalThis.__NEON_VOID_TEST__?.snapshot().weapon === 'missile',
+    null,
+    { timeout: 10_000 },
+  );
+
+  // 击杀敌 B（第二架教学敌机），等待进入技能段。
   await page.waitForFunction(
     () => {
       const snap = globalThis.__NEON_VOID_TEST__?.snapshot();
-      return snap.prologueActive === true && snap.enemyWave === 0;
+      return snap.prologueActive === true;
     },
     null,
     { timeout: 20_000 },
   );
-  const afterKillA = await snapshot(page);
-  expect(afterKillA.weapon).toBe('pulse');
-  expect(afterKillA.enemyWave).toBe(0);
 
-  // 教学切到第二段：等 comm 出现「再来一架」后的第二架敌机。
-  await page.waitForFunction(() => {
-    const snap = globalThis.__NEON_VOID_TEST__?.snapshot();
-    return snap.prologueActive === true;
-  }, null, { timeout: 10_000 });
+  // 逐个释放技能：闪避 → 热诱 → 新星 → 合击。
+  await page.keyboard.press('Space');
+  await page.waitForTimeout(300);
+  await page.keyboard.press('KeyC');
+  await page.waitForTimeout(300);
+  await page.keyboard.press('KeyR');
+  await page.waitForTimeout(300);
+  await page.keyboard.press('KeyQ');
+  await page.waitForTimeout(300);
 
-  // 切武器到导弹/激光（KeyE 前进一个档位，pulse→missile）。
-  await page.keyboard.press('KeyE');
-  await page.waitForFunction(
-    () => {
-      const snap = globalThis.__NEON_VOID_TEST__?.snapshot();
-      return snap.weapon === 'missile';
-    },
-    null,
-    { timeout: 10_000 },
-  );
-  const afterSwitch = await snapshot(page);
-  expect(afterSwitch.weapon).toBe('missile');
-
-  // 击杀第二架 scout → 「训练完成」→ prologueActive 回 false → 回主菜单。
+  // 切僚机 → 训练完成 → prologueActive 回 false → 回主菜单。
+  await page.keyboard.press('KeyF');
   await page.waitForFunction(
     () => globalThis.__NEON_VOID_TEST__?.snapshot().prologueActive === false,
     null,

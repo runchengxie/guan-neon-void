@@ -236,13 +236,14 @@ export function setupStory(
 
   // 互动序章教学状态机
   let prologueActive = false; // 教学进行中（空场、不自动起波次）
-  let tutStep = 0; // 0 开场→1 首敌等击杀→2 次敌等切武器→3 次敌等击杀
+  let tutStep = 0; // 0 开场→1 首敌等击杀→2 提示切武器→3 等切武器→4 次敌等击杀→5 提示闪避→6 等闪避→7 提示热诱→8 等热诱→9 提示新星→10 等新星→11 提示合击→12 等合击→14 等切僚机
   let tutFiredOnce = false; // 首敌阶段是否已开火（去重）
-  let tutSwitchedOnce = false; // 次敌阶段是否已切武器（去重）
+  let tutSwitchedOnce = false; // 切武器阶段是否已切换（去重）
   let tutDone: (() => void) | null = null; // 教学结束后的回调（由调用方注入，通常起第 1 波）
   let tutToMenu = false; // 教学结束后回主菜单（重玩序章按钮用）
   let tutEnemyA: EnemyEntity | null = null;
   let tutEnemyB: EnemyEntity | null = null;
+  let tutSkillSeen: Record<string, boolean> = {}; // 各技能是否已释放（去重）
 
   // beats：本轮对话的若干句；returnScreen/returnState：关闭后回到的界面与状态。
   // autoAdvance：>0 时若干秒后自动推进/关闭（用于 BOSS 登场等短狠话）。
@@ -345,15 +346,43 @@ export function setupStory(
   function controlMode(): ControlMode {
     return getControlMode?.() ?? 'desktop';
   }
+  function isTouch(): boolean {
+    return controlMode() === 'touch';
+  }
   function fireHint(): string {
-    return controlMode() === 'touch'
+    return isTouch()
       ? '校准完成。一架敌机出现了，按住右下角开火键，把它打下来。'
       : '校准完成。一架敌机出现了，按住鼠标左键开火，把它打下来。';
   }
   function switchHint(): string {
-    return controlMode() === 'touch'
+    return isTouch()
       ? '再来一架。点右下角的武器芯片切换导弹或激光，再用新火力解决它。'
       : '再来一架。按 2 或 E 切换导弹 / 激光，再用新火力解决它。';
+  }
+  function dashHint(): string {
+    return isTouch()
+      ? '接下来是保命技能。按住方向再点右侧闪避键，能向前或侧向冲刺闪避并短暂无敌。'
+      : '接下来是保命技能。按住 W/A/S/D 再按 SPACE 闪避冲刺，冲刺瞬间短暂无敌。试试看。';
+  }
+  function flareHint(): string {
+    return isTouch()
+      ? '遇到导弹来袭时，点右侧热诱键抛撒诱饵引开导弹。按一下试试。'
+      : '遇到导弹来袭时，按 C 抛撒热诱弹引开导弹。按一下试试。';
+  }
+  function novaHint(): string {
+    return isTouch()
+      ? '新星是范围爆弹，冷却较长。点右侧新星键清空周围敌机。'
+      : '新星是范围爆弹，冷却较长。按 R 清空周围敌机。';
+  }
+  function strikeHint(): string {
+    return isTouch()
+      ? '合击需要攒满能量条，再与强袭僚机协同倾泻火力。能量已为你充满，点合击键试试。'
+      : '合击需要攒满能量条，再与强袭僚机协同倾泻火力。能量已为你充满，按 Q 试试。';
+  }
+  function companionHint(): string {
+    return isTouch()
+      ? '最后是僚机。轻触左上角 AI 头像可轮换强袭 / 修复 / 回收三种预设。'
+      : '最后是僚机。按 F 轮换强袭 / 修复 / 回收三种预设，或按住 F 三选一。';
   }
 
   function spawnTutorialEnemy(): EnemyEntity | null {
@@ -369,13 +398,14 @@ export function setupStory(
     document.getElementById('btn-skip-prologue')?.classList.add('hidden');
   }
 
-  // 互动教学：搭好空场（不起波次、不打横幅），用 hook 检测开火与切武器，按步推进。
+  // 互动教学：搭好空场（不起波次、不打横幅），用 hook 检测开火、切武器与各技能，按步推进。
   function runInteractivePrologue(done?: () => void, toMenu = false): void {
     try { localStorage.setItem(prologueSeenKey, '1'); } catch { /* no storage */ }
     prologueActive = true;
     tutStep = 0;
     tutFiredOnce = false;
     tutSwitchedOnce = false;
+    tutSkillSeen = {};
     tutDone = done ?? null;
     tutToMenu = toMenu;
     tutEnemyA = null;
@@ -391,6 +421,35 @@ export function setupStory(
       if (w === 'pulse') return; // 必须切到导弹 / 激光
       tutSwitchedOnce = true;
       tutComm('武器已切换，用新火力解决这架敌机。', 'battle');
+      tutStep = 4;
+    };
+    game.onPlayerSkill = (skill) => {
+      if (!prologueActive) return;
+      // 每个技能步：等待对应技能释放后，推进到下一步并提示下一个操作。
+      const nextHint: Record<string, () => void> = {
+        dash: () => { tutComm(flareHint(), 'serious'); tutStep = 7; },
+        flare: () => { tutComm(novaHint(), 'serious'); tutStep = 9; },
+        nova: () => {
+          // 合击需满能量：教学直接补满，避免新玩家干等充能。
+          ctx.player.addStrikeCharge(ctx.player.maxStrikeCharge);
+          tutComm(strikeHint(), 'serious');
+          tutStep = 11;
+        },
+        strike: () => { tutComm(companionHint(), 'serious'); tutStep = 14; },
+      };
+      const next = nextHint[skill];
+      if (!next || tutSkillSeen[skill]) return;
+      tutSkillSeen[skill] = true;
+      const line = skill === 'strike'
+        ? '全功率合击！强袭僚机与你一起倾泻火力。'
+        : '技能释放成功，节奏很顺。';
+      tutComm(line, 'battle');
+      next();
+    };
+    game.onCompanionEvent = (event) => {
+      if (!prologueActive || tutStep !== 14 || event !== 'mode-switch') return;
+      tutComm('训练完成。真正的战斗，现在开始。', 'smile');
+      finishPrologue();
     };
     showSkipBtn();
   }
@@ -414,11 +473,18 @@ export function setupStory(
         tutEnemyB = spawnTutorialEnemy();
         tutStep = 3;
         break;
-      case 3:
+      case 4:
         if (tutEnemyB && !tutEnemyB.active) {
-          tutComm('训练完成。真正的战斗，现在开始。', 'smile');
-          finishPrologue();
+          tutComm('漂亮。真正的机师还要学会保命，下面带你过一遍保命与协同技能。', 'smile');
+          tutStep = 5;
         }
+        break;
+      case 5:
+        tutComm(dashHint(), 'serious');
+        tutStep = 6;
+        break;
+      // 6/8/10/12/14 等技能/僚机操作，由 onPlayerSkill / onCompanionEvent 钩子推进。
+      default:
         break;
     }
   }
@@ -428,6 +494,9 @@ export function setupStory(
     prologueActive = false;
     game.onPlayerFire = () => {};
     game.onWeaponSwitch = () => {};
+    game.onPlayerSkill = () => {};
+    // 教学期间临时接管了僚机事件钩子，结束后恢复常规台词分发。
+    game.onCompanionEvent = (type) => dispatchCompanionEvent(type);
     ctx.enemies.reset();
     hideSkipBtn();
     const cb = tutDone;

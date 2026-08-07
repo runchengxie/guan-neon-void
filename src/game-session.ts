@@ -3,6 +3,8 @@ import { scoreForKill } from './scoring.js';
 import type { PlayerWeapon } from './types/entities.js';
 import type { RuntimeContext } from './types/runtime.js';
 
+export type PlayerSkill = 'dash' | 'flare' | 'nova' | 'strike';
+
 export class GameSession {
   ctx: RuntimeContext;
   storage: Storage;
@@ -20,6 +22,8 @@ export class GameSession {
   onPlayerFire: () => void;
   // 玩家切换武器时触发，参数为切换后的武器；互动序章教学用其检测「是否已切武器」。
   onWeaponSwitch: (w: PlayerWeapon) => void;
+  // 玩家释放技能（闪避/热诱/新星/合击）时触发，参数为技能名；互动序章教学用其检测各技能是否已释放。
+  onPlayerSkill: (skill: PlayerSkill) => void;
   shouldLockPointer: () => boolean;
   state: string;
   score: number;
@@ -45,6 +49,7 @@ export class GameSession {
     onCompanionEvent = (_event: string) => {},
     onPlayerFire = () => {},
     onWeaponSwitch = (_w: PlayerWeapon) => {},
+    onPlayerSkill = (_skill: PlayerSkill) => {},
   }: {
     storage?: Storage;
     autoTest?: boolean;
@@ -57,6 +62,7 @@ export class GameSession {
     onCompanionEvent?: (event: string) => void;
     onPlayerFire?: () => void;
     onWeaponSwitch?: (w: PlayerWeapon) => void;
+    onPlayerSkill?: (skill: PlayerSkill) => void;
   } = {}) {
     this.ctx = ctx;
     this.storage = storage;
@@ -69,6 +75,7 @@ export class GameSession {
     this.onCompanionEvent = onCompanionEvent;
     this.onPlayerFire = onPlayerFire;
     this.onWeaponSwitch = onWeaponSwitch;
+    this.onPlayerSkill = onPlayerSkill;
     this.shouldLockPointer = shouldLockPointer;
     this.state = 'menu';
     this.score = 0;
