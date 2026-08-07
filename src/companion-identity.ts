@@ -1,7 +1,4 @@
-import { COMPANION_MODE_SPECS } from './companion-modes.js';
 import type { CompanionMode } from './types/settings.js';
-
-export type CompanionIdentityConcept = 'incarnations' | 'presets';
 
 export interface CompanionModePresentation {
   modeLabel: string;
@@ -13,8 +10,6 @@ export interface CompanionModePresentation {
   switchLine: string;
   portrait: string;
 }
-
-export const COMPANION_IDENTITY_DEFAULT: CompanionIdentityConcept = 'presets';
 
 const PRESET_PRESENTATIONS: Record<CompanionMode, CompanionModePresentation> = {
   assault: {
@@ -49,68 +44,20 @@ const PRESET_PRESENTATIONS: Record<CompanionMode, CompanionModePresentation> = {
   },
 };
 
-export function normalizeCompanionIdentity(value: unknown): CompanionIdentityConcept {
-  return value === 'incarnations' ? 'incarnations' : COMPANION_IDENTITY_DEFAULT;
+export function getCompanionModePresentation(mode: CompanionMode): CompanionModePresentation {
+  return PRESET_PRESENTATIONS[mode];
 }
 
-export function companionIdentityFromRuntime(
-  runtime?: { companionIdentity?: CompanionIdentityConcept } | null,
-): CompanionIdentityConcept {
-  return normalizeCompanionIdentity(runtime?.companionIdentity);
+export function companionConceptLabel(): string {
+  return 'XINGYU 预设';
 }
 
-export function getCompanionModePresentation(
-  mode: CompanionMode,
-  identity: CompanionIdentityConcept = COMPANION_IDENTITY_DEFAULT,
-): CompanionModePresentation {
-  if (identity === 'presets') return PRESET_PRESENTATIONS[mode];
-  const spec = COMPANION_MODE_SPECS[mode];
-  return {
-    modeLabel: spec.label,
-    optionLabel: spec.label,
-    persona: spec.persona,
-    callsign: spec.callsign,
-    nameplate: `${spec.callsign} · ${spec.persona}`,
-    description: spec.description,
-    switchLine: spec.switchLine,
-    portrait: spec.portrait,
-  };
+export function companionSwitchStatus(mode: CompanionMode): string {
+  const presentation = getCompanionModePresentation(mode);
+  return `XINGYU // ${presentation.persona}·${presentation.modeLabel}预设加载`;
 }
 
-export function presentCompanionText(
-  text: string,
-  identity: CompanionIdentityConcept = COMPANION_IDENTITY_DEFAULT,
-): string {
-  if (identity !== 'presets') return text;
-  return text
-    .replaceAll('强袭化身', '羽型强袭预设')
-    .replaceAll('修复化身', '语型修复预设')
-    .replaceAll('回收化身', '雨型回收预设')
-    .replaceAll('月澜', '星语')
-    .replaceAll('露可', '星雨')
-    .replaceAll('战术化身', '性格预设');
-}
-
-export function companionConceptLabel(identity: CompanionIdentityConcept): string {
-  return identity === 'presets' ? 'XINGYU 预设' : 'AI 战术化身';
-}
-
-export function companionSwitchStatus(
-  mode: CompanionMode,
-  identity: CompanionIdentityConcept,
-): string {
-  const presentation = getCompanionModePresentation(mode, identity);
-  return identity === 'presets'
-    ? `XINGYU // ${presentation.persona}·${presentation.modeLabel}预设加载`
-    : `${presentation.persona} · ${presentation.modeLabel}化身就位`;
-}
-
-export function companionSpawnStatus(
-  mode: CompanionMode,
-  identity: CompanionIdentityConcept,
-): string {
-  const presentation = getCompanionModePresentation(mode, identity);
-  return identity === 'presets'
-    ? `XINGYU 在线 · ${presentation.persona}·${presentation.modeLabel}预设`
-    : `${presentation.persona}已就位 · ${presentation.modeLabel}化身`;
+export function companionSpawnStatus(mode: CompanionMode): string {
+  const presentation = getCompanionModePresentation(mode);
+  return `XINGYU 在线 · ${presentation.persona}·${presentation.modeLabel}预设`;
 }

@@ -1,9 +1,5 @@
 import { CHAPTERS } from './chapters.js';
 import type { Companion } from './companion.js';
-import {
-  companionIdentityFromRuntime,
-  presentCompanionText,
-} from './companion-identity.js';
 import { iconSvg } from './icons.js';
 import type { Player } from './player.js';
 import { getCompanionVoicePack } from './story-data.js';
@@ -133,14 +129,12 @@ export function createUpgradePresenter(ctx: RuntimeContext, game: RuntimeContext
   });
 
   const showCompanionUpgrades = () => {
-    const identity = companionIdentityFromRuntime(ctx.runtime);
     present<Companion, CompanionUpgrade>({
       target: ctx.companion!,
       roll: rollCompanionUpgrades,
       apply: applyCompanionUpgrade,
       toastColor: 0x39ffa0,
-      toastAvatar: getCompanionVoicePack('assault', identity).portrait.smile,
-      presentText: (text) => presentCompanionText(text, identity),
+      toastAvatar: getCompanionVoicePack('assault').portrait.smile,
     });
   };
 

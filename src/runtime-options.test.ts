@@ -10,7 +10,6 @@ describe('parseRuntimeOptions', () => {
       metrics: true,
       e2e: false,
       story: false,
-      companionIdentity: 'presets',
     });
   });
 
@@ -21,22 +20,18 @@ describe('parseRuntimeOptions', () => {
       metrics: true,
       e2e: false,
       story: false,
-      companionIdentity: 'presets',
     });
   });
 
-  it('detects the e2e flag', () => {
+  it('detects the e2e and story flags', () => {
     expect(parseRuntimeOptions('?e2e').e2e).toBe(true);
     expect(parseRuntimeOptions('').e2e).toBe(false);
     expect(parseRuntimeOptions('?story').story).toBe(true);
     expect(parseRuntimeOptions('').story).toBe(false);
   });
 
-  it('uses same-AI presets by default and keeps the old incarnation presentation available', () => {
-    expect(parseRuntimeOptions('').companionIdentity).toBe('presets');
-    expect(parseRuntimeOptions('?companionIdentity=presets').companionIdentity).toBe('presets');
-    expect(parseRuntimeOptions('?companionIdentity=unknown').companionIdentity).toBe('presets');
-    expect(parseRuntimeOptions('?version=old').companionIdentity).toBe('incarnations');
-    expect(parseRuntimeOptions('?version=old&companionIdentity=presets').companionIdentity).toBe('incarnations');
+  it('ignores the removed version=old switch', () => {
+    expect(parseRuntimeOptions('?version=old').story).toBe(false);
+    expect(parseRuntimeOptions('?version=old').autotest).toBe(false);
   });
 });

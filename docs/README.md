@@ -11,6 +11,5 @@
 - `roadmap.md` 已知技术债务与未来优化方向
 - `maintenance.md` 维护审计、规范评估、已确认问题和演进顺序
 - `testing.md` 说明测试命令、现有覆盖、自动测试钩子和手工回归清单
-- `companion-identity-experiment.md` XINGYU 同一 AI 三预设的命名、视觉与切换反馈
 
 项目入口、玩法和操作方式保留在根目录 `README.md`。协作约定保留在根目录 `AGENTS.md`。

@@ -1,8 +1,4 @@
 import { CHAPTER_INTRO_BRIEF } from './chapters.js';
-import {
-  companionIdentityFromRuntime,
-  presentCompanionText,
-} from './companion-identity.js';
 import type { ControlMode } from './control-mode.js';
 import type { GameSession } from './game-session.js';
 import type { PlayerVariant } from './ships.js';
@@ -111,8 +107,7 @@ function captainQuip(ctx: RuntimeContext): void {
  * @param eventType 有事件则精准触发，无则走氛围轮询兜底
  */
 function companionLine(ctx: RuntimeContext, eventType?: CompanionEventType): void {
-  const identity = companionIdentityFromRuntime(ctx.runtime);
-  const voicePack = getCompanionVoicePack(ctx.settings?.companionMode || 'assault', identity);
+  const voicePack = getCompanionVoicePack(ctx.settings?.companionMode || 'assault');
   const lines = voicePack.lines;
   if (!lines) return;
   // 事件钩子优先：游戏关键时刻直接锁定对应台词组与立绘表情。
@@ -170,9 +165,8 @@ function chapterComm(ctx: RuntimeContext, wave: number): void {
   if (!beat) return;
   if (beat.speaker === 'companion') {
     const mode = ctx.settings?.companionMode || 'assault';
-    const identity = companionIdentityFromRuntime(ctx.runtime);
-    const voicePack = getCompanionVoicePack(mode, identity);
-    const text = presentCompanionText(beat.byMode?.[mode] ?? beat.text, identity);
+    const voicePack = getCompanionVoicePack(mode);
+    const text = beat.byMode?.[mode] ?? beat.text;
     emitComms(ctx, voicePack.name, text, {
       colorHex: voicePack.color,
       portrait: voicePack.portrait,
@@ -229,9 +223,8 @@ export function setupStory(
   let autoT = 0;
   let prologueSeen = false;
   let finalChapter = false; // 终章（第六章）开局时为 true，击败终章 Boss 触发 ending
-  const identity = companionIdentityFromRuntime(ctx.runtime);
-  const prologue = getPrologue(identity); // 领航员名/立绘，互动序章的 comm 署名用
-  const prologueSeenKey = identity === 'presets' ? `${PROLOGUE_SEEN_KEY}.presets` : PROLOGUE_SEEN_KEY;
+  const prologue = getPrologue(); // 领航员名/立绘，互动序章的 comm 署名用
+  const prologueSeenKey = PROLOGUE_SEEN_KEY;
   try { prologueSeen = localStorage.getItem(prologueSeenKey) === '1'; } catch { /* no storage */ }
 
   // in-game comms timers (only advance while actually playing)
@@ -467,7 +460,7 @@ export function setupStory(
   // 复用现有排行榜上传流程，让通关成绩也能上榜。
   function playEnding(): void {
     if (!enabled) return;
-    const ending = getEnding(identity);
+    const ending = getEnding();
     const portrait = ending.portrait;
     const beats: StoryBeat[] = [
       { name: ending.name, text: ending.text, portrait, mood: (ending.mood || 'neutral') as keyof PortraitMap },
@@ -496,7 +489,7 @@ export function setupStory(
   // 终章：结算界面之上叠一段收尾，确认后回到结算界面。
   function playEpilogue(): void {
     if (!enabled) return;
-    const epilogue = getEpilogue(identity);
+    const epilogue = getEpilogue();
     open(
       [{
         name: epilogue.name,
@@ -538,7 +531,6 @@ export function setupStory(
         // 且两者共用一个计时器，避免同一时刻两条通讯挤在一起。
         const voicePack = getCompanionVoicePack(
           ctx.settings?.companionMode || 'assault',
-          identity,
         );
         const wingLines = voicePack.bossLines[bossKind >= 0 ? bossKind : 0];
         if (wingLines && wingLines.length > 0 && Math.random() < 0.4) {
