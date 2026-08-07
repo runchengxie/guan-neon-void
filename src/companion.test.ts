@@ -42,6 +42,7 @@ function makeCtx(): RuntimeContext {
       lastHit: -10,
       dead: false,
       applyPowerup: vi.fn(),
+      setShieldBoost: vi.fn(),
     },
     enemies: { list: [], powerups: [] },
     proj: { spawnBullet: vi.fn(() => true) as any },
@@ -207,5 +208,43 @@ describe('Companion support roles', () => {
     expect(ctx.hud.el.companion.classList.add).toHaveBeenCalledWith('hidden');
     for (let i = 0; i < 200; i++) w.update(0.1, 0); // > respawn window
     expect(w.alive).toBe(true);
+  });
+});
+
+describe('Companion repair shield boost', () => {
+  it('repair mode boosts player maxShield while alive and reverts on switch', () => {
+    const ctx = makeCtx();
+    const w = new Companion(ctx);
+    w.spawn();
+    w.setMode('repair');
+    // 35% 上限加成（基础 100 → 135），且护盾跟随上涨
+    expect(ctx.player.setShieldBoost).toHaveBeenCalledWith(35);
+    w.setMode('assault');
+    expect(ctx.player.setShieldBoost).toHaveBeenLastCalledWith(0);
+  });
+
+  it('removes the shield boost when the repair companion is shot down', () => {
+    const ctx = makeCtx();
+    const w = new Companion(ctx);
+    w.spawn();
+    w.setMode('repair');
+    expect(ctx.player.setShieldBoost).toHaveBeenLastCalledWith(35);
+    w.update(1, 1); // let the mode transition complete so update reaches the death branch
+    w.hp = -1; // repair self-heals 10/s, so drain below zero to force the death branch
+    w.update(0.1, 1.1);
+    expect(w.alive).toBe(false);
+    expect(ctx.player.setShieldBoost).toHaveBeenLastCalledWith(0);
+  });
+
+  it('re-applies the shield boost on respawn while still in repair mode', () => {
+    const ctx = makeCtx();
+    const w = new Companion(ctx);
+    w.spawn();
+    w.setMode('repair');
+    w.hp = 0;
+    w.update(0.1, 0);
+    for (let i = 0; i < 200; i++) w.update(0.1, 0); // > respawn window
+    expect(w.alive).toBe(true);
+    expect(ctx.player.setShieldBoost).toHaveBeenLastCalledWith(35);
   });
 });

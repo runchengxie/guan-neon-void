@@ -41,6 +41,7 @@ function makeCtx(): RuntimeContext {
       lastHit: -10,
       dead: false,
       applyPowerup: vi.fn(),
+      setShieldBoost: vi.fn(),
     },
     enemies: { list: [], powerups: [] },
     proj: { spawnBullet: vi.fn() },

@@ -49,6 +49,11 @@ export class Player {
   loadoutPassive: LoadoutPassive = { ...DEFAULT_PASSIVE };
   model: ShipModel | null = null;
   shieldMesh: THREE.Mesh | null = null;
+  // 修复僚机生效时的临时护盾加强：记录加成前的基准上限，切离/坠落时还原。
+  shieldBoostBase: number | null = null;
+  // 护盾气泡的基础配色，供修复模式整体染色后还原。
+  shieldFillBase: THREE.Color | null = null;
+  shieldGridBase: THREE.Color | null = null;
   // Aggregate "power aura": the hull's neon edge brightness ramps with total
   // upgrade tiers, so a fully-kitted ship reads as visibly more energised.
   // Captured base + last tier count avoid per-frame material rewrites.
@@ -167,6 +172,8 @@ export class Player {
       const grid = new THREE.Mesh(new THREE.IcosahedronGeometry(1.02, 1), gridMat);
       group.add(fill, grid);
       group.userData = { fillMat, gridMat };
+      this.shieldFillBase = fillMat.color.clone();
+      this.shieldGridBase = gridMat.color.clone();
       this.shieldMesh = group as unknown as THREE.Mesh;
       this.shieldMesh.visible = false;
       this.ship.add(this.shieldMesh);
@@ -279,6 +286,24 @@ export class Player {
       ud.fillMat.opacity = 0.015 + ratio * 0.03;
     } else {
       mesh.visible = false;
+    }
+  }
+
+  /* 修复僚机提供的临时护盾加强：提升 maxShield 上限（当前值跟随上涨），并把
+   * 护盾气泡整体染色；boost=0 时还原基础上限与配色。 */
+  setShieldBoost(boost: number): void {
+    const base = this.shieldBoostBase ?? this.maxShield;
+    const target = Math.max(0, Math.round(base + boost));
+    const delta = target - this.maxShield;
+    this.shieldBoostBase = boost > 0 ? base : null;
+    this.maxShield = target;
+    this.shield = clamp(this.shield + delta, 0, this.maxShield);
+    if (this.shieldMesh && this.shieldFillBase && this.shieldGridBase) {
+      const ud = this.shieldMesh.userData as { fillMat: THREE.MeshBasicMaterial; gridMat: THREE.MeshBasicMaterial };
+      const fill = boost > 0 ? new THREE.Color(0x87ffd0) : this.shieldFillBase;
+      const grid = boost > 0 ? new THREE.Color(0x87ffd0).lerp(this.shieldGridBase, 0.4) : this.shieldGridBase;
+      ud.fillMat.color.copy(fill);
+      ud.gridMat.color.copy(grid);
     }
   }
 
