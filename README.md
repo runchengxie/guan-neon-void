@@ -100,7 +100,7 @@ Wrangler 已作为开发依赖固定在锁文件中。执行 `npm run deploy` �
 
 ## 许愿池与后端函数
 
-主菜单可提交反馈（建议、吐槽或新点子），发往同源的 `functions/api/feedback.ts` 并写入绑定的 KV 命名空间。查看反馈走部署后的 `/feedback-admin.html`（需查看口令）。
+主菜单可提交反馈（建议、吐槽或新点子），发往同源的 `functions/api/feedback.js` 并写入绑定的 KV 命名空间。查看反馈走部署后的 `/feedback-admin.html`（需查看口令）。
 
 排行榜（`src/leaderboard.ts`）走独立的外部 Worker `guan-arcade-api`，与许愿池互不依赖。KV 命名空间、查看口令的部署与配置步骤见 `docs/maintenance.md`。
 

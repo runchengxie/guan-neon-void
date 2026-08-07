@@ -10,7 +10,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "analyze": "ANALYZE=1 vite build",
+    "analyze": "cross-env ANALYZE=1 vite build",
     "preview": "vite preview",
     "lint": "biome check",
     "lint:fix": "biome check --write",
@@ -37,9 +37,10 @@
   "devDependencies": {
     "@biomejs/biome": "2.5.5",
     "@playwright/test": "^1.61.1",
-    "oxlint": "^1.75.0",
     "@types/three": "^0.185.1",
+    "cross-env": "^10.1.0",
     "husky": "^9.1.7",
+    "oxlint": "^1.75.0",
     "rollup-plugin-visualizer": "^7.0.1",
     "sharp": "^0.35.3",
     "typescript": "^7.0.2",

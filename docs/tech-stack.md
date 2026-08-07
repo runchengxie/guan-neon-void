@@ -21,7 +21,7 @@
 ## 部署与后端
 
 - Wrangler：Cloudflare Pages 部署，已固定为开发依赖
-- Cloudflare Pages Functions：许愿池反馈函数 `functions/api/feedback.ts`，写入绑定的 KV 命名空间
+- Cloudflare Pages Functions：许愿池反馈函数 `functions/api/feedback.js`，写入绑定的 KV 命名空间
 - 外部 Worker `guan-arcade-api`：独立的共享排行榜后端，与许愿池互不依赖
 - sharp：由内置 SVG 重新生成 PWA 图标 PNG
 
