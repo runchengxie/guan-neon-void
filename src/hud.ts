@@ -269,7 +269,8 @@ export class HUD {
 
   skillFlash(which: string): void {
     const el = which === 'dash' ? this.el.skillDash
-      : which === 'flare' ? this.el.skillFlare : this.el.skillNova;
+      : which === 'flare' ? this.el.skillFlare
+        : which === 'strike' ? this.el.skillStrike : this.el.skillNova;
     el.classList.remove('flash');
     void el.offsetWidth;
     el.classList.add('flash');

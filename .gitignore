@@ -3,3 +3,10 @@ dist
 playwright-report
 test-results
 *.log
+*.local
+.env
+.env.*
+!.env.example
+.wrangler
+.vscode/*
+!.vscode/extensions.json

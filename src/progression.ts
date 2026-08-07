@@ -20,7 +20,7 @@ export const META_KEY = 'neonvoid.meta';
 // lifetime score. Flip to false to restore the grind-based unlock curve below.
 // Kept as a single flag so the real progression system stays intact and can be
 // re-enabled in one place.
-export const UNLOCK_ALL = true;
+export const UNLOCK_ALL = false;
 
 // Lifetime score thresholds. interceptor and the six original skins stay free.
 // Tuned so the first reward ship lands in ~2-4 runs and the full roster in a

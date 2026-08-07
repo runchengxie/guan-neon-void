@@ -82,13 +82,15 @@ npm run check:all
 
 ## CI 与本地门禁
 
-持续集成即 `.github/workflows/deploy.yml`。推送到 `main` 时执行 `npm ci` 和 `npm run build`，并部署到 Cloudflare Pages，不跑测试门禁。
-
-本地 `pre-push` 钩子（`.husky/pre-push`）承担质量门禁，推送前依次运行：
+持续集成即 `.github/workflows/ci.yml`。推送到 `main` 或针对 `main` 开 PR 时执行：
 
 - `npm run check`（Biome 检查、Vitest、生产构建）
 - `npm run lint:complexity`（oxlint 函数级复杂度检查，错误级阻断）
 - `npm run test:e2e:smoke`（仅 `@smoke` 标记的快而稳浏览器用例；以 `CI=1` 运行，即单 worker 串行执行并允许一次重试，避免多浏览器并行抢占内存导致超时误报）
+
+部署由 `.github/workflows/deploy.yml` 承担，只在 `ci.yml` 成功后触发：它重新构建并将产物部署到 Cloudflare Pages，不重复跑测试门禁。手动 `workflow_dispatch` 部署跳过 CI 依赖。
+
+本地 `pre-push` 钩子（`.husky/pre-push`）承担推送前门禁，运行 `check` 与 `lint:complexity`。Playwright 冒烟测试已从本地钩子移出，改由 CI 运行（避免每次推送因本地浏览器版本差异误报）。
 
 涉及画面、输入、音频、自动测试或玩法节奏的改动，提交前也要跑 `npm run test:e2e` 完成手工回归清单。
 
