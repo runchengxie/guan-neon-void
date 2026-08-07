@@ -330,8 +330,10 @@ export function setupStory(
   // 重看菜单均不卡战斗，直接进游戏。
   function playPrologue(fromStart?: boolean, done?: () => void, opts?: { toMenu?: boolean; force?: boolean }): void {
     if (!enabled) { if (done) done(); return; }
-    const interactive = (!!opts?.force || !prologueSeen) && !!fromStart
-      && !ctx.runtime?.e2e && !ctx.runtime?.autotest;
+    // force 是显式按钮路径（重看序章/重玩教学），即便在 e2e/autotest 下也放行；
+    // 自动开局路径仍被 e2e/autotest 跳过，避免序章挡住自动化冒烟流程。
+    const interactive = !!fromStart
+      && (!!opts?.force || (!prologueSeen && !ctx.runtime?.e2e && !ctx.runtime?.autotest));
     if (interactive) {
       runInteractivePrologue(done, !!opts?.toMenu);
       return;
