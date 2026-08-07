@@ -33,6 +33,8 @@ const REPAIR_HULL = 10;
 const REPAIR_SHIELD_REGEN = 10;
 const REPAIR_HULL_REGEN = 3;
 const REPAIR_REGEN_DELAY = 2.4;
+// 修复僚机在场时，玩家护盾上限按当前基础值提升的比例（切离/坠落时还原）。
+const REPAIR_SHIELD_MAX_BOOST = 0.35;
 // 脱离战斗后的额外加速回复：在基础速率之上叠加（基础始终生效，脱离交火再提速）
 const REPAIR_SHIELD_REGEN_BONUS = 10;
 const REPAIR_HULL_REGEN_BONUS = 3;
@@ -137,6 +139,14 @@ export class Companion {
     setSalvageDropBias(this.alive && this.mode === 'salvage');
   }
 
+  // 修复模式在场：玩家护盾上限按比例提升并染色；离开修复/坠落/重置时还原。
+  private syncPlayerShieldBoost(): void {
+    const player = this.ctx.player;
+    const active = this.alive && this.mode === 'repair';
+    const amount = active ? Math.round(player.maxShield * REPAIR_SHIELD_MAX_BOOST) : 0;
+    player.setShieldBoost(amount);
+  }
+
   setMode(mode: CompanionMode, { announce = false }: SetCompanionModeOptions = {}): void {
     if (!COMPANION_MODE_ORDER.includes(mode)) return;
     const changed = mode !== this.mode;
@@ -167,6 +177,7 @@ export class Companion {
       this.updatePowerAura();
     }
     this.syncSalvageState();
+    this.syncPlayerShieldBoost();
     this.syncModeHud();
     if (changed && announce) {
       const spec = COMPANION_MODE_SPECS[mode];
@@ -240,6 +251,7 @@ export class Companion {
     this.lastPowerTiers = -1;
     this.updatePowerAura();
     this.syncSalvageState();
+    this.syncPlayerShieldBoost();
     this._syncBars();
   }
 
@@ -279,6 +291,7 @@ export class Companion {
     this.repairAura.hide();
     this.rootEl?.classList.add('hidden');
     this.syncSalvageState();
+    this.syncPlayerShieldBoost();
     this._syncBars();
   }
 
@@ -559,6 +572,7 @@ export class Companion {
       this.repairAura.hide();
       this.rootEl?.classList.add('hidden');
       this.syncSalvageState();
+      this.syncPlayerShieldBoost();
       const identity = companionIdentityFromRuntime(this.ctx.runtime);
       const message = identity === 'presets'
         ? 'AI 僚机被击落，XINGYU 载荷重组中…'

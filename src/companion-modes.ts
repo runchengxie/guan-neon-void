@@ -45,7 +45,7 @@ export const COMPANION_MODE_SPECS: Record<CompanionMode, CompanionModeSpec> = {
     damage: 2.8,
     bulletSpeed: 450,
     attacks: false,
-    description: '仅剧情模式 · 温柔腹黑大姐姐 · 专职修复结构并加速护盾恢复',
+    description: '仅剧情模式 · 温柔腹黑大姐姐 · 专职修复结构、加速护盾恢复，并在场时提升玩家护盾上限（护盾染绿）',
     switchLine: '月澜接管修复阵列。放心，我会尽量赶在你把机体拆完前修好。',
     portrait: '/avatars/companion-repair-smile-v1.webp',
   },
