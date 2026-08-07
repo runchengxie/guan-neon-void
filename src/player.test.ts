@@ -35,7 +35,7 @@ function makeCtx(): any {
       pressed: () => false,
       btn: () => false,
     },
-    proj: { laserFrame: vi.fn(), novaBlast: vi.fn() },
+    proj: { laserFrame: vi.fn(), novaBlast: vi.fn(), spawnMissile: vi.fn() },
     audio: {
       alarmTick: fn(), dash: fn(), nova: fn(), flare: fn(), tone: fn(),
       pickup: fn(), shoot: fn(), missile: fn(), lockOn: fn(),
@@ -66,7 +66,6 @@ describe('VARIANT_STATS', () => {
       expect(st.hp).toBeGreaterThan(0);
       expect(st.shield).toBeGreaterThanOrEqual(0);
       expect(st.energy).toBeGreaterThan(0);
-      expect(st.missiles).toBeGreaterThan(0);
       expect(st.speed).toBeGreaterThan(0);
       expect(st.dmg).toBeGreaterThan(0);
     }
@@ -80,7 +79,6 @@ describe('Player constructor & reset', () => {
     expect(p.hp).toBe(100);
     expect(p.maxHp).toBe(100);
     expect(p.shield).toBe(60);
-    expect(p.maxMissiles).toBe(24);
     expect(p.dead).toBe(false);
   });
 
@@ -123,14 +121,12 @@ describe('Player.applyPowerup', () => {
     expect(p.shield).toBe(60);
   });
 
-  it('reloads missiles (M) and clamps to maxMissiles', () => {
+  it('arms missile overload (M) for the next launch', () => {
     const p = new Player(makeCtx()) as any;
-    p.missiles = 10;
+    p.missileT = 0.3;
     p.applyPowerup('M');
-    expect(p.missiles).toBe(16);
-    p.missiles = 22;
-    p.applyPowerup('M'); // 28 would exceed maxMissiles (24)
-    expect(p.missiles).toBe(24);
+    expect(p.overloaded).toBe(true);
+    expect(p.missileT).toBe(0);
   });
 
   it('increments firepower (W) up to level 5, then grants score', () => {
@@ -143,6 +139,60 @@ describe('Player.applyPowerup', () => {
     p.applyPowerup('W');
     expect(p.power).toBe(5);
     expect(ctx.game.addScore).toHaveBeenCalledWith(500);
+  });
+});
+
+describe('Player.fireMissile (unlimited ammo, cooldown-gated)', () => {
+  it('fires without ammo and sets the cooldown timer', () => {
+    const ctx = makeCtx();
+    const p = new Player(ctx) as any;
+    p.fireMissile();
+    expect(ctx.proj.spawnMissile).toHaveBeenCalledTimes(1);
+    expect(p.missileT).toBeGreaterThan(0);
+  });
+
+  it('overload doubles the next volley, then resets', () => {
+    const ctx = makeCtx();
+    const p = new Player(ctx) as any;
+    p.overloaded = true;
+    p.fireMissile();
+    expect(ctx.proj.spawnMissile).toHaveBeenCalledTimes(2);
+    expect(p.overloaded).toBe(false);
+  });
+
+  it('launches missileVolley missiles per volley', () => {
+    const ctx = makeCtx();
+    const p = new Player(ctx) as any;
+    p.missileVolley = 3;
+    p.fireMissile();
+    expect(ctx.proj.spawnMissile).toHaveBeenCalledTimes(3);
+  });
+
+  it('applies the fast-reload cooldown multiplier', () => {
+    const ctx = makeCtx();
+    const p = new Player(ctx) as any;
+    p.missileCdMul = 0.85;
+    p.power = 1;
+    p.fireMissile();
+    expect(p.missileT).toBeCloseTo(0.5 * 0.85, 5);
+  });
+
+  it('scatters the volley across the locked target and nearby enemies', () => {
+    const ctx = makeCtx();
+    const a = { active: true, pos: new THREE.Vector3(0, 0, -50) };
+    const b = { active: true, pos: new THREE.Vector3(10, 5, -60) };
+    const p = new Player(ctx) as any;
+    p.target = a;
+    ctx.enemies.list = [a, b];
+    p.missileScatter = 1;
+    p.missileVolley = 2;
+    p.fireMissile();
+    // volley 2 × scatter splits one missile per target
+    expect(ctx.proj.spawnMissile).toHaveBeenCalledTimes(2);
+    const [first, second] = (ctx.proj.spawnMissile as any).mock.calls;
+    expect(first[0].target).toBe(a);
+    expect(second[0].target).toBe(b);
+    expect(p.missileScatter).toBe(1); // 散射群保留，冷却可再次齐射
   });
 });
 

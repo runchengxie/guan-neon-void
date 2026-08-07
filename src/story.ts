@@ -201,6 +201,7 @@ export function setupStory(
   { enabled: initial = false, getControlMode }: StoryOptions = {},
 ): {
   enabled: boolean;
+  prologueActive: boolean;
   playPrologue: (fromStart?: boolean, done?: () => void, opts?: { toMenu?: boolean; force?: boolean }) => void;
   skipPrologue: () => void;
   playChapterIntro: (startWave: number, done?: () => void) => void;
@@ -361,7 +362,9 @@ export function setupStory(
   }
 
   function spawnTutorialEnemy(): EnemyEntity | null {
-    return ctx.enemies.spawnEnemy('scout');
+    const e = ctx.enemies.spawnEnemy('scout');
+    if (e) e.tutorial = true;
+    return e;
   }
 
   function showSkipBtn(): void {
@@ -580,6 +583,9 @@ export function setupStory(
     },
     set enabled(value: boolean) {
       enabled = !!value;
+    },
+    get prologueActive() {
+      return prologueActive;
     },
     playPrologue,
     skipPrologue,

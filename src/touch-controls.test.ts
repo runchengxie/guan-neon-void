@@ -72,7 +72,7 @@ beforeEach(() => {
     input,
     game: { state: 'playing', hi: 0, score: 0, kills: 0 },
     player: {
-      dead: false, weapon: 'pulse', target: null, missiles: 3, energy: 100,
+      dead: false, weapon: 'pulse', target: null, energy: 100,
       dashCd: 0, dashCdMax: 1, novaCd: 0, novaCdMax: 1, flareCd: 0, flareCdMax: 1,
       setWeapon: vi.fn((weapon) => { ctx.player.weapon = weapon; }),
     },

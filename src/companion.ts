@@ -309,6 +309,8 @@ export class Companion {
   }
 
   private nearestTarget(): EnemyEntity | null {
+    // 互动序章教学期间僚机只跟随不交战，避免代打教学敌机。
+    if (this.ctx.story?.prologueActive) return null;
     let target: EnemyEntity | null = null;
     let best = Infinity;
     for (const enemy of this.ctx.enemies.list) {
