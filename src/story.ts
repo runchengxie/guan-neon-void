@@ -37,6 +37,33 @@ function portraitUrl(portrait: string | PortraitMap | null, mood?: keyof Portrai
   return portrait || null;
 }
 
+// 按操控方式给出教学各步骤的操作提示。isTouch 决定提示文案指向触屏键还是键盘。
+function tutorialHints(isTouch: boolean): Record<'fire' | 'switch' | 'dash' | 'flare' | 'nova' | 'strike' | 'companion', string> {
+  return {
+    fire: isTouch
+      ? '校准完成。一架敌机出现了，按住右下角开火键，把它打下来。'
+      : '校准完成。一架敌机出现了，按住鼠标左键开火，把它打下来。',
+    switch: isTouch
+      ? '再来一架。点右下角的武器芯片切换导弹或激光，再用新火力解决它。'
+      : '再来一架。按 2 或 E 切换导弹 / 激光，再用新火力解决它。',
+    dash: isTouch
+      ? '接下来是保命技能。按住方向再点右侧闪避键，能向前或侧向冲刺闪避并短暂无敌。'
+      : '接下来是保命技能。按住 W/A/S/D 再按 SPACE 闪避冲刺，冲刺瞬间短暂无敌。试试看。',
+    flare: isTouch
+      ? '遇到导弹来袭时，点右侧热诱键抛撒诱饵引开导弹。按一下试试。'
+      : '遇到导弹来袭时，按 C 抛撒热诱弹引开导弹。按一下试试。',
+    nova: isTouch
+      ? '新星是范围爆弹，冷却较长。点右侧新星键清空周围敌机。'
+      : '新星是范围爆弹，冷却较长。按 R 清空周围敌机。',
+    strike: isTouch
+      ? '合击需要攒满能量条，再与强袭僚机协同倾泻火力。能量已为你充满，点合击键试试。'
+      : '合击需要攒满能量条，再与强袭僚机协同倾泻火力。能量已为你充满，按 Q 试试。',
+    companion: isTouch
+      ? '最后是僚机。轻触左上角 AI 头像可轮换强袭 / 修复 / 回收三种预设。'
+      : '最后是僚机。按 F 轮换强袭 / 修复 / 回收三种预设，或按住 F 三选一。',
+  };
+}
+
 interface StoryEl {
   root: HTMLElement | null;
   portrait: HTMLElement | null;
@@ -51,6 +78,395 @@ interface StoryBeat {
   text?: string;
   portrait?: string | PortraitMap | null;
   mood?: keyof PortraitMap;
+}
+
+// 对话播放管线：管理队列、返回界面、自动推进与键盘操作。
+// beats 是本次对话的若干句；screen/state 决定关闭后回到的界面与状态；
+// autoAdvance 大于 0 时若干秒后自动推进（用于 Boss 登场等短狠话）。
+function createStoryDialogue(
+  ctx: RuntimeContext,
+  game: GameSession,
+  el: StoryEl,
+): {
+  open: (beats: StoryBeat[], opts?: { onDone?: () => void; screen?: string; state?: string; autoAdvance?: number }) => void;
+  advance: () => void;
+  skip: () => void;
+} {
+  let queue: StoryBeat[] = [];
+  let onClose: (() => void) | null = null;
+  let returnScreen = 'none';
+  let returnState = 'playing';
+  let autoT = 0;
+
+  function open(beats: StoryBeat[], { onDone, screen, state, autoAdvance = 0 }: {
+    onDone?: () => void;
+    screen?: string;
+    state?: string;
+    autoAdvance?: number;
+  } = {}): void {
+    queue = beats.slice();
+    onClose = onDone || null;
+    returnScreen = screen || 'none';
+    returnState = state || 'playing';
+    game.state = 'story';
+    ctx.hud.showScreen('story');
+    attachStoryKeys();
+    const first = queue.shift();
+    if (first) render(el, first);
+    clearTimeout(autoT);
+    if (autoAdvance > 0) autoT = window.setTimeout(advance, autoAdvance * 1000);
+  }
+
+  function advance(): void {
+    clearTimeout(autoT);
+    if (queue.length > 0) {
+      const next = queue.shift();
+      if (next) render(el, next);
+      return;
+    }
+    detachStoryKeys();
+    ctx.hud.showScreen(returnScreen);
+    game.state = returnState;
+    const cb = onClose;
+    onClose = null;
+    if (cb) cb();
+  }
+
+  // 跳过当前整段对话（序章与首领登场都响应）。
+  function skip(): void {
+    clearTimeout(autoT);
+    queue = [];
+    advance();
+  }
+
+  el.cont?.addEventListener('click', advance);
+  el.skip?.addEventListener('click', skip);
+  el.root?.addEventListener('click', (e: MouseEvent) => {
+    if (e.target === el.root) advance();
+  });
+
+  // 键盘 fallback：桌面端指针被 game 捕获（指针锁定）时鼠标点击不便，
+  // 用 Enter / Space 推进「继续」、Esc 直接「跳过」。监听仅在对话开启期间挂载，
+  // 关闭即移除，避免污染其它状态；并镜像升级界面：开启时解锁指针、关闭时重新锁定。
+  function onStoryKey(e: KeyboardEvent): void {
+    if (game.state !== 'story') return;
+    if (e.code === 'Enter' || e.code === 'Space') {
+      e.preventDefault();
+      advance();
+    } else if (e.code === 'Escape') {
+      e.preventDefault();
+      skip();
+    }
+  }
+  function attachStoryKeys(): void {
+    if (typeof window === 'undefined') return;
+    if (game.shouldLockPointer()) ctx.input.unlock();
+    window.addEventListener('keydown', onStoryKey);
+  }
+  function detachStoryKeys(): void {
+    if (typeof window === 'undefined') return;
+    window.removeEventListener('keydown', onStoryKey);
+    if (game.shouldLockPointer()) ctx.input.lock();
+  }
+
+  return { open, advance, skip };
+}
+
+// 互动序章教学：搭好空场（不起波次、不打横幅），用 hook 检测开火、切武器与
+// 各技能，按步推进。返回教学进行中标记与 run / tick / skip 三个入口。
+// 领航员教学 comm（不独占、不碰 game.state）。
+function tutComm(ctx: RuntimeContext, name: string, portrait: PortraitMap, text: string, mood: keyof PortraitMap = 'serious'): void {
+  emitComms(ctx, name, text, { colorHex: 0x00f6ff, portrait, mood });
+}
+
+// 生成一架教学敌机（标记 tutorial，不参与进攻名额）。
+function spawnTutorialEnemy(ctx: RuntimeContext): EnemyEntity | null {
+  const e = ctx.enemies.spawnEnemy('scout');
+  if (e) e.tutorial = true;
+  return e;
+}
+
+// 互动序章教学的可变状态与依赖。
+interface TutorialState {
+  prologueActive: boolean;
+  step: number;
+  firedOnce: boolean;
+  switchedOnce: boolean;
+  done: (() => void) | null;
+  toMenu: boolean;
+  enemyA: EnemyEntity | null;
+  enemyB: EnemyEntity | null;
+  skillSeen: Record<string, boolean>;
+}
+
+// 挂接教学期间的事件钩子：检测开火、切武器与各技能，按步推进。
+function attachTutorialHooks(
+  ctx: RuntimeContext,
+  game: GameSession,
+  state: TutorialState,
+  hints: Record<'fire' | 'switch' | 'dash' | 'flare' | 'nova' | 'strike' | 'companion', string>,
+  comm: (text: string, mood?: keyof PortraitMap) => void,
+  finish: () => void,
+): void {
+  game.onPlayerFire = () => {
+    if (!state.prologueActive || state.step !== 1 || state.firedOnce) return;
+    state.firedOnce = true;
+    comm('很好，火力压制到位。继续把它打下来。', 'battle');
+  };
+  game.onWeaponSwitch = (w: PlayerWeapon) => {
+    if (!state.prologueActive || state.step !== 3 || state.switchedOnce) return;
+    if (w === 'pulse') return; // 必须切到导弹 / 激光
+    state.switchedOnce = true;
+    comm('武器已切换，用新火力解决这架敌机。', 'battle');
+    state.step = 4;
+  };
+  game.onPlayerSkill = (skill) => {
+    if (!state.prologueActive) return;
+    // 每个技能步：等待对应技能释放后，推进到下一步并提示下一个操作。
+    const nextHint: Record<string, () => void> = {
+      dash: () => { comm(hints.flare, 'serious'); state.step = 7; },
+      flare: () => { comm(hints.nova, 'serious'); state.step = 9; },
+      nova: () => {
+        // 合击需满能量：教学直接补满，避免新玩家干等充能。
+        ctx.player.addStrikeCharge(ctx.player.maxStrikeCharge);
+        comm(hints.strike, 'serious');
+        state.step = 11;
+      },
+      strike: () => { comm(hints.companion, 'serious'); state.step = 14; },
+    };
+    const next = nextHint[skill];
+    if (!next || state.skillSeen[skill]) return;
+    state.skillSeen[skill] = true;
+    const line = skill === 'strike'
+      ? '全功率合击！强袭僚机与你一起倾泻火力。'
+      : '技能释放成功，节奏很顺。';
+    comm(line, 'battle');
+    next();
+  };
+  game.onCompanionEvent = (event) => {
+    if (!state.prologueActive || state.step !== 14 || event !== 'mode-switch') return;
+    comm('训练完成。真正的战斗，现在开始。', 'smile');
+    finish();
+  };
+}
+
+// 教学状态机：每帧推进，靠 spawnEnemy 返回的实体 active 判定击杀。
+function tickTutorial(
+  ctx: RuntimeContext,
+  state: TutorialState,
+  hints: Record<'fire' | 'switch' | 'dash' | 'flare' | 'nova' | 'strike' | 'companion', string>,
+  comm: (text: string, mood?: keyof PortraitMap) => void,
+): void {
+  switch (state.step) {
+    case 0:
+      comm(hints.fire, 'serious');
+      state.enemyA = spawnTutorialEnemy(ctx);
+      state.step = 1;
+      break;
+    case 1:
+      if (state.enemyA && !state.enemyA.active) {
+        comm('命中，节奏对了。这就是交战的感觉。', 'smile');
+        state.step = 2;
+      }
+      break;
+    case 2:
+      comm(hints.switch, 'serious');
+      state.enemyB = spawnTutorialEnemy(ctx);
+      state.step = 3;
+      break;
+    case 4:
+      if (state.enemyB && !state.enemyB.active) {
+        comm('漂亮。真正的机师还要学会保命，下面带你过一遍保命与协同技能。', 'smile');
+        state.step = 5;
+      }
+      break;
+    case 5:
+      comm(hints.dash, 'serious');
+      state.step = 6;
+      break;
+    // 6/8/10/12/14 等技能/僚机操作，由 onPlayerSkill / onCompanionEvent 钩子推进。
+    default:
+      break;
+  }
+}
+
+function createPrologueTutorial(
+  ctx: RuntimeContext,
+  game: GameSession,
+  prologueSeenKey: string,
+  prologueName: string,
+  prologuePortrait: PortraitMap,
+  hints: Record<'fire' | 'switch' | 'dash' | 'flare' | 'nova' | 'strike' | 'companion', string>,
+  restoreCompanionHook: (event: string) => void,
+): {
+  readonly prologueActive: boolean;
+  run: (done?: () => void, toMenu?: boolean) => void;
+  tick: () => void;
+  skip: () => void;
+} {
+  const state: TutorialState = {
+    prologueActive: false,
+    step: 0,
+    firedOnce: false,
+    switchedOnce: false,
+    done: null,
+    toMenu: false,
+    enemyA: null,
+    enemyB: null,
+    skillSeen: {},
+  };
+
+  // 领航员教学 comm（不独占、不碰 game.state）。
+  const comm = (text: string, mood: keyof PortraitMap = 'serious'): void =>
+    tutComm(ctx, prologueName, prologuePortrait, text, mood);
+
+  function showSkipBtn(): void {
+    document.getElementById('btn-skip-prologue')?.classList.remove('hidden');
+  }
+  function hideSkipBtn(): void {
+    document.getElementById('btn-skip-prologue')?.classList.add('hidden');
+  }
+
+  // 互动教学：搭好空场（不起波次、不打横幅），用 hook 检测开火、切武器与各技能，按步推进。
+  function run(done?: () => void, toMenu = false): void {
+    try { localStorage.setItem(prologueSeenKey, '1'); } catch { /* no storage */ }
+    state.prologueActive = true;
+    state.step = 0;
+    state.firedOnce = false;
+    state.switchedOnce = false;
+    state.skillSeen = {};
+    state.done = done ?? null;
+    state.toMenu = toMenu;
+    state.enemyA = null;
+    state.enemyB = null;
+    game.start(1, { waves: false, banner: false });
+    attachTutorialHooks(ctx, game, state, hints, comm, finish);
+    showSkipBtn();
+  }
+
+  // 结束教学：清空 hook、清残留敌机、隐藏跳过按钮，再回调（起第 1 波 / 回主菜单）。
+  function finish(): void {
+    state.prologueActive = false;
+    game.onPlayerFire = () => {};
+    game.onWeaponSwitch = () => {};
+    game.onPlayerSkill = () => {};
+    game.onCompanionEvent = restoreCompanionHook;
+    ctx.enemies.reset();
+    hideSkipBtn();
+    const cb = state.done;
+    const toMenu = state.toMenu;
+    state.done = null;
+    state.toMenu = false;
+    if (toMenu) game.toMenu();
+    else if (cb) cb();
+  }
+
+  // 供「跳过教学」按钮调用：与正常结束同路径，只是不再播最后一句 comm。
+  function skip(): void {
+    if (state.prologueActive) finish();
+  }
+
+  return {
+    get prologueActive() {
+      return state.prologueActive;
+    },
+    run,
+    tick: () => tickTutorial(ctx, state, hints, comm),
+    skip,
+  };
+}
+
+// 剧情片段工厂：序章、跳章摘要、通关结局、Boss 登场、终章收尾。
+function createStoryScenes(
+  ctx: RuntimeContext,
+  game: GameSession,
+  dialogue: ReturnType<typeof createStoryDialogue>,
+  tutorial: ReturnType<typeof createPrologueTutorial>,
+  enabled: () => boolean,
+  prologueSeen: () => boolean,
+  setBossKind: (kind: number) => void,
+  resetCompanionTimer: () => void,
+): {
+  playPrologue: (fromStart?: boolean, done?: () => void, opts?: { toMenu?: boolean; force?: boolean }) => void;
+  playChapterIntro: (startWave: number, done?: () => void) => void;
+  playEnding: () => void;
+  playBossIntro: (kind: number) => void;
+  playEpilogue: () => void;
+} {
+  // 序章：首次游玩（剧情模式、第 1 章、非自动化）进「互动教学」。老玩家 / 跳章 / 自动化 /
+  // 重看菜单均不卡战斗，直接进游戏。
+  function playPrologue(fromStart?: boolean, done?: () => void, opts?: { toMenu?: boolean; force?: boolean }): void {
+    if (!enabled()) { if (done) done(); return; }
+    // force 是显式按钮路径（重看序章/重玩教学），即便在 e2e/autotest 下也放行；
+    // 自动开局路径仍被 e2e/autotest 跳过，避免序章挡住自动化冒烟流程。
+    const interactive = !!fromStart
+      && (!!opts?.force || (!prologueSeen() && !ctx.runtime?.e2e && !ctx.runtime?.autotest));
+    if (interactive) {
+      tutorial.run(done, !!opts?.toMenu);
+      return;
+    }
+    if (opts?.toMenu) game.toMenu();
+    else if (done) done();
+  }
+
+  // 跳章前置摘要：从后期章节开局时，游戏进行中逐句飘出浓缩背景，不暂停战斗。
+  function playChapterIntro(startWave: number, done?: () => void): void {
+    if (done) done();
+    if (!enabled() || startWave <= 1) return;
+    CHAPTER_INTRO_BRIEF.forEach((line, i) => {
+      window.setTimeout(() => {
+        if (enabled() && game.state === 'playing') {
+          emitComms(ctx, PROLOGUE.name, line, { colorHex: 0x00f6ff, portrait: PROLOGUE.portrait, mood: 'serious' });
+        }
+      }, 800 + i * 1400);
+    });
+  }
+
+  // 通关结局：从终章开局且击败终章 Boss 后触发。覆盖层播完直接走结算。
+  function playEnding(): void {
+    if (!enabled()) return;
+    const ending = getEnding();
+    const portrait = ending.portrait;
+    const beats: StoryBeat[] = [
+      { name: ending.name, text: ending.text, portrait, mood: (ending.mood || 'neutral') as keyof PortraitMap },
+      ...ending.beats.map((b) => ({
+        name: b.name,
+        text: b.text,
+        portrait: b.portrait || portrait,
+        mood: (b.mood || 'neutral') as keyof PortraitMap,
+      })),
+    ];
+    dialogue.open(beats, { onDone: () => game.finishVictory(), screen: 'victory', state: 'victory' });
+  }
+
+  // Boss 登场台词：战斗暂停，弹出该 Boss 的舰灵自白，几秒后或点击即继续。
+  function playBossIntro(kind: number): void {
+    if (!enabled() || game.state !== 'playing') return;
+    setBossKind(kind); // 记录当前 BOSS 种类，供周期嘲讽使用
+    const boss = BOSS_KINDS[kind] || BOSS_KINDS[0];
+    resetCompanionTimer(); // 别在 BOSS 登场瞬间插僚机台词
+    dialogue.open(
+      [{ name: boss.persona, text: boss.intro, portrait: boss.portrait, mood: (boss.mood || 'serious') as keyof PortraitMap }],
+      { screen: 'none', state: 'playing', autoAdvance: 3.5 },
+    );
+  }
+
+  // 终章：结算界面之上叠一段收尾，确认后回到结算界面。
+  function playEpilogue(): void {
+    if (!enabled()) return;
+    const epilogue = getEpilogue();
+    dialogue.open(
+      [{
+        name: epilogue.name,
+        text: epilogue.text,
+        portrait: epilogue.portrait,
+        mood: (epilogue.mood || 'neutral') as keyof PortraitMap,
+      }],
+      { screen: 'gameover', state: 'gameover' },
+    );
+  }
+
+  return { playPrologue, playChapterIntro, playEnding, playBossIntro, playEpilogue };
 }
 
 function render(el: StoryEl, beat: StoryBeat): void {
@@ -188,12 +604,8 @@ interface StoryOptions {
   getControlMode?: () => ControlMode;
 }
 
-// oxlint-disable-next-line max-lines-per-function -- 剧情装配函数，计划拆分为序章/首领登场/间歇的子流程
-export function setupStory(
-  ctx: RuntimeContext,
-  game: GameSession,
-  { enabled: initial = false, getControlMode }: StoryOptions = {},
-): {
+// setupStory 对外暴露的接口。
+export interface StoryApi {
   enabled: boolean;
   prologueActive: boolean;
   playPrologue: (fromStart?: boolean, done?: () => void, opts?: { toMenu?: boolean; force?: boolean }) => void;
@@ -205,7 +617,13 @@ export function setupStory(
   playEpilogue: () => void;
   quip: () => void;
   tick: (dt: number) => void;
-} {
+}
+
+export function setupStory(
+  ctx: RuntimeContext,
+  game: GameSession,
+  { enabled: initial = false, getControlMode }: StoryOptions = {},
+): StoryApi {
   const el: StoryEl = {
     root: document.getElementById('story'),
     portrait: document.getElementById('story-portrait'),
@@ -216,11 +634,6 @@ export function setupStory(
   };
 
   let enabled = initial;
-  let queue: StoryBeat[] = [];
-  let onClose: (() => void) | null = null;
-  let returnScreen = 'none';
-  let returnState = 'playing';
-  let autoT = 0;
   let prologueSeen = false;
   let finalChapter = false; // 终章（第六章）开局时为 true，击败终章 Boss 触发 ending
   const prologue = getPrologue(); // 领航员名/立绘，互动序章的 comm 署名用
@@ -235,340 +648,21 @@ export function setupStory(
   let lastChapterWave = 0;
 
   // 互动序章教学状态机
-  let prologueActive = false; // 教学进行中（空场、不自动起波次）
-  let tutStep = 0; // 0 开场→1 首敌等击杀→2 提示切武器→3 等切武器→4 次敌等击杀→5 提示闪避→6 等闪避→7 提示热诱→8 等热诱→9 提示新星→10 等新星→11 提示合击→12 等合击→14 等切僚机
-  let tutFiredOnce = false; // 首敌阶段是否已开火（去重）
-  let tutSwitchedOnce = false; // 切武器阶段是否已切换（去重）
-  let tutDone: (() => void) | null = null; // 教学结束后的回调（由调用方注入，通常起第 1 波）
-  let tutToMenu = false; // 教学结束后回主菜单（重玩序章按钮用）
-  let tutEnemyA: EnemyEntity | null = null;
-  let tutEnemyB: EnemyEntity | null = null;
-  let tutSkillSeen: Record<string, boolean> = {}; // 各技能是否已释放（去重）
+  const hints = tutorialHints((getControlMode?.() ?? 'desktop') === 'touch');
+  const tutorial = createPrologueTutorial(
+    ctx, game, prologueSeenKey, prologue.name, prologue.portrait, hints,
+    (type) => dispatchCompanionEvent(type),
+  );
 
-  // beats：本轮对话的若干句；returnScreen/returnState：关闭后回到的界面与状态。
-  // autoAdvance：>0 时若干秒后自动推进/关闭（用于 BOSS 登场等短狠话）。
-  interface OpenOptions {
-    onDone?: () => void;
-    screen?: string;
-    state?: string;
-    autoAdvance?: number;
-  }
-  function open(beats: StoryBeat[], { onDone, screen, state, autoAdvance = 0 }: OpenOptions = {}): void {
-    queue = beats.slice();
-    onClose = onDone || null;
-    returnScreen = screen || 'none';
-    returnState = state || 'playing';
-    game.state = 'story';
-    ctx.hud.showScreen('story');
-    attachStoryKeys();
-    const first = queue.shift();
-    if (first) render(el, first);
-    clearTimeout(autoT);
-    if (autoAdvance > 0) autoT = window.setTimeout(advance, autoAdvance * 1000);
-  }
+  const dialogue = createStoryDialogue(ctx, game, el);
 
-  function advance(): void {
-    clearTimeout(autoT);
-    if (queue.length > 0) {
-      const next = queue.shift();
-      if (next) render(el, next);
-      return;
-    }
-    detachStoryKeys();
-    ctx.hud.showScreen(returnScreen);
-    game.state = returnState;
-    const cb = onClose;
-    onClose = null;
-    if (cb) cb();
-  }
-
-  // skip the current dialogue entirely (prologue and boss intros both honour it)
-  function skip(): void {
-    clearTimeout(autoT);
-    queue = [];
-    advance();
-  }
-
-  el.cont?.addEventListener('click', advance);
-  el.skip?.addEventListener('click', skip);
-  el.root?.addEventListener('click', (e: MouseEvent) => {
-    if (e.target === el.root) advance();
-  });
-
-  // 键盘 fallback：桌面端指针被 game 捕获（指针锁定）时鼠标点击不便，
-  // 用 Enter / Space 推进「继续」、Esc 直接「跳过」。监听仅在对话开启期间挂载，
-  // 关闭即移除，避免污染其它状态；并镜像升级界面：开启时解锁指针、关闭时重新锁定。
-  function onStoryKey(e: KeyboardEvent): void {
-    if (game.state !== 'story') return;
-    if (e.code === 'Enter' || e.code === 'Space') {
-      e.preventDefault();
-      advance();
-    } else if (e.code === 'Escape') {
-      e.preventDefault();
-      skip();
-    }
-  }
-  function attachStoryKeys(): void {
-    if (typeof window === 'undefined') return;
-    if (game.shouldLockPointer()) ctx.input.unlock();
-    window.addEventListener('keydown', onStoryKey);
-  }
-  function detachStoryKeys(): void {
-    if (typeof window === 'undefined') return;
-    window.removeEventListener('keydown', onStoryKey);
-    if (game.shouldLockPointer()) ctx.input.lock();
-  }
-
-  // 序章：首次游玩（剧情模式、第 1 章、非自动化）进「互动教学」——空场、领航员用不独占的
-  // in-game intercom 推进，首敌教射击、次敌教切武器；可随时跳过。老玩家 / 跳章 / 自动化 /
-  // 重看菜单均不卡战斗，直接进游戏。
-  function playPrologue(fromStart?: boolean, done?: () => void, opts?: { toMenu?: boolean; force?: boolean }): void {
-    if (!enabled) { if (done) done(); return; }
-    // force 是显式按钮路径（重看序章/重玩教学），即便在 e2e/autotest 下也放行；
-    // 自动开局路径仍被 e2e/autotest 跳过，避免序章挡住自动化冒烟流程。
-    const interactive = !!fromStart
-      && (!!opts?.force || (!prologueSeen && !ctx.runtime?.e2e && !ctx.runtime?.autotest));
-    if (interactive) {
-      runInteractivePrologue(done, !!opts?.toMenu);
-      return;
-    }
-    // 非互动路径：不弹文字墙、不暂停，直接进入
-    if (opts?.toMenu) game.toMenu();
-    else if (done) done();
-  }
-
-  // 领航员教学 comm（不独占、不碰 game.state）
-  function tutComm(text: string, mood: keyof PortraitMap = 'serious'): void {
-    emitComms(ctx, prologue.name, text, { colorHex: 0x00f6ff, portrait: prologue.portrait, mood });
-  }
-
-  // 按操控方式给出开火 / 切武器的提示文案
-  function controlMode(): ControlMode {
-    return getControlMode?.() ?? 'desktop';
-  }
-  function isTouch(): boolean {
-    return controlMode() === 'touch';
-  }
-  function fireHint(): string {
-    return isTouch()
-      ? '校准完成。一架敌机出现了，按住右下角开火键，把它打下来。'
-      : '校准完成。一架敌机出现了，按住鼠标左键开火，把它打下来。';
-  }
-  function switchHint(): string {
-    return isTouch()
-      ? '再来一架。点右下角的武器芯片切换导弹或激光，再用新火力解决它。'
-      : '再来一架。按 2 或 E 切换导弹 / 激光，再用新火力解决它。';
-  }
-  function dashHint(): string {
-    return isTouch()
-      ? '接下来是保命技能。按住方向再点右侧闪避键，能向前或侧向冲刺闪避并短暂无敌。'
-      : '接下来是保命技能。按住 W/A/S/D 再按 SPACE 闪避冲刺，冲刺瞬间短暂无敌。试试看。';
-  }
-  function flareHint(): string {
-    return isTouch()
-      ? '遇到导弹来袭时，点右侧热诱键抛撒诱饵引开导弹。按一下试试。'
-      : '遇到导弹来袭时，按 C 抛撒热诱弹引开导弹。按一下试试。';
-  }
-  function novaHint(): string {
-    return isTouch()
-      ? '新星是范围爆弹，冷却较长。点右侧新星键清空周围敌机。'
-      : '新星是范围爆弹，冷却较长。按 R 清空周围敌机。';
-  }
-  function strikeHint(): string {
-    return isTouch()
-      ? '合击需要攒满能量条，再与强袭僚机协同倾泻火力。能量已为你充满，点合击键试试。'
-      : '合击需要攒满能量条，再与强袭僚机协同倾泻火力。能量已为你充满，按 Q 试试。';
-  }
-  function companionHint(): string {
-    return isTouch()
-      ? '最后是僚机。轻触左上角 AI 头像可轮换强袭 / 修复 / 回收三种预设。'
-      : '最后是僚机。按 F 轮换强袭 / 修复 / 回收三种预设，或按住 F 三选一。';
-  }
-
-  function spawnTutorialEnemy(): EnemyEntity | null {
-    const e = ctx.enemies.spawnEnemy('scout');
-    if (e) e.tutorial = true;
-    return e;
-  }
-
-  function showSkipBtn(): void {
-    document.getElementById('btn-skip-prologue')?.classList.remove('hidden');
-  }
-  function hideSkipBtn(): void {
-    document.getElementById('btn-skip-prologue')?.classList.add('hidden');
-  }
-
-  // 互动教学：搭好空场（不起波次、不打横幅），用 hook 检测开火、切武器与各技能，按步推进。
-  function runInteractivePrologue(done?: () => void, toMenu = false): void {
-    try { localStorage.setItem(prologueSeenKey, '1'); } catch { /* no storage */ }
-    prologueActive = true;
-    tutStep = 0;
-    tutFiredOnce = false;
-    tutSwitchedOnce = false;
-    tutSkillSeen = {};
-    tutDone = done ?? null;
-    tutToMenu = toMenu;
-    tutEnemyA = null;
-    tutEnemyB = null;
-    game.start(1, { waves: false, banner: false });
-    game.onPlayerFire = () => {
-      if (!prologueActive || tutStep !== 1 || tutFiredOnce) return;
-      tutFiredOnce = true;
-      tutComm('很好，火力压制到位。继续把它打下来。', 'battle');
-    };
-    game.onWeaponSwitch = (w: PlayerWeapon) => {
-      if (!prologueActive || tutStep !== 3 || tutSwitchedOnce) return;
-      if (w === 'pulse') return; // 必须切到导弹 / 激光
-      tutSwitchedOnce = true;
-      tutComm('武器已切换，用新火力解决这架敌机。', 'battle');
-      tutStep = 4;
-    };
-    game.onPlayerSkill = (skill) => {
-      if (!prologueActive) return;
-      // 每个技能步：等待对应技能释放后，推进到下一步并提示下一个操作。
-      const nextHint: Record<string, () => void> = {
-        dash: () => { tutComm(flareHint(), 'serious'); tutStep = 7; },
-        flare: () => { tutComm(novaHint(), 'serious'); tutStep = 9; },
-        nova: () => {
-          // 合击需满能量：教学直接补满，避免新玩家干等充能。
-          ctx.player.addStrikeCharge(ctx.player.maxStrikeCharge);
-          tutComm(strikeHint(), 'serious');
-          tutStep = 11;
-        },
-        strike: () => { tutComm(companionHint(), 'serious'); tutStep = 14; },
-      };
-      const next = nextHint[skill];
-      if (!next || tutSkillSeen[skill]) return;
-      tutSkillSeen[skill] = true;
-      const line = skill === 'strike'
-        ? '全功率合击！强袭僚机与你一起倾泻火力。'
-        : '技能释放成功，节奏很顺。';
-      tutComm(line, 'battle');
-      next();
-    };
-    game.onCompanionEvent = (event) => {
-      if (!prologueActive || tutStep !== 14 || event !== 'mode-switch') return;
-      tutComm('训练完成。真正的战斗，现在开始。', 'smile');
-      finishPrologue();
-    };
-    showSkipBtn();
-  }
-
-  // 教学状态机：每帧推进，靠 spawnEnemy 返回的实体 active 判定击杀。
-  function tickPrologue(_dt: number): void {
-    switch (tutStep) {
-      case 0:
-        tutComm(fireHint(), 'serious');
-        tutEnemyA = spawnTutorialEnemy();
-        tutStep = 1;
-        break;
-      case 1:
-        if (tutEnemyA && !tutEnemyA.active) {
-          tutComm('命中，节奏对了。这就是交战的感觉。', 'smile');
-          tutStep = 2;
-        }
-        break;
-      case 2:
-        tutComm(switchHint(), 'serious');
-        tutEnemyB = spawnTutorialEnemy();
-        tutStep = 3;
-        break;
-      case 4:
-        if (tutEnemyB && !tutEnemyB.active) {
-          tutComm('漂亮。真正的机师还要学会保命，下面带你过一遍保命与协同技能。', 'smile');
-          tutStep = 5;
-        }
-        break;
-      case 5:
-        tutComm(dashHint(), 'serious');
-        tutStep = 6;
-        break;
-      // 6/8/10/12/14 等技能/僚机操作，由 onPlayerSkill / onCompanionEvent 钩子推进。
-      default:
-        break;
-    }
-  }
-
-  // 结束教学：清空 hook、清残留敌机、隐藏跳过按钮，再回调（起第 1 波 / 回主菜单）。
-  function finishPrologue(): void {
-    prologueActive = false;
-    game.onPlayerFire = () => {};
-    game.onWeaponSwitch = () => {};
-    game.onPlayerSkill = () => {};
-    // 教学期间临时接管了僚机事件钩子，结束后恢复常规台词分发。
-    game.onCompanionEvent = (type) => dispatchCompanionEvent(type);
-    ctx.enemies.reset();
-    hideSkipBtn();
-    const cb = tutDone;
-    const toMenu = tutToMenu;
-    tutDone = null;
-    tutToMenu = false;
-    if (toMenu) game.toMenu();
-    else if (cb) cb();
-  }
-
-  // 供「跳过教学」按钮调用：与正常结束同路径，只是不再播最后一句 comm。
-  function skipPrologue(): void {
-    if (prologueActive) finishPrologue();
-  }
-
-  // 跳章前置摘要：从后期章节开局时，游戏进行中逐句飘出浓缩背景，不暂停战斗。
-  function playChapterIntro(startWave: number, done?: () => void): void {
-    if (done) done();
-    if (!enabled || startWave <= 1) return;
-    CHAPTER_INTRO_BRIEF.forEach((line, i) => {
-      window.setTimeout(() => {
-        if (enabled && game.state === 'playing') {
-          emitComms(ctx, PROLOGUE.name, line, { colorHex: 0x00f6ff, portrait: PROLOGUE.portrait, mood: 'serious' });
-        }
-      }, 800 + i * 1400);
-    });
-  }
-
-  // 通关结局：从终章开局且击败终章 Boss 后触发。覆盖层播完直接走结算，
-  // 复用现有排行榜上传流程，让通关成绩也能上榜。
-  function playEnding(): void {
-    if (!enabled) return;
-    const ending = getEnding();
-    const portrait = ending.portrait;
-    const beats: StoryBeat[] = [
-      { name: ending.name, text: ending.text, portrait, mood: (ending.mood || 'neutral') as keyof PortraitMap },
-      ...ending.beats.map((b) => ({
-        name: b.name,
-        text: b.text,
-        portrait: b.portrait || portrait,
-        mood: (b.mood || 'neutral') as keyof PortraitMap,
-      })),
-    ];
-    open(beats, { onDone: () => game.finishVictory(), screen: 'victory', state: 'victory' });
-  }
-
-  // Boss 登场台词：战斗暂停，弹出该 Boss 的舰灵自白，几秒后或点击即继续。
-  function playBossIntro(kind: number): void {
-    if (!enabled || game.state !== 'playing') return;
-    bossKind = kind; // 记录当前 BOSS 种类，供周期嘲讽使用
-    const boss = BOSS_KINDS[kind] || BOSS_KINDS[0];
-    companionTimer = 14; // 别在 BOSS 登场瞬间插僚机台词
-    open(
-      [{ name: boss.persona, text: boss.intro, portrait: boss.portrait, mood: (boss.mood || 'serious') as keyof PortraitMap }],
-      { screen: 'none', state: 'playing', autoAdvance: 3.5 },
-    );
-  }
-
-  // 终章：结算界面之上叠一段收尾，确认后回到结算界面。
-  function playEpilogue(): void {
-    if (!enabled) return;
-    const epilogue = getEpilogue();
-    open(
-      [{
-        name: epilogue.name,
-        text: epilogue.text,
-        portrait: epilogue.portrait,
-        mood: (epilogue.mood || 'neutral') as keyof PortraitMap,
-      }],
-      { screen: 'gameover', state: 'gameover' },
-    );
-  }
+  // 剧情片段：序章教学、跳章摘要、通关结局、Boss 登场、终章收尾。
+  const scenes = createStoryScenes(
+    ctx, game, dialogue, tutorial,
+    () => enabled, () => prologueSeen,
+    (kind) => { bossKind = kind; },
+    () => { companionTimer = 14; },
+  );
 
   // 游戏事件钩子：击杀 / 受击等关键时刻即时触发僚机台词 + 换脸。
   // 作为内部闭包，可直接访问本作用域的 eventCdT 冷却计时。
@@ -582,7 +676,7 @@ export function setupStory(
   // 每帧推进：仅在剧情开启且正在战斗时，按节奏喷出僚机/BOSS 通讯。
   function tick(dt: number): void {
     if (!enabled || game.state !== 'playing') return;
-    if (prologueActive) { tickPrologue(dt); return; }
+    if (tutorial.prologueActive) { tutorial.tick(); return; }
     if (eventCdT > 0) eventCdT -= dt;
     const wave = ctx.enemies.wave;
     if (wave !== lastChapterWave) {
@@ -624,13 +718,13 @@ export function setupStory(
   }
 
   // 钩子：EnemyManager 在 spawnBoss 末尾调用。
-  game.onBossSpawn = (kind) => playBossIntro(kind);
+  game.onBossSpawn = (kind) => scenes.playBossIntro(kind);
 
   // 终章 Boss 被击败：剧情模式走 ending 收尾，挑战模式直接通关结算。
   game.onBossDefeated = (kind) => {
     if (kind !== BOSS_KINDS.length - 1) return;
     if (finalChapter && enabled && game.state === 'playing') {
-      playEnding();
+      scenes.playEnding();
     } else if (!enabled && game.state === 'playing') {
       game.win();
     }
@@ -648,17 +742,17 @@ export function setupStory(
       enabled = !!value;
     },
     get prologueActive() {
-      return prologueActive;
+      return tutorial.prologueActive;
     },
-    playPrologue,
-    skipPrologue,
-    playChapterIntro,
-    playEnding,
+    playPrologue: scenes.playPrologue,
+    skipPrologue: tutorial.skip,
+    playChapterIntro: scenes.playChapterIntro,
+    playEnding: scenes.playEnding,
     setFinalChapter(v: boolean) {
       finalChapter = !!v;
     },
-    playBossIntro,
-    playEpilogue,
+    playBossIntro: scenes.playBossIntro,
+    playEpilogue: scenes.playEpilogue,
     quip: () => captainQuip(ctx),
     tick,
   };

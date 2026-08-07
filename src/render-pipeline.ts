@@ -102,7 +102,7 @@ const LensShader = {
   `,
 };
 
-export interface RenderPipelineOptions {
+interface RenderPipelineOptions {
   renderer: THREE.WebGLRenderer;
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;

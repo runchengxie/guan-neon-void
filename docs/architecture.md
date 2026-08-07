@@ -25,41 +25,41 @@
 
 | 模块 | 职责 |
 | --- | --- |
-| `game-session.js` | 游戏状态、得分、连击、开始、结算和菜单切换 |
-| `hangar.js` | 机体、涂装、解锁锁定态、查询参数和本地存储 |
-| `upgrade-screen.js` | 升级卡片渲染和选择流程 |
-| `autotest.js` | 自动驾驶、成功条件和浏览器测试快照 |
-| `runtime-options.js` | 调试查询参数解析 |
-| `metrics.js` | 帧时间、对象池和编队分离统计 |
-| `touch-controls.js` | 触屏摇杆、技能按钮簇、自动开火与各触屏子模块装配 |
-| `touch-preferences.js` | 左右手布局、按钮尺寸与控件透明度到 CSS 变量的即时同步 |
-| `touch-companion-selector.js` | AI 预设轻触轮换、长按扇形选择、冷却环与临时战斗降速 |
-| `touch-missile-chip.js` | 导弹武器条的短按切换、长按快速发射与取消释放 |
-| `companion-repair-aura.js` | 修复模式的双层能量环、环绕加号与脉冲亮度动画 |
+| `game-session.ts` | 游戏状态、得分、连击、开始、结算和菜单切换 |
+| `hangar.ts` | 机体、涂装、解锁锁定态、查询参数和本地存储 |
+| `upgrade-screen.ts` | 升级卡片渲染和选择流程 |
+| `autotest.ts` | 自动驾驶、成功条件和浏览器测试快照 |
+| `runtime-options.ts` | 调试查询参数解析 |
+| `metrics.ts` | 帧时间、对象池和编队分离统计 |
+| `touch-controls.ts` | 触屏摇杆、技能按钮簇、自动开火与各触屏子模块装配 |
+| `touch-preferences.ts` | 左右手布局、按钮尺寸与控件透明度到 CSS 变量的即时同步 |
+| `touch-companion-selector.ts` | AI 预设轻触轮换、长按扇形选择、冷却环与临时战斗降速 |
+| `touch-missile-chip.ts` | 导弹武器条的短按切换、长按快速发射与取消释放 |
+| `companion-repair-aura.ts` | 修复模式的双层能量环、环绕加号与脉冲亮度动画 |
 
 ## 规则层
 
 | 模块 | 规则 |
 | --- | --- |
-| `scoring.js` | 连击倍率和击坠得分 |
-| `waves.js` | 波次预算、敌机解锁、首领波次和进攻名额 |
-| `boss-rules.js` | 首领生命系数、移动参数和模式切换 |
-| `drops.js` | 掉落概率和掉落类型 |
-| `collision.js` | 线段与球体、射线与球体命中计算 |
-| `homing.js` | 导弹每帧最大转向量 |
-| `control-mode.js` | 操作模式检测、持久化和摇杆转向速率 |
-| `settings.js` | 设置项校验、持久化、触控布局参数和画质档位参数 |
-| `companion-modes.js` | AI 预设的名称、配色、编队位置、射击参数和设置顺序 |
-| `companion-identity.js` | 同一 XINGYU 三预设的称呼、头像和界面文案配置；只管理表现层，不改变玩法 |
-| `progression.js` | 累计得分、机体与涂装解锁门槛 |
-| `leaderboard.js` | 排行榜昵称与分数校验、响应清洗和 API 封装 |
+| `scoring.ts` | 连击倍率和击坠得分 |
+| `waves.ts` | 波次预算、敌机解锁、首领波次和进攻名额 |
+| `boss-rules.ts` | 首领生命系数、移动参数和模式切换 |
+| `drops.ts` | 掉落概率和掉落类型 |
+| `collision.ts` | 线段与球体、射线与球体命中计算 |
+| `homing.ts` | 导弹每帧最大转向量 |
+| `control-mode.ts` | 操作模式检测、持久化和摇杆转向速率 |
+| `settings.ts` | 设置项校验、持久化、触控布局参数和画质档位参数 |
+| `companion-modes.ts` | AI 预设的名称、配色、编队位置、射击参数和设置顺序 |
+| `companion-identity.ts` | 同一 XINGYU 三预设的称呼、头像和界面文案配置。只管理表现层，不改变玩法 |
+| `progression.ts` | 累计得分、机体与涂装解锁门槛 |
+| `leaderboard.ts` | 排行榜昵称与分数校验、响应清洗和 API 封装 |
 | `feedback.js` | 许愿池反馈文本校验与同源 `/api/feedback` 提交封装（fail-soft） |
 
 `functions/api/feedback.js` 是同源 Cloudflare Pages Function：`POST` 写入绑定的 `FEEDBACK_KV` 命名空间，`GET`（需 `FEEDBACK_VIEW_TOKEN` 口令）列出历史反馈供 `/feedback-admin.html` 查看。排行榜的后端 `guan-arcade-api` 是独立外部 Worker，二者互不依赖。
 
-`EnemyManager` 和 `Projectiles` 仍保存对象池与运行时更新，但数值决策和碰撞数学由规则层提供。`Companion` 首屏只创建当前低面数机体，其他载荷在首次切换时创建并缓存；切换动画只缩放和切换已缓存机体，不在每帧路径创建或销毁几何体。修复光环在 `Companion` 初始化时一次创建，运行时只更新可见性、变换和材质透明度。
+`EnemyManager` 和 `Projectiles` 仍保存对象池与运行时更新，但数值决策和碰撞数学由规则层提供。`Companion` 首屏只创建当前低面数机体，其他载荷在首次切换时创建并缓存。切换动画只缩放和切换已缓存机体，不在每帧路径创建或销毁几何体。修复光环在 `Companion` 初始化时一次创建，运行时只更新可见性、变换和材质透明度。
 
-同一 XINGYU 的三预设是唯一的僚机表现层。`assault`、`repair`、`salvage` 模式标识、数值、存档值与运行时状态保持不变；`story-data.js` 提供通讯名牌、头像和身份连续台词。
+同一 XINGYU 的三预设是唯一的僚机表现层。`assault`、`repair`、`salvage` 模式标识、数值、存档值与运行时状态保持不变。`story-data.ts` 提供通讯名牌、头像和身份连续台词。
 
 ## 运行时依赖
 
@@ -78,7 +78,7 @@
 - 模块级临时向量、四元数和矩阵减少每帧分配
 - 高速子弹使用线段扫掠碰撞
 
-`metrics.js` 记录对象池缺口、实体峰值、帧时间和编队分离检查量。`?metrics` 和自动测试模式会启用这些统计。
+`metrics.ts` 记录对象池缺口、实体峰值、帧时间和编队分离检查量。`?metrics` 和自动测试模式会启用这些统计。
 
 ## 当前剩余风险
 
@@ -100,4 +100,4 @@
 2. 先提取纯函数和测试，再移动运行时对象
 3. 保留对象池、连续数据和共享资源
 4. 使用 Playwright 验证浏览器行为
-5. 根据 `metrics.js` 和浏览器性能分析决定是否增加空间索引
+5. 根据 `metrics.ts` 和浏览器性能分析决定是否增加空间索引

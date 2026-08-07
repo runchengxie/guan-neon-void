@@ -18,7 +18,7 @@
 
 ## 质量门禁
 
-`npm run check` 现在依次执行 Biome 检查、Vitest 和生产构建。`npm run check:all` 会继续运行 Playwright 浏览器冒烟测试。
+`npm run check` 现在依次执行 Biome 检查、Vitest、类型检查和生产构建。`npm run check:all` 会继续运行 Playwright 浏览器冒烟测试。
 
 Biome 的推荐规则作为 CI 门禁（错误级别阻断合并）。函数级复杂度检查由 oxlint 承担（`npm run lint:complexity`，圈复杂度上限 20、嵌套深度 4、单函数 120 行，错误级阻断），补足 Biome 不提供圈复杂度指标的缺口。长文件门禁（`noExcessiveLinesPerFile`）在 Biome 侧暂被关闭，用于标记历史大文件并推动后续拆分。
 

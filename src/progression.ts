@@ -10,7 +10,7 @@ type KeyValueStore = {
 // Shape produced by normalizeMeta / loadMeta and consumed by every meta
 // function below. normalizeMeta collapses all stored input down to a single
 // lifetime total, so this is the full runtime shape.
-export interface MetaState {
+interface MetaState {
   totalScore: number;
 }
 

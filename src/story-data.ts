@@ -40,7 +40,7 @@ interface CompanionData {
   lines: CompanionLines;
 }
 
-export interface ChapterComm {
+interface ChapterComm {
   speaker: 'navigator' | 'companion';
   mood: keyof PortraitMap;
   text: string;
@@ -640,7 +640,7 @@ const COMPANION_SALVAGE_BOSS_LINES: Record<number, string[]> = {
   5: ['鲸腹。整排货舱。', '零件很多。……喜欢。'],
 };
 
-export interface CompanionVoicePack {
+interface CompanionVoicePack {
   name: string;
   portrait: PortraitMap;
   color: number;

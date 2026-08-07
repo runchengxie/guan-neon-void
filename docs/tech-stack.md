@@ -16,7 +16,7 @@
 - tsc：`tsc --noEmit` 做类型检查
 - Vitest：单元测试，覆盖纯规则、状态变更与输入生命周期
 - Playwright：浏览器端流程测试（冒烟、稳定性、界面调试）
-- husky：pre-push 钩子，推送前运行检查、复杂度与冒烟测试
+- husky：pre-push 钩子，推送前运行 `check` 与 `lint:complexity`。Playwright 冒烟测试由 CI 运行，已从本地钩子移出
 
 ## 部署与后端
 

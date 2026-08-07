@@ -19,11 +19,11 @@ type KeyValueStore = {
 export const LEADERBOARD_API =
   (typeof import.meta !== 'undefined' && import.meta.env?.VITE_LEADERBOARD_API) ||
   'https://guan-arcade-api.xiaowang01.workers.dev';
-export const LEADERBOARD_GAME = 'neon-void';
+const LEADERBOARD_GAME = 'neon-void';
 export const PLAYER_NAME_KEY = 'neonvoid.name';
-export const NAME_MAX_LENGTH = 16;
-export const SCORE_MIN = 1;
-export const SCORE_MAX = 1e9;
+const NAME_MAX_LENGTH = 16;
+const SCORE_MIN = 1;
+const SCORE_MAX = 1e9;
 
 export function sanitizeName(raw: unknown): string {
   if (typeof raw !== 'string') return '';
