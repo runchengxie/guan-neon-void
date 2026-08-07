@@ -216,6 +216,8 @@ canvas.game { display: block; position: fixed; inset: 0; }
 .fill.hp { background: linear-gradient(90deg, #00e0ff, #45ffb0); box-shadow: 0 0 10px rgba(0, 224, 255, 0.8); }
 .fill.hp.low { background: linear-gradient(90deg, #ff2040, #ff8040); }
 .fill.shield { background: linear-gradient(90deg, #2860ff, #40c8ff); box-shadow: 0 0 10px rgba(60, 130, 255, 0.8); }
+.fill.shield.boosted { background: linear-gradient(90deg, #7b4dff, #a26bff); box-shadow: 0 0 10px rgba(139, 111, 255, 0.85); }
+.shield-boost-badge { font-size: 10px; letter-spacing: 1px; color: #a86bff; white-space: nowrap; text-shadow: 0 0 6px rgba(168, 107, 255, 0.6); }
 .fill.energy { background: linear-gradient(90deg, #b040ff, #ff40d0); box-shadow: 0 0 10px rgba(200, 70, 255, 0.8); }
 .fill.companion { background: linear-gradient(90deg, #19c08a, #5bffc0); box-shadow: 0 0 10px rgba(57, 255, 160, 0.8); }
 .fill.strike { background: linear-gradient(90deg, #ffb020, #ff6020); box-shadow: 0 0 10px rgba(255, 150, 40, 0.85); }
@@ -2888,6 +2890,14 @@ body.touch-mode #touch-pause {
 :root[data-theme="light"] .fill.shield {
   background: linear-gradient(90deg, #2860ff, #40c8ff);
   box-shadow: none;
+}
+:root[data-theme="light"] .fill.shield.boosted {
+  background: linear-gradient(90deg, #7b4dff, #a26bff);
+  box-shadow: none;
+}
+:root[data-theme="light"] .shield-boost-badge {
+  color: #7b4dff;
+  text-shadow: none;
 }
 :root[data-theme="light"] .fill.energy {
   background: linear-gradient(90deg, #9b30e0, #e040c0);

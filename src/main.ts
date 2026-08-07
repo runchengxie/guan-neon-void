@@ -827,6 +827,7 @@ if (runtime.e2e) {
       locked: document.pointerLockElement === renderer.domElement,
       weapon: ctx.player.weapon,
       companionMode: settings.companionMode,
+      shieldBoosted: ctx.player.shieldBoosted,
       quickMissileHeld: ctx.input.btn(2),
       aiSelectorOpen: touch.gameplayTimeScale < 1,
       aiPickerOpen: deskAI.gameplayTimeScale < 1,

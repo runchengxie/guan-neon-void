@@ -52,7 +52,7 @@ export class HUD {
       bossUi: $('boss-ui'), bossName: $('boss-name'), bossFill: $('boss-fill'),
       banner: $('banner'), bannerMain: $('banner-main'), bannerSub: $('banner-sub'),
       warning: $('warning'), missileWarn: $('missile-warn'),
-      hpFill: $('hp-fill'), shieldFill: $('shield-fill'), energyFill: $('energy-fill'),
+      hpFill: $('hp-fill'), shieldFill: $('shield-fill'), shieldBoostBadge: $('shield-boost-badge'), energyFill: $('energy-fill'),
       companion: $('companion'), companionFill: $('companion-fill'),
       missiles: $('ui-missiles'), power: $('ui-power'),
       wpnPulse: $('wpn-pulse'), wpnMissile: $('wpn-missile'), wpnLaser: $('wpn-laser'),
@@ -385,6 +385,8 @@ export class HUD {
     this.el.hpFill.style.transform = `scaleX(${clamp(player.hp / player.maxHp, 0, 1)})`;
     this.el.hpFill.classList.toggle('low', player.hp < 30);
     this.el.shieldFill.style.transform = `scaleX(${clamp(player.shield / player.maxShield, 0, 1)})`;
+    this.el.shieldFill.classList.toggle('boosted', player.shieldBoosted);
+    this.el.shieldBoostBadge.classList.toggle('hidden', !player.shieldBoosted);
     this.el.energyFill.style.transform = `scaleX(${clamp(player.energy / player.maxEnergy, 0, 1)})`;
     this.el.strikeFill.style.transform = `scaleX(${clamp(player.strikeCharge / player.maxStrikeCharge, 0, 1)})`;
     this.el.lowhp.classList.toggle('hidden', !(player.hp < 30 && !player.dead));

@@ -29,6 +29,8 @@ const _e = new THREE.Euler();
 
 const WEAPONS: PlayerWeapon[] = ['pulse', 'missile', 'laser'];
 const PULSE_SPEED = 520;
+// 修复僚机护盾增强态的染色（偏蓝紫，区别于 HUD 能量条的亮紫粉与默认护盾蓝）。
+const SHIELD_BOOST_COLOR = 0x8b6fff;
 
 /* hull stat sheets - variants trade speed for durability/firepower */
 export const VARIANT_STATS: Record<string, VariantStats> = {
@@ -51,6 +53,7 @@ export class Player {
   shieldMesh: THREE.Mesh | null = null;
   // 修复僚机生效时的临时护盾加强：记录加成前的基准上限，切离/坠落时还原。
   shieldBoostBase: number | null = null;
+  shieldBoosted = false;
   // 护盾气泡的基础配色，供修复模式整体染色后还原。
   shieldFillBase: THREE.Color | null = null;
   shieldGridBase: THREE.Color | null = null;
@@ -301,18 +304,19 @@ export class Player {
   }
 
   /* 修复僚机提供的临时护盾加强：提升 maxShield 上限（当前值跟随上涨），并把
-   * 护盾气泡整体染色；boost=0 时还原基础上限与配色。 */
+   * 护盾气泡整体染色为偏蓝紫的增强色；boost=0 时还原基础上限与配色。 */
   setShieldBoost(boost: number): void {
     const base = this.shieldBoostBase ?? this.maxShield;
     const target = Math.max(0, Math.round(base + boost));
     const delta = target - this.maxShield;
     this.shieldBoostBase = boost > 0 ? base : null;
+    this.shieldBoosted = boost > 0;
     this.maxShield = target;
     this.shield = clamp(this.shield + delta, 0, this.maxShield);
     if (this.shieldMesh && this.shieldFillBase && this.shieldGridBase) {
       const ud = this.shieldMesh.userData as { fillMat: THREE.MeshBasicMaterial; gridMat: THREE.MeshBasicMaterial };
-      const fill = boost > 0 ? new THREE.Color(0x87ffd0) : this.shieldFillBase;
-      const grid = boost > 0 ? new THREE.Color(0x87ffd0).lerp(this.shieldGridBase, 0.4) : this.shieldGridBase;
+      const fill = boost > 0 ? new THREE.Color(SHIELD_BOOST_COLOR) : this.shieldFillBase;
+      const grid = boost > 0 ? new THREE.Color(SHIELD_BOOST_COLOR).lerp(this.shieldGridBase, 0.4) : this.shieldGridBase;
       ud.fillMat.color.copy(fill);
       ud.gridMat.color.copy(grid);
     }
