@@ -1,8 +1,10 @@
 import * as THREE from 'three';
+import type { AudioSys } from './audio.js';
 import { advanceBossPattern, bossHpScale, bossMovementProfile } from './boss-rules';
 import { chooseBossSustainDrop, choosePowerupType, enemyDropChance } from './drops';
 import { enemyAI } from './enemies/ai.js';
 import { _bv, _m, _q, _v, _v2, _v3 } from './enemies/scratch.js';
+import type { GameSession } from './game-session.js';
 import { BOSS_KINDS, createBoss, createPowerup, createShip, getAssets, POWERUP_DEFS, SHIP_COLORS } from './ships.js';
 import type { BossEntity, EnemyEntity, EnemyType, Powerup } from './types/entities';
 import type { RuntimeContext } from './types/runtime';
@@ -75,12 +77,9 @@ export class EnemyManager {
   updateTurret(_e: EnemyEntity, _dt: number): void {}
   updateHealer(_e: EnemyEntity, _dt: number): void {}
 
-  // audio / game are still-.js glue modules; their inferred method signatures
-  // (default-param `= null` shapes) reject real call args, so we alias them as
-  // `any` — untyped .js glue per the migration rules. `this.ctx` stays typed
-  // for the structural entities (player/metrics/scene/...)
-  private readonly audio: any;
-  private readonly game: any;
+  // audio / game carry their own typed method signatures.
+  private readonly audio: AudioSys;
+  private readonly game: GameSession;
 
   constructor(ctx: RuntimeContext) {
     this.ctx = ctx;
