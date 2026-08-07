@@ -27,6 +27,13 @@ const _v3 = new THREE.Vector3();
 const _q = new THREE.Quaternion();
 const _e = new THREE.Euler();
 
+// 闪避冲刺方向：默认沿机头（调用前已 copy this.forward），按住 S 反向，A/D 侧向。
+function applyDashDirection(self: Player, dir: THREE.Vector3, input: { down: (code: string) => boolean }): void {
+  if (input.down('KeyS')) { dir.negate(); return; }
+  if (input.down('KeyA')) { dir.set(-1, 0, 0).applyQuaternion(self.ship.quaternion); return; }
+  if (input.down('KeyD')) { dir.set(1, 0, 0).applyQuaternion(self.ship.quaternion); return; }
+}
+
 const WEAPONS: PlayerWeapon[] = ['pulse', 'missile', 'laser'];
 const PULSE_SPEED = 520;
 // 修复僚机护盾增强态的染色（偏蓝紫，区别于 HUD 能量条的亮紫粉与默认护盾蓝）。
@@ -405,13 +412,12 @@ export class Player {
       this.iframes = Math.max(this.iframes, 0.45);
       this.dashKick = 1;
       _v3.copy(this.forward);
-      if (input.down('KeyS')) _v3.negate();
-      else if (input.down('KeyA')) _v3.set(-1, 0, 0).applyQuaternion(this.ship.quaternion);
-      else if (input.down('KeyD')) _v3.set(1, 0, 0).applyQuaternion(this.ship.quaternion);
+      applyDashDirection(this, _v3, input);
       this.vel.addScaledVector(_v3, 185);
       this.audio.dash();
       this.fx.ring(this.pos, 0x00f6ff, 2, 16, 0.35);
       hud.skillFlash('dash');
+      this.ctx.game.onPlayerSkill?.('dash');
     }
 
     /* nova */
@@ -422,6 +428,7 @@ export class Player {
       this.proj.novaBlast(this.pos);
       this.audio.nova();
       hud.skillFlash('nova');
+      this.ctx.game.onPlayerSkill?.('nova');
     }
 
     /* flares (missile countermeasure) */
@@ -431,6 +438,7 @@ export class Player {
       this.proj.launchFlares(this);
       this.audio.flare();
       hud.skillFlash('flare');
+      this.ctx.game.onPlayerSkill?.('flare');
     }
 
     /* coordinated strike (协同合击)：能量满即可发动。无僚机为弱化版，
@@ -444,6 +452,7 @@ export class Player {
       if (full) c.assaultStrike(this.pos);
       this.audio.nova();
       hud.skillFlash('strike');
+      this.ctx.game.onPlayerSkill?.('strike');
       if (!full) hud.toast('合击未满功率 · 携强袭僚机贴近可解锁全功率', 0xffb020);
     }
   }
