@@ -50,6 +50,10 @@ test('@smoke touch AI selector cycles, expands, and preserves quick missiles', a
     () => globalThis.__NEON_VOID_TEST__?.snapshot().companionMode === 'repair',
   );
   await expect(ai).toHaveAttribute('data-mode', 'repair');
+  // 修复僚机在场：护盾条染紫并点亮角标。
+  await expect(page.locator('#shield-boost-badge')).toBeVisible();
+  expect((await page.evaluate(() => globalThis.__NEON_VOID_TEST__.snapshot())).shieldBoosted)
+    .toBe(true);
 
   const aiBox = await ai.boundingBox();
   await page.mouse.move(aiBox.x + aiBox.width / 2, aiBox.y + aiBox.height / 2);
@@ -64,6 +68,10 @@ test('@smoke touch AI selector cycles, expands, and preserves quick missiles', a
     () => globalThis.__NEON_VOID_TEST__?.snapshot().companionMode === 'salvage',
   );
   await expect(page.locator('#touch-ai-menu')).toBeHidden();
+  // 切离修复模式：护盾角标熄灭。
+  await expect(page.locator('#shield-boost-badge')).toBeHidden();
+  expect((await page.evaluate(() => globalThis.__NEON_VOID_TEST__.snapshot())).shieldBoosted)
+    .toBe(false);
 
   const missile = page.locator('#wpn-missile');
   const missileBox = await missile.boundingBox();

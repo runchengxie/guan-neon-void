@@ -292,6 +292,20 @@ describe('Player shield bubble', () => {
   });
 });
 
+describe('Player shield boost (修复僚机护盾加强)', () => {
+  it('raises maxShield, marks the boosted flag and reverts on zero', () => {
+    const p = new Player(makeCtx()) as any;
+    p.configure('interceptor', 0xffa030);
+    const base = p.maxShield;
+    p.setShieldBoost(35);
+    expect(p.maxShield).toBe(base + 35);
+    expect(p.shieldBoosted).toBe(true);
+    p.setShieldBoost(0);
+    expect(p.maxShield).toBe(base);
+    expect(p.shieldBoosted).toBe(false);
+  });
+});
+
 describe('Player power aura', () => {
   it('leaves the hull edges at base brightness with no upgrades', () => {
     const p = new Player(makeCtx()) as any;
