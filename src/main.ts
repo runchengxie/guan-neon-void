@@ -821,6 +821,7 @@ if (runtime.e2e) {
         return { x: p.x * 0.5 + 0.5, y: -p.y * 0.5 + 0.5, visible: p.z < 1 };
       })(),
       lockCalls,
+      renderPixelRatio: renderer.getPixelRatio(),
     }),
   };
 }
