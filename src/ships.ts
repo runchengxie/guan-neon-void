@@ -290,6 +290,19 @@ export const PLAYER_VARIANTS: PlayerVariant[] = [
 
 const playerCache: Record<string, PlayerShipAssets> = {};
 
+// Airframes store baked panel colors in the cached geometry. The active
+// material reads them in the menu and the hangar only.
+
+export function setShipPreview(model: ShipModel, enabled: boolean) {
+  const hull: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial> = model.userData.hull;
+  const material = hull.material;
+  if (material.vertexColors === enabled) return;
+  material.color.setHex(model.userData.skinHex).multiplyScalar(enabled ? 0.29 : 0.05);
+  if (enabled) material.color.addScalar(0.14);
+  material.vertexColors = enabled;
+  material.needsUpdate = true;
+}
+
 export function createPlayerShip(variantId: string, skinHex: number): ShipModel {
   const variant = PLAYER_VARIANTS.find((v) => v.id === variantId) || PLAYER_VARIANTS[0];
   if (!playerCache[variant.id]) playerCache[variant.id] = variant.build();
@@ -306,7 +319,8 @@ export function createPlayerShip(variantId: string, skinHex: number): ShipModel 
   });
 
   const group = new THREE.Group();
-  group.add(new THREE.Mesh(a.fill, fillMat), new THREE.LineSegments(a.edge, lineMat));
+  const hull = new THREE.Mesh(a.fill, fillMat);
+  group.add(hull, new THREE.LineSegments(a.edge, lineMat));
   const upgradeVisuals = addPlayerUpgradeModules(group, fillMat, lineMat);
   const engines = [];
   for (const p of a.engines) {
@@ -317,7 +331,7 @@ export function createPlayerShip(variantId: string, skinHex: number): ShipModel 
     engines.push(s);
   }
   group.userData = {
-    type: 'player', radius: a.radius, engines, lineMat,
+    type: 'player', radius: a.radius, engines, lineMat, hull, skinHex,
     mounts: a.mounts.map((m) => m.clone()),
     upgradeModules: upgradeVisuals.modules,
     upgradeThresholds: [1, 3, 6, 10],

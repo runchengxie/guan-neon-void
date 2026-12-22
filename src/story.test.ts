@@ -250,6 +250,29 @@ describe('interactive prologue covers every skill', () => {
     expect(comm.mock.calls.at(-1)[1]).toContain('训练完成');
     expect(done).toHaveBeenCalledTimes(1);
     expect(story.prologueActive).toBe(false);
+    story.playPrologue(true, done);
+    expect(done).toHaveBeenCalledTimes(2);
+    expect(story.prologueActive).toBe(false);
+  });
+
+  it('remembers a skipped lesson without storage and still permits an explicit replay', () => {
+    const { ctx, game } = createStoryFixture();
+    game.storage = {
+      getItem() { throw new Error('blocked'); },
+      setItem() { throw new Error('blocked'); },
+    };
+    const story = setupStory(ctx, game, { enabled: true });
+    const start = vi.fn();
+    story.playPrologue(true, start);
+    expect(story.prologueActive).toBe(true);
+    story.skipPrologue();
+    story.playPrologue(true, start);
+    expect(start).toHaveBeenCalledTimes(2);
+    story.playPrologue(true, start, { force: true });
+    expect(story.prologueActive).toBe(true);
+    story.cancelPrologue();
+    expect(story.prologueActive).toBe(false);
+    expect(start).toHaveBeenCalledTimes(2);
   });
 
   it('restores the regular companion event dispatch after the tutorial', () => {

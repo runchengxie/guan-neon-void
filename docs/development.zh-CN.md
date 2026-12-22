@@ -2,7 +2,9 @@
 
 [English](development.md) · [本地启动](../README.zh-CN.md)
 
-游戏在浏览器里运行。Vite 编译 TypeScript，Three.js 渲染战场。飞船由 `src/ships.ts` 中的代码生成，WebP 头像放在 `public/avatars/`。私有子模块 `public/story` 只存放归档美术，正常构建不用初始化。
+游戏在浏览器里运行。Vite 编译 TypeScript，Three.js 渲染战场。`src/airframes.ts` 生成玩家的三款战机机身，`src/ships.ts` 设置武器挂点和引擎特效。开发和游玩都不需要安装 Blender。
+
+WebP 头像放在 `public/avatars/`。私有子模块 `public/story` 只存放归档美术，正常构建不用初始化。
 
 ## 验证改动
 
