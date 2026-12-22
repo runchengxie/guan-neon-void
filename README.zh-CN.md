@@ -25,4 +25,4 @@ npm run dev
 
 打开终端里 Vite 显示的本地网址就能玩。仓库里已包含游戏所需的美术资源。
 
-[开发指南](docs/development.zh-CN.md) · [导出到 Blender](docs/development.zh-CN.md#导出到-blender) · [项目文档](docs/README.md) · [版权声明](LICENSE)（保留所有权利）
+[开发指南](docs/development.zh-CN.md) · [待办清单](docs/roadmap.zh-CN.md) · [导出到 Blender](docs/development.zh-CN.md#导出到-blender) · [项目文档](docs/README.md) · [版权声明](LICENSE)（保留所有权利）

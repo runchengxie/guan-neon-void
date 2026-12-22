@@ -9,8 +9,8 @@
 - [level-design.md](level-design.md) 关卡节奏、章节地图与视觉空域复用的设计思路
 - [uiux.md](uiux.md) 界面基调、首屏视口约束与移动端横竖屏优化思路
 - [tech-stack.md](tech-stack.md) 技术栈与各自职责
-- [roadmap.md](roadmap.md) 已知技术债务与未来优化方向
-- [maintenance.md](maintenance.md) 维护审计、规范评估、已确认问题和演进顺序
+- [游戏待办清单](roadmap.zh-CN.md)（[English](roadmap.md)）区分主线已有功能、本地草稿和备选方案
+- [维护记录](maintenance.md) 说明质量检查、性能观测和许愿池部署
 - [testing.md](testing.md) 说明测试命令、现有覆盖、自动测试钩子和手工回归清单
 
 ## 开发复盘
