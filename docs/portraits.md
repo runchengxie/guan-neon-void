@@ -10,16 +10,16 @@ The menu illustration shows the navigator and Xingyu in Assault mode on a break.
 
 | Contact | Visual cues |
 | --- | --- |
-| Xingyu · Assault | Long pink hair, blue eyes, crossed gold pins and a pink dress embroidered with daisies |
+| Xingyu · Assault | Long pink hair, blue eyes, crossed gold pins and an ivory dress with gold buttons and layered sleeves |
 | Xingyu · Repair | Long silver hair, lilac eyes, round glasses and a lavender qipao with floral embroidery |
-| Xingyu · Salvage | A short blue bob, amber eyes and a blue cardigan draped off one shoulder over a floral sundress |
-| Xing · Navigator | An indigo bob, a blue star clip and a casual blue shirt |
+| Xingyu · Salvage | A short blue bob, amber eyes and a loose blue jacket over one shoulder and a light dress |
+| Xing · Navigator | An indigo bob, a blue star clip and a lavender overshirt |
 
 ## Asset workflow
 
-The character brief for the built-in image generator was to illustrate one adult character in an everyday room. Use a square two-by-two sheet with equal, borderless cells. Keep the face, outfit and setting consistent. Show a listening expression and a smile across the top, then a serious look and an urgent call across the bottom. The three XINGYU presets wear a small gold star at the collar. Keep the navigator distinct.
+Illustrate one crew member at a sunlit window or one rival captain on the bridge. The six animal captains wear embroidered uniforms. Their portraits follow the story, independently of the ship designs. Use a square two-by-two sheet with equal, borderless cells. Keep the face, outfit and setting consistent. Show a listening expression and a smile across the top, then a serious look and an urgent call across the bottom. The three XINGYU presets wear a small gold star at the collar. Keep the navigator distinct.
 
-Use fine colored lines and translucent washes. Let warm sunlight catch loose hair and the shoulders, keeping the eyes and mouth clear in a small radio portrait. Assault winks when she smiles. Repair tilts her head and laughs with her eyes closed. Salvage looks to the side with a slight smile.
+Use fine colored lines and translucent washes. Let warm sunlight catch loose hair and the shoulders, keeping the eyes and mouth clear in a small radio portrait. Assault winks when she smiles. Repair tilts her head and laughs with her eyes closed. Salvage gives a soft smile.
 
 Use the corresponding portrait as the identity reference. Check the result at the size of the radio card before exporting each cell as a 512 × 512 WebP. The menu uses a separate 736 × 414 illustration of Xingyu holding a cherry over the captain's cup while Xing laughs. Keep faces and the cherry near the middle vertically so the image still works on short screens.
 
