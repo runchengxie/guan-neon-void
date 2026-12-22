@@ -66,12 +66,10 @@ export class DesktopCompanionSelector {
         // classes actually exist and the focus is inside a text field.
         const typing = typeof HTMLInputElement !== 'undefined'
           && (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement);
-        if (typing) return;
+        if (typing || event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
         if (event.code === 'KeyF' && !event.repeat && !this.keyFDown) {
-          if (!this.hasCompanionSession()) return;
-          this.keyFDown = true;
-          this.holdT = 0;
-          event.preventDefault();
+          this.startPress(event);
+          return;
         }
         if (!this.menuOpen) return;
         if (event.code === 'Escape') {
@@ -103,19 +101,26 @@ export class DesktopCompanionSelector {
         this.holdT = 0;
         // A hold that opened the picker keeps it open until an explicit choice;
         // only a quick tap counts as "cycle to the next incarnation".
-        if (this.menuOpen) return;
+        if (this.menuOpen || !this.hasCompanionSession()) return;
         this.choose(nextCompanionMode(this.currentMode()));
       },
-      blur: () => {
-        this.keyFDown = false;
-        this.holdT = 0;
-        this.closeMenu();
-      },
+      blur: () => this.closeMenu(),
     };
 
     window.addEventListener('keydown', this.handlers.keydown);
     window.addEventListener('keyup', this.handlers.keyup);
     window.addEventListener('blur', this.handlers.blur);
+  }
+
+  private startPress(event: KeyboardEvent) {
+    if (this.ctx.game.state !== 'playing') return;
+    if (!this.hasCompanionSession()) {
+      this.ctx.hud.toast('挑战模式单飞，剧情模式可切换僚机');
+      return;
+    }
+    this.keyFDown = true;
+    this.holdT = 0;
+    event.preventDefault();
   }
 
   // The picker consumes keys that are also live game controls (weapon digits,
@@ -226,6 +231,9 @@ export class DesktopCompanionSelector {
   }
 
   private closeMenu(): void {
+    // A digit or tap can confirm while F is still held.
+    this.keyFDown = false;
+    this.holdT = 0;
     this.menuOpen = false;
     this.menu?.classList.add('hidden');
     for (const mode of COMPANION_MODE_ORDER) {
@@ -259,9 +267,7 @@ export class DesktopCompanionSelector {
     this.chip?.classList.toggle('hidden', !available);
     this.skillHint?.classList.toggle('hidden', !available);
     if (!available) {
-      this.keyFDown = false;
-      this.holdT = 0;
-      if (this.menuOpen) this.closeMenu();
+      if (this.keyFDown || this.menuOpen) this.closeMenu();
       return;
     }
     if (this.keyFDown && !this.menuOpen) {
@@ -272,8 +278,6 @@ export class DesktopCompanionSelector {
   }
 
   reset(): void {
-    this.keyFDown = false;
-    this.holdT = 0;
     this.closeMenu();
   }
 

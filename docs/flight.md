@@ -4,7 +4,9 @@
 
 ## Before takeoff
 
-Choose 进入机库 to pick a ship, paint and upgrades. Save a preset to use it again later. Adjusting the sliders after loading a preset changes the current setup and leaves the saved copy intact.
+Open 进入机库 to try all three ships at zero points for now. Start with 疾风 (Interceptor) for balance, 重锤 (Striker) for stronger shields or 幻影 (Phantom) for speed. The browser remembers your choice if local storage is available. A `ship` parameter in the URL takes precedence on reload. Reward paints still require lifetime points in the hangar.
+
+Save your ship, paint and upgrades as a preset. Adjusting the sliders after loading a preset changes the current setup and leaves the saved copy intact.
 
 In the [Crew Room](portraits.md) (值班室), switch contacts to hear different answers to the same question. It won't change your wingmate. Use Tab and Space to chat or press Esc to return to the ship.
 
@@ -13,11 +15,11 @@ In the [Crew Room](portraits.md) (值班室), switch contacts to hear different 
 | Action | Keyboard and mouse |
 | --- | --- |
 | Aim and fire | Move the mouse and hold left click. Right click launches a missile. |
-| Speed and roll | W/S change speed. A/D roll. Shift boosts while energy lasts. |
+| Speed and roll | W/S change speed. Hold A to roll left or D to roll right. Shift boosts while energy lasts. |
 | Dodge | Press Space. Hold A, D or S to change direction. |
 | Defend | C releases flares against missiles. R triggers a nova that clears nearby enemy bullets. |
 | Switch weapons | E, the wheel or 1–3 select pulse fire, missiles or laser. |
-| Change wingmate in Story | Tap F to cycle or hold F and choose with 1–3. |
+| Change wingmate in Story | Tap F to cycle. Hold F until the picker opens, then press 1, 2 or 3. This works with a physical keyboard in touch mode too. Solo has no wingmate. |
 | Tutorial and joint strike | P skips the tutorial. Press Q when the strike meter is full. |
 | Sound and pause | M toggles sound. Esc pauses and releases the pointer. Switching windows also pauses desktop flight. Click 继续作战 to resume. |
 
