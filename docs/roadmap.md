@@ -1,33 +1,38 @@
-# 未来优化方向
+# Game backlog
 
-本文档汇总已知的技术债务与潜在的演进方向。近期的拆分任务以 `docs/maintenance.md` 的剩余任务为准，这里做整体梳理。
+[简体中文](roadmap.zh-CN.md) · [Play](https://runchengxie.github.io/guan-neon-void/) · [Developer guide](development.md)
 
-## 已知技术债务（近期）
+Reviewed against [2244587](https://github.com/runchengxie/guan-neon-void/commit/2244587b7ca146b714e2a9940032a968aa2b0691) on 2026-12-22. Feature work is paused. The checkboxes below track what is available on main. The local `feat/orbit-flight` draft is unmerged and has not passed an integrated playtest.
 
-- `EnemyManager` 仍较大：波次、首领参数和掉落规则已提取为纯函数，但普通敌机与首领的 Three.js 运行时行为仍集中。下一步把普通敌机行为和首领攻击执行器移到独立模块，协调器保留对象池与公共查询
-- `Projectiles` 仍管理多种运行时对象：碰撞和转向数学已提取，子弹、导弹、热诱弹、激光和新星共享一个运行时类。继续拆分前要先确认对象池与数据布局不会因模块边界增加每帧分配
-- `ctx` 仍允许宽访问：共享上下文适合当前规模，但模块可以读取超出自身需要的系统。新代码应优先传入具体函数或数据，避免继续扩大 `ctx`
-- `HUD`、`Player` 的纯规则提取：瞄准、伤害、能量等规则与较窄的数据快照接口仍待提取
+## Next playtest
 
-## 性能观测与空间索引
+- [ ] **Try the thrusters first.** In each fighter, brake from cruise, reverse, roll both ways and boost. Check that exhaust points against the intended thrust and that the controls still feel the same. The draft includes maneuvering jets, recoil, muzzle flashes and a misfiring engine below 30% hull. Check the particle budget during missile volleys.
 
-`metrics.ts` 记录帧时间、对象池缺口、实体峰值与编队分离检查量。当前普通敌机活跃上限为 16，分离计算是 `O(n²)`，仍在可控范围。只有当性能记录显示该段成为瓶颈时，才考虑均匀网格或其他空间索引。不要提前引入复杂度。
+## Other paused work
 
-## 潜在优化方向
+- [ ] **Chapter retries and boss practice.** Keep the existing wave-one retry. Test restarting the current chapter, unlocking practice on encounter and winning or losing without changing scores, unlocks or story progress. Verify the defeat tip and best streak on short screens.
+- [ ] **Combat routes.** The draft places a different pickup in each sector during combat. Check that the approach clears asteroids and that Solo and training are unchanged. Compare a safe route with a risky detour before building more hazards.
+- [ ] **Wingmate memory.** Test all three presets on a return to the last failed wave, a four-kill streak and a low-hull kill. Check that chatter leaves mission prompts visible and that play continues if storage fails. The draft adds gentle portrait motion. Blinking and lip sync remain ideas.
+- [ ] **Camera and sky.** Try the draft cockpit view with V. Check aim, visibility and camera reset on retry. Compare the revised planet twilight and black hole lens on a real GPU, including a ship passing in front of the lens.
 
-- 稳定 CI 环境积累帧时间与对象池基线，让稳定性测试从记录基线走向有阈值的性能门禁
-- 增加内存采样与长时间首领循环测试，覆盖更长的单局时长
-- 为部署增加预览环境、回滚说明与受保护分支规则
-- 评估 `checkJs` 的渐进式引入范围，给尚未迁移的 `.js`/`.mjs` 工具脚本补上类型检查
-- 活跃头像已放入主仓库 `public/avatars/`，submodule `public/story` 只保留历史归档。后续可评估归档是否迁移到 Git LFS 或对象存储，但目前体量尚无必要
-- 剧情对白与立绘可进一步参数化，减少新增首领或章节时对多套人格文案的重复维护
+## Ideas to revisit after playtesting
 
-## 演进原则
+- [ ] Try one environmental hazard before designing six. Candidates include station cover, drifting debris, electric tendrils, a gravity current, reflective shields and solar flares.
+- [ ] Try a closer carrier pass with escorts. Check that the fleet stays outside the arena and leaves targets readable. Consider a station or distant fleet battle only if the scene still feels empty.
+- [ ] Consider hull wear, shield fractures and detachable panels. Full destruction physics and a detailed cockpit interior can wait. For the recap, consider missile interceptions and the lowest hull at a kill.
 
-- 玩法数值调整与结构重构分开提交
-- 先提取纯函数和测试，再移动运行时对象
-- 保留对象池、连续数据和共享资源
-- 用 Playwright 验证浏览器行为
-- 根据 `metrics.ts` 与浏览器性能分析决定是否增加空间索引
+## Maintenance
 
-重构保持小步提交。把敌机 AI、渲染循环、玩法数值和文件结构一起改动，会让问题定位失去方向。
+- [ ] Document a reproducible remote Linux test run with an isolated snapshot and cleanup. Retain hardware checks for GPU effects. Extend the 30-second soak across repeated bosses, sample memory and collect comparable frame-time and pool baselines before setting CI thresholds.
+- [ ] Split regular enemy behavior from boss attacks when changing them. Keep pools and queries in `EnemyManager`. Profile allocations before splitting `Projectiles`. Consider a spatial index only if separation becomes a measured bottleneck.
+- [ ] Extract player aim, damage and energy rules with boundary tests. Pass smaller snapshots to the HUD and reduce access to shared `ctx`. Evaluate incremental `checkJs` for scripts.
+- [ ] Review preview deployments, rollback instructions and branch protection. Keep the two sites' different service capabilities documented.
+- [ ] Revisit dialogue templates when adding chapters or bosses. Keep compressed portraits in the game and source art in private storage. Reconsider LFS or object storage only if archive growth warrants it.
+
+## Already on main
+
+- [x] Three fighters are available at zero score. Reward paints still require points. [Flight guide](flight.md)
+- [x] Six selectable chapters have distinct scenery and optional intermission rings. They share the same combat boundary. [Level design](level-design.md)
+- [x] Three wingmate presets share a memory in the Crew Room. The 13 characters have 52 expressions. [Portraits](portraits.md)
+- [x] The carrier, planetary lighting and hardware Ultra lens already exist. Adaptive resolution and pixel limits are in place. [Performance results](swarm-experiment.md)
+- [x] Both Pages builds, offline checks, Blender export and the 30-second soak are available. [Development](development.md) · [Testing](testing.md)
