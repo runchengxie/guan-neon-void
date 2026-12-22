@@ -11,8 +11,11 @@ import {
   getEnding,
   getEpilogue,
   getPrologue,
+  NOVA_WELCOME_BACK,
   PROLOGUE,
+  RETURN_COMMS,
 } from './story-data.js';
+import { hasVisitedLilyBay, rememberLilyBay } from './story-progress.js';
 import type { EnemyEntity, PlayerWeapon, PortraitMap } from './types/entities.js';
 import type { RuntimeContext } from './types/runtime.js';
 
@@ -381,12 +384,13 @@ function createStoryScenes(
   tutorial: ReturnType<typeof createPrologueTutorial>,
   enabled: () => boolean,
   prologueSeen: () => boolean,
+  returning: () => boolean,
   setBossKind: (kind: number) => void,
   resetCompanionTimer: () => void,
 ): {
   playPrologue: (fromStart?: boolean, done?: () => void, opts?: { toMenu?: boolean; force?: boolean }) => void;
   playChapterIntro: (startWave: number, done?: () => void) => void;
-  playEnding: () => void;
+  playEnding: (onClear?: () => void) => void;
   playBossIntro: (kind: number) => void;
   playEpilogue: () => void;
 } {
@@ -420,7 +424,7 @@ function createStoryScenes(
   }
 
   // 通关结局：剧情模式击败终章 Boss 后触发。覆盖层播完直接走结算。
-  function playEnding(): void {
+  function playEnding(onClear?: () => void): void {
     if (!enabled()) return;
     const ending = getEnding(ctx.settings?.companionMode);
     const portrait = ending.portrait;
@@ -433,7 +437,14 @@ function createStoryScenes(
         mood: (b.mood || 'neutral') as keyof PortraitMap,
       })),
     ];
-    dialogue.open(beats, { onDone: () => game.finishVictory(), screen: 'victory', state: 'victory' });
+    dialogue.open(beats, {
+      onDone: () => {
+        onClear?.();
+        game.finishVictory();
+      },
+      screen: 'victory',
+      state: 'victory',
+    });
   }
 
   // Boss 登场台词：战斗暂停，弹出该 Boss 的舰灵自白，几秒后或点击即继续。
@@ -441,9 +452,11 @@ function createStoryScenes(
     if (!enabled() || game.state !== 'playing') return;
     setBossKind(kind); // 记录当前 BOSS 种类，供周期嘲讽使用
     const boss = BOSS_KINDS[kind] || BOSS_KINDS[0];
+    const welcome = kind === 0 && ctx.enemies.wave === 5 && returning();
+    const mood = welcome ? 'smile' : boss.mood || 'serious';
     resetCompanionTimer(); // 别在 BOSS 登场瞬间插僚机台词
     dialogue.open(
-      [{ name: boss.persona, text: boss.intro, portrait: boss.portrait, mood: (boss.mood || 'serious') as keyof PortraitMap }],
+      [{ name: boss.persona, text: welcome ? NOVA_WELCOME_BACK : boss.intro, portrait: boss.portrait, mood: mood as keyof PortraitMap }],
       { screen: 'none', state: 'playing', autoAdvance: 3.5 },
     );
   }
@@ -573,8 +586,8 @@ function bossTaunt(ctx: RuntimeContext, kind: number): void {
   emitComms(ctx, boss.persona, line, { colorHex: 0xff2040, portrait: boss.portrait });
 }
 
-function chapterComm(ctx: RuntimeContext, wave: number): void {
-  const beat = CHAPTER_COMMS[wave];
+function chapterComm(ctx: RuntimeContext, wave: number, returning: boolean): void {
+  const beat = (returning && RETURN_COMMS[wave]) || CHAPTER_COMMS[wave];
   if (!beat) return;
   if (beat.speaker === 'companion') {
     const mode = ctx.settings?.companionMode || 'assault';
@@ -631,6 +644,7 @@ export function setupStory(
   };
 
   let enabled = initial;
+  let returning = hasVisitedLilyBay(game.storage);
   let prologueSeen = false;
   let finalChapter = false; // 剧情模式开局时为 true，击败终章 Boss 触发 ending
   const prologue = getPrologue(); // 领航员名/立绘，互动序章的 comm 署名用
@@ -656,7 +670,7 @@ export function setupStory(
   // 剧情片段：序章教学、跳章摘要、通关结局、Boss 登场、终章收尾。
   const scenes = createStoryScenes(
     ctx, game, dialogue, tutorial,
-    () => enabled, () => prologueSeen,
+    () => enabled, () => prologueSeen || returning, () => returning,
     (kind) => { bossKind = kind; },
     () => { companionTimer = 14; },
   );
@@ -679,7 +693,7 @@ export function setupStory(
     if (wave !== lastChapterWave) {
       lastChapterWave = wave;
       if (!ctx.enemies.list.some((e) => e.active && e.isBoss)) {
-        chapterComm(ctx, wave);
+        chapterComm(ctx, wave, returning);
         companionTimer = 12;
       }
     }
@@ -721,7 +735,11 @@ export function setupStory(
   game.onBossDefeated = (kind) => {
     if (kind !== BOSS_KINDS.length - 1) return;
     if (finalChapter && enabled && game.state === 'playing') {
-      scenes.playEnding();
+      scenes.playEnding(() => {
+        if (game.autoTest || ctx.runtime?.e2e || returning) return;
+        returning = true;
+        rememberLilyBay(game.storage);
+      });
     } else if (!enabled && game.state === 'playing') {
       game.win();
     }
@@ -744,7 +762,7 @@ export function setupStory(
     playPrologue: scenes.playPrologue,
     skipPrologue: tutorial.skip,
     playChapterIntro: scenes.playChapterIntro,
-    playEnding: scenes.playEnding,
+    playEnding: () => scenes.playEnding(),
     setFinalChapter(v: boolean) {
       finalChapter = !!v;
     },

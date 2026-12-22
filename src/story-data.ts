@@ -713,6 +713,30 @@ export function getEnding(mode: CompanionMode = 'assault'): PrologueData {
 
 export const ENDING = getEnding();
 
+export const NOVA_WELCOME_BACK = '呱，又是你俩！上回争那张靠窗的床，这次我把另一边也开了扇窗。老规矩，先过我这关。';
+
+export const RETURN_COMMS: Partial<Record<number, ChapterComm>> = {
+  1: {
+    speaker: 'companion',
+    mood: 'smile',
+    text: '舰长，看见第一盏灯了！这回咱俩比一场，谁先到睡莲湾谁睡靠窗那张！',
+    byMode: {
+      repair: '第一盏灯到了。您上回说要睡靠窗那张，结果趴在维修台上睡了一宿。',
+      salvage: '第一盏灯。老航线。靠窗的床，我的。',
+    },
+  },
+  2: { speaker: 'navigator', mood: 'smile', text: '诺娃刚发来一份施工图。奇怪，咱们住过的那间房，墙上多了个洞。' },
+  4: {
+    speaker: 'companion',
+    mood: 'neutral',
+    text: '诺娃在查通行证！舰长，先说好，上回退房时那面墙还是好的！',
+    byMode: {
+      repair: '诺娃要看通行证。您先别急着赔钱，我查过了，那个洞切得很齐。',
+      salvage: '通行证找到了。墙上没弹痕。',
+    },
+  },
+};
+
 // 波次通讯不会暂停战斗。短句会逐步交代六位首领、航标和母巢的关系。
 // 其中 18 / 23 / 27 三波补充了背景起因线：土星环背面超光速试飞折出迷你黑洞，
 // 外星民宿的游客顺着裂缝漂了过来，母巢把它们与失联航标收在一起。三条线在长局里交织展开。

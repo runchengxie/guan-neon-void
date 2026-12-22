@@ -4,7 +4,7 @@
 
 Fly a fighter through six chapters of space combat. Pick an upgrade between waves and face a boss every five waves. The game is in Chinese.
 
-- **剧情模式 (Story)** starts with a skippable flight lesson. Your wingmate can attack, repair your ship or collect supplies.
+- **剧情模式 (Story)** starts with a skippable flight lesson. Your wingmate can attack, repair your ship or collect supplies. Finish Story and try chapter one again for a different greeting.
 - **挑战模式 (Solo)** gives you a daily kill streak target. Make the next kill within four seconds to keep the streak going.
 
 Use the mouse to steer, left click to fire and Space to dodge. On a phone, steer with the stick and line up a target to fire automatically. [Controls and graphics settings](docs/flight.md)
