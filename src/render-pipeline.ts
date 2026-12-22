@@ -11,6 +11,8 @@ import { attachViewportResize, viewSize } from './viewport.js';
 
 const MAX_POST_PIXELS = 2560 * 1600;
 const MIN_POST_PIXELS = 1600 * 900;
+const MAX_SOFTWARE_INK_PIXELS = 1280 * 720;
+const MIN_SOFTWARE_INK_PIXELS = 960 * 540;
 
 const DisplayShader = {
   uniforms: {
@@ -166,11 +168,15 @@ function createComposer(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camer
 
 // The budget is measured in physical pixels. Compute each step from the
 // capped starting resolution so even a very large viewport responds at once.
-function renderScale(settings: Settings, area: number, scale: number) {
-  const cap = qualityProfile(settings.quality).pixelRatioCap;
+function renderScale(settings: Settings, area: number, scale: number, software: boolean) {
+  // Software ink shades every scene pixel on the CPU, even before combat starts.
+  const softwareInk = software && settings.theme === 'light';
+  const cap = softwareInk ? 1 : qualityProfile(settings.quality).pixelRatioCap;
+  const maxPixels = softwareInk ? MAX_SOFTWARE_INK_PIXELS : MAX_POST_PIXELS;
+  const minPixels = softwareInk ? MIN_SOFTWARE_INK_PIXELS : MIN_POST_PIXELS;
   const bounded = settings.quality === 'ultra' || settings.theme === 'light';
-  const maxRatio = bounded ? Math.min(cap, Math.sqrt(MAX_POST_PIXELS / area)) : cap;
-  const floor = bounded ? Math.min(1, Math.sqrt(MIN_POST_PIXELS / area)) : 1;
+  const maxRatio = bounded ? Math.min(cap, Math.sqrt(maxPixels / area)) : cap;
+  const floor = bounded ? Math.min(1, Math.sqrt(minPixels / area)) : 1;
   const ratio = Math.max(floor, maxRatio * scale);
   return { ratio, atFloor: ratio <= floor, scale: ratio / maxRatio };
 }
@@ -192,7 +198,7 @@ export function createRenderPipeline({ renderer, scene, camera, settings }: Rend
   function applyPixelRatio() {
     const { w, h } = viewSize();
     if (w <= 0 || h <= 0) return;
-    const budget = renderScale(settings, w * h, adaptiveScale);
+    const budget = renderScale(settings, w * h, adaptiveScale, software);
     const ratio = budget.ratio;
     atFloor = budget.atFloor;
     adaptiveScale = budget.scale;
