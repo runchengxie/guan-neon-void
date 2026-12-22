@@ -149,6 +149,7 @@ function createStoryDialogue(
   function onStoryKey(e: KeyboardEvent): void {
     if (game.state !== 'story') return;
     if (e.code === 'Enter' || e.code === 'Space') {
+      if (e.target instanceof HTMLButtonElement) return;
       e.preventDefault();
       advance();
     } else if (e.code === 'Escape') {

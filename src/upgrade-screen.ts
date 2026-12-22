@@ -105,7 +105,7 @@ export function createUpgradePresenter(ctx: RuntimeContext, game: RuntimeContext
       if (e.code === 'Digit1' && cards[0]) select(picks[0], cards[0]);
       else if (e.code === 'Digit2' && cards[1]) select(picks[1], cards[1]);
       else if (e.code === 'Digit3' && cards[2]) select(picks[2], cards[2]);
-      else if (e.code === 'Enter' && selected) applySelected();
+      else if (e.code === 'Enter' && selected && !(e.target instanceof HTMLButtonElement)) applySelected();
       else if (e.code === 'Escape') finish();
     };
     window.addEventListener('keydown', onKey);

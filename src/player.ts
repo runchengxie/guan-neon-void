@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { AudioSys } from './audio.js';
 import type { Effects } from './effects.js';
+import type { Plume } from './hull-finish.js';
 import { t } from './i18n.js';
 import {
   clampPassive,
@@ -39,6 +40,31 @@ const WEAPONS: PlayerWeapon[] = ['pulse', 'missile', 'laser'];
 const PULSE_SPEED = 520;
 // 修复僚机护盾增强态的染色（偏蓝紫，区别于 HUD 能量条的亮紫粉与默认护盾蓝）。
 const SHIELD_BOOST_COLOR = 0x8b6fff;
+const SHIELD_COLOR = 0x40c8ff;
+
+// The far side is depth-tested against the hull. Fade both edges of the
+// grazing-angle band so the center stays clear, including in ink mode.
+function createShield() {
+  const material = new THREE.MeshBasicMaterial({
+    color: SHIELD_COLOR, transparent: true, opacity: 0, toneMapped: false,
+    blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.BackSide,
+  });
+  material.onBeforeCompile = shader => {
+    const varying = 'varying float vFacing;\n';
+    shader.vertexShader = varying + shader.vertexShader.replace('#include <project_vertex>', `
+#include <project_vertex>
+vFacing = dot(normalize(normalMatrix * normal), normalize(mvPosition.xyz));
+`);
+    shader.fragmentShader = varying + shader.fragmentShader.replace('#include <color_fragment>', `
+diffuseColor.a *= smoothstep(.0,.08,vFacing) * (1. - smoothstep(.08,.36,vFacing));
+`);
+  };
+  return new THREE.Mesh(new THREE.IcosahedronGeometry(1, 8), material);
+}
+
+function followOffset(portrait: boolean) {
+  return _v.set(0, portrait ? 3.4 : 2.6, portrait ? 15.5 : 10.2);
+}
 
 /* hull stat sheets - variants trade speed for durability/firepower */
 export const VARIANT_STATS: Record<string, VariantStats> = {
@@ -58,13 +84,12 @@ export class Player {
   // 机库装配的被动改装层（持久基础层），由 applyLoadoutPassive 写入，reset() 叠加在机型基准上。
   loadoutPassive: LoadoutPassive = { ...DEFAULT_PASSIVE };
   model: ShipModel | null = null;
-  shieldMesh: THREE.Mesh | null = null;
+  readonly shieldMesh = createShield();
   // 修复僚机生效时的临时护盾加强：记录加成前的基准上限，切离/坠落时还原。
   shieldBoostBase: number | null = null;
   shieldBoosted = false;
-  // 护盾气泡的基础配色，供修复模式整体染色后还原。
-  shieldFillBase: THREE.Color | null = null;
-  shieldGridBase: THREE.Color | null = null;
+  private previousShield = 0;
+  private lastRecharge = -10;
   // Aggregate "power aura": the hull's neon edge brightness ramps with total
   // upgrade tiers, so a fully-kitted ship reads as visibly more energised.
   // Captured base + last tier count avoid per-frame material rewrites.
@@ -81,7 +106,6 @@ export class Player {
   smy: number;
   rollVel: number;
   speed: number;
-  trailAcc: number;
 
   /* hull/regen/upgrade state (assigned in reset) */
   hp!: number;
@@ -132,7 +156,6 @@ export class Player {
 
   /* assigned in configure() */
   mounts!: THREE.Vector3[];
-  trailColor!: number;
 
   constructor(ctx: RuntimeContext) {
     this.ctx = ctx;
@@ -144,6 +167,7 @@ export class Player {
     this.skinHex = 0x00f6ff;
     this.model = null;
     this.configure(this.variantId, this.skinHex);
+    this.ship.add(this.shieldMesh);
     ctx.scene.add(this.ship);
 
     this.pos = this.ship.position;
@@ -158,7 +182,6 @@ export class Player {
     this.smy = 0;
     this.rollVel = 0;
     this.speed = 0;
-    this.trailAcc = 0;
 
     this.reset();
   }
@@ -174,34 +197,11 @@ export class Player {
     const model = createPlayerShip(this.variantId, skinHex);
     this.model = model;
     this.ship.add(model);
-    if (!this.shieldMesh) {
-      // 科幻力场护盾：六边形/多面体能量网格（线框）+ 极淡加法填充，
-      // 不再是普通半透明泡泡。线框用 IcosahedronGeometry 细分，棱角分明。
-      const group = new THREE.Group();
-      const fillMat = new THREE.MeshBasicMaterial({
-        color: 0x40c8ff, transparent: true, opacity: 0,
-        blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.BackSide,
-      });
-      const fill = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), fillMat);
-      const gridMat = new THREE.MeshBasicMaterial({
-        color: 0x6fe9ff, wireframe: true, transparent: true, opacity: 0,
-        blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false,
-      });
-      const grid = new THREE.Mesh(new THREE.IcosahedronGeometry(1.02, 1), gridMat);
-      group.add(fill, grid);
-      group.userData = { fillMat, gridMat };
-      this.shieldFillBase = fillMat.color.clone();
-      this.shieldGridBase = gridMat.color.clone();
-      this.shieldMesh = group as unknown as THREE.Mesh;
-      this.shieldMesh.visible = false;
-      this.ship.add(this.shieldMesh);
-    }
     this.mounts = model.userData.mounts;
     this.lineMatBase = (model.userData.lineMat?.color as THREE.Color | undefined)?.clone() ?? null;
-    const eng0 = (model.userData.engines as THREE.Sprite[] | undefined)?.[0];
-    this.engMatBase = eng0 ? (eng0.material as THREE.SpriteMaterial).color.clone() : null;
+    const eng0 = (model.userData.engines as Plume[] | undefined)?.[0];
+    this.engMatBase = eng0?.material.color.clone() ?? null;
     this.lastPowerTiers = -1;
-    this.trailColor = new THREE.Color(skinHex).multiplyScalar(0.85).getHex();
   }
 
   /* 注入机库装配的被动改装（局前准备间的持久基础层）。数值在 reset() 中叠加。 */
@@ -218,6 +218,9 @@ export class Player {
     this.hp = this.maxHp;
     this.maxShield = clamp(st.shield + p.shield, 0, st.shield + PASSIVE_SHIELD_MAX);
     this.shield = this.maxShield;
+    this.previousShield = this.shield;
+    this.lastRecharge = -10;
+    this.shieldMesh.visible = false;
     this.energy = st.energy; this.maxEnergy = st.energy;
     this.missileVolley = 1;
     this.missileScatter = 0;
@@ -259,6 +262,14 @@ export class Player {
     this.ship.quaternion.identity();
     this.ship.rotation.set(0, 0, 0);
     this.camQuat.identity();
+    // A retry or a skipped lesson may leave the old camera far outside port.
+    const cam = this.ctx.camera;
+    const portrait = cam.aspect < 1;
+    cam.position.copy(followOffset(portrait));
+    cam.quaternion.identity();
+    cam.fov = portrait ? 82 : 72;
+    cam.updateProjectionMatrix();
+    cam.updateMatrixWorld();
     this.ship.visible = true;
     this.smx = this.smy = this.rollVel = 0;
     this.model!.rotation.z = 0;
@@ -285,7 +296,7 @@ export class Player {
 
     this.updateFiring(dt);
     this.updateRegen(dt, time);
-    this.updateEngineFx(dt, time);
+    this.updateEngineFx(time);
     this.updateShieldFx(time);
     this.updatePowerAura();
 
@@ -293,23 +304,16 @@ export class Player {
     this.audio.alarmTick(dt, this.hp < 30);
   }
 
-  /* live shield bubble: a soft additive aura whose opacity + size track the
-   * current shield amount (thickness). Hidden when the shield is down. */
   private updateShieldFx(time: number): void {
-    const mesh = this.shieldMesh as unknown as THREE.Group | null;
-    if (!mesh) return;
-    const ud = mesh.userData as { fillMat: THREE.MeshBasicMaterial; gridMat: THREE.MeshBasicMaterial };
-    if (this.shield > 0 && this.maxShield > 0) {
-      const ratio = clamp(this.shield / this.maxShield, 0, 1);
-      mesh.visible = true;
-      const pulse = 1 + Math.sin(time * 3) * 0.03;
-      mesh.scale.setScalar((3.8 + ratio * 1.0) * pulse);
-      // 力场：网格线框随护盾量提亮（棱角能量网），内层填充极淡，保留"护盾"感而非实心壳。
-      ud.gridMat.opacity = 0.12 + ratio * 0.28;
-      ud.fillMat.opacity = 0.015 + ratio * 0.03;
-    } else {
-      mesh.visible = false;
-    }
+    const mesh = this.shieldMesh;
+    if (this.shield > this.previousShield) this.lastRecharge = time;
+    this.previousShield = this.shield;
+    mesh.visible = this.shield > 0 && this.maxShield > 0;
+    if (!mesh.visible) return;
+    const ratio = clamp(this.shield / this.maxShield, 0, 1);
+    const flash = Math.max(0, 0.8 - 2 * (time - this.lastHit), 0.42 - (time - this.lastRecharge));
+    mesh.scale.setScalar(4 + ratio * 0.45);
+    mesh.material.opacity = 0.04 + ratio * 0.07 + flash;
   }
 
   /* 修复僚机提供的临时护盾加强：提升 maxShield 上限（当前值跟随上涨），并把
@@ -322,13 +326,7 @@ export class Player {
     this.shieldBoosted = boost > 0;
     this.maxShield = target;
     this.shield = clamp(this.shield + delta, 0, this.maxShield);
-    if (this.shieldMesh && this.shieldFillBase && this.shieldGridBase) {
-      const ud = this.shieldMesh.userData as { fillMat: THREE.MeshBasicMaterial; gridMat: THREE.MeshBasicMaterial };
-      const fill = boost > 0 ? new THREE.Color(SHIELD_BOOST_COLOR) : this.shieldFillBase;
-      const grid = boost > 0 ? new THREE.Color(SHIELD_BOOST_COLOR).lerp(this.shieldGridBase, 0.4) : this.shieldGridBase;
-      ud.fillMat.color.copy(fill);
-      ud.gridMat.color.copy(grid);
-    }
+    this.shieldMesh.material.color.setHex(boost > 0 ? SHIELD_BOOST_COLOR : SHIELD_COLOR);
   }
 
   /* aggregate power aura: brighten the hull's neon edge material in step with
@@ -346,13 +344,8 @@ export class Player {
     // 线框霓虹随等级变亮（每级轻微可见）
     lineMat.color.copy(this.lineMatBase).multiplyScalar(factor);
     // 引擎光晕同步增强：每级让尾焰更浓更亮
-    const engines = this.model?.userData.engines as THREE.Sprite[] | undefined;
-    if (engines && this.engMatBase) {
-      for (const eng of engines) {
-        const m = eng.material as THREE.SpriteMaterial;
-        m.color.copy(this.engMatBase).multiplyScalar(factor);
-      }
-    }
+    const nozzle = (this.model?.userData.engines as Plume[] | undefined)?.[0];
+    if (nozzle && this.engMatBase) nozzle.material.color.copy(this.engMatBase).multiplyScalar(factor);
     const modules = this.model?.userData.upgradeModules as THREE.Group[] | undefined;
     const thresholds = this.model?.userData.upgradeThresholds as number[] | undefined;
     if (modules && thresholds) {
@@ -508,21 +501,11 @@ export class Player {
     this.strikeCharge = clamp(this.strikeCharge + n, 0, this.maxStrikeCharge);
   }
 
-  /* engine glow scale, exhaust trails and boost speed streaks */
-  updateEngineFx(dt: number, time: number): void {
-    const throttle01 = clamp((this.speed - 10) / 130, 0.25, 1.1);
-    for (const s of this.model!.userData.engines) {
-      s.scale.setScalar((1.1 + Math.sin(time * 31) * 0.12) * throttle01 * 1.35);
-    }
-    this.trailAcc -= dt;
-    if (this.trailAcc <= 0 && this.speed > 15) {
-      this.trailAcc = this.boosting ? 0.008 : 0.028;
-      for (const eng of this.model!.userData.engines) {
-        _v2.copy(eng.position).applyQuaternion(this.ship.quaternion).add(this.pos);
-        this.fx.trail(_v2, _v.copy(this.vel).multiplyScalar(-0.35),
-          this.boosting ? 0x9040ff : this.trailColor, this.boosting ? 2.6 : 1.7, this.boosting ? 0.5 : 0.35);
-      }
-    }
+  /* Vary the length only. The mouth of each engine stays seated in the nozzle. */
+  updateEngineFx(time: number): void {
+    const throttle = clamp(this.speed / 100, 0.2, 1.1);
+    const length = (this.boosting ? 3.4 : 0.4) + throttle * (2.45 + Math.sin(time * 31) * 0.13);
+    for (const s of this.model!.userData.engines as Plume[]) s.scale.z = length;
     if (this.boosting) {
       // speed streaks rushing past the camera
       const f2 = this.forward;
@@ -765,11 +748,9 @@ export class Player {
 
     // 竖屏（窄高比）下把相机拉远、视野放大，飞机显得小一些，看到更多战场。
     const portrait = cam.aspect < 1;
-    const followZ = portrait ? 15.5 : 10.2;
-    const followY = portrait ? 3.4 : 2.6;
 
     if (!this.dead) {
-      _v.set(0, followY, followZ).applyQuaternion(this.ship.quaternion);
+      followOffset(portrait).applyQuaternion(this.ship.quaternion);
       _v2.copy(this.pos).add(_v);
       cam.position.lerp(_v2, 1 - Math.exp(-20 * dt));
       this.camQuat.slerp(this.ship.quaternion, 1 - Math.exp(-18 * dt));

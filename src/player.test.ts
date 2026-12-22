@@ -104,6 +104,23 @@ describe('Player constructor & reset', () => {
     expect(p.shield).toBe(85);
     expect(p.dmgMul).toBeCloseTo(1.12);
   });
+
+  it.each([0.5, 1.8])('starts a fresh camera follow immediately at aspect %s', aspect => {
+    const ctx = makeCtx();
+    const p = new Player(ctx);
+    const cam = ctx.camera;
+    cam.position.set(850, -100, -470);
+    cam.rotation.set(0.5, 1, -0.2);
+    cam.aspect = aspect;
+    cam.fov = 96;
+    p.reset();
+    const first = cam.position.clone();
+    expect(first.toArray()).toEqual(aspect < 1 ? [0, 3.4, 15.5] : [0, 2.6, 10.2]);
+    expect(cam.quaternion.toArray()).toEqual([0, 0, 0, 1]);
+    expect(cam.fov).toBe(aspect < 1 ? 82 : 72);
+    p.updateCamera(1 / 60);
+    expect(cam.position).toEqual(first);
+  });
 });
 
 describe('roll feedback', () => {
@@ -321,14 +338,26 @@ describe('Player shield bubble', () => {
     expect(p.shieldMesh.visible).toBe(false);
   });
 
-  it('shows the aura and scales opacity with shield amount', () => {
+  it('keeps a quiet rim at full charge and fades hit and recharge pulses', () => {
     const p = new Player(makeCtx()) as any;
-    p.maxShield = 60; p.shield = 60;
-    p.updateShieldFx(1.23);
+    p.updateShieldFx(0);
     expect(p.shieldMesh.visible).toBe(true);
-    // 力场护盾：网格线框材质随护盾量提亮（满盾 ratio=1 -> 0.12 + 0.28）
-    expect((p.shieldMesh.userData.gridMat as any).opacity).toBeCloseTo(0.40, 5);
-    expect(p.shieldMesh.scale.x).toBeGreaterThan(0);
+    const rim = p.shieldMesh.material;
+    expect(rim.wireframe).toBe(false);
+    const full = rim.opacity;
+    expect(full).toBeLessThan(0.15);
+    p.takeDamage(30);
+    p.updateShieldFx(0.05);
+    expect(rim.opacity).toBeGreaterThan(full);
+    p.updateShieldFx(1);
+    expect(rim.opacity).toBeLessThan(full);
+    p.updateRegen(0.1, 4);
+    p.updateShieldFx(4);
+    expect(rim.opacity).toBeGreaterThan(full);
+    p.updateShieldFx(5);
+    expect(rim.opacity).toBeLessThan(full);
+    p.reset();
+    expect(p.shieldMesh.visible).toBe(false);
   });
 
   it('reuses a single shield mesh across variant rebuilds', () => {
@@ -344,10 +373,13 @@ describe('Player shield boost (修复僚机护盾加强)', () => {
     const p = new Player(makeCtx()) as any;
     p.configure('interceptor', 0xffa030);
     const base = p.maxShield;
+    const color = p.shieldMesh.material.color.getHex();
     p.setShieldBoost(35);
+    expect(p.shieldMesh.material.color.getHex()).not.toBe(color);
     expect(p.maxShield).toBe(base + 35);
     expect(p.shieldBoosted).toBe(true);
     p.setShieldBoost(0);
+    expect(p.shieldMesh.material.color.getHex()).toBe(color);
     expect(p.maxShield).toBe(base);
     expect(p.shieldBoosted).toBe(false);
   });

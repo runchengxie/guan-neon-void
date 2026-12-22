@@ -86,6 +86,10 @@ Windows 上的测试通过 `tests/e2e/fixtures.js` 和 `scripts/pointer-isolatio
 
 `tests/e2e/story-retry.spec.js` 用普通页面检查跳过教学、从暂停界面退出教学和键盘导航。战败用例在 `?e2e` 下调用 `forceGameOver()`，经过正常死亡倒计时和结算，再验证按 Enter 和点再次出击都保留原来的游戏模式。
 
+## 章节预览
+
+场景变更后按[开发指南](development.zh-CN.md#章节图片)重新渲染。检查选章时首帧的场景编号与目标波次一致，再用离线检查核对六张图片。
+
 ## 语言切换
 
 `tests/e2e/language.spec.js` 从空白浏览器和旧存档进入游戏，检查菜单切换、网址优先级、中文资源加载失败和禁止访问本地存储等情况。其他依赖中文文案的用例通过 `tests/e2e/fixtures.js` 选择中文。测试默认语言时使用 `test.use({ pilotLocale: null })`。

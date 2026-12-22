@@ -34,7 +34,7 @@ npm run check:all
 - `src/player.ts` 负责玩家状态、移动、武器和技能
 - `src/enemies.ts` 负责敌机对象池、运行时行为和协调
 - `src/projectiles.ts` 负责子弹、导弹、热诱弹、激光和运行时碰撞
-- `src/ships.ts` 负责程序化模型、材质和资源缓存
+- `src/airframes.ts` 构建可导出的战机几何，`src/ships.ts` 组装游戏模型，`src/hull-finish.ts` 管理机体着色
 - `src/environment.ts`、`src/effects.ts`、`src/audio.ts` 和 `src/hud.ts` 分别负责场景、特效、声音和界面
 - `src/story.ts` 与 `src/story-data.ts` 负责剧情覆盖层与台词数据，`src/hud.ts` 提供 `comm()` 非阻塞通讯。这些模块面向界面，不进入纯规则层
 - `src/input.ts`、`src/upgrades.ts` 和 `src/utils.ts` 应尽量保持小型、明确并便于单元测试

@@ -9,6 +9,7 @@
   "copyright": "Copyright © 2026 runchengxie. All rights reserved.",
   "scripts": {
     "dev": "vite",
+    "render:chapters": "node scripts/render-chapters.mjs",
     "export:airframes": "node --experimental-strip-types scripts/export-airframes.mjs",
     "build": "vite build",
     "build:pages": "vite build --mode github-pages",

@@ -23,6 +23,22 @@ test('@smoke losing focus releases the pointer until the pilot resumes', async (
   expect(await page.evaluate(() => document.pointerLockElement)).toBeNull();
 });
 
+test('Enter on Skip leaves a selected upgrade unequipped', async ({ page }) => {
+  await page.goto('/?e2e');
+  await page.locator('#btn-start').click();
+  const before = await page.evaluate(() => {
+    const game = globalThis.__NEON_VOID_TEST__;
+    const stacks = game.snapshot().upgrades;
+    game.forceUpgrade();
+    return stacks;
+  });
+  await page.keyboard.press('Digit1');
+  await expect(page.locator('#up-confirm')).toBeEnabled();
+  await page.locator('#up-skip').press('Enter');
+  await expect(page.locator('#up-skip')).toBeHidden();
+  expect(await page.evaluate(() => globalThis.__NEON_VOID_TEST__.snapshot().upgrades)).toEqual(before);
+});
+
 test('Enter on a focused menu button activates only that button', async ({ page }) => {
   await page.goto('/?e2e');
   await expect(page.locator('#btn-settings')).toBeVisible();

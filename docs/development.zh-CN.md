@@ -68,6 +68,10 @@ blender --background --factory-startup --python-exit-code 1 --python scripts/bui
 
 静态版构建完成后，运行 `node scripts/check-pages.mjs` 验证项目子路径下的离线启动。两种构建都写入 `dist/`，预览前按目标站点重新构建。日常开发无需 Cloudflare 凭据。
 
+## 章节图片
+
+安装 Playwright Chromium 后，运行 `npm run render:chapters -- ../chapter-views`。请指定新目录。脚本通过本机 4269 端口启动 Vite，用固定随机种子和机位渲染六张图，并检查总体积。可设置 `NEON_VOID_TEST_GPU=1` 启用可用的硬件特效。软件渲染省去起飞架、母舰和远景尘埃带。不同显卡的输出会有差异，核对后再复制到 `public/chapters/`。
+
 章节选择页使用 `public/chapters/` 下六张 680 × 225 的游戏实景图。文件名对应章节 ID，例如 `ch1.webp`。静态构建复制这个目录，Service Worker 预缓存图片。离线测试会逐张解码。
 
 [架构](architecture.md) · [测试清单](testing.md) · [运维](maintenance.md)

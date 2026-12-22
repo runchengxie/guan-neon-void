@@ -541,6 +541,7 @@ function syncSettingsUi() {
   saturnBtn.textContent = fx.saturnLighting ? t('ui.common.on') : t('ui.common.off');
   saturnBtn.classList.toggle('on', fx.saturnLighting);
   const jetBtn = $('set-jet')!;
+  updateJetLabel();
   jetBtn.textContent = fx.blackHoleJet ? t('ui.common.on') : t('ui.common.off');
   jetBtn.classList.toggle('on', fx.blackHoleJet);
   ($('set-jet-int')! as HTMLInputElement).value = String(fx.blackHoleJetIntensity);
@@ -597,6 +598,7 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('.seg-btn')) {
     ctx.audio.tone({ type: 'square', f0: 620, f1: 880, dur: 0.06, vol: 0.06 });
     renderPipeline.setQuality(settings.quality);
     ctx.env.syncBlackHoleQuality();
+    ctx.env.syncBackdrop();
     saveSettings(pilotStorage, settings);
     syncSettingsUi();
   });
@@ -731,6 +733,7 @@ function applyTheme(theme: string) {
   settings.theme = (THEME_LEVELS.includes(theme) ? theme : THEME_DEFAULT) as ThemeLevel;
   document.documentElement.dataset.theme = settings.theme;
   renderPipeline.setWorldTheme(settings.theme);
+  ctx.env.syncBackdrop();
   for (const button of document.querySelectorAll<HTMLButtonElement>('.theme-btn')) {
     button.classList.toggle('active', button.dataset.theme === settings.theme);
   }
@@ -759,7 +762,14 @@ for (const [id, weapon] of [
 /* ---------------- upgrade picks ---------------- */
 const { showUpgrades, showCompanionUpgrades } = createUpgradePresenter(ctx, game, { autoTest: runtime.autotest });
 
-window.addEventListener('resize', () => hangar.preview?.handleResize());
+function updateJetLabel() {
+  const label = document.querySelector('label[for="set-jet"]');
+  if (label) label.textContent = t(ctx.env.supportsJets() ? 'ui.settings.jet' : 'ui.settings.jetInactive');
+}
+window.addEventListener('resize', () => {
+  hangar.preview?.handleResize();
+  updateJetLabel();
+});
 
 window.addEventListener('keydown', (e: KeyboardEvent) => {
   if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return; // typing a nickname or feedback
@@ -847,6 +857,7 @@ if (runtime.e2e) {
       enemyWave: ctx.enemies.wave,
       visualChapter: ctx.env.visualChapter,
       upgradeVisible: !ctx.hud.el.upgrade.classList.contains('hidden'),
+      upgrades: { ...ctx.player.upStacks },
       prologueActive: ctx.story?.prologueActive === true,
       // Projected screen position (UV) of the black hole so visual e2e checks
       // know where to sample the accretion disk. Null outside a built scene.
@@ -899,7 +910,7 @@ function updateMenu(rdt: number) {
   camera.translateY(-(portrait ? 0.245 : compact ? 0.115 : 0.067) * height);
   ctx.player.ship.rotation.y = -2.2 + menuCamA * 1.6;
   for (const s of ctx.player.model!.userData.engines) {
-    s.scale.setScalar(1.3 + Math.sin(ctx.time * 6) * 0.2);
+    s.scale.z = 1.3 + Math.sin(ctx.time * 6) * 0.2;
   }
   ctx.fx.update(rdt, ctx.time);
   ctx.env.update(rdt, ctx.time);

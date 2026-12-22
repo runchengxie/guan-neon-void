@@ -86,12 +86,13 @@ describe('GameSession', () => {
     expect(ctx.input.lock).toHaveBeenCalledOnce();
   });
 
-  it('forwards the chosen start wave to the wave runner', () => {
+  it('starts the wave runner and environment in the chosen chapter', () => {
     const { ctx, storage } = createFixture();
     const game = new GameSession(ctx as any, { storage: storage as any });
     game.start(6);
     expect(ctx.enemies.startWaves).toHaveBeenCalledOnce();
     expect(ctx.enemies.startWaves).toHaveBeenCalledWith(6);
+    expect(ctx.env.reset).toHaveBeenCalledWith(6);
   });
 
   it('applies combo scoring and player kill effects', () => {

@@ -68,6 +68,10 @@ A successful CI run on a push to main triggers two builds of the tested commit.
 
 Run `node scripts/check-pages.mjs` after the static build to test an offline launch under the project path. Both builds write to `dist/`. Rebuild for the intended site before previewing. Routine development needs no Cloudflare credentials.
 
-Chapter Select uses six 680 × 225 in-game views from `public/chapters/`. Match each filename to its chapter ID, such as `ch1.webp`. The static build copies this directory and the service worker precaches the images. The offline check decodes all six.
+## Chapter images
+
+Run `npm run render:chapters -- ../chapter-views` with Playwright Chromium installed. Use a new directory. The script opens a local Vite server on port 4269, renders six seeded camera views and checks their combined size. Set `NEON_VOID_TEST_GPU=1` for hardware effects when available. Software rendering omits the launch deck, carrier and distant dust lane. Compare the images before copying them to `public/chapters/`. GPU output can vary.
+
+Chapters uses six 680 × 225 in-game views from `public/chapters/`. Match each filename to its chapter ID, such as `ch1.webp`. The static build copies this directory and the service worker precaches the images. The offline check decodes all six.
 
 [Architecture](architecture.md) · [Test checklist](testing.md) · [Operations](maintenance.md) (in Chinese)

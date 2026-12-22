@@ -119,6 +119,7 @@
   "ui.settings.glareStrength": "眩光强度",
   "ui.settings.saturn": "土星受光面",
   "ui.settings.jet": "黑洞喷流",
+  "ui.settings.jetInactive": "喷流（当前不可见）",
   "ui.settings.jetStrength": "喷流强度",
   "ui.settings.preset": "XINGYU 预设",
   "ui.settings.assault": "羽·强袭",

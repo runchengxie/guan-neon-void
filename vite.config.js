@@ -24,10 +24,10 @@ export default defineConfig(({ mode }) => ({
       registerType: 'autoUpdate',
       includeAssets: ['icons/icon.svg', 'icons/apple-touch-icon.png'],
       manifest: {
-        name: 'NEON VOID · 霓虹虚空',
+        name: 'NEON VOID · 3D Space Combat',
         short_name: 'NEON VOID',
-        description: '3D 霓虹科幻太空狗斗游戏,支持触屏操作与离线游玩',
-        lang: 'zh-CN',
+        description: 'Fly a fighter through six sectors in Story or chase a daily combo goal in Solo.',
+        lang: 'en-US',
         display: 'fullscreen',
         orientation: 'landscape',
         start_url: './',
@@ -41,7 +41,7 @@ export default defineConfig(({ mode }) => ({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,webmanifest}', 'assets/*.json', 'avatars/*.webp', 'chapters/*.webp'],
+        globPatterns: ['**/*.{js,css,html,svg,png,webmanifest}', 'assets/*.json', 'assets/*.webp', 'avatars/*.webp', 'chapters/*.webp'],
         // Historical portraits stay at their existing URLs for older tabs.
         globIgnores: [
           'feedback-admin.html', 'story/**',

@@ -51,6 +51,42 @@ it.each(PLAYER_VARIANTS)('shares $id preview shading without changing the flight
   flight.userData.dispose();
 });
 
+it.each(PLAYER_VARIANTS)('anchors $id exhaust geometry to every nozzle without pointing it at the camera', variant => {
+  const model = createPlayerShip(variant.id, 0xff9911);
+  const engines = model.userData.engines as THREE.Mesh[];
+  const nozzles = variant.build().engines;
+  expect(engines).toHaveLength(nozzles.length);
+  engines.forEach((engine, i) => {
+    expect(engine).toBeInstanceOf(THREE.Mesh);
+    expect(engine.geometry).toBe(engines[0].geometry);
+    expect(engine.position).toEqual(nozzles[i]);
+    const bounds = new THREE.Box3().setFromObject(engine);
+    expect(bounds.min.z).toBeCloseTo(nozzles[i].z);
+    expect(bounds.max.z).toBeGreaterThan(bounds.min.z);
+    expect(bounds.max.x - bounds.min.x).toBeLessThan(1);
+  });
+  model.userData.dispose();
+});
+
+it('keeps the hull finish off unpainted upgrade meshes and releases all player materials', () => {
+  const ship = createPlayerShip('phantom', 0x00f6ff);
+  const { hull, engines, lineMat, upgradeModules } = ship.userData;
+  const plain = upgradeModules[0].children[0].material;
+  expect(plain).not.toBe(hull.material);
+  for (const module of upgradeModules) {
+    expect(module.children[0].material).toBe(plain);
+    expect(module.children[1].material).toBe(lineMat);
+  }
+  expect(engines.every((engine: THREE.Mesh) => engine.material === engines[0].material)).toBe(true);
+  expect(ship.children).toHaveLength(2 + engines.length + upgradeModules.length);
+  const materials = [hull.material, engines[0].material, plain, lineMat];
+  const releases = materials.map(m => vi.spyOn(m, 'dispose'));
+  setShipPreview(ship, true);
+  expect(plain.vertexColors).toBe(false);
+  ship.userData.dispose();
+  for (const release of releases) expect(release).toHaveBeenCalledTimes(1);
+});
+
 describe('ship data tables', () => {
   it('SHIP_COLORS covers every ship type', () => {
     expect(Object.keys(SHIP_COLORS).sort()).toEqual([
