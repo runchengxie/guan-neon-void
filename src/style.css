@@ -604,8 +604,8 @@ body.touch-mode .neon-btn.hub-continue kbd { display: none; }
 }
 .comm-avatar.has-img { color: transparent; }
 .comm-avatar.ai-avatar {
-  background-size: 142%;
-  background-position: center 24%;
+  background-size: 113%;
+  background-position: center 28%;
 }
 .comm-name {
   grid-column: 2;
@@ -1498,6 +1498,7 @@ body.touch-mode #radar {
   justify-content: space-between;
   text-align: left;
 }
+#menu-hi:empty { display: none; }
 #menu .title-wrap { margin: 0; }
 .title-kicker {
   margin-bottom: 4px;
@@ -1662,7 +1663,6 @@ body.touch-mode #radar {
 .neon-btn.sm { font-size: 12px; padding: 6px 14px; letter-spacing: 1px; }
 .neon-btn.danger { color: var(--rd); border-color: rgba(255, 48, 80, 0.5); }
 .neon-btn.danger:hover { box-shadow: 0 0 14px rgba(255, 48, 80, 0.5); border-color: var(--rd); }
-.hangar-actions { margin-top: 14px; }
 
 @media (max-width: 760px) {
   .hangar-grid { flex-direction: column; max-height: none; }
@@ -1689,7 +1689,6 @@ body.touch-mode #radar {
   #hangar .setting-range { height: 5px; }
   .loadout-list { max-height: 110px; gap: 5px; margin: 4px 0 2px; }
   #hangar .neon-btn { padding: 6px 14px; font-size: 12px; }
-  .hangar-actions { margin-top: 8px; }
 }
 .mission-copy {
   min-height: 66px;
@@ -1751,8 +1750,8 @@ body.touch-mode #radar {
   #menu-start .mode-launch::before { display: none; }
 }
 #menu-start .mode-launch > span {
-  color: rgba(123, 222, 245, 0.55);
-  font: 600 8px/1 var(--font-display);
+  color: #8dd8ed;
+  font: 600 9px/1 var(--font-display);
   letter-spacing: 0.2em;
 }
 #menu-start .mode-launch > strong {
@@ -1763,9 +1762,9 @@ body.touch-mode #radar {
 }
 #menu-start .mode-launch > small {
   margin-top: 5px;
-  color: rgba(190, 235, 255, 0.5);
-  font-size: 10px;
-  letter-spacing: 0.08em;
+  color: #b7d8e6;
+  font-size: 12px;
+  letter-spacing: 0.04em;
 }
 #menu-start .mode-launch:hover {
   transform: translateX(5px);
@@ -1781,7 +1780,7 @@ body.touch-mode #radar {
     rgba(0, 15, 28, 0.62);
 }
 #menu-start #btn-start::after { color: rgba(255, 160, 48, 0.72); }
-#menu-start #btn-start > span { color: rgba(255, 184, 104, 0.62); }
+#menu-start #btn-start > span { color: #ffc487; }
 #menu-start #btn-start:hover {
   border-color: var(--or);
   background:
@@ -1832,7 +1831,6 @@ body.touch-mode #radar {
   }
   .menu-card { width: 100%; padding: 16px; box-sizing: border-box; }
   .menu-card-head { margin-bottom: 13px; }
-  .hangar-card { align-self: stretch; }
   .mission-copy { min-height: 0; margin-bottom: 12px; }
   #menu-start { display: grid; grid-template-columns: 1fr 1fr; }
   #menu-start .mode-launch { min-height: 76px; }
@@ -1882,14 +1880,9 @@ body.touch-mode #radar {
   .menu-footer { gap: 12px; padding-top: 6px; }
 }
 
-/* 横屏手机主菜单一屏适配。
- * 触发条件按高度判定（横屏 + 高度 ≤ 470px），而不是按宽度：iPhone 15 的
- * 逻辑视口宽 932px、iPhone 16 Pro Max 宽 956px，都超出了旧的
- * max-width: 900px 档位而落到桌面低高度布局（deck min-height 380px + 大间距），
- * 导致菜单必须滚动才能看到底部选项。按高度判定可同时覆盖各代 iPhone 与
- * 安卓手机横屏，又不会误伤 iPad（横屏高度 ≥ 744px）。内容整体收进一屏，
- * 用 safe center 居中，避开移动端浏览器地址栏占用的上下空间。 */
-@media (max-width: 1000px) and (orientation: landscape) and (max-height: 470px) {
+/* Keep the two panels side by side on phones and short tablet windows. */
+@media (orientation: landscape) and (max-height: 560px),
+       (orientation: landscape) and (max-width: 900px) {
   #menu {
     justify-content: safe center;
     gap: 4px;
@@ -1929,22 +1922,8 @@ body.touch-mode #radar {
   .menu-card-head b { font-size: 12px; letter-spacing: 3px; }
   .menu-card-head small { display: none; }
 
-  /* 机库：机体/涂装各占一行，描述只保留机体一行（溢出省略） */
-  #hangar { gap: 3px; }
-  .hangar-card .sel-label { font-size: 8px; letter-spacing: 3px; padding-left: 10px; }
-  .hangar-card .sel-row { flex-wrap: nowrap; gap: 5px; }
   .ship-btn { flex: 1 1 0; min-width: 0; padding: 4px 5px; font-size: 10px; letter-spacing: 1px; }
   .skin-btn { width: 22px; height: 22px; }
-  .hangar-card .sel-desc {
-    min-height: 11px;
-    margin-top: 0;
-    font-size: 8px;
-    line-height: 1.25;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .hangar-card #skin-desc, .hangar-card .unlock-hint { display: none; }
 
   .mission-copy { display: none; }
   /* 两个启动按钮并排，进一步压缩一屏高度 */
@@ -1983,7 +1962,8 @@ body.touch-mode #radar {
 
 /* 窄屏竖屏首页采用紧凑甲板。所有选择项保持可见，并把原先纵向堆叠的
  * 模式按钮和底部选项改成双列，覆盖 375 × 667 一类的小尺寸设备。 */
-@media (max-width: 430px) and (orientation: portrait) {
+@media (max-width: 560px) and (orientation: portrait),
+       (orientation: portrait) and (max-height: 820px) {
   #menu {
     justify-content: safe center;
     gap: 7px;
@@ -2007,6 +1987,7 @@ body.touch-mode #radar {
     flex-direction: column;
     gap: 7px;
   }
+  .mission-copy, .menu-footer .controls-legend, .menu-card-head small { display: none; }
   .menu-card {
     width: 100%;
     padding: 8px 10px;
@@ -2025,21 +2006,6 @@ body.touch-mode #radar {
     font-size: 12px;
     letter-spacing: 3px;
   }
-  #hangar {
-    gap: 4px;
-    margin: 0;
-  }
-  .hangar-card .sel-label {
-    padding-left: 10px;
-    font-size: 8px;
-    line-height: 1;
-    letter-spacing: 3px;
-  }
-  .hangar-card .sel-label::before { width: 5px; }
-  .hangar-card .sel-row {
-    flex-wrap: nowrap;
-    gap: 6px;
-  }
   .ship-btn {
     flex: 1 1 0;
     min-width: 0;
@@ -2056,17 +2022,6 @@ body.touch-mode #radar {
     width: 21px;
     height: 21px;
     border-width: 1.5px;
-  }
-  .hangar-card .sel-desc,
-  .hangar-card .unlock-hint {
-    min-height: 11px;
-    margin-top: 0;
-    overflow: hidden;
-    font-size: 9px;
-    line-height: 1.25;
-    letter-spacing: 0.2px;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
   #menu-start {
     grid-template-columns: 1fr 1fr;
@@ -2346,7 +2301,6 @@ body.touch-mode #touch-pause {
 
 /* LIGHT THEME OVERRIDES — scoped to :root[data-theme="light"].
    Aesthetic: WHITE background + BLACK lines (monochrome, high contrast, flat).
-   Files: /home/richard/code/guan-neon-void/src/style.css  (appended block only)
    No glows: all text-shadow / box-shadow glows removed. Structure = 1px black borders. */
 
 /* ============================================================
@@ -3226,15 +3180,6 @@ body.touch-mode #touch-pause {
 
   .menu-card-head b {
     font-size: 11px;
-  }
-
-  #hangar {
-    gap: 3px;
-  }
-
-  .hangar-card .sel-desc,
-  .hangar-card .unlock-hint {
-    display: none;
   }
 
   .ship-btn {

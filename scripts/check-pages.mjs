@@ -32,6 +32,17 @@ try {
     assert.deepEqual(images, Array.from({ length: 6 }, (_, i) => `${base}chapters/ch${i + 1}.webp`));
     await page.locator('#btn-chapter-back').click();
     console.log('Offline chapter photos loaded:', images.length);
+    await page.locator('#btn-call-crew img').evaluate(img => img.decode());
+    await page.locator('#btn-call-crew').click();
+    await page.locator('[data-contact="navigator"]').click();
+    await page.locator('[data-mood="smile"]').click();
+    const crewPath = await page.locator('#crew-portrait').evaluate(async img => {
+      await img.decode();
+      return new URL(img.src).pathname;
+    });
+    assert.equal(crewPath, `${base}avatars/navigator-smile.webp`);
+    await page.locator('#btn-hangar-back').click();
+    console.log('Offline crew call loaded with portrait:', crewPath);
     await page.locator('#btn-start-story').click();
     await page.waitForFunction(() => Array.from(document.querySelectorAll('[style]'))
       .some(el => el.style.backgroundImage.includes('avatars/')));

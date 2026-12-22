@@ -1,0 +1,64 @@
+import { expect, test } from '@playwright/test';
+
+test.beforeEach(async ({ page }) => {
+  await page.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, route => route.fulfill({ status: 200, body: '' }));
+});
+
+test('Enter on a focused menu button activates only that button', async ({ page }) => {
+  await page.goto('/?e2e');
+  await page.locator('#btn-settings').focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#btn-settings-back')).toBeVisible();
+  expect(await page.evaluate(() => globalThis.__NEON_VOID_TEST__.snapshot().state)).toBe('menu');
+});
+
+test('skipping a replay counts for the next Story start in the same tab', async ({ page }) => {
+  // The normal first-run decision is bypassed under ?e2e.
+  await page.goto('/');
+  await page.locator('#btn-rewatch').click();
+  await expect(page.locator('#btn-skip-prologue')).toBeVisible();
+  await page.keyboard.press('KeyP');
+  await page.locator('#btn-start-story').click();
+  await expect(page.locator('#btn-skip-prologue')).toBeHidden();
+  await expect(page.locator('#comm-text')).toContainText('第一盏航标');
+});
+
+test('quitting a paused lesson removes its controls before the next launch', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#btn-start-story').click();
+  await expect(page.locator('#btn-skip-prologue')).toBeVisible();
+  await page.waitForFunction(() => !!document.pointerLockElement);
+  await page.evaluate(() => document.exitPointerLock());
+  await page.locator('#btn-quit').click();
+  await expect(page.locator('#btn-skip-prologue')).toBeHidden();
+  await page.locator('#btn-start-story').click();
+  await expect(page.locator('#comm-text')).toContainText('第一盏航标');
+});
+
+test('a first-wave defeat returns to Story with either retry control', async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.goto('/?e2e');
+  await page.locator('#btn-start-story').click();
+  for (const retry of ['keyboard', 'button']) {
+    await expect(page.locator('#desk-ai')).toBeVisible();
+    await page.waitForFunction(() => globalThis.__NEON_VOID_TEST__.snapshot().enemyWave === 1);
+    await page.evaluate(() => globalThis.__NEON_VOID_TEST__.forceGameOver());
+    await expect(page.locator('#story-text')).toBeVisible();
+    expect.soft(await page.locator('#story-text').innerText()).not.toMatch(/航标重新亮了|六位首领|黑洞另一侧|睡莲湾/);
+    await page.locator('#story-continue').click();
+    await expect(page.locator('#btn-retry')).toBeVisible();
+    if (retry === 'keyboard') await page.keyboard.press('Enter');
+    else await page.locator('#btn-retry').click();
+    await expect(page.locator('#desk-ai')).toBeVisible();
+  }
+});
+
+test('Enter keeps Solo pilots in Solo after defeat', async ({ page }) => {
+  await page.goto('/?e2e');
+  await page.locator('#btn-start').click();
+  await page.evaluate(() => globalThis.__NEON_VOID_TEST__.forceGameOver());
+  await expect(page.locator('#btn-retry')).toBeVisible();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#banner-main')).toContainText('今日目标');
+  await expect(page.locator('#desk-ai')).toBeHidden();
+});

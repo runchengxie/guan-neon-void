@@ -9,7 +9,8 @@
 //   避免拿到 0 尺寸导致首帧渲染空白。
 
 import * as THREE from 'three';
-import { createPlayerShip } from './ships.js';
+import { frameHangarShip } from './hangar-framing.js';
+import { createPlayerShip, setShipPreview } from './ships.js';
 import type { ShipModel } from './types/entities.js';
 
 export interface HangarPreview {
@@ -26,53 +27,43 @@ export function createHangarPreview(canvas: HTMLCanvasElement): HangarPreview {
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
-  camera.position.set(0, 0.7, 6);
+  camera.position.set(4, 3.5, -5);
   camera.lookAt(0, 0, 0);
 
-  scene.add(new THREE.AmbientLight(0x4060ff, 0.7));
-  const key = new THREE.DirectionalLight(0xffffff, 1.15);
-  key.position.set(3, 4, 5);
-  scene.add(key);
-  const rim = new THREE.DirectionalLight(0xff2fd6, 0.5);
-  rim.position.set(-4, -1, -3);
-  scene.add(rim);
+  const pivot = new THREE.Group();
+  scene.add(pivot);
 
   let current: ShipModel | null = null;
   let raf = 0;
   let running = false;
-  let spin = 0;
 
   function resize(): void {
-    const w = canvas.clientWidth || canvas.width;
-    const h = canvas.clientHeight || canvas.height;
+    // Only CSS pixels belong here. The backing buffer already includes DPR.
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
     if (w === 0 || h === 0) return;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
+    if (current) frameHangarShip(pivot, current, camera);
   }
 
   function showShip(variantId: string, skinHex: number): void {
     if (current) {
-      scene.remove(current);
+      pivot.remove(current);
       current.userData.dispose?.();
     }
     const model = createPlayerShip(variantId, skinHex);
-    // 居中 + 归一化尺寸，让不同机型都恰好填满预览框。
-    const box = new THREE.Box3().setFromObject(model);
-    const center = box.getCenter(new THREE.Vector3());
-    model.position.sub(center);
-    const size = box.getSize(new THREE.Vector3());
-    const maxDim = Math.max(size.x, size.y, size.z) || 1;
-    model.scale.setScalar(3.2 / maxDim);
-    scene.add(model);
+    setShipPreview(model, true);
+    pivot.rotation.y = 0;
+    pivot.add(model);
     current = model;
-    spin = 0;
+    if (running) frameHangarShip(pivot, model, camera);
   }
 
   function frame(): void {
     if (!running) return;
-    spin += 0.008;
-    if (current) current.rotation.y = spin;
+    pivot.rotation.y += 0.008;
     renderer.render(scene, camera);
     raf = requestAnimationFrame(frame);
   }
@@ -94,14 +85,15 @@ export function createHangarPreview(canvas: HTMLCanvasElement): HangarPreview {
   }
 
   function handleResize(): void {
+    if (!running) return;
     resize();
-    if (running) renderer.render(scene, camera);
+    renderer.render(scene, camera);
   }
 
   function dispose(): void {
     stop();
     if (current) {
-      scene.remove(current);
+      pivot.remove(current);
       current.userData.dispose?.();
       current = null;
     }
