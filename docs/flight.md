@@ -20,10 +20,12 @@ In the [Crew Room](portraits.md) (值班室), switch contacts to hear different 
 | Defend | C releases flares against missiles. R triggers a nova that clears nearby enemy bullets. |
 | Switch weapons | E, the wheel or 1–3 select pulse fire, missiles or laser. |
 | Change wingmate in Story | Tap F to cycle. Hold F until the picker opens, then press 1, 2 or 3. This works with a physical keyboard in touch mode too. Solo has no wingmate. |
-| Tutorial and joint strike | P skips the tutorial. Press Q when the strike meter is full. |
+| Tutorial and joint strike | P skips the tutorial. Press Q or tap Strike with a full meter to release a shockwave. Only a nearby Assault wingmate adds a barrage. |
 | Sound and pause | M toggles sound. Esc pauses and releases the pointer. Switching windows also pauses desktop flight. Click 继续作战 to resume. |
 
-On touch screens, steer with the stick. Missiles require a tap even with auto-fire. Hold the missile slot to launch without changing weapons. Tap the AI portrait to cycle roles or hold it to choose. Swap hands or resize buttons in settings.
+On touch screens, steer with the stick. Pulse and laser weapons fire automatically when you lock on. Tap the missile slot to select missiles. Hold it to launch, even with another weapon selected. Releasing the slot stops firing and keeps your current weapon. Missiles always require a hold, even with continuous fire enabled.
+
+Tap the wingmate portrait to cycle roles or hold it to choose. Swap hands or resize buttons in settings.
 
 In Story, try repair when your shields are low. Switch to salvage to draw supplies to your ship. In Solo, the target cycles from three to six kills by UTC date. It stays fixed for the run and adds no score bonus.
 

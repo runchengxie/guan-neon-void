@@ -602,7 +602,27 @@ body.touch-mode .neon-btn.hub-continue kbd { display: none; }
   filter: none;
   image-rendering: auto;
 }
-.comm-avatar.has-img { color: transparent; }
+.comm-avatar.has-img { position: relative; overflow: hidden; }
+/* Keep the signal visible until the portrait decodes, even on a failed request. */
+.comm-avatar.has-img::before {
+  content: '✦';
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  color: #baf8ff;
+  background: #143045;
+  font-size: 24px;
+}
+.comm-avatar.has-img::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: inherit;
+  background-size: inherit;
+  background-position: inherit;
+  background-repeat: no-repeat;
+}
 .comm-avatar.ai-avatar {
   background-size: 113%;
   background-position: center 28%;
@@ -2223,6 +2243,34 @@ body.touch-mode #touch-pause {
   backdrop-filter: blur(4px);
 }
 
+@media (orientation: portrait) and (max-width: 760px),
+       (orientation: landscape) and (max-height: 520px) {
+  body.touch-mode #comm {
+    --radio-avatar: clamp(44px, 7vw, 54px);
+    grid-template-columns: var(--radio-avatar) minmax(0, 1fr);
+    padding: 5px 7px;
+    gap: 1px 7px;
+    background: rgba(2, 10, 20, 0.86);
+    text-shadow: none;
+  }
+  body.touch-mode .comm-avatar {
+    width: var(--radio-avatar);
+    height: var(--radio-avatar);
+    border-radius: 9px;
+  }
+  body.touch-mode .comm-name {
+    font-size: 12px;
+    line-height: 1.2;
+    letter-spacing: 0.02em;
+    text-shadow: none !important;
+  }
+  body.touch-mode .comm-text {
+    font-size: 12px;
+    line-height: 1.3;
+    letter-spacing: 0;
+  }
+}
+
 @media (orientation: portrait) and (max-width: 760px) {
   body.touch-mode #panel-tl {
     right: max(64px, calc(env(safe-area-inset-right) + 58px));
@@ -2268,9 +2316,9 @@ body.touch-mode #touch-pause {
   }
   body.touch-mode .wpn { padding: 6px 8px; }
   body.touch-mode #comm {
-    top: 188px;
+    top: max(191px, calc(21dvh + 53px));
     bottom: auto;
-    width: min(92vw, 440px);
+    width: min(94vw, 440px);
   }
   body.touch-mode #toasts { bottom: 310px; }
 }
@@ -2282,7 +2330,14 @@ body.touch-mode #touch-pause {
     padding: 7px 9px 6px 11px;
   }
   body.touch-mode #panel-tl::after { display: none; }
-  body.touch-mode #radar { top: 104px; width: 78px; height: 78px; }
+  /* Score and radar share the top row. Radio sits below both, above the stick. */
+  body.touch-mode #radar {
+    left: calc(max(10px, env(safe-area-inset-left)) + 144px);
+    top: max(10px, env(safe-area-inset-top));
+    width: 74px;
+    height: 74px;
+  }
+  body.touch-mode #boss-ui { width: clamp(180px, 100vw - 460px, 520px); }
   body.touch-mode #panel-bc { padding: 6px 9px 5px; }
   body.touch-mode #touch-stick {
     left: max(18px, env(safe-area-inset-left));
@@ -2293,17 +2348,13 @@ body.touch-mode #touch-pause {
   body.touch-mode #touch-buttons { gap: 7px; }
   body.touch-mode .touch-btn { border-radius: 15px; }
   body.touch-mode #comm {
-    top: 40%;
-    width: min(390px, 44vw);
-    grid-template-columns: 74px minmax(0, auto);
-    padding: 10px 12px 10px 10px;
+    top: calc(max(10px, env(safe-area-inset-top)) + 82px);
+    left: max(10px, env(safe-area-inset-left));
+    width: min(310px, 34vw);
   }
-  body.touch-mode .comm-avatar {
-    width: 74px;
-    height: 74px;
-  }
-  body.touch-mode:has(#comm:not(.hidden)) #radar {
-    opacity: 0.18;
+  body.touch-mode[data-touch-hand="left"] #comm {
+    left: auto;
+    right: max(10px, env(safe-area-inset-right));
   }
 }
 
@@ -2954,8 +3005,9 @@ body.touch-mode #touch-pause {
   border: 2px solid #444;
 }
 :root[data-theme="light"] .comm-name {
-  color: var(--text-strong);
-  text-shadow: none;
+  /* Override the speaker-specific neon glow set inline by HUD.comm. */
+  color: var(--text-strong) !important;
+  text-shadow: none !important;
 }
 :root[data-theme="light"] .comm-text {
   color: var(--text);
@@ -3243,7 +3295,6 @@ body.touch-mode #touch-pause {
   }
 
   body.touch-mode #radar {
-    top: 96px;
     width: 66px;
     height: 66px;
   }
@@ -3483,4 +3534,26 @@ body.touch-mode[data-touch-hand="left"] .touch-ai-salvage { left: 85px; }
   font-size: 13px;
   letter-spacing: 2px;
   padding: 8px 14px;
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  body.touch-mode[data-touch-hand="left"] #radar {
+    right: calc(max(10px, env(safe-area-inset-right)) + 144px);
+  }
+}
+
+/* Leave the top corners to the score, radar and pause control in either hand. */
+@media (orientation: portrait) and (max-width: 760px),
+       (orientation: landscape) and (max-height: 520px) {
+  body.touch-mode #btn-skip-prologue {
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    min-height: 44px;
+    white-space: nowrap;
+    transition-property: background, color, box-shadow;
+  }
+}
+@media (orientation: portrait) and (max-width: 760px) {
+  body.touch-mode #btn-skip-prologue { top: 138px; }
 }

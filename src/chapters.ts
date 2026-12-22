@@ -86,7 +86,7 @@ export const CHAPTERS: ChapterDef[] = [
     endWave: 30,
     bossKind: 5,
     isFinal: true,
-    blurb: '六枚坐标拼好了，烈鬃战马守在事件视界前，母巢就在另一侧。',
+    blurb: '还差最后一枚坐标。烈鬃战马守在事件视界前，母巢就在另一侧。',
     code: '帝江',
     course: [12, -7, -16, 10],
     courseHint: '先往右下，过圈后拉向左上',

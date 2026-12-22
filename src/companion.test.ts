@@ -55,6 +55,21 @@ function makeCtx(): RuntimeContext {
   } as unknown as RuntimeContext;
 }
 
+it('keeps the tutorial voice on the final switch and resumes pilot announcements afterwards', () => {
+  const ctx = makeCtx();
+  const wing = new Companion(ctx);
+  wing.spawn();
+  ctx.story.prologueActive = true;
+  vi.mocked(ctx.game.onCompanionEvent).mockImplementationOnce(() => {
+    ctx.story.prologueActive = false;
+  });
+  wing.setMode('repair', { announce: true });
+  expect(ctx.game.onCompanionEvent).toHaveBeenCalledWith('mode-switch');
+  expect(ctx.hud.comm).not.toHaveBeenCalled();
+  wing.setMode('salvage', { announce: true });
+  expect(ctx.hud.comm).toHaveBeenCalledTimes(1);
+});
+
 describe('Companion', () => {
   it('spawn shows the HUD bar and positions near the player', () => {
     const ctx = makeCtx();
