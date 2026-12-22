@@ -1,6 +1,6 @@
 # Development
 
-[简体中文](development.zh-CN.md) · [Quick start](../README.md)
+[简体中文](development.zh-CN.md) · [Quick start](../README.md) · [Swarm experiment](swarm-experiment.md)
 
 The game runs in the browser. Vite compiles TypeScript and Three.js renders the battlefield. The three player hulls come from `src/airframes.ts`. `src/ships.ts` attaches weapons and engine effects. You can edit or run the game without Blender.
 
