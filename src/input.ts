@@ -20,7 +20,7 @@ export class Input {
     pointerlockchange: () => void;
   };
 
-  constructor(dom: HTMLElement) {
+  constructor(dom: HTMLElement, captureKeys: () => boolean = () => true) {
     this.dom = dom;
     this.keys = new Set();
     this.justKeys = new Set();
@@ -33,6 +33,7 @@ export class Input {
 
     this.handlers = {
       keydown: (event) => {
+        if (!captureKeys()) return;
         if (['Space', 'KeyE', 'KeyR', 'Tab'].includes(event.code)) event.preventDefault();
         if (!this.keys.has(event.code)) this.justKeys.add(event.code);
         this.keys.add(event.code);

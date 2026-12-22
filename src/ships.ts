@@ -337,6 +337,32 @@ export const PLAYER_VARIANTS: PlayerVariant[] = [
 
 const playerCache: Record<string, PlayerShipAssets> = {};
 
+// Bake two soft lights into the cached hull once. Only the preview material
+// reads these colors. Flight keeps its original silhouette and draw count.
+function shadeHull(geometry: THREE.BufferGeometry) {
+  const normals = geometry.getAttribute('normal');
+  const colors = new THREE.BufferAttribute(new Uint8Array(normals.count * 3), 3, true);
+  for (let i = 0; i < normals.count; i++) {
+    const x = normals.getX(i), y = normals.getY(i), z = normals.getZ(i);
+    const key = Math.max(0, 0.44 * x + 0.8 * y - 0.4 * z);
+    const rim = Math.max(0, -0.8 * x + 0.32 * y + 0.5 * z);
+    colors.setXYZ(i, 0.06 + 0.84 * key + 0.32 * rim, 0.08 + 0.76 * key + 0.14 * rim,
+      0.16 + 0.62 * key + 0.6 * rim);
+  }
+  geometry.setAttribute('color', colors);
+}
+
+export function setShipPreview(model: ShipModel, enabled: boolean) {
+  const hull: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial> = model.userData.hull;
+  const material = hull.material;
+  if (material.vertexColors === enabled) return;
+  if (enabled && !hull.geometry.hasAttribute('color')) shadeHull(hull.geometry);
+  material.color.setHex(model.userData.skinHex).multiplyScalar(enabled ? 0.29 : 0.05);
+  if (enabled) material.color.addScalar(0.14);
+  material.vertexColors = enabled;
+  material.needsUpdate = true;
+}
+
 export function createPlayerShip(variantId: string, skinHex: number): ShipModel {
   const variant = PLAYER_VARIANTS.find((v) => v.id === variantId) || PLAYER_VARIANTS[0];
   if (!playerCache[variant.id]) playerCache[variant.id] = variant.build();
@@ -353,7 +379,8 @@ export function createPlayerShip(variantId: string, skinHex: number): ShipModel 
   });
 
   const group = new THREE.Group();
-  group.add(new THREE.Mesh(a.fill, fillMat), new THREE.LineSegments(a.edge, lineMat));
+  const hull = new THREE.Mesh(a.fill, fillMat);
+  group.add(hull, new THREE.LineSegments(a.edge, lineMat));
   const upgradeVisuals = addPlayerUpgradeModules(group, fillMat, lineMat);
   const engines = [];
   for (const p of a.engines) {
@@ -364,7 +391,7 @@ export function createPlayerShip(variantId: string, skinHex: number): ShipModel 
     engines.push(s);
   }
   group.userData = {
-    type: 'player', radius: a.radius, engines, lineMat,
+    type: 'player', radius: a.radius, engines, lineMat, hull, skinHex,
     mounts: a.mounts.map((m) => m.clone()),
     upgradeModules: upgradeVisuals.modules,
     upgradeThresholds: [1, 3, 6, 10],
