@@ -44,7 +44,7 @@ export function buildAirframe(variant: Variant, shading: 'preview' | 'paint' = '
         triangle(a[i], b[j], b[i], color, mirror);
         if (rails.includes(i)) outline(a[i], b[i]);
       }
-      outline(last[i], last[j]);
+      if (rails.length) outline(last[i], last[j]);
     }
     for (let i = 1; i < n - 1; i++) {
       triangle(rings[0][0], rings[0][i + 1], rings[0][i], carbon, mirror);
@@ -53,11 +53,11 @@ export function buildAirframe(variant: Variant, shading: 'preview' | 'paint' = '
   }
 
   // z, center x, center y, half-width, half-height
-  function body(stations: Section[], color = alloy, mirror = false) {
+  function body(stations: Section[], color = alloy, mirror = false, rails = [0, 1, 3]) {
     sweep(stations.map(([z, x, y, w, h]) =>
       [[1, 0], [0.55, 1], [-0.55, 1], [-1, 0], [-0.56, -1], [0.56, -1]]
         .map(([a, b]): Point => [x + a * w, y + b * h, z])),
-    [color, color === glass ? 0x739cff : color, color, carbon, carbon, carbon], [0, 1, 2, 3], mirror);
+    [color, color === glass ? 0x739cff : color, color, carbon, carbon, carbon], rails, mirror);
   }
 
   // x, height, leading and trailing edge z, airfoil thickness
@@ -78,34 +78,10 @@ export function buildAirframe(variant: Variant, shading: 'preview' | 'paint' = '
       return [ridge(0, 0), ridge(0.13, 0.77), ridge(0.38, 1), ridge(0.81, 0.44), ridge(1, 0), ridge(0.35, -1)];
     });
     const paint = [trim, alloy, variant === 'phantom' ? 0x52618a : 0x7899b2, carbon, carbon, carbon];
-    sweep(rings, paint, detailed ? [0, 3, 4] : [0, 4], true, detailed);
+    sweep(rings, paint, [0, 4], true, detailed);
   }
 
-  if (variant === 'interceptor') {
-    // Needle nose, twin nacelles, intake lips, swept wings, canards and fins.
-    body([[-4.2, 0, -0.12, 0.04, 0.04], [-2, 0, 0, 0.4, 0.26], [-0.7, 0, 0.04, 0.63, 0.48], [1, 0, 0, 0.72, 0.45], [2.22, 0, 0, 0.47, 0.31]]);
-    body([[-1.14, 0.72, -0.03, 0.31, 0.23], [0.2, 0.68, -0.07, 0.49, 0.37], [2.1, 0.58, -0.1, 0.43, 0.43], [2.7, 0.58, -0.1, 0.31, 0.31]], 0x637fa1, true);
-    body([[-1.19, 0.75, -0.02, 0.33, 0.24], [-0.97, 0.75, -0.02, 0.36, 0.26]], trim, true);
-    wing([[0.31, 0, -1.4, 1.91, 0.24], [1.25, 0.02, -0.64, 1.5, 0.18], [2.56, 0.02, 0.58, 1.63, 0.1], [3.42, 0.28, 1.56, 1.92, 0.04]]);
-    wing([[0.27, 0.05, -2.1, -1.01, 0.09], [1.43, 0.2, -1.17, -0.96, 0.04]]);
-    wing([[0.53, 0.18, 0.3, 2.39, 0.09], [0.92, 1.32, 1.8, 2.23, 0.04]], true);
-  } else if (variant === 'striker') {
-    // Armored side pods carry the forward guns and outboard engines.
-    body([[-3.75, 0, -0.1, 0.29, 0.1], [-1.41, 0, 0, 0.86, 0.52], [1.68, 0, 0, 1.12, 0.64], [2.3, 0, 0, 0.91, 0.41]]);
-    body([[-2.68, 1.5, -0.07, 0.37, 0.31], [-1.14, 1.5, 0, 0.66, 0.51], [1.4, 1.5, 0, 0.72, 0.63], [2.31, 1.5, 0, 0.5, 0.5]], trim, true);
-    body([[-3.79, 1.5, -0.3, 0.12, 0.12], [-1.4, 1.5, -0.3, 0.21, 0.21]], carbon, true);
-    body([[1.36, 0.45, -0.15, 0.43, 0.48], [2.96, 0.45, -0.15, 0.36, 0.36]], carbon, true);
-    body([[-1.88, 1.5, 0.32, 0.32, 0.1], [-1.2, 1.5, 0.43, 0.43, 0.17], [0.44, 1.5, 0.5, 0.37, 0.14]], carbon, true);
-    wing([[0.4, 0, -1.9, 2, 0.3], [2.25, 0, -1, 1.83, 0.29], [3.71, -0.34, 0.36, 1.85, 0.13], [4.38, -0.05, 0.53, 1.54, 0.08]]);
-    wing([[1.46, 0.26, 0.02, 2.02, 0.12], [1.25, 1.47, 0.87, 1.88, 0.07]], true);
-  } else {
-    // A shallow blended delta with widely splayed rudders.
-    body([[-4, 0, 0, 0.03, 0.02], [-1.24, 0, 0.02, 0.5, 0.3], [0.83, 0, 0, 1.16, 0.42], [2.68, 0, -0.05, 0.48, 0.38]], carbon);
-    body([[-0.5, 0.92, -0.1, 0.29, 0.17], [2.25, 1.05, -0.08, 0.22, 0.21]], carbon, true);
-    body([[-1.03, 0.74, 0.15, 0.21, 0.17], [0.4, 0.94, 0.17, 0.22, 0.16]], alloy, true);
-    wing([[0.08, 0, -3.44, 2.52, 0.27], [1.05, 0, -1.3, 1.88, 0.29], [1.89, 0.1, -0.32, 1.43, 0.19], [3.61, 0.45, 1.2, 2.39, 0.04]]);
-    wing([[0.7, 0.18, -0.2, 1.95, 0.07], [1.89, 0.86, 1.32, 2.27, 0.02]], true);
-  }
+  assemble(variant, body, wing);
 
   // Dorsal fairing and canopy share a lower profile on the stealth jet.
   const h = variant === 'phantom' ? 0.2 : 0.4;
@@ -128,4 +104,65 @@ export function buildAirframe(variant: Variant, shading: 'preview' | 'paint' = '
   const edge = new THREE.BufferGeometry();
   edge.setAttribute('position', new THREE.Float32BufferAttribute(edges, 3));
   return { fill, edge };
+}
+
+function assemble(
+  variant: Variant,
+  body: (stations: Section[], color?: number, mirror?: boolean, rails?: number[]) => void,
+  wing: (stations: Section[], fin?: boolean) => void,
+) {
+  // Fold the last ring back into each bell. The glow sprite sits just
+  // beyond the lip, at the same hardpoint as the original flight model.
+  function nozzle(x: number, y: number, z: number, r: number) {
+    const ring = (depth: number, scale: number): Section => [z - r * depth, x, y, r * scale, r * scale];
+    body([ring(1.45, 1.13), ring(0.65, 0.93), ring(0.26, 1), ring(0.05, 0.86), ring(0.05, 0.69), ring(0.3, 0.56)], alloy, x > 0, []);
+    body([ring(0.31, 0.56), ring(0.15, 0.51), ring(0.1, 0.34)], amber, x > 0, [0, 3]);
+    body([ring(1, 1.04), ring(0.76, 1.09), ring(0.63, 0.98)], carbon, x > 0, []);
+  }
+
+  if (variant === 'interceptor') {
+    // Twin boom roots separate into canted rudders above the engines.
+    body([[-4.2, 0, -0.12, 0.04, 0.04], [-2, 0, 0, 0.4, 0.26], [-0.7, 0, 0.04, 0.63, 0.48], [1, 0, 0, 0.72, 0.45], [2.22, 0, 0, 0.28, 0.21]]);
+    body([[-1.14, 0.72, -0.03, 0.31, 0.23], [0.2, 0.68, -0.07, 0.49, 0.37], [1.8, 0.58, -0.1, 0.54, 0.53], [2.27, 0.58, -0.1, 0.45, 0.46]], alloy, true);
+    body([[-1.19, 0.75, -0.02, 0.33, 0.24], [-0.97, 0.75, -0.02, 0.36, 0.26]], trim, true);
+    nozzle(0.58, -0.1, 2.75, 0.42);
+    wing([[0.31, 0, -1.4, 1.91, 0.24], [1.25, 0.02, -0.64, 1.5, 0.18], [2.86, 0.04, 0.61, 1.83, 0.1], [3.45, 0.39, 1.14, 1.97, 0.06]]);
+    wing([[0.27, 0.05, -2.1, -1.01, 0.09], [1.43, 0.2, -1.17, -0.96, 0.04]]);
+    wing([[0.58, 0.13, -0.34, 2.24, 0.16], [1.22, 1.09, 0.86, 2.52, 0.1], [2.03, 1.79, 1.92, 2.46, 0.045]], true);
+    body([[0.21, 0.54, 0.29, 0.23, 0.11], [1.67, 0.61, 0.46, 0.19, 0.12], [2.52, 0.56, 0.37, 0.09, 0.05]], trim, true, []);
+    body([[-0.31, 1.9, -0.12, 0.075, 0.075], [0.87, 1.9, -0.04, 0.16, 0.17], [1.95, 1.9, 0, 0.08, 0.09]], carbon, true);
+    body([[0.1, 3.42, 0.38, 0.05, 0.05], [1.32, 3.42, 0.38, 0.12, 0.14], [2.29, 3.42, 0.38, 0.08, 0.08]], trim, true);
+  } else if (variant === 'striker') {
+    // Shoulder plates cover separate, overhung gun pods. The cropped
+    // wings turn down to carry a second pair of armored hardpoints.
+    body([[-3.75, 0, -0.1, 0.29, 0.1], [-1.41, 0, 0, 0.86, 0.52], [1.68, 0, 0, 1.12, 0.64], [2.3, 0, 0, 0.91, 0.41]]);
+    body([[-2.68, 1.5, -0.07, 0.37, 0.31], [-1.14, 1.5, 0, 0.71, 0.61], [1.4, 1.5, 0, 0.82, 0.75], [1.71, 1.5, 0, 0.7, 0.7]], alloy, true);
+    body([[-3.79, 1.5, -0.3, 0.12, 0.12], [-1.4, 1.5, -0.3, 0.21, 0.21]], carbon, true);
+    body([[1.36, 0.45, -0.15, 0.43, 0.48], [2.58, 0.45, -0.15, 0.43, 0.42]], carbon, true);
+    body([[-1.88, 1.5, 0.32, 0.32, 0.1], [-0.52, 1.53, 0.65, 0.66, 0.47], [1.17, 1.53, 0.78, 0.75, 0.49], [1.66, 1.5, 0.53, 0.52, 0.25]], trim, true);
+    for (let i = 0; i < 3; i++) {
+      const z = i * 0.37;
+      body([[z, 1.53, 1.07, 0.29, 0.14], [z + 0.21, 1.53, 1.18, 0.32, 0.16]], carbon, true, []);
+    }
+    wing([[0.4, 0, -1.9, 2, 0.3], [2.25, 0.27, -1, 1.83, 0.36], [2.85, 0.11, -0.54, 1.53, 0.25], [3.52, -0.73, 0.15, 1.13, 0.14]]);
+    body([[-1.43, 3.04, -0.54, 0.19, 0.15], [0.56, 3.04, -0.48, 0.38, 0.41], [1.63, 3.04, -0.49, 0.32, 0.26]], alloy, true);
+    for (const x of [2.91, 3.17]) {
+      body([[1.53, x, -0.48, 0.1, 0.11], [1.89, x, -0.48, 0.08, 0.09]], trim, true, []);
+    }
+    body([[1.11, 1.53, 0.95, 0.48, 0.21], [1.68, 1.54, 0.84, 0.42, 0.18], [1.85, 1.55, 0.73, 0.34, 0.09]], carbon, true, [1]);
+    wing([[1.08, 0.71, -0.21, 1.68, 0.14], [0.95, 1.57, 0.46, 1.75, 0.1]], true);
+    nozzle(1.5, 0, 2.35, 0.66);
+    nozzle(0.45, -0.15, 3, 0.39);
+  } else {
+    // Low central keel. The split tip returns inboard over the swept
+    // trailing edge, leaving an open slot on each side from behind.
+    body([[-4, 0, 0, 0.03, 0.02], [-1.24, 0, 0.02, 0.5, 0.3], [0.83, 0, 0, 1.16, 0.42], [2.33, 0, -0.05, 0.53, 0.47]], carbon);
+    body([[-1.24, 0.92, -0.1, 0.11, 0.08], [0.6, 0.99, -0.04, 0.39, 0.24], [2.02, 1.05, -0.08, 0.26, 0.26]], carbon, true);
+    nozzle(0, -0.05, 2.8, 0.45);
+    nozzle(1.05, -0.08, 2.3, 0.23);
+    wing([[0.08, 0, -3.44, 2.14, 0.27], [1.05, 0, -1.3, 1.88, 0.29], [2.86, 0.13, 0.31, 2.55, 0.14], [3.86, 0.43, 0.93, 1.76, 0.055]]);
+    wing([[2.65, 0.14, 1.21, 2.16, 0.16], [3.64, 0.67, 0.85, 2.12, 0.14], [3.11, 1.4, 0.18, 2.08, 0.14], [1.64, 1.76, -0.64, 0.43, 0.1]], true);
+    wing([[1.46, 1.76, -1.19, 0.61, 0.06], [2.96, 1.43, 0.1, 1.9, 0.14], [3.48, 1.02, 1.13, 2.18, 0.06]]);
+    wing([[1.59, 0, 0.58, 1.32, 0.14], [2.58, -0.47, 1.23, 2.46, 0.09], [3.41, -0.65, 1.12, 1.47, 0.03]]);
+  }
 }
