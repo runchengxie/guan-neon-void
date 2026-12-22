@@ -29,9 +29,13 @@ import type { RuntimeContext } from './types/runtime.js';
 
 const PROLOGUE_SEEN_KEY = 'neonvoid.prologueSeen';
 
-// ASSAULT.lines 的键集合：PortraitMap 的四种情绪 + kill/playerHit 两组事件台词。
-type CompanionGroupKey = keyof PortraitMap | 'kill' | 'playerHit' | 'modeSwitch' | 'repair' | 'salvage';
-type CompanionEventType = 'kill' | 'player-hit' | 'mode-switch' | 'repair' | 'salvage';
+type CompanionGroupKey = keyof PortraitMap | 'kill' | 'playerHit' | 'repair' | 'salvage';
+type CompanionEventType = 'kill' | 'player-hit' | 'repair' | 'salvage';
+
+// Preset changes have their own announcement and must not consume combat cooldown.
+function isCombatEvent(type: string): type is CompanionEventType {
+  return type === 'kill' || type === 'player-hit' || type === 'repair' || type === 'salvage';
+}
 
 // 解析某个情绪对应的立绘 URL：支持字符串（单图）或按情绪分发的映射。
 function portraitUrl(portrait: string | PortraitMap | null, mood?: keyof PortraitMap): string | null {
@@ -63,8 +67,8 @@ function tutorialHints(isTouch: boolean) {
       ? '点新星，用爆弹攻击周围的敌机。下一发要等一会儿。'
       : '新星是范围爆弹，冷却较长。按 R 清空周围敌机。',
     strike: isTouch
-      ? '合击需要攒满能量条，再与强袭僚机协同倾泻火力。能量已为你充满，点合击键试试。'
-      : '合击需要攒满能量条，再与强袭僚机协同倾泻火力。能量已为你充满，按 Q 试试。',
+      ? '能量已满，点合击释放冲击波。只有附近的强袭僚机会追加弹幕。'
+      : '合击能量已满，按 Q 释放冲击波。只有附近的强袭僚机会追加弹幕。',
     companion: isTouch
       ? '最后，点一下技能栏里的僚机头像，轮换强袭、修复或回收预设。'
       : '最后是僚机。按 F 轮换强袭 / 修复 / 回收三种预设，或按住 F 三选一。',
@@ -553,9 +557,6 @@ function companionLine(ctx: RuntimeContext, eventType?: CompanionEventType): voi
   } else if (eventType === 'player-hit') {
     groupKey = 'playerHit';
     mood = 'neutral';
-  } else if (eventType === 'mode-switch') {
-    groupKey = 'modeSwitch';
-    mood = 'smile';
   } else if (eventType === 'repair') {
     groupKey = 'repair';
     mood = 'smile';
@@ -685,8 +686,8 @@ export function setupStory(
   // 作为内部闭包，可直接访问本作用域的 eventCdT 冷却计时。
   function dispatchCompanionEvent(type: string): void {
     if (!enabled || game.state !== 'playing') return;
-    if (eventCdT > 0) return; // 冷却中，跳过本次事件触发
-    companionLine(ctx, type as CompanionEventType | undefined);
+    if (eventCdT > 0 || !isCombatEvent(type)) return;
+    companionLine(ctx, type);
     eventCdT = 6; // 事件台词 6 秒内不再因击杀/受击触发
   }
 
