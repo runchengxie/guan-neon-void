@@ -303,6 +303,11 @@ export class HUD {
 
   /* ---------------- screens ---------------- */
   showScreen(name: string): void {
+    // A hidden button can still receive Enter until the next layout pass.
+    const focused = document.activeElement;
+    if (name !== this.current && focused instanceof HTMLElement && this.el[this.current]?.contains(focused)) {
+      focused.blur();
+    }
     for (const s of ['menu', 'pause', 'gameover', 'victory', 'upgrade', 'settings', 'leaderboard', 'wishpool', 'story', 'chapter', 'hub', 'hangar']) {
       this.el[s].classList.toggle('hidden', s !== name);
     }

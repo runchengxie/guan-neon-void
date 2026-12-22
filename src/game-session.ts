@@ -137,7 +137,7 @@ export class GameSession {
     proj.reset();
     enemies.reset();
     player.reset();
-    env.reset();
+    env.reset(startWaves ? startWave : 1);
     hud.setWave('-');
     hud.hideBoss();
     this.state = 'playing';

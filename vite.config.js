@@ -41,7 +41,7 @@ export default defineConfig(({ mode }) => ({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,webmanifest}', 'avatars/*.webp'],
+        globPatterns: ['**/*.{js,css,html,svg,png,webmanifest}', 'assets/*.webp', 'avatars/*.webp'],
         globIgnores: ['feedback-admin.html', 'story/**'],
         // the three.js chunk exceeds the 2 MiB workbox default
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,

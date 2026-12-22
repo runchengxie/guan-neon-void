@@ -609,6 +609,7 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('.seg-btn')) {
     ctx.audio.tone({ type: 'square', f0: 620, f1: 880, dur: 0.06, vol: 0.06 });
     renderPipeline.setQuality(settings.quality);
     ctx.env.syncBlackHoleQuality();
+    ctx.env.syncBackdrop();
     saveSettings(localStorage, settings);
     syncSettingsUi();
   });
@@ -742,6 +743,7 @@ function applyTheme(theme: string) {
   settings.theme = (THEME_LEVELS.includes(theme) ? theme : THEME_DEFAULT) as ThemeLevel;
   document.documentElement.dataset.theme = settings.theme;
   renderPipeline.setWorldTheme(settings.theme);
+  ctx.env.syncBackdrop();
   for (const button of document.querySelectorAll<HTMLButtonElement>('.theme-btn')) {
     button.classList.toggle('active', button.dataset.theme === settings.theme);
   }
@@ -874,7 +876,7 @@ if (runtime.e2e) {
 
 /* ---------------- main loop ---------------- */
 let lastT = performance.now();
-let menuCamA = -0.62;
+let menuCamA = 0;
 let upgradeToggle = false;
 // Ambient (non-playing) screens advance their scene at a reduced cadence. The
 // menu/pause/story overlays still need the 3D world alive behind them, but they
@@ -885,12 +887,13 @@ let ambientAcc = 0;
 
 /* Showcase orbit around the idle player ship on the start menu. */
 function updateMenu(rdt: number) {
-  menuCamA += rdt * 0.22;
+  menuCamA += rdt * 0.1;
+  const yaw = 1.63 + Math.sin(menuCamA) * 0.26 * Math.min(1, camera.aspect);
   const p = ctx.player.pos;
   camera.position.set(
-    p.x + Math.cos(menuCamA) * 15,
-    p.y + 7 + Math.sin(menuCamA * 0.6) * 2,
-    p.z + Math.sin(menuCamA) * 15,
+    p.x + Math.cos(yaw) * 14,
+    p.y + 5.8 + Math.sin(menuCamA) * 1.1,
+    p.z + Math.sin(yaw) * 14,
   );
   // The ship sits between the two menu panels.
   ctx.player.ship.visible = ctx.hud.current === 'menu';
@@ -898,9 +901,9 @@ function updateMenu(rdt: number) {
   camera.lookAt(p.x, p.y, p.z);
   camera.fov = 60;
   camera.updateProjectionMatrix();
-  ctx.player.ship.rotation.y += rdt * 0.25;
+  ctx.player.ship.rotation.y = -2.2 + menuCamA * 2;
   for (const s of ctx.player.model!.userData.engines) {
-    s.scale.setScalar(1.3 + Math.sin(ctx.time * 6) * 0.2);
+    s.scale.z = 1.3 + Math.sin(ctx.time * 6) * 0.2;
   }
   ctx.fx.update(rdt, ctx.time);
   ctx.env.update(rdt, ctx.time);

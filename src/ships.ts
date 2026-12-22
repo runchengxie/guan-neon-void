@@ -1,13 +1,14 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { buildAirframe } from './airframes.js';
+import { finishArmor } from './armor.js';
 import { COMPANION_MODE_SPECS } from './companion-modes.js';
+import { finishHull } from './hull-finish.js';
 import type { PortraitMap, ShipModel } from './types/entities.js';
 import type { CompanionMode } from './types/settings.js';
 import { makeGlowTexture, neon } from './utils.js';
 
-// Every ship is built from merged primitives: one dark hull mesh + one HDR neon
-// edge-line mesh, so each ship costs only 2 draw calls regardless of part count.
+// Hulls and outlines use one draw each. Engines and optional modules are separate.
 
 export const SHIP_COLORS: Record<string, number> = {
   player: 0x00f6ff,
@@ -288,11 +289,11 @@ export const PLAYER_VARIANTS: PlayerVariant[] = [
   },
 ];
 
+// A shared, closed plume has a glowing disk at z = 0 and tapers aft.
+const exhaust = new THREE.ConeGeometry(1, 1, 16).translate(0, 0.5, 0).rotateX(Math.PI / 2);
 const playerCache: Record<string, PlayerShipAssets> = {};
 
-// Airframes store baked panel colors in the cached geometry. The active
-// material reads them in the menu and the hangar only.
-
+// USE_COLOR selects the brighter showroom finish on the same hull.
 export function setShipPreview(model: ShipModel, enabled: boolean) {
   const hull: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial> = model.userData.hull;
   const material = hull.material;
@@ -312,21 +313,27 @@ export function createPlayerShip(variantId: string, skinHex: number): ShipModel 
     color: new THREE.Color(skinHex).multiplyScalar(0.05),
     polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 1,
   });
-  const lineMat = new THREE.LineBasicMaterial({ color: neon(skinHex, 2.1), toneMapped: false });
-  const engMat = new THREE.SpriteMaterial({
-    map: getGlowTex(), color: neon(skinHex, 1.4),
+  const lineMat = new THREE.LineBasicMaterial({
+    color: neon(skinHex, 1.25), transparent: true, opacity: 0.17, depthWrite: false, toneMapped: false,
+  });
+  const engMat = new THREE.MeshBasicMaterial({
+    color: neon(skinHex, 1.4), side: THREE.DoubleSide, forceSinglePass: true, transparent: true,
     blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false,
   });
 
   const group = new THREE.Group();
+  // Upgrade meshes have no panel colors. Keep them on the plain shader.
+  const moduleMat = fillMat.clone();
+  finishHull(fillMat, engMat);
   const hull = new THREE.Mesh(a.fill, fillMat);
   group.add(hull, new THREE.LineSegments(a.edge, lineMat));
-  const upgradeVisuals = addPlayerUpgradeModules(group, fillMat, lineMat);
+  const upgradeVisuals = addPlayerUpgradeModules(group, moduleMat, lineMat);
   const engines = [];
   for (const p of a.engines) {
-    const s = new THREE.Sprite(engMat);
+    const s = new THREE.Mesh(exhaust, engMat);
     s.position.copy(p);
-    s.scale.setScalar(a.engineScale);
+    const r = variant.id === 'phantom' && p.x ? 0.17 : variant.id === 'striker' ? 0.35 : 0.27;
+    s.scale.set(r, r, a.engineScale * 0.7);
     group.add(s);
     engines.push(s);
   }
@@ -337,6 +344,7 @@ export function createPlayerShip(variantId: string, skinHex: number): ShipModel 
     upgradeThresholds: [1, 3, 6, 10],
     dispose: () => {
       upgradeVisuals.dispose();
+      moduleMat.dispose();
       fillMat.dispose();
       lineMat.dispose();
       engMat.dispose();
@@ -346,6 +354,12 @@ export function createPlayerShip(variantId: string, skinHex: number): ShipModel 
 }
 
 const companionAssets: Partial<Record<CompanionMode, PlayerShipAssets>> = {};
+
+function armor(hex: number): ShipMats {
+  const mats = makeMats(hex, hex);
+  finishArmor(mats.fill, mats.line);
+  return mats;
+}
 
 function buildAssaultCompanion(): PlayerShipAssets {
   const parts = [
@@ -368,7 +382,7 @@ function buildAssaultCompanion(): PlayerShipAssets {
     T(new THREE.CylinderGeometry(0.28, 0.38, 1.1, 7), [0, -0.08, 1.55], [-HPI, 0, 0]),
   ];
   return {
-    ...buildHull(parts),
+    ...buildHull(parts, 62),
     radius: 2.2,
     mounts: [new THREE.Vector3(1.82, -0.08, -0.1), new THREE.Vector3(-1.82, -0.08, -0.1)],
     engines: [
@@ -398,7 +412,7 @@ function buildRepairCompanion(): PlayerShipAssets {
     T(new THREE.OctahedronGeometry(0.3, 0), [-1.8, 0.1, 0.25], [0, 0, 0], [1, 0.45, 1.2]),
   ];
   return {
-    ...buildHull(parts),
+    ...buildHull(parts, 62),
     radius: 2.4,
     mounts: [new THREE.Vector3(1.45, 0, -0.15), new THREE.Vector3(-1.45, 0, -0.15)],
     engines: [
@@ -431,7 +445,7 @@ function buildSalvageCompanion(): PlayerShipAssets {
     T(new THREE.TorusGeometry(1.05, 0.08, 5, 20), [0, 0, 1.15], [HPI, 0, 0]),
   ];
   return {
-    ...buildHull(parts),
+    ...buildHull(parts, 62),
     radius: 2.6,
     mounts: [new THREE.Vector3(1.65, -0.05, -0.15), new THREE.Vector3(-1.65, -0.05, -0.15)],
     engines: [
@@ -461,13 +475,7 @@ export function createCompanionShip(
 ): ShipModel {
   const a = getCompanionAssets(mode);
   const spec = COMPANION_MODE_SPECS[mode];
-  const fillMat = new THREE.MeshBasicMaterial({
-    color: new THREE.Color(skinHex).multiplyScalar(0.06),
-    polygonOffset: true,
-    polygonOffsetFactor: 2,
-    polygonOffsetUnits: 1,
-  });
-  const lineMat = new THREE.LineBasicMaterial({ color: neon(skinHex, 2.1), toneMapped: false });
+  const { fill: fillMat, line: lineMat } = armor(skinHex);
   const engMat = new THREE.SpriteMaterial({
     map: getGlowTex(),
     color: neon(skinHex, 1.4),
@@ -535,8 +543,8 @@ function buildScout(): EnemyShipAssets {
       [-Math.sin(a) * 0.72, Math.cos(a) * 0.72, 0.9], [0, 0, a]));
   }
   return {
-    ...buildHull(parts),
-    mats: makeMats(SHIP_COLORS.scout, 0x140418, 1.9),
+    ...buildHull(parts, 62),
+    mats: armor(SHIP_COLORS.scout),
     radius: 1.8,
     engines: [new THREE.Vector3(0, 0, 1.85)],
     engineScale: 1.6,
@@ -554,8 +562,8 @@ function buildKamikaze(): EnemyShipAssets {
     parts.push(T(new THREE.ConeGeometry(0.24, 1.55, 4), pos as number[], rot as number[]));
   }
   return {
-    ...buildHull(parts),
-    mats: makeMats(SHIP_COLORS.kamikaze, 0x180406, 2.0),
+    ...buildHull(parts, 62),
+    mats: armor(SHIP_COLORS.kamikaze),
     radius: 1.7,
     engines: [new THREE.Vector3(0, 0, 0)],
     engineScale: 2.4,
@@ -573,8 +581,8 @@ function buildGunship(): EnemyShipAssets {
     T(new THREE.BoxGeometry(0.09, 1.0, 1.3), [0, 0.85, 0.65], [0.15, 0, 0]),
   ];
   return {
-    ...buildHull(parts),
-    mats: makeMats(SHIP_COLORS.gunship, 0x160e02, 1.8),
+    ...buildHull(parts, 62),
+    mats: armor(SHIP_COLORS.gunship),
     radius: 3.0,
     engines: [new THREE.Vector3(1.85, 0, 1.75), new THREE.Vector3(-1.85, 0, 1.75)],
     engineScale: 1.5,
@@ -593,8 +601,8 @@ function buildHeavy(): EnemyShipAssets {
       [-Math.sin(a) * 1.55, Math.cos(a) * 1.55, 2.0], [0, 0, a]));
   }
   return {
-    ...buildHull(parts),
-    mats: makeMats(SHIP_COLORS.heavy, 0x0c0416, 1.8),
+    ...buildHull(parts, 62),
+    mats: armor(SHIP_COLORS.heavy),
     radius: 4.6,
     engines: [new THREE.Vector3(0.6, -0.35, 3.5), new THREE.Vector3(-0.6, -0.35, 3.5), new THREE.Vector3(0, 0.5, 3.5)],
     engineScale: 1.8,
@@ -617,8 +625,8 @@ function buildElite(): EnemyShipAssets {
     T(new THREE.CylinderGeometry(0.26, 0.34, 1.3, 6), [-0.5, -0.1, 2.15], [-HPI, 0, 0]),
   ];
   return {
-    ...buildHull(parts),
-    mats: makeMats(SHIP_COLORS.elite, 0x101402, 2.0),
+    ...buildHull(parts, 62),
+    mats: armor(SHIP_COLORS.elite),
     radius: 2.6,
     engines: [new THREE.Vector3(0.5, -0.1, 2.9), new THREE.Vector3(-0.5, -0.1, 2.9)],
     engineScale: 1.5,
@@ -634,8 +642,8 @@ function buildCharger(): EnemyShipAssets {
     T(new THREE.BoxGeometry(0.1, 1.2, 0.7), [-0.55, 0, -0.4], [0, 0, -0.5]),
   ];
   return {
-    ...buildHull(parts),
-    mats: makeMats(SHIP_COLORS.charger, 0x180409, 2.1),
+    ...buildHull(parts, 62),
+    mats: armor(SHIP_COLORS.charger),
     radius: 1.9,
     engines: [new THREE.Vector3(0, 0, -1.4)],
     engineScale: 1.8,
@@ -653,8 +661,8 @@ function buildTurret(): EnemyShipAssets {
     T(new THREE.BoxGeometry(0.18, 0.18, 1.6), [0, -0.5, 0.9]),
   ];
   return {
-    ...buildHull(parts),
-    mats: makeMats(SHIP_COLORS.turret, 0x041820, 2.0),
+    ...buildHull(parts, 62),
+    mats: armor(SHIP_COLORS.turret),
     radius: 2.0,
     engines: [new THREE.Vector3(0, 0, 0)],
     engineScale: 1.4,
@@ -670,8 +678,8 @@ function buildHealer(): EnemyShipAssets {
     T(new THREE.BoxGeometry(0.1, 0.1, 0.9), [0, 0, 1.0], [0, 0, 0]),
   ];
   return {
-    ...buildHull(parts),
-    mats: makeMats(SHIP_COLORS.healer, 0x03160a, 2.0),
+    ...buildHull(parts, 62),
+    mats: armor(SHIP_COLORS.healer),
     radius: 1.9,
     engines: [new THREE.Vector3(0, 0, 1.0)],
     engineScale: 1.5,
@@ -847,9 +855,9 @@ function bossGlow(hex: number, scale: number): THREE.Sprite {
   return glow;
 }
 
-function subGroup(parts: THREE.BufferGeometry[], mats: ShipMats, edgeAngle = 15): THREE.Group {
+function subGroup(parts: THREE.BufferGeometry[], mats: ShipMats): THREE.Group {
   const g = new THREE.Group();
-  const { fill, edge } = buildHull(parts, edgeAngle);
+  const { fill, edge } = buildHull(parts, 62);
   g.add(new THREE.Mesh(fill, mats.fill), new THREE.LineSegments(edge, mats.line));
   return g;
 }
@@ -858,8 +866,8 @@ function subGroup(parts: THREE.BufferGeometry[], mats: ShipMats, edgeAngle = 15)
 function buildBossHorseshoeCrab(): THREE.Group {
   const hex = BOSS_KINDS[0].color;
   const group = new THREE.Group();
-  const coreMats = makeMats(hex, 0x180205, 2.2);
-  const limbMats = makeMats(0xffd0c0, 0x101018, 1.6);
+  const coreMats = armor(hex);
+  const limbMats = armor(0xffd0c0);
 
   const core = subGroup([
     // Low domed prosoma: a broad horseshoe shield rather than a generic orb.
@@ -870,7 +878,7 @@ function buildBossHorseshoeCrab(): THREE.Group {
     // Segmented opisthosoma narrows into the long telson.
     T(new THREE.CylinderGeometry(5.4, 4.4, 1.2, 10), [0, -0.25, 4.5], [0, 0, 0], [1.2, 1, 0.82]),
     T(new THREE.CylinderGeometry(4.4, 2.4, 1.1, 9), [0, -0.2, 7.1], [0, 0, 0], [1.05, 1, 0.72]),
-  ], coreMats, 12);
+  ], coreMats);
 
   const limbParts = [
     T(new THREE.ConeGeometry(0.62, 14, 6), [0, 0, 11.5], [HPI, 0, 0], [1, 1, 1]),
@@ -886,8 +894,8 @@ function buildBossHorseshoeCrab(): THREE.Group {
         [side * (11.4 + i * 0.25), -1.5, z + 0.25], [0, 0, side * -HPI]));
     }
   }
-  const limbs = subGroup(limbParts, limbMats, 18);
-  const scanner = subGroup([T(new THREE.TorusGeometry(5.4, 0.36, 5, 22))], limbMats, 18);
+  const limbs = subGroup(limbParts, limbMats);
+  const scanner = subGroup([T(new THREE.TorusGeometry(5.4, 0.36, 5, 22))], limbMats);
   scanner.position.z = -5.3;
 
   const glow = bossGlow(hex, 17);
@@ -904,8 +912,8 @@ function buildBossHorseshoeCrab(): THREE.Group {
 function buildBossWildGoose(): THREE.Group {
   const hex = BOSS_KINDS[1].color;
   const group = new THREE.Group();
-  const coreMats = makeMats(hex, 0x180a02, 2.2);
-  const wingMats = makeMats(0xffe0a0, 0x14100a, 1.6);
+  const coreMats = armor(hex);
+  const wingMats = armor(0xffe0a0);
 
   const core = subGroup([
     T(new THREE.SphereGeometry(4.2, 10, 6), [0, 0, 0.5], [0, 0, 0], [0.7, 0.52, 1.75]),
@@ -914,7 +922,7 @@ function buildBossWildGoose(): THREE.Group {
     T(new THREE.CylinderGeometry(0.82, 1.08, 4.5, 7), [0.72, 1.75, -8.1], [-HPI, -0.28, 0]),
     T(new THREE.SphereGeometry(1.75, 8, 6), [0.1, 2.35, -10.4], [0, 0, 0], [1, 0.78, 1.2]),
     T(new THREE.ConeGeometry(0.72, 3.6, 5), [0.1, 2.25, -12.8], [-HPI, 0, 0]),
-  ], coreMats, 12);
+  ], coreMats);
 
   const wingParts = [];
   for (let side = -1; side <= 1; side += 2) {
@@ -937,8 +945,8 @@ function buildBossWildGoose(): THREE.Group {
     T(new THREE.SphereGeometry(0.34, 6, 4), [1.15, 2.55, -11.05]),
     T(new THREE.SphereGeometry(0.34, 6, 4), [-0.95, 2.55, -11.05]),
   );
-  const wings = subGroup(wingParts, wingMats, 18);
-  const beacon = subGroup([T(new THREE.TorusGeometry(3.2, 0.28, 5, 20), [0, 0, -1.5])], wingMats, 18);
+  const wings = subGroup(wingParts, wingMats);
+  const beacon = subGroup([T(new THREE.TorusGeometry(3.2, 0.28, 5, 20), [0, 0, -1.5])], wingMats);
 
   const glow = bossGlow(hex, 16);
   group.add(core, wings, beacon, glow);
@@ -954,14 +962,14 @@ function buildBossWildGoose(): THREE.Group {
 function buildBossJellyfish(): THREE.Group {
   const hex = BOSS_KINDS[2].color;
   const group = new THREE.Group();
-  const coreMats = makeMats(hex, 0x16021a, 2.2);
-  const tendrilMats = makeMats(0xe080ff, 0x120216, 1.6);
+  const coreMats = armor(hex);
+  const tendrilMats = armor(0xe080ff);
 
   const core = subGroup([
     T(new THREE.SphereGeometry(7, 12, 7), [0, 0, -2.2], [0, 0, 0], [1.35, 1.15, 0.72]),
     T(new THREE.TorusGeometry(8.6, 0.55, 6, 28), [0, 0, 0]),
     T(new THREE.IcosahedronGeometry(2.8, 0), [0, 0, -5.6], [0, 0, 0], [1, 1, 0.7]),
-  ], coreMats, 12);
+  ], coreMats);
 
   const tendrilParts = [];
   for (let i = 0; i < 8; i++) {
@@ -982,8 +990,8 @@ function buildBossJellyfish(): THREE.Group {
     tendrilParts.push(T(new THREE.CylinderGeometry(0.35, 0.72, 8.5, 5),
       [Math.cos(a) * 2.6, Math.sin(a) * 2.6, 6.4], [HPI, 0, 0]));
   }
-  const tendrils = subGroup(tendrilParts, tendrilMats, 14);
-  const pulseRing = subGroup([T(new THREE.TorusGeometry(11.2, 0.35, 5, 28))], tendrilMats, 18);
+  const tendrils = subGroup(tendrilParts, tendrilMats);
+  const pulseRing = subGroup([T(new THREE.TorusGeometry(11.2, 0.35, 5, 28))], tendrilMats);
 
   const glow = bossGlow(hex, 18);
   group.add(core, tendrils, pulseRing, glow);
@@ -999,14 +1007,14 @@ function buildBossJellyfish(): THREE.Group {
 function buildBossTuna(): THREE.Group {
   const hex = BOSS_KINDS[3].color;
   const group = new THREE.Group();
-  const coreMats = makeMats(hex, 0x101828, 2.2);
-  const finMats = makeMats(0x9fe8ff, 0x0a1018, 1.6);
+  const coreMats = armor(hex);
+  const finMats = armor(0x9fe8ff);
 
   const core = subGroup([
     T(new THREE.SphereGeometry(5.2, 12, 7), [0, 0, 0], [0, 0, 0], [1.08, 0.66, 2.15]),
     T(new THREE.ConeGeometry(2.5, 6, 8), [0, 0, -12.2], [-HPI, 0, 0], [1, 0.7, 1]),
     T(new THREE.TorusGeometry(3.4, 0.34, 5, 20), [0, 0, -5.8]),
-  ], coreMats, 12);
+  ], coreMats);
 
   const finParts = [
     T(new THREE.ConeGeometry(1.8, 7.8, 4), [0, 5.3, 1.4], [0, 0, Math.PI], [0.8, 1, 1.2]),
@@ -1022,8 +1030,8 @@ function buildBossTuna(): THREE.Group {
     T(new THREE.SphereGeometry(0.4, 6, 4), [3.7, 1.2, -7.4]),
     T(new THREE.SphereGeometry(0.4, 6, 4), [-3.7, 1.2, -7.4]),
   ];
-  const fins = subGroup(finParts, finMats, 16);
-  const flowRing = subGroup([T(new THREE.TorusGeometry(6.7, 0.28, 5, 24), [0, 0, 5.4])], finMats, 18);
+  const fins = subGroup(finParts, finMats);
+  const flowRing = subGroup([T(new THREE.TorusGeometry(6.7, 0.28, 5, 24), [0, 0, 5.4])], finMats);
 
   const glow = bossGlow(hex, 16);
   const silhouette = new THREE.Group();
@@ -1043,14 +1051,14 @@ function buildBossTuna(): THREE.Group {
 function buildBossSunfish(): THREE.Group {
   const hex = BOSS_KINDS[4].color;
   const group = new THREE.Group();
-  const coreMats = makeMats(hex, 0x1a0820, 2.2);
-  const finMats = makeMats(0xffd0e6, 0x140a14, 1.6);
+  const coreMats = armor(hex);
+  const finMats = armor(0xffd0e6);
 
   const core = subGroup([
     T(new THREE.SphereGeometry(6.5, 12, 8), [0, 0, 0], [0, 0, 0], [1.45, 1.28, 0.5]),
     T(new THREE.OctahedronGeometry(2.1, 0), [0, 0, -4.2], [0, 0, 0], [1.2, 1, 0.7]),
     T(new THREE.TorusGeometry(7.2, 0.5, 6, 28), [0, 0, -2.5], [0, 0, 0], [1.15, 1, 1]),
-  ], coreMats, 12);
+  ], coreMats);
 
   const finParts = [
     T(new THREE.ConeGeometry(2.3, 8.4, 5), [0, 9.4, 0.8], [0, 0, Math.PI]),
@@ -1068,8 +1076,8 @@ function buildBossSunfish(): THREE.Group {
     T(new THREE.SphereGeometry(0.42, 6, 4), [4.5, 1.7, -3.4]),
     T(new THREE.SphereGeometry(0.42, 6, 4), [-4.5, 1.7, -3.4]),
   ];
-  const fins = subGroup(finParts, finMats, 14);
-  const mirrorRing = subGroup([T(new THREE.TorusGeometry(10.4, 0.34, 5, 28), [0, 0, -3.1])], finMats, 18);
+  const fins = subGroup(finParts, finMats);
+  const mirrorRing = subGroup([T(new THREE.TorusGeometry(10.4, 0.34, 5, 28), [0, 0, -3.1])], finMats);
 
   const glow = bossGlow(hex, 17);
   const silhouette = new THREE.Group();
@@ -1089,15 +1097,15 @@ function buildBossSunfish(): THREE.Group {
 function buildBossWhale(): THREE.Group {
   const hex = BOSS_KINDS[5].color;
   const group = new THREE.Group();
-  const coreMats = makeMats(hex, 0x180a02, 2.2);
-  const finMats = makeMats(0xffc060, 0x140a04, 1.6);
+  const coreMats = armor(hex);
+  const finMats = armor(0xffc060);
 
   const core = subGroup([
     T(new THREE.SphereGeometry(6, 12, 7), [0, 0, 1], [0, 0, 0], [1.2, 0.72, 2.25]),
     T(new THREE.SphereGeometry(5.8, 10, 7), [0, -0.3, -9.5], [0, 0, 0], [1.15, 0.68, 1.0]),
     T(new THREE.TorusGeometry(4.6, 0.48, 6, 24), [0, 0, -6.5]),
     T(new THREE.CylinderGeometry(1.0, 1.6, 4.2, 7), [0, 4.2, -6.2]),
-  ], coreMats, 12);
+  ], coreMats);
 
   const finParts = [
     T(new THREE.BoxGeometry(9.5, 0.48, 5.8), [7.0, -1.0, 2.8], [0, -0.52, -0.12]),
@@ -1113,11 +1121,11 @@ function buildBossWhale(): THREE.Group {
     T(new THREE.SphereGeometry(0.46, 6, 4), [4.2, 1.8, -11.3]),
     T(new THREE.SphereGeometry(0.46, 6, 4), [-4.2, 1.8, -11.3]),
   ];
-  const fins = subGroup(finParts, finMats, 14);
+  const fins = subGroup(finParts, finMats);
   const furnace = subGroup([
     T(new THREE.TorusGeometry(7.7, 0.55, 5, 28), [0, 0, 3.5]),
     T(new THREE.TorusGeometry(6.5, 0.4, 5, 24), [0, 0, 8.2]),
-  ], finMats, 18);
+  ], finMats);
 
   const glow = bossGlow(hex, 20);
   const silhouette = new THREE.Group();

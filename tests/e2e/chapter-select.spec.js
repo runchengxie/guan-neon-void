@@ -39,7 +39,7 @@ test('@smoke chapter select starts at the chosen chapter wave', async ({ page })
   });
   await chapterTwo.click();
   const start = await page.evaluate(() => globalThis.__NEON_VOID_TEST__.chapterStart);
-  expect(start).toMatchObject({ state: 'playing', enemyWave: 5 });
+  expect(start).toMatchObject({ state: 'playing', enemyWave: 5, visualChapter: 1 });
   await expect.poll(() => page.evaluate(
     () => globalThis.__NEON_VOID_TEST__.snapshot().visualChapter,
   )).toBe(1);

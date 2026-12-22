@@ -1,5 +1,10 @@
 import * as THREE from 'three';
-import { createChapterScenery } from './chapter-scenery.js';
+import bands from './art/bands.webp';
+import basalt from './art/basalt.webp';
+import dustLane from './art/dust-lane.webp';
+import plating from './art/gantry.webp';
+import { createChapterScenery, createScenerySurface } from './chapter-scenery.js';
+import { buildPort, orbitalDetail } from './departure.js';
 import { createPlanetSurface } from './planet.js';
 import { isSoftwareRenderer } from './renderer-info.js';
 import { clampEffectIntensity } from './settings.js';
@@ -25,12 +30,12 @@ const SKY_POSITIONS = [
 ] as const;
 
 const VISUAL_CHAPTERS = [
-  { dust: 0x77bbee, boundary: 0x1a5f8a, grid: 0x0e4a66, rocks: [0x3a6fd8, 0x3ba8a0, 0x6a55c8] },
-  { dust: 0xffc080, boundary: 0xb45a3a, grid: 0x8a5238, rocks: [0xc06b40, 0x9b7a45, 0x8e4d78] },
-  { dust: 0xff9ed8, boundary: 0x8b397d, grid: 0x63345f, rocks: [0xa83d91, 0x6855c8, 0x3f8a9d] },
-  { dust: 0xb8f5ff, boundary: 0x4b9fb8, grid: 0x37758e, rocks: [0x70d5ef, 0x8bbaf2, 0x9b83db] },
-  { dust: 0xd9a4ff, boundary: 0x8348aa, grid: 0x5e3b7a, rocks: [0xb36de0, 0x5c75d8, 0xd061a9] },
-  { dust: 0xffaa62, boundary: 0xa24c2a, grid: 0x713823, rocks: [0xe36b36, 0xb34d38, 0x8d4c72] },
+  { dust: 0x77bbee, boundary: 0x1a5f8a, rocks: [0x3a6fd8, 0x3ba8a0, 0x6a55c8] },
+  { dust: 0xffc080, boundary: 0xb45a3a, rocks: [0xc06b40, 0x9b7a45, 0x8e4d78] },
+  { dust: 0xff9ed8, boundary: 0x8b397d, rocks: [0xa83d91, 0x6855c8, 0x3f8a9d] },
+  { dust: 0xb8f5ff, boundary: 0x4b9fb8, rocks: [0x70d5ef, 0x8bbaf2, 0x9b83db] },
+  { dust: 0xd9a4ff, boundary: 0x8348aa, rocks: [0xb36de0, 0x5c75d8, 0xd061a9] },
+  { dust: 0xffaa62, boundary: 0xa24c2a, rocks: [0xe36b36, 0xb34d38, 0x8d4c72] },
 ] as const;
 
 function canvasTexture(size: number, draw: (g: CanvasRenderingContext2D, size: number) => void): THREE.CanvasTexture {
@@ -41,59 +46,6 @@ function canvasTexture(size: number, draw: (g: CanvasRenderingContext2D, size: n
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   return texture;
-}
-
-function makeGasGiantTexture(): THREE.CanvasTexture {
-  // Saturn palette: pale gold / cream bands, no Jupiter-blue, faint storm only.
-  return canvasTexture(768, (g, size) => {
-    const sky = g.createLinearGradient(0, 0, 0, size);
-    sky.addColorStop(0, '#c6a468');
-    sky.addColorStop(0.25, '#e7d2a2');
-    sky.addColorStop(0.5, '#f3e6c4');
-    sky.addColorStop(0.72, '#d6b47c');
-    sky.addColorStop(1, '#b6915a');
-    g.fillStyle = sky;
-    g.fillRect(0, 0, size, size);
-
-    for (let y = 12; y < size; y += 12) {
-      const warm = Math.sin(y * 0.06) > 0;
-      g.strokeStyle = warm ? 'rgba(255, 244, 214, 0.22)' : 'rgba(150, 112, 62, 0.18)';
-      g.lineWidth = 5 + (y % 29) * 0.16;
-      g.beginPath();
-      for (let x = 0; x <= size; x += 10) {
-        const yy = y + Math.sin(x * 0.022 + y * 0.08) * 5 + Math.sin(x * 0.061) * 2;
-        if (x === 0) g.moveTo(x, yy);
-        else g.lineTo(x, yy);
-      }
-      g.stroke();
-    }
-
-    // Saturn has no Great Red Spot — keep only a faint warm swirl.
-    const storm = g.createRadialGradient(size * 0.68, size * 0.6, 2, size * 0.68, size * 0.6, size * 0.07);
-    storm.addColorStop(0, 'rgba(255, 236, 202, 0.36)');
-    storm.addColorStop(1, 'rgba(255, 236, 202, 0)');
-    g.fillStyle = storm;
-    g.beginPath();
-    g.arc(size * 0.68, size * 0.6, size * 0.07, 0, Math.PI * 2);
-    g.fill();
-
-    // Polar hexagon: a faint lighter six-sided patch at the north pole, a nod
-    // to Saturn's jet-stream hexagon without drawing attention away from play.
-    const hex = g.createRadialGradient(size * 0.5, size * 0.06, 2, size * 0.5, size * 0.06, size * 0.1);
-    hex.addColorStop(0, 'rgba(255, 244, 220, 0.28)');
-    hex.addColorStop(1, 'rgba(255, 244, 220, 0)');
-    g.fillStyle = hex;
-    g.beginPath();
-    for (let i = 0; i <= 6; i++) {
-      const a = (i / 6) * Math.PI * 2;
-      const px = size * 0.5 + Math.cos(a) * size * 0.09;
-      const py = size * 0.06 + Math.sin(a) * size * 0.09;
-      if (i === 0) g.moveTo(px, py);
-      else g.lineTo(px, py);
-    }
-    g.closePath();
-    g.fill();
-  });
 }
 
 function makeAccretionTexture(): THREE.CanvasTexture {
@@ -410,12 +362,6 @@ function makeUltraBlackHoleExtras(): THREE.Group {
   return group;
 }
 
-interface Shard {
-  line: THREE.LineSegments;
-  rotAxis: THREE.Vector3;
-  rotSpeed: number;
-  bobPhase: number;
-}
 
 interface Asteroid {
   group: THREE.Group;
@@ -430,18 +376,13 @@ interface Asteroid {
   hitCd: number;
 }
 
-interface GeoVariant {
-  fill: THREE.BufferGeometry;
-  edge: THREE.EdgesGeometry;
-}
-
-// Starfield dome, drifting dust (speed cue), nebula billboards, destructible
-// wireframe asteroids and the arena boundary sphere.
+// Starfield dome, drifting dust (speed cue), a distant dust lane, destructible
+// asteroids and the arena boundary sphere.
 export class Environment {
   ctx: RuntimeContext;
   stars!: THREE.Points;
   planet!: THREE.Group;
-  planetGrid!: THREE.LineSegments;
+  private nebula!: THREE.Mesh;
   planetSurface!: ReturnType<typeof createPlanetSurface>;
   saturnLightingOn = false;
   blackHoleJetOn = false;
@@ -453,136 +394,37 @@ export class Environment {
   dust!: THREE.Points;
   dustN!: number;
   dustBox!: number;
-  shards!: Shard[];
   boundary!: THREE.LineSegments;
   asteroids!: Asteroid[];
-  astFillMat!: THREE.MeshBasicMaterial;
-  astLineMats!: THREE.LineBasicMaterial[];
+  astSurfaces!: THREE.MeshBasicMaterial[];
   blackHole!: THREE.Group;
-  chapterLandmarks: THREE.Group[] = [];
   private scenery: THREE.Group[] = [];
-  activeLandmark: THREE.Group | null = null;
-  landmarkAnchorChapter = -1;
+  private stone: THREE.Texture;
+  private plates: THREE.Texture;
   visualChapter = -1;
+  private port: ReturnType<typeof buildPort>;
+  private readonly software: boolean;
 
   constructor(ctx: RuntimeContext) {
     this.ctx = ctx;
+    this.software = isSoftwareRenderer(ctx.renderer);
     const scene = ctx.scene;
     this.buildStarfield(scene);
     this.buildPlanet(scene);
     this.buildSun(scene);
     this.buildDust(scene);
     this.buildNebulas(scene);
-    this.buildShards(scene);
-    this.buildChapterLandmarks(scene);
     this.buildBoundary(scene);
+    this.stone = new THREE.TextureLoader().load(basalt);
+    this.stone.wrapS = this.stone.wrapT = THREE.MirroredRepeatWrapping;
     this.buildAsteroids(scene);
     this.buildBlackHole(scene);
+    this.plates = new THREE.TextureLoader().load(plating);
+    this.plates.colorSpace = THREE.SRGBColorSpace;
+    this.plates.wrapS = this.plates.wrapT = THREE.RepeatWrapping;
+    this.plates.anisotropy = 2;
+    this.port = buildPort(scene, this.plates);
     this.applyVisualChapter(0);
-  }
-
-  /* ---- chapter landmarks (visual only; shared collision arena stays intact) ----
-   * Five or fewer wire objects are visible at once, so the six environments
-   * read as distinct places without six collision maps or six texture packs. */
-  buildChapterLandmarks(scene: THREE.Scene, requestedChapter = 0) {
-    if (this.chapterLandmarks[requestedChapter]) return;
-    const labels = [
-      '潮甲礁门', '迁徙雁道', '星丝水母庭', '银鳍流环', '镜盾浮标场', '鲸骨熔炉带',
-    ];
-    const colors = [0xff6078, 0xffb35c, 0xff72d8, 0x7ceeff, 0xd69aff, 0xff8a42];
-
-    const addWire = (
-      group: THREE.Group,
-      geometry: THREE.BufferGeometry,
-      material: THREE.LineBasicMaterial,
-      position: [number, number, number],
-      rotation: [number, number, number] = [0, 0, 0],
-      scale: [number, number, number] = [1, 1, 1],
-    ) => {
-      const wire = new THREE.LineSegments(new THREE.EdgesGeometry(geometry, 18), material);
-      wire.position.set(...position);
-      wire.rotation.set(...rotation);
-      wire.scale.set(...scale);
-      group.add(wire);
-    };
-    const addPath = (
-      group: THREE.Group,
-      points: THREE.Vector3[],
-      material: THREE.LineBasicMaterial,
-    ) => {
-      group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(points), material));
-    };
-
-    const chapter = requestedChapter;
-    {
-      const group = new THREE.Group();
-      const material = new THREE.LineBasicMaterial({
-        color: colors[chapter],
-        transparent: true,
-        opacity: 0.34,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-        toneMapped: false,
-      });
-      group.name = `chapter-landmark-${chapter}`;
-      group.userData.label = labels[chapter];
-      group.userData.material = material;
-
-      if (chapter === 0) {
-        // Horseshoe-crab reef gates: broad armoured arches and a tail beacon.
-        for (let i = -1; i <= 1; i++) {
-          const points: THREE.Vector3[] = [];
-          for (let step = 0; step <= 24; step++) {
-            const angle = -Math.PI * 0.7 + (step / 24) * Math.PI * 1.4;
-            points.push(new THREE.Vector3(
-              i * 155 + Math.cos(angle) * 68,
-              30 + Math.sin(angle) * 46,
-              -260 - Math.abs(i) * 55 + Math.sin(angle * 2) * 10,
-            ));
-          }
-          addPath(group, points, material);
-        }
-        addPath(group, [
-          new THREE.Vector3(0, -35, -300),
-          new THREE.Vector3(0, -35, -455),
-          new THREE.Vector3(-8, -29, -438),
-          new THREE.Vector3(0, -35, -455),
-          new THREE.Vector3(8, -29, -438),
-        ], material);
-      } else if (chapter === 1) {
-        // Goose migration lane: a sequence of giant luminous chevrons.
-        for (let i = 0; i < 5; i++) {
-          const z = -190 - i * 92;
-          addWire(group, new THREE.ConeGeometry(54 + i * 5, 16, 3), material, [0, 28 + i * 9, z], [Math.PI / 2, 0, Math.PI]);
-        }
-      } else if (chapter === 2) {
-        // Jellyfish garden: translucent-looking domes with long filament pylons.
-        for (let i = -2; i <= 2; i++) {
-          const x = i * 115;
-          addWire(group, new THREE.SphereGeometry(34 + (i & 1) * 10, 10, 6), material, [x, 55 - Math.abs(i) * 10, -310 - Math.abs(i) * 35], [0, 0, 0], [1.2, 0.62, 1]);
-          addWire(group, new THREE.CylinderGeometry(2, 6, 130, 5), material, [x, -35, -310 - Math.abs(i) * 35]);
-        }
-      } else if (chapter === 3) {
-        // Tuna current tunnel: speed rings lead through a cold current.
-        for (let i = 0; i < 5; i++) {
-          addWire(group, new THREE.TorusGeometry(50 + i * 8, 3, 5, 28), material, [0, 10, -175 - i * 105], [0, 0, i * 0.16]);
-        }
-      } else if (chapter === 4) {
-        // Sunfish mirror field: thin broad shields at alternating angles.
-        for (let i = -2; i <= 2; i++) {
-          addWire(group, new THREE.CylinderGeometry(46, 46, 3, 12), material, [i * 125, i % 2 ? 40 : -15, -310 - Math.abs(i) * 45], [Math.PI / 2, i * 0.28, 0]);
-        }
-      } else {
-        // Whale graveyard / forge: rib rings around a distant hot core.
-        for (let i = -2; i <= 2; i++) {
-          addWire(group, new THREE.TorusGeometry(72 - Math.abs(i) * 8, 4, 5, 26, Math.PI * 1.25), material, [i * 85, 15, -335 - Math.abs(i) * 30], [0, 0, -0.64]);
-        }
-        addWire(group, new THREE.IcosahedronGeometry(35, 1), material, [0, 0, -470], [0.4, 0.2, 0], [1, 0.7, 1.4]);
-      }
-      group.visible = false;
-      this.chapterLandmarks[chapter] = group;
-      scene.add(group);
-    }
   }
 
   /* ---- far starfield (40% concentrated in a tilted galaxy band) ---- */
@@ -598,7 +440,7 @@ export class Environment {
     const bandNormal = new THREE.Vector3(0.35, 1, 0.2).normalize();
     const tmp = new THREE.Vector3();
     for (let i = 0; i < N; i++) {
-      const r = rand(3400, 4300);
+      const r = rand(6900, 7100);
       const inBand = i < N * 0.4;
       tmp.randomDirection();
       if (inBand) {
@@ -621,49 +463,30 @@ export class Environment {
       fog: false, transparent: true, opacity: 0.82, depthWrite: false,
       alphaTest: 0.015, blending: THREE.AdditiveBlending,
     }));
+    const points = this.stars.material as THREE.PointsMaterial;
+    points.onBeforeCompile = shader => {
+      shader.vertexShader = shader.vertexShader.replace('#include <fog_vertex>', `
+        float magnitude = max(color.r, max(color.g, color.b));
+        gl_PointSize *= .36 + 1.05 * magnitude * magnitude;
+        #include <fog_vertex>
+      `);
+    };
+    this.stars.renderOrder = -1;
     this.stars.frustumCulled = false;
     scene.add(this.stars);
   }
 
-  /* ---- holographic gas giant + rings ---- */
+  /* ---- gas giant + rings ---- */
   buildPlanet(scene: THREE.Scene) {
     const planet = new THREE.Group();
     const R = 760;
-    // lat/long neon graticule
-    const verts: number[] = [];
-    const ringPt = (rr: number, a: number, y: number): [number, number, number] => [Math.cos(a) * rr, y, Math.sin(a) * rr];
-    for (let lat = 1; lat < 10; lat++) {
-      const phi = (lat / 10) * Math.PI;
-      const y = Math.cos(phi) * R;
-      const rr = Math.sin(phi) * R;
-      const SEG = 56;
-      for (let s = 0; s < SEG; s++) {
-        const a0 = (s / SEG) * Math.PI * 2, a1 = ((s + 1) / SEG) * Math.PI * 2;
-        verts.push(...ringPt(rr, a0, y), ...ringPt(rr, a1, y));
-      }
-    }
-    for (let lon = 0; lon < 12; lon++) {
-      const a = (lon / 12) * Math.PI * 2;
-      const SEG = 40;
-      for (let s = 0; s < SEG; s++) {
-        const p0 = (s / SEG) * Math.PI, p1 = ((s + 1) / SEG) * Math.PI;
-        verts.push(
-          Math.sin(p0) * Math.cos(a) * R, Math.cos(p0) * R, Math.sin(p0) * Math.sin(a) * R,
-          Math.sin(p1) * Math.cos(a) * R, Math.cos(p1) * R, Math.sin(p1) * Math.sin(a) * R,
-        );
-      }
-    }
-    const gridGeo = new THREE.BufferGeometry();
-    gridGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(verts), 3));
-    const grid = new THREE.LineSegments(gridGeo, new THREE.LineBasicMaterial({
-      color: 0x6b5836, transparent: true, opacity: 0.32, fog: false,
-    }));
-    this.planetSurface = createPlanetSurface(R * 0.995, makeGasGiantTexture());
-    planet.add(this.planetSurface.body, grid, this.planetSurface.rings);
+    const map = new THREE.TextureLoader().load(bands);
+    map.colorSpace = THREE.SRGBColorSpace;
+    this.planetSurface = createPlanetSurface(R * 0.995, map);
+    planet.add(this.planetSurface.body, this.planetSurface.rings);
     planet.position.fromArray(SKY_POSITIONS[0].planet);
     scene.add(planet);
     this.planet = planet;
-    this.planetGrid = grid;
   }
 
   /* ---- distant sun with halo ---- */
@@ -712,7 +535,7 @@ export class Environment {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
     this.dust = new THREE.Points(geo, new THREE.PointsMaterial({
-      size: 1.35, sizeAttenuation: true, color: 0x77bbee,
+      size: 1.6, sizeAttenuation: true, color: 0x77bbee, map: makeGlowTexture(32),
       fog: false, transparent: true, opacity: 0.5, depthWrite: false,
       blending: THREE.AdditiveBlending,
     }));
@@ -720,53 +543,19 @@ export class Environment {
     scene.add(this.dust);
   }
 
-  /* ---- nebula billboards ---- */
+  // One distant shell keeps the dust lane behind planets, rings and ships.
   buildNebulas(scene: THREE.Scene) {
-    const colors = [
-      ['#5a1a86', '#2a0a50'], ['#0e5a72', '#083048'], ['#7a1660', '#3a0a30'],
-    ];
-    for (let i = 0; i < 10; i++) {
-      const [c1, c2] = colors[i % 3];
-      const tex = this.makeNebulaTexture(c1, c2);
-      const mat = new THREE.SpriteMaterial({
-        map: tex, transparent: true, opacity: rand(0.2, 0.34),
-        blending: THREE.AdditiveBlending, depthWrite: false, fog: false,
-      });
-      const spr = new THREE.Sprite(mat);
-      const r = rand(2600, 3400);
-      const u = rand(-0.75, 0.75);
-      const ph = Math.random() * Math.PI * 2;
-      const rxy = Math.sqrt(1 - u * u);
-      spr.position.set(rxy * Math.cos(ph) * r, u * r, rxy * Math.sin(ph) * r);
-      spr.scale.setScalar(rand(2400, 3800));
-      scene.add(spr);
-    }
-  }
-
-  /* ---- floating neon shards (ambient decoration) ---- */
-  buildShards(scene: THREE.Scene) {
-    this.shards = [];
-    const shardGeos = [
-      new THREE.EdgesGeometry(new THREE.OctahedronGeometry(1, 0)),
-      new THREE.EdgesGeometry(new THREE.TetrahedronGeometry(1.2)),
-    ];
-    const shardMats = [
-      new THREE.LineBasicMaterial({ color: neon(0x00e8ff, 1.2), toneMapped: false, transparent: true, opacity: 0.8 }),
-      new THREE.LineBasicMaterial({ color: neon(0xff40d0, 1.2), toneMapped: false, transparent: true, opacity: 0.8 }),
-      new THREE.LineBasicMaterial({ color: neon(0x9040ff, 1.2), toneMapped: false, transparent: true, opacity: 0.8 }),
-    ];
-    for (let i = 0; i < 16; i++) {
-      const line = new THREE.LineSegments(shardGeos[i % 2], shardMats[i % 3]);
-      line.position.randomDirection().multiplyScalar(rand(200, ARENA_R * 0.9));
-      line.scale.setScalar(rand(2, 6));
-      scene.add(line);
-      this.shards.push({
-        line,
-        rotAxis: new THREE.Vector3().randomDirection(),
-        rotSpeed: rand(0.2, 0.9),
-        bobPhase: rand(0, Math.PI * 2),
-      });
-    }
+    const map = new THREE.TextureLoader().load(dustLane);
+    map.colorSpace = THREE.SRGBColorSpace;
+    this.nebula = new THREE.Mesh(
+      new THREE.SphereGeometry(7350, 48, 28),
+      new THREE.MeshBasicMaterial({
+        map, fog: false, side: THREE.BackSide, depthWrite: false,
+        transparent: true, blending: THREE.AdditiveBlending,
+      }),
+    );
+    this.nebula.renderOrder = -2;
+    scene.add(this.nebula);
   }
 
   /* ---- arena boundary ---- */
@@ -775,39 +564,44 @@ export class Environment {
     this.boundary = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({
       color: 0x1a5f8a, transparent: true, opacity: 0.1, fog: false,
     }));
+    this.boundary.visible = false;
     scene.add(this.boundary);
   }
 
   /* ---- asteroids ---- */
   buildAsteroids(scene: THREE.Scene) {
     this.asteroids = [];
-    this.astFillMat = new THREE.MeshBasicMaterial({
-      color: 0x04060c, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 1,
-    });
-    this.astLineMats = [
-      new THREE.LineBasicMaterial({ color: 0x3a6fd8 }),
-      new THREE.LineBasicMaterial({ color: 0x3ba8a0 }),
-      new THREE.LineBasicMaterial({ color: 0x6a55c8 }),
-    ];
-    const geoVariants: GeoVariant[] = [];
+    this.astSurfaces = VISUAL_CHAPTERS[0].rocks.map(() => createScenerySurface(true, this.stone));
+    const geoVariants: THREE.BufferGeometry[] = [];
     for (let v = 0; v < 4; v++) {
-      const g = new THREE.IcosahedronGeometry(1, v % 2);
+      const g = new THREE.IcosahedronGeometry(1, 1 + v % 2);
       const p = g.attributes.position;
+      const albedo = new THREE.BufferAttribute(new Float32Array(p.count * 3), 3);
       // displace radially for irregular rock silhouettes (weld by direction key
       // so shared corners move together)
       const seen: Record<string, number> = {};
       for (let i = 0; i < p.count; i++) {
         const key = `${p.getX(i).toFixed(3)},${p.getY(i).toFixed(3)},${p.getZ(i).toFixed(3)}`;
-        if (!(key in seen)) seen[key] = rand(0.72, 1.34);
+        if (!(key in seen)) seen[key] = rand(0.91, 1.15);
         const k = seen[key];
+        albedo.setXYZ(i, k * k, k * k, k * k);
         p.setXYZ(i, p.getX(i) * k, p.getY(i) * k, p.getZ(i) * k);
       }
-      geoVariants.push({ fill: g, edge: new THREE.EdgesGeometry(g, 1) });
+      g.setAttribute('color', albedo);
+      g.computeVertexNormals();
+      const normals = g.getAttribute('normal');
+      const n = new THREE.Vector3();
+      const radial = new THREE.Vector3();
+      for (let i = 0; i < p.count; i++) {
+        n.fromBufferAttribute(normals, i).lerp(radial.fromBufferAttribute(p, i), 0.28).normalize();
+        normals.setXYZ(i, n.x, n.y, n.z);
+      }
+      geoVariants.push(g);
     }
     for (let i = 0; i < 26; i++) {
       const v = geoVariants[i % 4];
       const group = new THREE.Group();
-      group.add(new THREE.Mesh(v.fill, this.astFillMat), new THREE.LineSegments(v.edge, this.astLineMats[i % 3]));
+      group.add(new THREE.Mesh(v, this.astSurfaces[i % 3]));
       const a: Asteroid = {
         group,
         scale: 1, radius: 1, hp: 1,
@@ -822,25 +616,6 @@ export class Environment {
       this.asteroids.push(a);
       this.spawnAsteroid(a, true);
     }
-  }
-
-  makeNebulaTexture(c1: string, c2: string): THREE.Texture {
-    const s = 256;
-    const c = document.createElement('canvas');
-    c.width = c.height = s;
-    const g = c.getContext('2d')!;
-    for (let i = 0; i < 5; i++) {
-      const x = rand(s * 0.25, s * 0.75), y = rand(s * 0.25, s * 0.75), r = rand(s * 0.2, s * 0.45);
-      const grad = g.createRadialGradient(x, y, 0, x, y, r);
-      grad.addColorStop(0, i % 2 ? c1 : c2);
-      grad.addColorStop(1, 'rgba(0,0,0,0)');
-      g.globalAlpha = 0.55;
-      g.fillStyle = grad;
-      g.fillRect(0, 0, s, s);
-    }
-    const tex = new THREE.CanvasTexture(c);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    return tex;
   }
 
   spawnAsteroid(a: Asteroid, initial = false) {
@@ -860,7 +635,7 @@ export class Environment {
     if (initial) a.respawnT = 0;
   }
 
-  damageAsteroid(a: Asteroid, dmg: number, hitPos: THREE.Vector3 | THREE.Vector3) {
+  damageAsteroid(a: Asteroid, dmg: number, hitPos: THREE.Vector3) {
     if (!a.active) return;
     a.hp -= dmg;
     this.ctx.fx.sparks(hitPos || a.group.position, 0x88aaff, 4);
@@ -983,9 +758,8 @@ export class Environment {
     const chapter = Math.floor(Math.max(0, wave - 1) / 5) % VISUAL_CHAPTERS.length;
     if (chapter === this.visualChapter) return;
     this.visualChapter = chapter;
-    this.buildChapterLandmarks(this.ctx.scene, chapter);
     if (!this.scenery[chapter]) {
-      this.scenery[chapter] = createChapterScenery(chapter);
+      this.scenery[chapter] = createChapterScenery(chapter, this.stone, this.plates);
       this.ctx.scene.add(this.scenery[chapter]);
     }
     this.scenery.forEach((group, i) => { group.visible = i === chapter; });
@@ -996,16 +770,10 @@ export class Environment {
     const palette = VISUAL_CHAPTERS[chapter];
     (this.dust.material as THREE.PointsMaterial).color.setHex(palette.dust);
     (this.boundary.material as THREE.LineBasicMaterial).color.setHex(palette.boundary);
-    (this.planetGrid.material as THREE.LineBasicMaterial).color.setHex(palette.grid);
-    this.astLineMats.forEach((material, index) => {
-      material.color.setHex(palette.rocks[index % palette.rocks.length]);
+    this.nebula.rotation.set(0.12, Math.PI / 2 + chapter * 0.36, -0.38 + chapter * 0.21, 'YXZ');
+    this.astSurfaces.forEach((material, index) => {
+      material.color.setHex(palette.rocks[index]).multiplyScalar(0.16).addScalar(0.22);
     });
-    this.chapterLandmarks.forEach((landmark, index) => {
-      landmark.visible = index === chapter;
-    });
-    this.activeLandmark = this.chapterLandmarks[chapter] ?? null;
-    this.landmarkAnchorChapter = -1;
-
     // Later chapters pull the black hole forward visually while the planet
     // recedes. The flight envelope itself stays fixed.
     this.blackHole.scale.setScalar(1 + chapter * 0.035);
@@ -1056,7 +824,8 @@ export class Environment {
   updateBoundary(player: RuntimeContext['player'], pp: THREE.Vector3, dt: number, time: number) {
     const distFromCenter = pp.length();
     const near = distFromCenter > ARENA_R * 0.86;
-    (this.boundary.material as THREE.LineBasicMaterial).opacity = near ? 0.12 + 0.28 * (0.5 + 0.5 * Math.sin(time * 6)) : 0.1;
+    this.boundary.visible = near;
+    if (near) (this.boundary.material as THREE.LineBasicMaterial).opacity = 0.12 + 0.28 * (0.5 + 0.5 * Math.sin(time * 6));
     this.ctx.hud.setWarning(distFromCenter > ARENA_R * 0.92 && !player.dead);
     if (distFromCenter > ARENA_R) {
       TMP.v1.copy(pp).normalize();
@@ -1125,12 +894,6 @@ export class Environment {
     this.ctx.pipeline.setLensTarget(u, v, holeDepth, screenRadius);
   }
 
-  updateShards(dt: number, time: number) {
-    for (const s of this.shards) {
-      s.line.rotateOnAxis(s.rotAxis, s.rotSpeed * dt);
-      s.line.position.y += Math.sin(time * 0.5 + s.bobPhase) * dt * 1.5;
-    }
-  }
 
   update(dt: number, time: number) {
     const player = this.ctx.player;
@@ -1139,26 +902,23 @@ export class Environment {
     const enemies = this.ctx.enemies;
     const next = enemies?.state === 'intermission' && enemies.wave < VISUAL_CHAPTERS.length * 5;
     this.applyVisualChapter((enemies?.wave ?? 0) + (next ? 1 : 0));
-    if (this.activeLandmark) {
-      if (this.landmarkAnchorChapter !== this.visualChapter) {
-        this.activeLandmark.position.copy(pp);
-        this.landmarkAnchorChapter = this.visualChapter;
-      }
-      this.activeLandmark.rotation.y += dt * 0.004;
-      const material = this.activeLandmark.userData.material as THREE.LineBasicMaterial | undefined;
-      if (material) material.opacity = 0.27 + 0.09 * Math.sin(time * 0.45);
-    }
     this.updateDust(pp);
     this.updateAsteroids(player, pp, dt);
     this.updateBoundary(player, pp, dt, time);
 
     this.stars.rotation.y += dt * 0.0035;
     this.planetSurface.body.rotation.y += dt * 0.011;
-    (this.planetGrid.material as THREE.LineBasicMaterial).opacity = 0.07 + 0.025 * Math.sin(time * 0.7);
-    this.updateSunGlare();
+    this.syncBackdrop(dt);
     this.setSaturnLighting(this.ctx.settings.effects.saturnLighting);
     this.updateBlackHole(dt, time);
-    this.updateShards(dt, time);
+  }
+
+  // Settings stay interactive while flight and collision updates are paused.
+  syncBackdrop(dt = 0) {
+    // Avoid an extra full-screen blend and launch geometry on CPU WebGL.
+    this.nebula.visible = orbitalDetail(this.ctx.settings, this.software);
+    this.port.update(this.ctx, dt, this.nebula.visible);
+    this.updateSunGlare();
   }
 
   // Soft lens-glare that grows as the camera points at the sun, and only in the
@@ -1209,7 +969,11 @@ export class Environment {
     this.blackHoleJetIntensity = clampEffectIntensity(intensity);
   }
 
-  reset() {
+  reset(startWave = 1) {
+    // The first frame can be delayed while shaders compile. A pilot choosing
+    // a later chapter must never see the previous sector during that wait.
+    this.applyVisualChapter(startWave);
+    this.port.reset();
     for (const a of this.asteroids) this.spawnAsteroid(a, true);
   }
 }
