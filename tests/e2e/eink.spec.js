@@ -12,7 +12,7 @@ async function inkCoverage(page) {
     if (Math.abs(r - 243) <= 2 && Math.abs(g - 241) <= 2 && Math.abs(b - 234) <= 2) paper++;
     if (Math.abs(r - 18) <= 2 && Math.abs(g - 21) <= 2 && Math.abs(b - 25) <= 2) ink++;
   }
-  return { paper: (paper * 3) / rgb.length > 0.15, ink: ink > 100 };
+  return { paper, ink, pixels: rgb.length / 3 };
 }
 
 test.beforeEach(async ({ page }) => {
@@ -42,6 +42,13 @@ test('@smoke e-ink: light theme boots and plays without errors', async ({ page }
   );
 
   await expect(page.locator('canvas.game')).toBeVisible();
-  await expect.poll(() => inkCoverage(page)).toEqual({ paper: true, ink: true });
+  // Let the first combat frame reach the compositor before capturing it once.
+  await page.evaluate(() => new Promise(resolve => {
+    requestAnimationFrame(() => requestAnimationFrame(resolve));
+  }));
+  const { paper, ink, pixels } = await inkCoverage(page);
+  console.log('E-ink coverage', { paper, ink, pixels });
+  expect(paper / pixels).toBeGreaterThan(0.15);
+  expect(ink).toBeGreaterThan(100);
   expect(errors).toEqual([]);
 });

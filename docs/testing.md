@@ -72,7 +72,7 @@ npm run check:all
 
 `tests/e2e/chapter-select.spec.js` 在点击进入第二章时读取开局快照，核对第 6 波开始前的计数和章节场景。章节摘要在战斗中播放，无需点击跳过。
 
-`tests/e2e/eink.spec.js` 抽查纯白主题的纸面和墨线颜色。Playwright 默认使用 SwiftShader，覆盖纯白后处理。设置 `NEON_VOID_TEST_GPU=1` 后可在本地请求硬件加速，浏览器仍可能回退到软件渲染。极高档的硬件泛光和透镜还需在开启硬件加速的浏览器里验证，参见[开发指南](development.zh-CN.md)。
+`tests/e2e/eink.spec.js` 进入战斗并等待首次绘制后截取一张图。纸面色应超过总像素的 15%，墨线色应超过 100 个像素。Playwright 默认使用 SwiftShader，覆盖纯白后处理。默认的 1280×720 视口下，纯白主题初始画布应为 1280×720，持续掉帧后最低为 960×540。设置 `NEON_VOID_TEST_GPU=1` 后可在本地请求硬件加速，浏览器仍可能回退到软件渲染。极高档的硬件泛光和透镜还需在开启硬件加速的浏览器里验证，参见[开发指南](development.zh-CN.md)。
 
 ## 稳定性测试
 
