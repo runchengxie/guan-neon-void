@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.js';
 
 // 手机横屏主菜单一屏适配回归守卫。
 // iPhone 15 横屏逻辑视口为 932×430，宽于旧的 max-width: 900px 手机档位，

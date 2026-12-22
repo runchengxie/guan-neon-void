@@ -284,6 +284,10 @@ export class DesktopCompanionSelector {
     this.reset();
   }
 
+  get isOpen(): boolean {
+    return this.menuOpen;
+  }
+
   get gameplayTimeScale(): number {
     return this.menuOpen ? 0.4 : 1;
   }

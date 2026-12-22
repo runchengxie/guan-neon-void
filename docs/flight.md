@@ -19,7 +19,7 @@ In the [Crew Room](portraits.md) (值班室), switch contacts to hear different 
 | Switch weapons | E, the wheel or 1–3 select pulse fire, missiles or laser. |
 | Change wingmate in Story | Tap F to cycle or hold F and choose with 1–3. |
 | Tutorial and joint strike | P skips the tutorial. Press Q when the strike meter is full. |
-| Sound and pause | M toggles sound. Esc pauses and releases the pointer. |
+| Sound and pause | M toggles sound. Esc pauses and releases the pointer. Switching windows also pauses desktop flight. Click 继续作战 to resume. |
 
 On touch screens, steer with the stick. Missiles require a tap even with auto-fire. Hold the missile slot to launch without changing weapons. Tap the AI portrait to cycle roles or hold it to choose. Swap hands or resize buttons in settings.
 

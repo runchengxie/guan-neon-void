@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { chromium } from '@playwright/test';
 import { preview } from 'vite';
+import { isolateTestPointer } from './pointer-isolation.mjs';
 
 const base = '/guan-neon-void/';
 const server = await preview({
@@ -12,6 +13,7 @@ try {
   const browser = await chromium.launch({ args: ['--use-angle=swiftshader'] });
   try {
     const page = await browser.newPage({ viewport: { width: 667, height: 300 } });
+    await isolateTestPointer(page.context());
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     page.on('response', response => {
