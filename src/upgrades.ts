@@ -28,7 +28,7 @@ export const UPGRADES: Upgrade[] = [
   { id: 'hull',    icon: '⬡', name: '纳米装甲',   desc: '结构上限 +25，完全修复',        max: 3, apply: (p) => { p.maxHp += 25; p.hp = p.maxHp; } },
   { id: 'engine',  icon: '»', name: '矢量引擎',   desc: '飞行速度 +10%，能量回复 +25%',  max: 3, apply: (p) => { p.speedMul *= 1.1; p.energyRegenMul *= 1.25; } },
   { id: 'm-volley', icon: '▲', name: '双联导弹',   desc: '每轮齐射多发 1 枚导弹',        max: 3, apply: (p) => { p.missileVolley += 1; } },
-  { id: 'm-scatter', icon: '✧', name: '散射群',    desc: '齐射改为锁定多个目标',          max: 2, apply: (p) => { p.missileScatter += 1; } },
+  { id: 'm-scatter', icon: '✧', name: '散射群',    desc: '齐射改为锁定多个目标',          max: 1, apply: (p) => { p.missileScatter += 1; } },
   { id: 'm-dmg',    icon: '✸', name: '强化弹头',   desc: '导弹伤害 +20%',                 max: 3, apply: (p) => { p.missileDmgMul *= 1.2; } },
   { id: 'm-rof',    icon: '≡', name: '快速装填',   desc: '导弹冷却 -15%',                 max: 3, apply: (p) => { p.missileCdMul *= 0.85; } },
   { id: 'laser',   icon: '|', name: '聚焦透镜',   desc: '激光能耗 -25%',                max: 2, apply: (p) => { p.laserCostMul *= 0.75; } },
