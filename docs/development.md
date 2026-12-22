@@ -6,6 +6,18 @@ The game runs in the browser. Vite compiles TypeScript and Three.js renders the 
 
 Portraits are WebP files in `public/avatars/`. The optional private `public/story` submodule contains archived artwork. Leave it uninitialized for normal builds.
 
+## Export to Blender
+
+After `npm ci`, choose a folder outside the checkout and run this from the project root.
+
+```sh
+npm run export:airframes -- ../neon-airframes
+```
+
+The command creates the folder if needed. It refuses to overwrite any of `interceptor.glb`, `striker.glb` or `phantom.glb`. In Blender, choose File → Import → glTF 2.0 and open one file. Switch to Material Preview to see the linear vertex colors without baked hangar lighting.
+
+Each hull keeps its game origin and uses one meter per game unit. In Blender the nose points along +Y and up is +Z. The separate outline mesh contains loose edges. Convert it to a curve and add bevel depth to render the lines. Weapons and engine effects are omitted. Export is one-way. Editing a GLB does not change the game.
+
 ## Test a change
 
 Run `npm run check` for Biome, Vitest, TypeScript and the production build. Run `npm run lint:complexity` separately. After building, `npm run check:size` checks compressed JS and CSS, excluding fonts and artwork.

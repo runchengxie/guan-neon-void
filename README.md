@@ -26,4 +26,4 @@ npm run dev
 
 Open the local URL printed by Vite. All playable art is included.
 
-[Developer guide](docs/development.md) · [Project notes in Chinese](docs/README.md) · [License](LICENSE) (all rights reserved)
+[Developer guide](docs/development.md) · [Export to Blender](docs/development.md#export-to-blender) · [Project notes in Chinese](docs/README.md) · [License](LICENSE) (all rights reserved)

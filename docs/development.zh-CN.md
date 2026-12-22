@@ -6,6 +6,18 @@
 
 WebP 头像放在 `public/avatars/`。私有子模块 `public/story` 只存放归档美术，正常构建不用初始化。
 
+## 导出到 Blender
+
+运行 `npm ci` 后，在项目根目录执行以下命令。建议把文件放到仓库外。
+
+```sh
+npm run export:airframes -- ../neon-airframes
+```
+
+命令会按需创建目录。如果 `interceptor.glb`、`striker.glb` 或 `phantom.glb` 已存在，命令会停止，保留原文件。在 Blender 里选择「文件 → 导入 → glTF 2.0」，打开其中一个文件。切到材质预览即可查看原始线性顶点色，涂装里没有烘入机库灯光。
+
+每款机身保留游戏原点，游戏里的一个单位按一米导出。导入 Blender 后，机头朝 +Y，上方为 +Z。轮廓是独立网格，只含边。要渲染线条，可将其转成曲线并设置倒角深度。导出内容不含武器和引擎特效。这里只支持单向导出，修改 GLB 不会改变游戏。
+
 ## 验证改动
 
 运行 `npm run check`，依次执行 Biome、Vitest、TypeScript 检查和生产构建。另跑 `npm run lint:complexity` 检查复杂度。构建后用 `npm run check:size` 核对压缩后的 JS 和 CSS 大小，统计不含字体和图片。
