@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.js';
 import sharp from 'sharp';
 
 // A visible canvas can still be blank or have an incorrect output transfer.
@@ -30,10 +30,9 @@ test('@smoke e-ink: light theme boots and plays without errors', async ({ page }
 
   await page.goto('/?e2e');
 
-  // Toggle the pure-white (e-ink) theme. Fire via JS .click() so a short
-  // viewport can't block the menu button (the menu has no scroll container).
-  await page.evaluate(() => document.querySelector('button.theme-btn[data-theme="light"]').click());
-  await page.evaluate(() => document.querySelector('#btn-start').click());
+  await page.locator('button.theme-btn[data-theme="light"]').click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await page.locator('#btn-start').click();
 
   await page.waitForFunction(
     () => globalThis.__NEON_VOID_TEST__?.snapshot().state === 'playing',

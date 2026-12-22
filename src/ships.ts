@@ -4,6 +4,7 @@ import { buildAirframe } from './airframes.js';
 import { finishArmor } from './armor.js';
 import { COMPANION_MODE_SPECS } from './companion-modes.js';
 import { finishHull } from './hull-finish.js';
+import { lines, t } from './i18n.js';
 import type { PortraitMap, ShipModel } from './types/entities.js';
 import type { CompanionMode } from './types/settings.js';
 import { makeGlowTexture, neon } from './utils.js';
@@ -30,16 +31,16 @@ interface SkinDef {
 }
 
 export const SKINS: SkinDef[] = [
-  { id: 'cyan', name: '离子青', hex: 0x00f6ff },
-  { id: 'magenta', name: '霓虹粉', hex: 0xff2fd6 },
-  { id: 'green', name: '翡翠绿', hex: 0x3cff7b },
-  { id: 'orange', name: '落日橙', hex: 0xffa030 },
-  { id: 'violet', name: '幽能紫', hex: 0x9d4dff },
-  { id: 'white', name: '极地白', hex: 0xeaffff },
+  { id: 'cyan', name: t('crew.skin.cyan'), hex: 0x00f6ff },
+  { id: 'magenta', name: t('crew.skin.magenta'), hex: 0xff2fd6 },
+  { id: 'green', name: t('crew.skin.green'), hex: 0x3cff7b },
+  { id: 'orange', name: t('crew.skin.orange'), hex: 0xffa030 },
+  { id: 'violet', name: t('crew.skin.violet'), hex: 0x9d4dff },
+  { id: 'white', name: t('crew.skin.white'), hex: 0xeaffff },
   // reward skins gated by lifetime score (src/progression.js)
-  { id: 'gold', name: '鎏金', hex: 0xffd042 },
-  { id: 'crimson', name: '绯红', hex: 0xff3860 },
-  { id: 'sakura', name: '樱瓣粉', hex: 0xff9ec6 },
+  { id: 'gold', name: t('crew.skin.gold'), hex: 0xffd042 },
+  { id: 'crimson', name: t('crew.skin.crimson'), hex: 0xff3860 },
+  { id: 'sakura', name: t('crew.skin.sakura'), hex: 0xff9ec6 },
 ];
 
 interface ShipMats {
@@ -194,7 +195,7 @@ function addPlayerUpgradeModules(
 // twin intakes and swept stabilizers
 function buildInterceptor(): PlayerShipAssets {
   return {
-    ...buildAirframe('interceptor'),
+    ...buildAirframe('interceptor', 'paint'),
     radius: 2.4,
     mounts: [new THREE.Vector3(1.9, -0.12, 0.2), new THREE.Vector3(-1.9, -0.12, 0.2)],
     engines: [new THREE.Vector3(0.58, -0.1, 2.75), new THREE.Vector3(-0.58, -0.1, 2.75)],
@@ -206,7 +207,7 @@ function buildInterceptor(): PlayerShipAssets {
 // gull wings, twin tails, four engines
 function buildStriker(): PlayerShipAssets {
   return {
-    ...buildAirframe('striker'),
+    ...buildAirframe('striker', 'paint'),
     radius: 3.0,
     mounts: [new THREE.Vector3(1.5, -0.3, -3.6), new THREE.Vector3(-1.5, -0.3, -3.6)],
     engines: [
@@ -221,7 +222,7 @@ function buildStriker(): PlayerShipAssets {
 // wide wing extensions with upturned tips, one main + two mini engines
 function buildPhantom(): PlayerShipAssets {
   return {
-    ...buildAirframe('phantom'),
+    ...buildAirframe('phantom', 'paint'),
     radius: 2.2,
     mounts: [new THREE.Vector3(0.95, -0.1, -1.0), new THREE.Vector3(-0.95, -0.1, -1.0)],
     engines: [
@@ -235,56 +236,56 @@ function buildPhantom(): PlayerShipAssets {
 export const PLAYER_VARIANTS: PlayerVariant[] = [
   {
     id: 'interceptor',
-    name: '疾风',
-    desc: '均衡 · 多用途战机',
-    series: '流光·游隼系列',
-    lineage: '流光动力首款多用途战机，由游隼验证机改良，主打灵活全能。',
+    name: t('crew.interceptor.name'),
+    desc: t('crew.interceptor.desc'),
+    series: t('crew.interceptor.series'),
+    lineage: t('crew.interceptor.lineage'),
     build: buildInterceptor,
     persona: {
-      captain: '林夜',
+      captain: t('crew.interceptor.captain'),
       portrait: {
         neutral: '/avatars/linye-neutral.webp',
         smile: '/avatars/linye-smile.webp',
         serious: '/avatars/linye-serious.webp',
         battle: '/avatars/linye-battle.webp',
       },
-      quips: ['疾风过境，不留痕迹。', '机动就是我们最好的装甲。'],
+      quips: lines('crew.interceptor.quips'),
     },
   },
   {
     id: 'striker',
-    name: '重锤',
-    desc: '重装 · 强袭炮艇',
-    series: '流光·巨锤系列',
-    lineage: '流光动力重装线，沿用巨锤炮艇装甲框架，火力与承压并重。',
+    name: t('crew.striker.name'),
+    desc: t('crew.striker.desc'),
+    series: t('crew.striker.series'),
+    lineage: t('crew.striker.lineage'),
     build: buildStriker,
     persona: {
-      captain: '雷瑾',
+      captain: t('crew.striker.captain'),
       portrait: {
         neutral: '/avatars/leijun-neutral.webp',
         smile: '/avatars/leijun-smile.webp',
         serious: '/avatars/leijun-serious.webp',
         battle: '/avatars/leijun-battle.webp',
       },
-      quips: ['重锤落处，阵地易主。', '扛得住，才打得穿。'],
+      quips: lines('crew.striker.quips'),
     },
   },
   {
     id: 'phantom',
-    name: '幻影',
-    desc: '高速 · 隐身轻锐',
-    series: '流光·夜枭系列',
-    lineage: '流光动力隐身轻锐，夜枭计划产物，以高速与低可探测见长。',
+    name: t('crew.phantom.name'),
+    desc: t('crew.phantom.desc'),
+    series: t('crew.phantom.series'),
+    lineage: t('crew.phantom.lineage'),
     build: buildPhantom,
     persona: {
-      captain: '霜',
+      captain: t('crew.phantom.captain'),
       portrait: {
         neutral: '/avatars/shuang-neutral.webp',
         smile: '/avatars/shuang-smile.webp',
         serious: '/avatars/shuang-serious.webp',
         battle: '/avatars/shuang-battle.webp',
       },
-      quips: ['你看不见我，却已经输了。', '隐身，是主动挑选战场。'],
+      quips: lines('crew.phantom.quips'),
     },
   },
 ];
@@ -737,9 +738,9 @@ export function createShip(type: string, ownEngineMat = false): THREE.Group {
 
 export const BOSS_KINDS: BossKind[] = [
   {
-    name: '潮甲堡垒 · 马蹄蟹',
+    name: t('crew.boss.nova.name'),
     color: 0xff2040,
-    persona: '青蛙提督 · 诺娃',
+    persona: t('crew.boss.nova.persona'),
     portrait: {
       neutral: '/avatars/nova-neutral.webp',
       smile: '/avatars/nova-smile.webp',
@@ -747,17 +748,17 @@ export const BOSS_KINDS: BossKind[] = [
       battle: '/avatars/nova-battle.webp',
     },
     mood: 'serious',
-    intro: '呱。这里归我管。别笑，这艘马蹄蟹堡垒有正规通行证——你没有。',
+    intro: t('crew.boss.nova.intro'),
     variants: [
-      { variantName: '潮甲堡垒 · 标准', color: 0xff2040, patternCycleIndex: 0 },
-      { variantName: '潮甲堡垒 · 炽壳', color: 0xff5a00, patternCycleIndex: 0, hpScaleOverride: 1.2, movementOverride: { far: 260, near: 175, speed: 13 } },
-      { variantName: '潮甲堡垒 · 霜壳', color: 0x40c8ff, patternCycleIndex: 1, movementOverride: { far: 300, near: 200, speed: 12 } },
+      { variantName: t('crew.boss.nova.standard'), color: 0xff2040, patternCycleIndex: 0 },
+      { variantName: t('crew.boss.nova.emberShell'), color: 0xff5a00, patternCycleIndex: 0, hpScaleOverride: 1.2, movementOverride: { far: 260, near: 175, speed: 13 } },
+      { variantName: t('crew.boss.nova.frostShell'), color: 0x40c8ff, patternCycleIndex: 1, movementOverride: { far: 300, near: 200, speed: 12 } },
     ],
   },
   {
-    name: '雁阵截击 · 长翼游侠',
+    name: t('crew.boss.redbill.name'),
     color: 0xff6020,
-    persona: '鸭子游侠 · 赤喙',
+    persona: t('crew.boss.redbill.persona'),
     portrait: {
       neutral: '/avatars/scorpion-neutral.webp',
       smile: '/avatars/scorpion-smile.webp',
@@ -765,17 +766,17 @@ export const BOSS_KINDS: BossKind[] = [
       battle: '/avatars/scorpion-battle.webp',
     },
     mood: 'battle',
-    intro: '嘎！这不是鸭子扮大雁，是雁翼截击舰。追上队尾，坐标碎片就归你。',
+    intro: t('crew.boss.redbill.intro'),
     variants: [
-      { variantName: '长翼游侠 · 标准', color: 0xff6020, patternCycleIndex: 1 },
-      { variantName: '长翼游侠 · 疾迁', color: 0xffd042, patternCycleIndex: 1, hpScaleOverride: 0.75, movementOverride: { far: 200, near: 120, speed: 22 } },
-      { variantName: '长翼游侠 · 夜雁', color: 0x9d4dff, patternCycleIndex: 2 },
+      { variantName: t('crew.boss.redbill.standard'), color: 0xff6020, patternCycleIndex: 1 },
+      { variantName: t('crew.boss.redbill.swiftFlight'), color: 0xffd042, patternCycleIndex: 1, hpScaleOverride: 0.75, movementOverride: { far: 200, near: 120, speed: 22 } },
+      { variantName: t('crew.boss.redbill.nightGoose'), color: 0x9d4dff, patternCycleIndex: 2 },
     ],
   },
   {
-    name: '星丝水母 · 孵化母舰',
+    name: t('crew.boss.weaver.name'),
     color: 0xff20a0,
-    persona: '珠颈斑鸠 · 织梦',
+    persona: t('crew.boss.weaver.persona'),
     portrait: {
       neutral: '/avatars/weaver-neutral.webp',
       smile: '/avatars/weaver-smile.webp',
@@ -783,17 +784,17 @@ export const BOSS_KINDS: BossKind[] = [
       battle: '/avatars/weaver-battle.webp',
     },
     mood: 'serious',
-    intro: '咕咕。我的水母母舰只是看着柔软，触须里可全是星丝。想过去就飞稳一点。',
+    intro: t('crew.boss.weaver.intro'),
     variants: [
-      { variantName: '星丝水母 · 标准', color: 0xff20a0, patternCycleIndex: 2 },
-      { variantName: '星丝水母 · 重巢', color: 0xff3860, patternCycleIndex: 2, hpScaleOverride: 1.4, movementOverride: { far: 350, near: 250, speed: 7 } },
-      { variantName: '星丝水母 · 静渊', color: 0x3cff7b, patternCycleIndex: 0 },
+      { variantName: t('crew.boss.weaver.standard'), color: 0xff20a0, patternCycleIndex: 2 },
+      { variantName: t('crew.boss.weaver.heavyNest'), color: 0xff3860, patternCycleIndex: 2, hpScaleOverride: 1.4, movementOverride: { far: 350, near: 250, speed: 7 } },
+      { variantName: t('crew.boss.weaver.stillDeep'), color: 0x3cff7b, patternCycleIndex: 0 },
     ],
   },
   {
-    name: '银鳍突击 · 金枪鱼',
+    name: t('crew.boss.frost.name'),
     color: 0x40c8ff,
-    persona: '雪兔执政 · 霜辉',
+    persona: t('crew.boss.frost.persona'),
     portrait: {
       neutral: '/avatars/rabbit-neutral.webp',
       smile: '/avatars/rabbit-smile.webp',
@@ -801,17 +802,17 @@ export const BOSS_KINDS: BossKind[] = [
       battle: '/avatars/rabbit-battle.webp',
     },
     mood: 'serious',
-    intro: '耳朵负责提早听见挑战，金枪鱼舰负责直线抵达。航标在背鳍上，追得到就拿。',
+    intro: t('crew.boss.frost.intro'),
     variants: [
-      { variantName: '银鳍突击 · 标准', color: 0x40c8ff, patternCycleIndex: 3 },
-      { variantName: '银鳍突击 · 超空泡', color: 0x80f0ff, patternCycleIndex: 3, hpScaleOverride: 1.25, movementOverride: { far: 280, near: 180, speed: 15 } },
-      { variantName: '银鳍突击 · 寒流', color: 0x9d4dff, patternCycleIndex: 4 },
+      { variantName: t('crew.boss.frost.standard'), color: 0x40c8ff, patternCycleIndex: 3 },
+      { variantName: t('crew.boss.frost.cavitation'), color: 0x80f0ff, patternCycleIndex: 3, hpScaleOverride: 1.25, movementOverride: { far: 280, near: 180, speed: 15 } },
+      { variantName: t('crew.boss.frost.coldCurrent'), color: 0x9d4dff, patternCycleIndex: 4 },
     ],
   },
   {
-    name: '镜盾翻车鱼 · 残翼电台',
+    name: t('crew.boss.echo.name'),
     color: 0xff9ec6,
-    persona: '鹦鹉信使 · 残羽',
+    persona: t('crew.boss.echo.persona'),
     portrait: {
       neutral: '/avatars/parrot-neutral.webp',
       smile: '/avatars/parrot-smile.webp',
@@ -819,17 +820,17 @@ export const BOSS_KINDS: BossKind[] = [
       battle: '/avatars/parrot-battle.webp',
     },
     mood: 'battle',
-    intro: '公共频道测试：镜盾很大，转弯很慢，但你还是打不中。再播送一遍——打、不、中。',
+    intro: t('crew.boss.echo.intro'),
     variants: [
-      { variantName: '镜盾电台 · 标准', color: 0xff9ec6, patternCycleIndex: 4 },
-      { variantName: '镜盾电台 · 短波', color: 0xff5e9a, patternCycleIndex: 4, hpScaleOverride: 0.8, movementOverride: { far: 230, near: 150, speed: 20 } },
-      { variantName: '镜盾电台 · 幽环', color: 0x3cff7b, patternCycleIndex: 0 },
+      { variantName: t('crew.boss.echo.standard'), color: 0xff9ec6, patternCycleIndex: 4 },
+      { variantName: t('crew.boss.echo.shortwave'), color: 0xff5e9a, patternCycleIndex: 4, hpScaleOverride: 0.8, movementOverride: { far: 230, near: 150, speed: 20 } },
+      { variantName: t('crew.boss.echo.halo'), color: 0x3cff7b, patternCycleIndex: 0 },
     ],
   },
   {
-    name: '熔炉鲸歌 · 余烬旗舰',
+    name: t('crew.boss.cinder.name'),
     color: 0xffa030,
-    persona: '烈鬃战马 · 炽核',
+    persona: t('crew.boss.cinder.persona'),
     portrait: {
       neutral: '/avatars/horse-neutral.webp',
       smile: '/avatars/horse-smile.webp',
@@ -837,11 +838,11 @@ export const BOSS_KINDS: BossKind[] = [
       battle: '/avatars/horse-battle.webp',
     },
     mood: 'serious',
-    intro: '黑洞吞不掉我的鬃火，鲸歌也会替它震开航道。跟上节拍，才有资格拿最后一枚坐标。',
+    intro: t('crew.boss.cinder.intro'),
     variants: [
-      { variantName: '熔炉鲸歌 · 标准', color: 0xffa030, patternCycleIndex: 5 },
-      { variantName: '熔炉鲸歌 · 炽怒', color: 0xff5a00, patternCycleIndex: 5, hpScaleOverride: 1.5, movementOverride: { far: 360, near: 260, speed: 10 } },
-      { variantName: '熔炉鲸歌 · 灰烬', color: 0xb44dff, patternCycleIndex: 2 },
+      { variantName: t('crew.boss.cinder.standard'), color: 0xffa030, patternCycleIndex: 5 },
+      { variantName: t('crew.boss.cinder.rage'), color: 0xff5a00, patternCycleIndex: 5, hpScaleOverride: 1.5, movementOverride: { far: 360, near: 260, speed: 10 } },
+      { variantName: t('crew.boss.cinder.ash'), color: 0xb44dff, patternCycleIndex: 2 },
     ],
   },
 ];
@@ -1164,8 +1165,10 @@ export function createMissileMesh(): THREE.Group {
     const { fill, edge } = buildHull([
       T(new THREE.ConeGeometry(0.28, 1.0, 5), [0, 0, -0.8], [-HPI, 0, 0]),
       T(new THREE.CylinderGeometry(0.26, 0.3, 1.3, 5), [0, 0, 0.25], [-HPI, 0, 0]),
+      T(new THREE.BoxGeometry(1.42, 0.07, 0.48), [0, 0, 0.7]),
+      T(new THREE.BoxGeometry(0.07, 1.42, 0.48), [0, 0, 0.7]),
     ]);
-    missileAssets = { fill, edge, mats: makeMats(0xffa030, 0x140a02, 2.2) };
+    missileAssets = { fill, edge, mats: makeMats(0xffa030, 0x8c7564, 2.2) };
   }
   const g = new THREE.Group();
   g.add(new THREE.Mesh(missileAssets.fill, missileAssets.mats.fill),
@@ -1174,10 +1177,10 @@ export function createMissileMesh(): THREE.Group {
 }
 
 export const POWERUP_DEFS: Record<string, { color: number; label: string }> = {
-  H: { color: 0x3cff7b, label: '结构修复' },
-  S: { color: 0x40c8ff, label: '护盾充能' },
-  W: { color: 0x00f6ff, label: '火力升级' },
-  M: { color: 0xffa030, label: '导弹过载' },
+  H: { color: 0x3cff7b, label: t('crew.supply.H') },
+  S: { color: 0x40c8ff, label: t('crew.supply.S') },
+  W: { color: 0x00f6ff, label: t('crew.supply.W') },
+  M: { color: 0xffa030, label: t('crew.supply.M') },
 };
 
 interface PowerupAssets {

@@ -1,9 +1,13 @@
 import { registerSW } from 'virtual:pwa-register';
+import { locale, t } from './i18n.js';
+import { createPilotStorage } from './pilot-storage.js';
 import '@fontsource/noto-sans-sc/chinese-simplified-400.css';
 import '@fontsource/noto-sans-sc/chinese-simplified-700.css';
 import * as THREE from 'three';
 import { AudioSys } from './audio.js';
 import { AutotestController } from './autotest.js';
+import { createBeaconFlight } from './beacon-flight.js';
+import { createChapterNotes, showChapterMap } from './chapter-map.js';
 import { CHAPTERS } from './chapters.js';
 import { Companion } from './companion.js';
 import {
@@ -46,7 +50,7 @@ import {
   THEME_DEFAULT,
   THEME_LEVELS,
 } from './settings';
-import { BOSS_KINDS, PLAYER_VARIANTS, SKINS, setShipPreview } from './ships.js';
+import { PLAYER_VARIANTS, SKINS, setShipPreview } from './ships.js';
 import { setupStory } from './story.js';
 import { TouchControls } from './touch-controls.js';
 import type { PlayerWeapon } from './types/entities';
@@ -66,17 +70,18 @@ if (import.meta.env.MODE === 'github-pages') {
 const runtime = parseRuntimeOptions(location.search);
 
 /* ---------------- device profile, settings & meta progression ---------------- */
+const pilotStorage = createPilotStorage();
 const coarsePointer = window.matchMedia?.('(pointer: coarse)').matches ?? false;
 const finePointer = window.matchMedia?.('(pointer: fine)').matches ?? false;
 const settings = loadSettings(
-  localStorage,
+  pilotStorage,
   defaultSettings(detectDefaultQuality({ coarsePointer })),
 );
 // first run migrates the legacy high score into the lifetime total
-let metaState = loadMeta(localStorage, {
-  legacyHighScore: Number(localStorage.getItem('neonvoid.hi') || 0),
+let metaState = loadMeta(pilotStorage, {
+  legacyHighScore: Number(pilotStorage.getItem('neonvoid.hi') || 0),
 });
-saveMeta(localStorage, metaState);
+saveMeta(pilotStorage, metaState);
 
 /* ---------------- renderer ---------------- */
 const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
@@ -111,13 +116,13 @@ const ctx = {
   time: 0, dt: 0,
 } as RuntimeContext;
 ctx.metrics = new RuntimeMetrics({ enabled: runtime.metrics, onAutoDownshift: () => renderPipeline.stepDownPixelRatio() });
-let controlMode = loadControlMode(localStorage, detectDefaultMode({
+let controlMode = loadControlMode(pilotStorage, detectDefaultMode({
   coarsePointer,
   finePointer,
   hasTouch: (navigator.maxTouchPoints ?? 0) > 0,
 }));
 const game = new GameSession(ctx, {
-  storage: localStorage,
+  storage: pilotStorage,
   autoTest: runtime.autotest,
   onMenuHighScore: updateMenuHi,
   onGameOver: handleGameOver,
@@ -127,7 +132,9 @@ const game = new GameSession(ctx, {
 ctx.game = game;
 
 /* ---------------- systems ---------------- */
-ctx.input = new Input(renderer.domElement, () => game.state === 'playing');
+ctx.input = new Input(renderer.domElement, event =>
+  game.state === 'playing' && (event.code !== 'Escape' || !deskAI.isOpen),
+);
 // Neon follow-cursor for UI screens (no-op on touch / while pointer-locked).
 setupNeonCursor(document, () => ctx.input.locked);
 ctx.audio = new AudioSys();
@@ -144,6 +151,8 @@ ctx.proj = new Projectiles(ctx);
 ctx.enemies = new EnemyManager(ctx);
 ctx.player = new Player(ctx);
 ctx.hud = new HUD(ctx);
+const notes = createChapterNotes(game.storage);
+const beacons = createBeaconFlight(ctx.hud.el.hud, notes.receive);
 ctx.companion = new Companion(ctx);
 ctx.enemies.reset();
 
@@ -163,12 +172,16 @@ const _origStart = game.start.bind(game);
 // like the interactive prologue's game.start(1, { waves:false, banner:false })
 // keep their intent. Without forwarding opts, real waves would start mid-tutorial.
 game.start = (startWave?: number, opts?: { waves?: boolean; banner?: boolean }) => {
+  game.pendingResume = false;
+  beacons.reset();
   _origStart(startWave, opts);
   setShipPreview(ctx.player.model!, false);
   if (ctx.companion && story?.enabled) ctx.companion.spawn();
 };
 const _origToMenu = game.toMenu.bind(game);
 game.toMenu = () => {
+  game.pendingResume = false;
+  beacons.reset();
   story.cancelPrologue();
   if (ctx.companion) ctx.companion.reset();
   _origToMenu();
@@ -186,18 +199,16 @@ const $ = (id: string): HTMLElement | null => document.getElementById(id);
 
 function updateMenuHi() {
   const parts = [];
-  if (game.hi > 0) parts.push(`最高纪录 ${game.hi}`);
-  if (metaState.totalScore > 0) parts.push(`累计得分 ${metaState.totalScore.toLocaleString('zh-CN')}`);
+  if (game.hi > 0) parts.push(t('flight.best', { score: game.hi.toLocaleString(locale) }));
+  if (metaState.totalScore > 0) parts.push(t('flight.overall', { score: metaState.totalScore.toLocaleString(locale) }));
   $('menu-hi')!.textContent = parts.join(' · ');
   $('ui-hi')!.textContent = String(game.hi);
 }
 updateMenuHi();
-$('mission-copy')!.textContent = '边境航标一夜失联。选择单人挑战，或与 XINGYU AI 一同追踪土星背面的神秘信号。';
-$('story-companion-copy')!.textContent = '与 XINGYU AI 并肩 · 同一记忆，三种性格';
 
 /* ---------------- hangar: 独立机库 screen（机型预览 + 浏览 + 被动改装 + 预设）------------ */
 const hangar = createHangar(ctx, {
-  storage: localStorage,
+  storage: pilotStorage,
   search: location.search,
   getTotalScore: () => metaState.totalScore,
 });
@@ -256,36 +267,10 @@ $('btn-retry')!.addEventListener('click', retryRun);
 $('vo-retry')!.addEventListener('click', retryRun);
 $('vo-menu')!.addEventListener('click', () => game.toMenu());
 
-// 章节地图：动态生成卡片，点选即从该章起始波次开局（仅剧情模式）。
-function buildChapterMap() {
-  const map = $('chapter-grid');
-  if (!map) return;
-  map.innerHTML = '';
-  for (const ch of CHAPTERS) {
-    // 卡片本体改为可聚焦的 div：窄屏下点按聚焦（:focus-within）即展开详情，
-    // 「进入」作为独立按钮承载开始游戏的点击，避免整卡点击与展开行为冲突。
-    const card = document.createElement('div');
-    card.className = 'chapter-card';
-    card.tabIndex = 0;
-    card.innerHTML =
-      `<span class="chapter-title">${ch.title}</span>` +
-      `<span class="chapter-blurb">${ch.blurb}</span>` +
-      `<span class="chapter-preview">` +
-        `<span class="chapter-waves">第 ${ch.startWave}–${ch.endWave} 波</span>` +
-        `<span class="chapter-boss">BOSS · ${BOSS_KINDS[ch.bossKind]?.name ?? ''}</span>` +
-      `</span>` +
-      `<button type="button" class="chapter-go">进入 ▸</button>`;
-    const go = card.querySelector('.chapter-go') as HTMLButtonElement;
-    go.addEventListener('click', (event) => {
-      event.stopPropagation();
-      startGame(true, ch.startWave);
-    });
-    map.appendChild(card);
-  }
-}
-buildChapterMap();
-
-$('btn-chapter-select')!.addEventListener('click', () => ctx.hud.showScreen('chapter'));
+$('btn-chapter-select')!.addEventListener('click', () => {
+  showChapterMap($('chapter-grid')!, notes, wave => startGame(true, wave));
+  ctx.hud.showScreen('chapter');
+});
 $('btn-chapter-back')!.addEventListener('click', () => ctx.hud.showScreen('menu'));
 // 机库：进入时启动 3D 预览并刷新解锁/滑块；离开即停预览省 GPU。
 function enterHangar(crew: boolean) {
@@ -327,10 +312,13 @@ function resumeGame() {
 }
 
 ctx.input.onLockChange = (locked: boolean) => {
-  if (!locked && game.state === 'playing' && !runtime.autotest && controlMode === 'desktop') {
-    pauseGame();
-  } else if (locked && game.state === 'paused') {
+  if (!locked) {
+    game.pendingResume = false;
+    if (game.state === 'playing' && !runtime.autotest && controlMode === 'desktop') pauseGame();
+  } else if (game.state === 'paused' && game.pendingResume && controlMode === 'desktop') {
     resumeGame();
+  } else if (game.state !== 'playing' || controlMode !== 'desktop') {
+    ctx.input.unlock();
   }
 };
 
@@ -339,29 +327,29 @@ function unlockDisplayName({ kind, id }: { kind: 'ship' | 'skin'; id: string }) 
   const list = kind === 'ship' ? PLAYER_VARIANTS : SKINS;
   const item = list.find((entry) => entry.id === id);
   if (!item) return '';
-  return kind === 'ship' ? `机体「${item.name}」` : `涂装「${item.name}」`;
+  return kind === 'ship' ? t('flight.newShip', { name: item.name }) : t('flight.newPaint', { name: item.name });
 }
 
 function showMissionResult(prefix: 'go' | 'vo') {
   const line = $(`${prefix}-flavor`)!;
   line.dataset.original ??= line.textContent ?? '';
   const { bestCombo, comboTarget } = game;
-  const result = bestCombo >= comboTarget ? '★ 任务完成' : `今日目标 ${comboTarget} 连击`;
-  line.textContent = comboTarget ? `${result} · 本局最高 ${bestCombo} 连击` : line.dataset.original;
+  const result = bestCombo >= comboTarget ? t('flight.goalReached') : t('flight.target', { count: comboTarget });
+  line.textContent = comboTarget ? t('flight.bestCombo', { result, count: bestCombo }) : line.dataset.original;
 }
 
 function handleGameOver(score: number) {
   showMissionResult('go');
   const before = metaState.totalScore;
   metaState = addRunScore(metaState, score);
-  saveMeta(localStorage, metaState);
+  saveMeta(pilotStorage, metaState);
   hangar.refresh();
-  $('go-total')!.textContent = metaState.totalScore.toLocaleString('zh-CN');
+  $('go-total')!.textContent = metaState.totalScore.toLocaleString(locale);
   // 调试期 UNLOCK_ALL 全解锁时，不再提示「新解锁」（本来就都开着）
   const names = !UNLOCK_ALL
     ? newlyUnlocked(before, metaState.totalScore).map(unlockDisplayName).filter(Boolean)
     : [];
-  $('go-unlocks')!.textContent = names.length > 0 ? `★ 新解锁：${names.join('、')} ★` : '';
+  $('go-unlocks')!.textContent = names.length > 0 ? t('flight.unlocks', { names: names.join(locale === 'zh-CN' ? '、' : ', ') }) : '';
   $('go-unlocks')!.classList.toggle('hidden', names.length === 0);
   if (story) story.playEpilogue();
   resetUploadUi(score);
@@ -371,13 +359,13 @@ function handleVictory(score: number) {
   showMissionResult('vo');
   const before = metaState.totalScore;
   metaState = addRunScore(metaState, score);
-  saveMeta(localStorage, metaState);
+  saveMeta(pilotStorage, metaState);
   hangar.refresh();
-  $('vo-total')!.textContent = metaState.totalScore.toLocaleString('zh-CN');
+  $('vo-total')!.textContent = metaState.totalScore.toLocaleString(locale);
   const names = !UNLOCK_ALL
     ? newlyUnlocked(before, metaState.totalScore).map(unlockDisplayName).filter(Boolean)
     : [];
-  $('vo-unlocks')!.textContent = names.length > 0 ? `★ 新解锁：${names.join('、')} ★` : '';
+  $('vo-unlocks')!.textContent = names.length > 0 ? t('flight.unlocks', { names: names.join(locale === 'zh-CN' ? '、' : ', ') }) : '';
   $('vo-unlocks')!.classList.toggle('hidden', names.length === 0);
   resetUploadUi(score, 'vo');
 }
@@ -390,11 +378,11 @@ function resetUploadUi(score: number, prefix = 'go') {
   uploadScore = sanitizeScore(score) ?? 0;
   uploadBusy = false;
   const status = $(`${prefix}-upload-status`)!;
-  status.textContent = uploadScore > 0 ? '' : '得分为 0，本局无法上传';
+  status.textContent = uploadScore > 0 ? '' : t('flight.noScore');
   status.className = 'dim';
-  ($(`${prefix}-upload-name`)! as HTMLInputElement).value = loadPlayerName(localStorage);
+  ($(`${prefix}-upload-name`)! as HTMLInputElement).value = loadPlayerName(pilotStorage);
   ($(`${prefix}-upload-btn`)! as HTMLButtonElement).disabled = uploadScore <= 0;
-  $(`${prefix}-upload-btn`)!.textContent = '上传成绩';
+  $(`${prefix}-upload-btn`)!.textContent = t('ui.results.upload');
 }
 
 async function uploadRunScore(prefix = 'go') {
@@ -402,25 +390,25 @@ async function uploadRunScore(prefix = 'go') {
   const status = $(`${prefix}-upload-status`)!;
   const name = ($(`${prefix}-upload-name`)! as HTMLInputElement).value.trim();
   if (!name) {
-    status.textContent = '请先输入昵称';
+    status.textContent = t('flight.nickname');
     status.className = 'err';
     return;
   }
   uploadBusy = true;
   ($(`${prefix}-upload-btn`)! as HTMLButtonElement).disabled = true;
-  status.textContent = '上传中…';
+  status.textContent = t('flight.sending');
   status.className = 'dim';
   try {
-    savePlayerName(localStorage, name);
+    savePlayerName(pilotStorage, name);
     const { rank, total } = await submitScore({ name, score: uploadScore });
     status.textContent = rank
-      ? `上传成功 · 当前第 ${rank} 名${total ? ` / 共 ${total} 条` : ''}`
-      : '上传成功';
+      ? t('flight.rank', { rank, total: total ? t('flight.rankTotal', { total }) : '' })
+      : t('flight.success');
     status.className = 'ok';
-    $(`${prefix}-upload-btn`)!.textContent = '已上传';
+    $(`${prefix}-upload-btn`)!.textContent = t('flight.submitted');
   } catch {
     // network or API failure: report it and let the player retry
-    status.textContent = '上传失败，请检查网络后重试';
+    status.textContent = t('flight.uploadError');
     status.className = 'err';
     uploadBusy = false;
     ($(`${prefix}-upload-btn`)! as HTMLButtonElement).disabled = false;
@@ -434,13 +422,13 @@ function openLeaderboard() {
   ctx.hud.showScreen('leaderboard');
   const status = $('lb-status')!;
   const list = $('lb-list')!;
-  status.textContent = '正在加载…';
+  status.textContent = t('flight.loading');
   list.innerHTML = '';
   fetchLeaderboard({ limit: 20 })
     .then((entries) => {
       if (ctx.hud.current !== 'leaderboard') return;
       if (entries.length === 0) {
-        status.textContent = '暂无成绩，快来抢占头名！';
+        status.textContent = t('flight.emptyBoard');
         return;
       }
       status.textContent = '';
@@ -454,14 +442,14 @@ function openLeaderboard() {
         name.textContent = entry.name;
         const score = document.createElement('span');
         score.className = 'lb-score';
-        score.textContent = entry.score.toLocaleString('zh-CN');
+        score.textContent = entry.score.toLocaleString(locale);
         li.append(rank, name, score);
         list.appendChild(li);
       }
     })
     .catch(() => {
       if (ctx.hud.current !== 'leaderboard') return;
-      status.textContent = '排行榜加载失败，请稍后再试';
+      status.textContent = t('flight.boardError');
     });
 }
 $('btn-leaderboard')!.addEventListener('click', openLeaderboard);
@@ -476,7 +464,7 @@ function openWishpool() {
   status.textContent = '';
   status.className = 'dim';
   ($('btn-wp-submit')! as HTMLButtonElement).disabled = false;
-  $('btn-wp-submit')!.textContent = '投 入 虚 空';
+  $('btn-wp-submit')!.textContent = t('ui.feedback.submit');
   ($('wp-text')! as HTMLTextAreaElement).value = '';
   $('wp-text')!.focus();
 }
@@ -486,23 +474,23 @@ async function submitWish() {
   const status = $('wp-status')!;
   const text = ($('wp-text')! as HTMLTextAreaElement).value;
   if (!sanitizeFeedback(text)) {
-    status.textContent = '说点什么再投吧';
+    status.textContent = t('flight.emptyMessage');
     status.className = 'err';
     return;
   }
   wishBusy = true;
   ($('btn-wp-submit')! as HTMLButtonElement).disabled = true;
-  status.textContent = '投入中…';
+  status.textContent = t('flight.posting');
   status.className = 'dim';
   try {
     await submitFeedback({ text });
-    status.textContent = '已投入虚空 · 感谢你的声音';
+    status.textContent = t('flight.thanks');
     status.className = 'ok';
-    $('btn-wp-submit')!.textContent = '已投入';
+    $('btn-wp-submit')!.textContent = t('flight.posted');
     ($('wp-text')! as HTMLTextAreaElement).value = '';
   } catch {
     // network or API failure: report it and let the player retry
-    status.textContent = '投入失败，请检查网络后重试';
+    status.textContent = t('flight.postError');
     status.className = 'err';
     wishBusy = false;
     ($('btn-wp-submit')! as HTMLButtonElement).disabled = false;
@@ -523,7 +511,7 @@ function syncSettingsUi() {
   ($('set-touch-opacity')! as HTMLInputElement).value = String(settings.touchButtonOpacity);
   $('set-touch-opacity-val')!.textContent = `${Math.round(settings.touchButtonOpacity * 100)}%`;
   const fire = $('set-fire')!;
-  fire.textContent = settings.alwaysFire ? '开' : '关';
+  fire.textContent = settings.alwaysFire ? t('ui.common.on') : t('ui.common.off');
   fire.classList.toggle('on', settings.alwaysFire);
   for (const button of document.querySelectorAll<HTMLButtonElement>('.seg-btn')) {
     button.classList.toggle('active', button.dataset.quality === settings.quality);
@@ -544,22 +532,23 @@ function syncSettingsUi() {
   // Visual-effect toggles + intensity sliders (independent of the quality tier).
   const fx = settings.effects;
   const sunGlareBtn = $('set-sun-glare')!;
-  sunGlareBtn.textContent = fx.sunGlare ? '开' : '关';
+  sunGlareBtn.textContent = fx.sunGlare ? t('ui.common.on') : t('ui.common.off');
   sunGlareBtn.classList.toggle('on', fx.sunGlare);
   ($('set-sun-glare-int')! as HTMLInputElement).value = String(fx.sunGlareIntensity);
   $('set-sun-glare-int-val')!.textContent = `${Math.round(fx.sunGlareIntensity * 100)}%`;
   $('row-sun-glare-int')!.classList.toggle('hidden', !fx.sunGlare);
   const saturnBtn = $('set-saturn')!;
-  saturnBtn.textContent = fx.saturnLighting ? '开' : '关';
+  saturnBtn.textContent = fx.saturnLighting ? t('ui.common.on') : t('ui.common.off');
   saturnBtn.classList.toggle('on', fx.saturnLighting);
   const jetBtn = $('set-jet')!;
-  jetBtn.textContent = fx.blackHoleJet ? '开' : '关';
+  updateJetLabel();
+  jetBtn.textContent = fx.blackHoleJet ? t('ui.common.on') : t('ui.common.off');
   jetBtn.classList.toggle('on', fx.blackHoleJet);
   ($('set-jet-int')! as HTMLInputElement).value = String(fx.blackHoleJetIntensity);
   $('set-jet-int-val')!.textContent = `${Math.round(fx.blackHoleJetIntensity * 100)}%`;
   $('row-jet-int')!.classList.toggle('hidden', !fx.blackHoleJet);
   const bloomBtn = $('set-bloom')!;
-  bloomBtn.textContent = fx.bloom ? '开' : '关';
+  bloomBtn.textContent = fx.bloom ? t('ui.common.on') : t('ui.common.off');
   bloomBtn.classList.toggle('on', fx.bloom);
 }
 
@@ -591,14 +580,14 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('.settings-tab
 
 $('set-sens')!.addEventListener('input', () => {
   settings.sensitivity = clampSensitivity(($('set-sens')! as HTMLInputElement).value);
-  saveSettings(localStorage, settings);
+  saveSettings(pilotStorage, settings);
   $('set-sens-val')!.textContent = `${Number(settings.sensitivity.toFixed(2))}x`;
 });
 
 $('set-fire')!.addEventListener('click', () => {
   settings.alwaysFire = !settings.alwaysFire;
   ctx.audio.tone({ type: 'square', f0: 620, f1: 880, dur: 0.06, vol: 0.06 });
-  saveSettings(localStorage, settings);
+  saveSettings(pilotStorage, settings);
   syncSettingsUi();
 });
 
@@ -610,7 +599,7 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('.seg-btn')) {
     renderPipeline.setQuality(settings.quality);
     ctx.env.syncBlackHoleQuality();
     ctx.env.syncBackdrop();
-    saveSettings(localStorage, settings);
+    saveSettings(pilotStorage, settings);
     syncSettingsUi();
   });
 }
@@ -619,7 +608,7 @@ function applyCompanionMode(mode: CompanionMode, announce = true): void {
   if (settings.companionMode === mode) return;
   settings.companionMode = mode;
   ctx.audio.tone({ type: 'square', f0: 720, f1: 1040, dur: 0.08, vol: 0.06 });
-  saveSettings(localStorage, settings);
+  saveSettings(pilotStorage, settings);
   syncSettingsUi();
   ctx.companion?.setMode(mode, { announce });
 }
@@ -659,7 +648,7 @@ function wireEffectToggle(id: string, key: EffectToggleKey) {
   $(id)!.addEventListener('click', () => {
     settings.effects[key] = !settings.effects[key];
     ctx.audio.tone({ type: 'square', f0: 620, f1: 880, dur: 0.06, vol: 0.06 });
-    saveSettings(localStorage, settings);
+    saveSettings(pilotStorage, settings);
     syncSettingsUi();
     applyEffectSettings();
   });
@@ -675,20 +664,20 @@ $('set-sun-glare-int')!.addEventListener('input', () => {
     ($('set-sun-glare-int')! as HTMLInputElement).value,
   );
   $('set-sun-glare-int-val')!.textContent = `${Math.round(settings.effects.sunGlareIntensity * 100)}%`;
-  saveSettings(localStorage, settings);
+  saveSettings(pilotStorage, settings);
 });
 $('set-jet-int')!.addEventListener('input', () => {
   settings.effects.blackHoleJetIntensity = clampEffectIntensity(
     ($('set-jet-int')! as HTMLInputElement).value,
   );
   $('set-jet-int-val')!.textContent = `${Math.round(settings.effects.blackHoleJetIntensity * 100)}%`;
-  saveSettings(localStorage, settings);
+  saveSettings(pilotStorage, settings);
   applyEffectSettings();
 });
 
 function persistTouchPreferences(): void {
   touch.applyPreferences();
-  saveSettings(localStorage, settings);
+  saveSettings(pilotStorage, settings);
   syncSettingsUi();
 }
 
@@ -716,8 +705,9 @@ $('set-touch-opacity')!.addEventListener('input', () => {
 
 function applyControlMode(mode: ControlMode) {
   controlMode = mode;
-  saveControlMode(localStorage, mode);
+  saveControlMode(pilotStorage, mode);
   document.body.classList.toggle('touch-mode', mode === 'touch');
+  $('missile-warn')!.textContent = t(mode === 'touch' ? 'ui.hud.missileTouch' : 'ui.hud.missile');
   if (mode === 'touch') touch.enable();
   else touch.disable();
   for (const button of document.querySelectorAll<HTMLButtonElement>('.mode-btn')) {
@@ -753,7 +743,7 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('.theme-btn'))
   button.addEventListener('click', () => {
     ctx.audio.tone({ type: 'square', f0: 620, f1: 880, dur: 0.06, vol: 0.06 });
     applyTheme(button.dataset.theme as string);
-    saveSettings(localStorage, settings);
+    saveSettings(pilotStorage, settings);
   });
 }
 applyTheme(settings.theme);
@@ -772,14 +762,21 @@ for (const [id, weapon] of [
 /* ---------------- upgrade picks ---------------- */
 const { showUpgrades, showCompanionUpgrades } = createUpgradePresenter(ctx, game, { autoTest: runtime.autotest });
 
-window.addEventListener('resize', () => hangar.preview?.handleResize());
+function updateJetLabel() {
+  const label = document.querySelector('label[for="set-jet"]');
+  if (label) label.textContent = t(ctx.env.supportsJets() ? 'ui.settings.jet' : 'ui.settings.jetInactive');
+}
+window.addEventListener('resize', () => {
+  hangar.preview?.handleResize();
+  updateJetLabel();
+});
 
 window.addEventListener('keydown', (e: KeyboardEvent) => {
   if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return; // typing a nickname or feedback
   if (e.code === 'KeyM') {
     ctx.audio.ensure();
     const muted = ctx.audio.toggleMute();
-    if (game.state !== 'menu') ctx.hud.toast(muted ? '静音' : '声音开启', 0x88ccff);
+    if (game.state !== 'menu') ctx.hud.toast(muted ? t('flight.muted') : t('flight.soundOn'), 0x88ccff);
   }
   // 跳过整个互动序章教学：桌面端指针被 game 捕获（指针锁定），Esc 已被浏览器
   // 预留用于退出指针锁定（游戏映射为暂停），故用独立的 P 键；skipPrologue 内部
@@ -788,8 +785,7 @@ window.addEventListener('keydown', (e: KeyboardEvent) => {
     if (game.state === 'playing' || game.state === 'story') story?.skipPrologue();
   }
   if (e.code === 'Enter' && !(e.target instanceof HTMLButtonElement)) {
-    // 桌面端指针被 game 捕获（指针锁定），结算/间歇画面的按钮难以用鼠标点
-    // 击，故补上键盘导航：Enter 触发该画面主按钮的同款逻辑。
+    // Enter also activates the main action between chapters and after a run.
     if (game.state === 'hub' && ctx.hud.current === 'hub') {
       // 等价于 btn-hub-continue：回到战斗循环，主循环接着弹出升级。
       game.state = 'playing';
@@ -855,10 +851,13 @@ if (runtime.e2e) {
       shieldBoosted: ctx.player.shieldBoosted,
       quickMissileHeld: ctx.input.btn(2),
       aiSelectorOpen: touch.gameplayTimeScale < 1,
-      aiPickerOpen: deskAI.gameplayTimeScale < 1,
+      aiPickerOpen: deskAI.isOpen,
+      aiPickerTimeScale: deskAI.gameplayTimeScale,
+      modelBank: ctx.player.model?.rotation.z,
       enemyWave: ctx.enemies.wave,
       visualChapter: ctx.env.visualChapter,
       upgradeVisible: !ctx.hud.el.upgrade.classList.contains('hidden'),
+      upgrades: { ...ctx.player.upStacks },
       prologueActive: ctx.story?.prologueActive === true,
       // Projected screen position (UV) of the black hole so visual e2e checks
       // know where to sample the accretion disk. Null outside a built scene.
@@ -888,20 +887,28 @@ let ambientAcc = 0;
 /* Showcase orbit around the idle player ship on the start menu. */
 function updateMenu(rdt: number) {
   menuCamA += rdt * 0.1;
-  const yaw = 1.63 + Math.sin(menuCamA) * 0.26 * Math.min(1, camera.aspect);
+  const { innerWidth: w, innerHeight: h } = window;
+  const portrait = (w <= 900 && h >= w) || w <= 550;
+  const compact = h <= 560 || w <= 900;
+  const yaw = 1.63 + Math.sin(menuCamA) * 0.23 * Math.min(1, camera.aspect);
   const p = ctx.player.pos;
+  const range = portrait ? Math.max(17, 10.5 / camera.aspect) : compact ? 12 : 11;
   camera.position.set(
-    p.x + Math.cos(yaw) * 14,
-    p.y + 5.8 + Math.sin(menuCamA) * 1.1,
-    p.z + Math.sin(yaw) * 14,
+    p.x + Math.cos(yaw) * range,
+    p.y + (0.42 + Math.sin(menuCamA) * 0.07) * range,
+    p.z + Math.sin(yaw) * range,
   );
-  // The ship sits between the two menu panels.
   ctx.player.ship.visible = ctx.hud.current === 'menu';
   if (ctx.player.ship.visible) setShipPreview(ctx.player.model!, true);
   camera.lookAt(p.x, p.y, p.z);
-  camera.fov = 60;
+  camera.fov = 55;
   camera.updateProjectionMatrix();
-  ctx.player.ship.rotation.y = -2.2 + menuCamA * 2;
+  // Leave room for the controls without shifting the gameplay projection.
+  const height = camera.position.distanceTo(p) * 2 * Math.tan(camera.fov * Math.PI / 360);
+  const left = portrait ? 0 : Math.min(0.20, 0.41 / camera.aspect);
+  camera.translateX(-left * height * camera.aspect);
+  camera.translateY(-(portrait ? 0.245 : compact ? 0.115 : 0.067) * height);
+  ctx.player.ship.rotation.y = -2.2 + menuCamA * 1.6;
   for (const s of ctx.player.model!.userData.engines) {
     s.scale.z = 1.3 + Math.sin(ctx.time * 6) * 0.2;
   }
@@ -916,14 +923,15 @@ function maybeShowHub(): boolean {
   if (w % 5 === 0 && w < 30 && !game.hubShown) {
     game.hubShown = true;
     game.state = 'hub';
+    ctx.input.unlock();
     ctx.hud.showScreen('hub');
     const idx = CHAPTERS.findIndex((c) => w >= c.startWave && w <= c.endWave);
     const cur = CHAPTERS[idx];
     const next = CHAPTERS[idx + 1];
     const clearedEl = document.getElementById('hub-cleared');
     const nextEl = document.getElementById('hub-next');
-    if (clearedEl) clearedEl.textContent = cur ? `第${idx + 1}防区 · 代号「${cur.code}」已肃清` : '';
-    if (nextEl) nextEl.textContent = next ? `下一防区代号「${next.code}」 · 母舰补给已就位` : '';
+    if (clearedEl) clearedEl.textContent = cur ? t('flight.allClear', { index: idx + 1, code: cur.code }) : '';
+    if (nextEl) nextEl.textContent = next ? t('flight.nextSector', { code: next.code }) : '';
     return true;
   }
   return false;
@@ -1022,6 +1030,7 @@ renderer.setAnimationLoop(() => {
   } else if (state === 'playing') {
     const dt = rdt * touch.gameplayTimeScale * deskAI.gameplayTimeScale;
     updatePlaying(dt, rdt);
+    beacons.update(ctx);
     ctx.metrics.frame(rawDt, ctx);
     renderPipeline.render();
   } else if (state === 'dying') {

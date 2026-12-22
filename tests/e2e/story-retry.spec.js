@@ -1,12 +1,49 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.js';
 
 test.beforeEach(async ({ page }) => {
   await page.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, route => route.fulfill({ status: 200, body: '' }));
 });
 
+test('@smoke losing focus releases the pointer until the pilot resumes', async ({ page }) => {
+  await page.goto('/?e2e');
+  await page.locator('#btn-start').click();
+  await page.waitForFunction(() => !!document.pointerLockElement);
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+  await expect(page.locator('#btn-resume')).toBeVisible();
+  await page.waitForFunction(() => !document.pointerLockElement);
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(page.locator('#btn-resume')).toBeVisible();
+  expect(await page.evaluate(() => document.pointerLockElement)).toBeNull();
+  await page.locator('#btn-resume').click();
+  await page.waitForFunction(() => !!document.pointerLockElement);
+  await expect(page.locator('#btn-resume')).toBeHidden();
+  await page.evaluate(() => document.exitPointerLock());
+  await page.locator('#btn-quit').click();
+  await expect(page.locator('#btn-start')).toBeVisible();
+  expect(await page.evaluate(() => document.pointerLockElement)).toBeNull();
+});
+
+test('Enter on Skip leaves a selected upgrade unequipped', async ({ page }) => {
+  await page.goto('/?e2e');
+  await page.locator('#btn-start').click();
+  const before = await page.evaluate(() => {
+    const game = globalThis.__NEON_VOID_TEST__;
+    const stacks = game.snapshot().upgrades;
+    game.forceUpgrade();
+    return stacks;
+  });
+  await page.keyboard.press('Digit1');
+  await expect(page.locator('#up-confirm')).toBeEnabled();
+  await page.locator('#up-skip').press('Enter');
+  await expect(page.locator('#up-skip')).toBeHidden();
+  expect(await page.evaluate(() => globalThis.__NEON_VOID_TEST__.snapshot().upgrades)).toEqual(before);
+});
+
 test('Enter on a focused menu button activates only that button', async ({ page }) => {
   await page.goto('/?e2e');
+  await expect(page.locator('#btn-settings')).toBeVisible();
   await page.locator('#btn-settings').focus();
+  await expect(page.locator('#btn-settings')).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.locator('#btn-settings-back')).toBeVisible();
   expect(await page.evaluate(() => globalThis.__NEON_VOID_TEST__.snapshot().state)).toBe('menu');
@@ -51,7 +88,15 @@ test('a first-wave defeat returns to Story with either retry control', async ({ 
     await page.waitForFunction(() => globalThis.__NEON_VOID_TEST__.snapshot().state === 'story');
     await expect(page.locator('#story-text')).toBeVisible();
     expect.soft(await page.locator('#story-text').innerText()).not.toMatch(/航标重新亮了|六位首领|黑洞另一侧|睡莲湾/);
-    await page.locator('#story-continue').click();
+    const next = page.locator('#story-continue');
+    await next.evaluate(button => {
+      // Record focus before layout gets a chance to detach a hidden control.
+      button.addEventListener('click', () => {
+        globalThis.__NEON_VOID_TEST__.staleFocus = document.activeElement === button;
+      }, { once: true });
+    });
+    await next.click();
+    expect(await page.evaluate(() => globalThis.__NEON_VOID_TEST__.staleFocus)).toBe(false);
     await expect(page.locator('#btn-retry')).toBeVisible();
     if (retry === 'keyboard') await page.keyboard.press('Enter');
     else await page.locator('#btn-retry').click();

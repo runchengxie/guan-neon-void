@@ -27,13 +27,14 @@ npm run check:all
 
 ## 代码组织
 
+- `src/start.ts` 选择语言并载入词典，再导入游戏。`src/i18n.ts` 管理回退和插值
 - `src/main.ts` 负责渲染初始化、系统装配、顶层事件和主循环
 - `src/game-session.ts`、`src/hangar.ts`、`src/upgrade-screen.ts` 和 `src/autotest.ts` 负责入口文件提取出的浏览器流程
 - `src/waves.ts`、`src/boss-rules.ts`、`src/drops.ts`、`src/scoring.ts`、`src/collision.ts` 和 `src/homing.ts` 保存可独立测试的规则
 - `src/player.ts` 负责玩家状态、移动、武器和技能
 - `src/enemies.ts` 负责敌机对象池、运行时行为和协调
 - `src/projectiles.ts` 负责子弹、导弹、热诱弹、激光和运行时碰撞
-- `src/ships.ts` 负责程序化模型、材质和资源缓存
+- `src/airframes.ts` 构建可导出的战机几何，`src/ships.ts` 组装游戏模型，`src/hull-finish.ts` 管理机体着色
 - `src/environment.ts`、`src/effects.ts`、`src/audio.ts` 和 `src/hud.ts` 分别负责场景、特效、声音和界面
 - `src/story.ts` 与 `src/story-data.ts` 负责剧情覆盖层与台词数据，`src/hud.ts` 提供 `comm()` 非阻塞通讯。这些模块面向界面，不进入纯规则层
 - `src/input.ts`、`src/upgrades.ts` 和 `src/utils.ts` 应尽量保持小型、明确并便于单元测试
@@ -45,7 +46,7 @@ npm run check:all
 - 使用 ES 模块和显式的 `.js` 扩展名
 - 使用 2 个空格缩进，并保留现有分号风格
 - 类名使用 `PascalCase`，变量与函数使用 `camelCase`，模块级常量使用 `UPPER_SNAKE_CASE`
-- 面向用户的界面文案使用自然、清楚的中文
+- 玩家可见文案在 `src/locales/en-US/` 和 `src/locales/zh-CN/` 同步维护。新增文案先写英文，核对两种语言的占位符。语言仅影响显示，存档键和接口标识保持一致。
 - 代码标识符使用英文，注释只解释意图、约束和容易误解的行为
 - 避免重复导入、未使用参数、未使用局部变量和无法到达的分支
 - 每帧调用的函数中尽量复用向量、四元数、矩阵和数组

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { AudioSys } from './audio.js';
 import type { Effects } from './effects.js';
 import type { Plume } from './hull-finish.js';
+import { t } from './i18n.js';
 import {
   clampPassive,
   DEFAULT_PASSIVE,
@@ -271,6 +272,7 @@ export class Player {
     cam.updateMatrixWorld();
     this.ship.visible = true;
     this.smx = this.smy = this.rollVel = 0;
+    this.model!.rotation.z = 0;
     this.aimPoint.set(0, 0, -700);
     this.lastPowerTiers = -1;
     this.updatePowerAura();
@@ -372,7 +374,9 @@ export class Player {
     _q.setFromEuler(_e);
     this.ship.quaternion.multiply(_q).normalize();
 
-    this.model!.rotation.z = damp(this.model!.rotation.z, clamp(-this.smx * 0.028, -0.85, 0.85), 10, dt);
+    // Keep manual roll visible even if the mouse steers the opposite way.
+    const bank = rollIn ? rollIn * 0.3 : clamp(-this.smx * 0.028, -0.85, 0.85);
+    this.model!.rotation.z = damp(this.model!.rotation.z, bank, 10, dt);
     this.model!.rotation.x = damp(this.model!.rotation.x, clamp(this.smy * 0.01, -0.32, 0.32), 10, dt);
   }
 
@@ -446,7 +450,7 @@ export class Player {
       this.audio.nova();
       hud.skillFlash('strike');
       this.ctx.game.onPlayerSkill?.('strike');
-      if (!full) hud.toast('合击未满功率 · 携强袭僚机贴近可解锁全功率', 0xffb020);
+      if (!full && this.ctx.story?.enabled) hud.toast(t('flight.strikeAssist'), 0xffb020);
     }
   }
 
@@ -675,14 +679,14 @@ export class Player {
       // 导弹过载：下一次发射免费多一轮齐射（冷却立即就绪）
       this.overloaded = true;
       this.missileT = 0;
-      text += ' 过载就绪';
+      text += t('flight.overloadReady');
     } else if (type === 'W') {
       if (this.power < 5) {
         this.power++;
         text += ` LV${this.power}`;
       } else {
         game.addScore(500);
-        text = '火力已满 +500';
+        text = t('flight.powerMax');
       }
     }
     hud.toast(text, def.color);

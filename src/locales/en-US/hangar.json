@@ -1,0 +1,17 @@
+{
+  "hangar.stats": "{description} · {series} · Hull {hull} · Shield {shield} · Speed {speed}% · Firepower {firepower}%",
+  "hangar.lineage": "Origin · {lineage}",
+  "hangar.unlock.debug": "All ships and paints available (debug)",
+  "hangar.unlock.complete": "All ships and paints unlocked",
+  "hangar.unlock.next": "Next · {name} · {remaining} to go ({total} total)",
+  "hangar.unlock.paintTitle": "{name} · Unlock at {threshold} points",
+  "hangar.unlock.ship": "Locked · {threshold} required ({total} total, {remaining} to go)",
+  "hangar.unlock.paint": "Locked · {threshold} required ({remaining} to go)",
+  "hangar.preset.active": "Current loadout",
+  "hangar.preset.default": "Preset",
+  "hangar.preset.numbered": "Preset {count}",
+  "hangar.preset.stats": "Hull +{hull} · Shield +{shield} · Firepower {firepower}% · Speed {speed}%",
+  "hangar.preset.use": "Use",
+  "hangar.preset.delete": "Delete",
+  "hangar.preset.empty": "No presets yet. Set up your ship, then save it as a new preset."
+}

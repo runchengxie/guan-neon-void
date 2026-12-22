@@ -13,6 +13,7 @@ import { COMPANION_MODE_ORDER, COMPANION_MODE_SPECS, type CompanionModeSpec } fr
 import { CompanionRepairAura } from './companion-repair-aura.js';
 import { attachCompanionSilhouette, updateCompanionSilhouette } from './companion-silhouettes.js';
 import { setSalvageDropBias } from './drops.js';
+import { t } from './i18n.js';
 import {
   preserveSalvageLife,
   SALVAGE_COLLECT_RADIUS,
@@ -177,17 +178,21 @@ export class Companion {
     this.syncSalvageState();
     this.syncPlayerShieldBoost();
     this.syncModeHud();
-    if (changed && announce) {
-      const spec = COMPANION_MODE_SPECS[mode];
-      this.ctx.audio?.tone?.({ type: 'sine', f0: 620, f1: 1180, dur: 0.12, vol: 0.06 });
-      if (this.alive) {
-        this.ctx.fx?.ring?.(this.pos, spec.color, 3, 18, 0.34);
-        this.ctx.fx?.sparks?.(this.pos, spec.accent, 12);
-      }
-      this.ctx.hud.toast(companionSwitchStatus(mode), spec.color);
-      this.ctx.game.onCompanionEvent?.('mode-switch');
-      this.announceIncarnation(mode, spec);
+    if (changed && announce) this.announceModeSwitch(mode);
+  }
+
+  private announceModeSwitch(mode: CompanionMode): void {
+    const spec = COMPANION_MODE_SPECS[mode];
+    this.ctx.audio?.tone?.({ type: 'sine', f0: 620, f1: 1180, dur: 0.12, vol: 0.06 });
+    if (this.alive) {
+      this.ctx.fx?.ring?.(this.pos, spec.color, 3, 18, 0.34);
+      this.ctx.fx?.sparks?.(this.pos, spec.accent, 12);
     }
+    this.ctx.hud.toast(companionSwitchStatus(mode), spec.color);
+    // The final switch can finish training synchronously inside this hook.
+    const inLesson = this.ctx.story?.prologueActive;
+    this.ctx.game.onCompanionEvent?.('mode-switch');
+    if (!inLesson) this.announceIncarnation(mode, spec);
   }
 
   // 切换预设时播放该预设的登场台词，即使剧情总开关 ?story 没开也常驻显示
@@ -210,7 +215,7 @@ export class Companion {
     if (this.rootEl) {
       if (this.rootEl.dataset) this.rootEl.dataset.mode = this.mode;
       const label = this.rootEl.querySelector?.('label');
-      if (label) label.textContent = `${presentation.persona}·${presentation.modeLabel}`;
+      if (label) label.textContent = presentation.optionLabel;
     }
     if (this.fillEl) {
       this.fillEl.style.background = `#${spec.color.toString(16).padStart(6, '0')}`;
@@ -437,7 +442,7 @@ export class Companion {
     this.ctx.audio?.pickup?.();
     const repairName = getCompanionModePresentation('repair').persona;
     this.ctx.hud.toast(
-      `${repairName}修复脉冲 · 护盾 +${shieldGain} · 结构 +${hullGain}`,
+      t('radio.companion.pulse', { name: repairName, shield: shieldGain, hull: hullGain }),
       COMPANION_MODE_SPECS.repair.color,
     );
     this.ctx.game.onCompanionEvent?.('repair');
@@ -565,7 +570,7 @@ export class Companion {
       this.rootEl?.classList.add('hidden');
       this.syncSalvageState();
       this.syncPlayerShieldBoost();
-      this.ctx.hud.toast('AI 僚机被击落，XINGYU 载荷重组中…', COMPANION_MODE_SPECS[this.mode].color);
+      this.ctx.hud.toast(t('radio.companion.down'), COMPANION_MODE_SPECS[this.mode].color);
     }
     this._syncBars();
   }

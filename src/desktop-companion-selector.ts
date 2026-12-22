@@ -3,6 +3,7 @@ import {
   getCompanionModePresentation,
 } from './companion-identity.js';
 import { COMPANION_MODE_ORDER, COMPANION_MODE_SPECS, nextCompanionMode } from './companion-modes.js';
+import { t } from './i18n.js';
 import { portraitPath } from './portrait-path.js';
 import type { RuntimeContext } from './types/runtime.js';
 import type { CompanionMode } from './types/settings.js';
@@ -66,12 +67,10 @@ export class DesktopCompanionSelector {
         // classes actually exist and the focus is inside a text field.
         const typing = typeof HTMLInputElement !== 'undefined'
           && (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement);
-        if (typing) return;
+        if (typing || event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
         if (event.code === 'KeyF' && !event.repeat && !this.keyFDown) {
-          if (!this.hasCompanionSession()) return;
-          this.keyFDown = true;
-          this.holdT = 0;
-          event.preventDefault();
+          this.startPress(event);
+          return;
         }
         if (!this.menuOpen) return;
         if (event.code === 'Escape') {
@@ -103,19 +102,26 @@ export class DesktopCompanionSelector {
         this.holdT = 0;
         // A hold that opened the picker keeps it open until an explicit choice;
         // only a quick tap counts as "cycle to the next incarnation".
-        if (this.menuOpen) return;
+        if (this.menuOpen || !this.hasCompanionSession()) return;
         this.choose(nextCompanionMode(this.currentMode()));
       },
-      blur: () => {
-        this.keyFDown = false;
-        this.holdT = 0;
-        this.closeMenu();
-      },
+      blur: () => this.closeMenu(),
     };
 
     window.addEventListener('keydown', this.handlers.keydown);
     window.addEventListener('keyup', this.handlers.keyup);
     window.addEventListener('blur', this.handlers.blur);
+  }
+
+  private startPress(event: KeyboardEvent) {
+    if (this.ctx.game.state !== 'playing') return;
+    if (!this.hasCompanionSession()) {
+      this.ctx.hud.toast(t('flight.solo'));
+      return;
+    }
+    this.keyFDown = true;
+    this.holdT = 0;
+    event.preventDefault();
   }
 
   // The picker consumes keys that are also live game controls (weapon digits,
@@ -132,7 +138,7 @@ export class DesktopCompanionSelector {
     this.chip.type = 'button';
     this.chip.id = 'desk-ai';
     this.chip.className = 'desk-ai';
-    this.chip.setAttribute('aria-label', `切换${companionConceptLabel()}`);
+    this.chip.setAttribute('aria-label', t('radio.companion.switch', { presets: companionConceptLabel() }));
     this.portrait = this.doc.createElement('span');
     this.portrait.className = 'desk-ai-portrait';
     this.label = this.doc.createElement('span');
@@ -171,12 +177,13 @@ export class DesktopCompanionSelector {
     option.type = 'button';
     option.className = `desk-ai-option desk-ai-${mode}`;
     option.dataset.mode = mode;
+    option.setAttribute('aria-label', presentation.nameplate);
     const portrait = this.doc.createElement('span');
     portrait.className = 'desk-ai-option-portrait';
     portrait.style.backgroundImage = `url("${portraitPath(presentation.portrait)}")`;
     const name = this.doc.createElement('span');
     name.className = 'desk-ai-option-name';
-    name.textContent = `${presentation.persona}·${presentation.modeLabel}`;
+    name.textContent = presentation.optionLabel;
     const hint = this.doc.createElement('kbd');
     hint.className = 'desk-ai-option-key';
     hint.textContent = String(COMPANION_MODE_ORDER.indexOf(mode) + 1);
@@ -226,6 +233,9 @@ export class DesktopCompanionSelector {
   }
 
   private closeMenu(): void {
+    // A digit or tap can confirm while F is still held.
+    this.keyFDown = false;
+    this.holdT = 0;
     this.menuOpen = false;
     this.menu?.classList.add('hidden');
     for (const mode of COMPANION_MODE_ORDER) {
@@ -248,7 +258,7 @@ export class DesktopCompanionSelector {
     this.chip.style.setProperty('--ai-color', `#${spec.color.toString(16).padStart(6, '0')}`);
     this.portrait.style.backgroundImage = `url("${portraitPath(presentation.portrait)}")`;
     this.label.textContent = presentation.optionLabel;
-    this.chip.title = `${presentation.nameplate}（轻按 F 轮换 · 按住 F 选择）`;
+    this.chip.title = t('radio.companion.desktop', { name: presentation.nameplate });
     for (const optionMode of COMPANION_MODE_ORDER) {
       this.options[optionMode]?.classList.toggle('active', optionMode === mode);
     }
@@ -259,9 +269,7 @@ export class DesktopCompanionSelector {
     this.chip?.classList.toggle('hidden', !available);
     this.skillHint?.classList.toggle('hidden', !available);
     if (!available) {
-      this.keyFDown = false;
-      this.holdT = 0;
-      if (this.menuOpen) this.closeMenu();
+      if (this.keyFDown || this.menuOpen) this.closeMenu();
       return;
     }
     if (this.keyFDown && !this.menuOpen) {
@@ -272,8 +280,6 @@ export class DesktopCompanionSelector {
   }
 
   reset(): void {
-    this.keyFDown = false;
-    this.holdT = 0;
     this.closeMenu();
   }
 
@@ -282,6 +288,10 @@ export class DesktopCompanionSelector {
     window.removeEventListener('keyup', this.handlers.keyup);
     window.removeEventListener('blur', this.handlers.blur);
     this.reset();
+  }
+
+  get isOpen(): boolean {
+    return this.menuOpen;
   }
 
   get gameplayTimeScale(): number {

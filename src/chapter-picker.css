@@ -3,216 +3,131 @@
  * 网格自带 max-height + 内部滚动，永不撑破视口。
  */
 
-/* 主菜单里触发全屏的按钮（沿用旧的 copy / count 视觉） */
-#btn-chapter-select {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  width: 100%;
-  margin-top: 14px;
-  text-align: left;
-}
-
-.chapter-picker-copy {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: 4px;
-  text-align: left;
-}
-
-.chapter-picker-copy strong {
-  font-family: var(--font-display);
-  font-size: 13px;
-  letter-spacing: 0.18em;
-  color: #eaffff;
-}
-
-.chapter-picker-copy small {
-  overflow: hidden;
-  font-size: 10px;
-  letter-spacing: 0.04em;
-  color: rgba(190, 235, 255, 0.56);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.chapter-picker-count {
-  flex: none;
-  padding: 4px 8px;
-  font-size: 10px;
-  letter-spacing: 0.12em;
-  color: rgba(0, 246, 255, 0.82);
-  background: rgba(0, 246, 255, 0.08);
-  border: 1px solid rgba(0, 246, 255, 0.2);
-  border-radius: 999px;
-}
-
-/* 全屏章节选择 */
+/* The route grid scrolls inside the screen on short displays. */
 #chapter-select {
-  gap: clamp(14px, 3vh, 28px);
-  padding: clamp(18px, 4vh, 44px) 4vw;
+  --map-panel: #08192af5;
+  --map-line: #28566a;
+  --map-text: #edfaff;
+  --map-detail: #b7d6e2;
+  --map-accent: #78f0ee;
+  --map-message: #ffd790;
+  gap: clamp(8px, 1.8dvh, 20px);
+  padding: max(8px, env(safe-area-inset-top)) max(3vw, env(safe-area-inset-right))
+           max(8px, env(safe-area-inset-bottom)) max(3vw, env(safe-area-inset-left));
+  font-family: var(--font-display);
 }
 
-.chapter-select-head {
+:root[data-theme="light"] #chapter-select {
+  --map-panel: #fff;
+  --map-line: #8e96a3;
+  --map-text: #121b23;
+  --map-detail: #3a4950;
+  --map-accent: #143e50;
+  --map-message: #733808;
+}
+
+.chapter-select-head, .chapter-grid, .chapter-select-foot {
+  width: min(1130px, 100%);
+}
+.chapter-select-head, .chapter-select-foot, .chapter-action {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  width: min(1100px, 100%);
+  gap: 8px;
+  flex-shrink: 0;
 }
+.chapter-total { display: flex; align-items: center; gap: 16px; font-size: 13px; text-align: left; color: var(--map-detail); }
+#chapter-count { color: var(--map-message); font-weight: 700; }
+#chapter-select .alt-title {
+  font-size: clamp(17px, 3.6dvh, 28px);
+  margin: 0;
+  line-height: 1.2;
+  letter-spacing: .05em;
+}
+#chapter-select .neon-btn { min-height: 36px; padding: 6px 14px; font-size: 13px; }
 
 .chapter-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: clamp(10px, 1.6vw, 18px);
-  width: min(1100px, 100%);
-  /* 安全网：容器自带滚动，绝不撑破视口 */
-  max-height: calc(100vh - 150px);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  min-height: 0;
   overflow-y: auto;
-  padding: 4px;
+  overscroll-behavior: contain;
+  gap: clamp(10px, 1.5vw, 18px);
+  padding: 2px;
+  text-align: left;
 }
-
-.chapter-select-foot {
+.chapter-card {
   display: flex;
-  justify-content: center;
-  width: min(1100px, 100%);
-  margin-top: 4px;
+  flex-direction: column;
+  gap: 8px;
+  border-radius: 12px;
+  border: 1px solid var(--map-line);
+  color: var(--map-text);
+  background: var(--map-panel);
+  padding: 0 14px 12px;
+  overflow-wrap: anywhere;
 }
-
-@media (min-width: 760px) {
-  .chapter-grid {
-    grid-template-columns: repeat(3, 1fr);
-  }
+.chapter-photo {
+  width: calc(100% + 28px);
+  height: clamp(76px, 12dvh, 128px);
+  object-fit: cover;
+  margin: 0 -14px 3px;
+  border-radius: 11px 11px 0 0;
 }
-
-/* 手机横屏（地址栏挤压可用高度）：进一步收紧垂直空间，尽量一屏显示 */
-@media (max-width: 1000px) and (orientation: landscape) and (max-height: 470px) {
-  #chapter-select {
-    gap: 6px;
-    padding: 6px 3vw;
-  }
-  .chapter-select-head {
-    min-height: 30px;
-  }
-  #chapter-select .alt-title {
-    font-size: 18px;
-    letter-spacing: 0.2em;
-  }
-  #btn-chapter-back {
-    padding: 4px 10px;
-    font-size: 11px;
-  }
-  .chapter-grid {
-    gap: 6px;
-    max-height: calc(100vh - 66px);
-    padding: 2px;
-  }
-  .chapter-card {
-    padding: 8px 10px;
-    gap: 3px;
-  }
-  .chapter-title {
-    font-size: 12px;
-  }
-  .chapter-blurb {
-    font-size: 10px;
-  }
-  .chapter-preview {
-    display: none;
-  }
-  .chapter-go {
-    font-size: 10px;
-  }
+.chapter-title { margin: 0; font-size: clamp(16px, 1.45vw, 19px); letter-spacing: .04em; }
+.chapter-blurb, .chapter-note {
+  color: var(--map-detail);
+  font-size: 13px;
+  line-height: 1.55;
 }
-
-/* 卡片小预览：每章起止波次 + BOSS 名（仅桌面/宽屏显示，窄屏隐藏保持紧凑） */
-.chapter-preview {
+.chapter-note {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 10px;
-  margin-top: 2px;
-  font-size: 10px;
-  letter-spacing: 0.06em;
-  color: rgba(190, 235, 255, 0.62);
+  gap: 8px;
+  margin: 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--map-line);
 }
-
-.chapter-waves {
-  padding: 2px 7px;
-  border: 1px solid rgba(0, 246, 255, 0.22);
-  border-radius: 999px;
-  color: rgba(0, 246, 255, 0.78);
+.chapter-note::before { content: '◇'; color: var(--map-accent); }
+.chapter-note.received { color: var(--map-message); }
+.chapter-note.received::before { content: '◆'; color: inherit; }
+.chapter-action { margin-top: auto; }
+.chapter-preview { font-size: 12px; line-height: 1.55; color: var(--map-detail); }
+.chapter-boss { display: block; color: var(--map-accent); }
+.chapter-go {
+  font: 600 14px var(--font-display);
+  letter-spacing: .06em;
+  min-height: 40px;
+  min-width: 86px;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--map-accent);
+  border: 1px solid currentColor;
+  cursor: pointer;
 }
+.chapter-go:is(:hover, :focus-visible) { background: var(--map-accent); color: var(--map-panel); }
+.chapter-card:focus-within { border-color: var(--map-accent); }
 
-.chapter-boss {
-  color: rgba(255, 180, 90, 0.85);
+@media (max-width: 934px) {
+  .chapter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-
-/* 窄屏（竖屏手机）：默认只显示标题+简介，保持紧凑；
-   点按卡片使其聚焦（:focus-within）即展开预览与「进入」按钮，纯 CSS、无 JS。 */
-@media (max-width: 759px) {
-  .chapter-preview,
-  .chapter-go {
-    display: none;
-  }
-  .chapter-card:focus-within .chapter-preview {
-    display: flex;
-  }
-  .chapter-card:focus-within .chapter-go {
-    display: inline-block;
-  }
+@media (max-width: 570px) {
+  .chapter-grid { grid-template-columns: minmax(0, 1fr); }
+  .chapter-photo { height: clamp(90px, 14dvh, 148px); }
+  .chapter-total { flex-direction: column; align-items: flex-start; gap: 3px; font-size: 12px; }
+  #btn-replay-prologue { flex: none; }
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .chapter-grid {
-    scroll-behavior: auto;
-  }
+@media (orientation: landscape) and (max-height: 470px) {
+  #chapter-select { gap: 5px; }
+  #chapter-select .neon-btn { min-height: 32px; font-size: 12px; }
+  .chapter-photo { height: 60px; }
+  .chapter-card { gap: 5px; padding-bottom: 6px; }
+  .chapter-blurb, .chapter-note { font-size: 12px; }
+  .chapter-note { padding-top: 4px; }
+  .chapter-go { min-height: 36px; }
 }
-
-/* 浅色主题：章节卡片覆盖 */
-:root[data-theme="light"] .chapter-card {
-  color: var(--text);
-  background: #ffffff;
-  border-color: var(--border);
-  box-shadow: none;
-}
-
-:root[data-theme="light"] .chapter-card:hover {
-  color: var(--on-accent);
-  background: #0a0a0a;
-  border-color: #0a0a0a;
-  box-shadow: none;
-}
-
-:root[data-theme="light"] .chapter-title {
-  color: var(--text-strong);
-}
-
-:root[data-theme="light"] .chapter-blurb {
-  color: var(--text-dim);
-}
-
-:root[data-theme="light"] .chapter-go {
-  color: var(--text-strong);
-}
-
-:root[data-theme="light"] .chapter-card:hover .chapter-title,
-:root[data-theme="light"] .chapter-card:hover .chapter-blurb,
-:root[data-theme="light"] .chapter-card:hover .chapter-go {
-  color: var(--on-accent);
-}
-
-:root[data-theme="light"] .chapter-preview {
-  color: var(--text-dim);
-}
-
-:root[data-theme="light"] .chapter-waves {
-  color: var(--text-strong);
-  border-color: var(--border);
-}
-
-:root[data-theme="light"] .chapter-boss {
-  color: #b25a00;
+@media (orientation: landscape) and (max-height: 319px) {
+  .chapter-photo { height: 46px; margin-bottom: 0; }
+  .chapter-card { gap: 3px; padding-bottom: 4px; }
+  .chapter-title { font-size: 15px; }
+  .chapter-note { padding-top: 2px; }
 }

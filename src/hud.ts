@@ -149,10 +149,11 @@ export class HUD {
   }
 
   /* ---------------- events ---------------- */
-  banner(main: string, sub = '', dur = 2.2): void {
+  banner(main: string, sub = '', dur = 2.2, compact = false): void {
     this.el.bannerMain.textContent = main;
     this.el.bannerSub.textContent = sub;
     this.el.banner.classList.remove('hidden', 'out', 'show');
+    this.el.banner.classList.toggle('compact', compact);
     void this.el.banner.offsetWidth;
     this.el.banner.classList.add('show');
     this.bannerT = dur;
@@ -211,7 +212,7 @@ export class HUD {
     }
     // AI portraits use a closer facial crop than navigator/animal portraits.
     // This keeps expressions legible in combat without globally zooming boss art.
-    avatar.classList.toggle('ai-avatar', /预设|XINGYU|星羽|星语|星雨/.test(name));
+    avatar.classList.toggle('ai-avatar', !!portraitUrl?.includes('companion-'));
     if (colorHex !== undefined) {
       const hex = `#${colorHex.toString(16).padStart(6, '0')}`;
       // 头像方块用柔和阴影（去霓虹光晕，保留萌妹头像本色）；名字/文字仍带主题色辉光。

@@ -1,6 +1,7 @@
 import { getCompanionModePresentation } from './companion-identity.js';
 import { COMPANION_MODE_ORDER } from './companion-modes.js';
 import type { HangarPreview } from './hangar-preview.js';
+import { t } from './i18n.js';
 import { portraitPath } from './portrait-path.js';
 import { getCompanionVoicePack, PROLOGUE } from './story-data.js';
 import type { PortraitMap } from './types/entities.js';
@@ -12,45 +13,45 @@ type Mood = keyof PortraitMap;
 // The same questions stay selected across calls so a player can follow
 // a shared memory through the three XINGYU presets.
 const TOPICS: Record<Mood, string> = {
-  neutral: '在忙吗？',
-  smile: '樱桃呢？',
-  serious: '怎么配合？',
-  battle: '来导弹了！',
+  neutral: t('crew.room.topic.neutral'),
+  smile: t('crew.room.topic.smile'),
+  serious: t('crew.room.topic.serious'),
+  battle: t('crew.room.topic.battle'),
 };
 
 const REPLIES: Record<Contact, Record<Mood, string>> = {
   assault: {
-    neutral: '舰长，来得正好！我刚给开衫缝了颗扣子。您看，是不是缝高了一格？',
-    smile: '冰箱里最后那颗？我藏起来了。您换个预设再问问我呀！',
-    serious: '您咬住前面那架。我有两门炮，能帮您把旁边那架赶走。',
-    battle: '放热诱弹！快，趁它转弯，咱们从它背后绕过去！',
+    neutral: t('crew.room.assault.neutral'),
+    smile: t('crew.room.assault.smile'),
+    serious: t('crew.room.assault.serious'),
+    battle: t('crew.room.assault.battle'),
   },
   repair: {
-    neutral: '在补您的机翼。上回给您补的那块，今天只找回了铆钉。',
-    smile: '您真换了预设来问呀？藏樱桃的也是我。去看看您的茶杯。',
-    serious: '护盾快见底就叫我。我能修机身，也能让护盾恢复得快些。开火得靠您。',
-    battle: '先放热诱弹！您躲一下，别拿我刚补好的机翼去挡！',
+    neutral: t('crew.room.repair.neutral'),
+    smile: t('crew.room.repair.smile'),
+    serious: t('crew.room.repair.serious'),
+    battle: t('crew.room.repair.battle'),
   },
   salvage: {
-    neutral: '在找东西。您袖子里。有颗扣子。',
-    smile: '杯底。给您的。',
-    serious: '补给我去捡。您开火。',
-    battle: '放热诱弹！别捡。那个会炸。',
+    neutral: t('crew.room.salvage.neutral'),
+    smile: t('crew.room.salvage.smile'),
+    serious: t('crew.room.salvage.serious'),
+    battle: t('crew.room.salvage.battle'),
   },
   navigator: {
-    neutral: '我在校对航线。你看，土星背面有个小点，昨晚还没有。它刚才又挪了一下。',
-    smile: '星羽一早就把樱桃放进你杯子里了。她还让我替她保密到午饭。我看表了，刚过十二点。',
-    serious: '我会报前方的情况。听见自爆蜂就先拉开距离，别迎头飞过去。',
-    battle: '快放热诱弹！……等等，你是不是又在值班室里排练？',
+    neutral: t('crew.room.navigator.neutral'),
+    smile: t('crew.room.navigator.smile'),
+    serious: t('crew.room.navigator.serious'),
+    battle: t('crew.room.navigator.battle'),
   },
 };
 
 function contactDetails(id: Contact) {
-  if (id === 'navigator') return { name: '星', role: '领航员', portraits: PROLOGUE.portrait };
+  if (id === 'navigator') return { name: t('crew.room.name'), role: t('crew.room.role'), portraits: PROLOGUE.portrait };
   const identity = getCompanionModePresentation(id);
   return {
     name: identity.persona,
-    role: `XINGYU · ${identity.modeLabel}`,
+    role: t('crew.room.preset', { mode: identity.modeLabel }),
     portraits: getCompanionVoicePack(id).portrait,
   };
 }
@@ -72,7 +73,7 @@ export function setupCrewQuarters(
     const { name, role, portraits } = contactDetails(contact);
     get('crew-name').textContent = name;
     get('crew-role').textContent = role;
-    get('crew-channel').textContent = contact === 'navigator' ? '舰桥 · 领航频道' : '僚机 · 共享记忆';
+    get('crew-channel').textContent = contact === 'navigator' ? t('crew.room.bridge') : t('crew.room.shared');
     get('crew-response').textContent = REPLIES[contact][mood];
     photo.alt = `${name} · ${TOPICS[mood]}`;
     photo.src = portraitPath(portraits[mood]!);
@@ -91,7 +92,7 @@ export function setupCrewQuarters(
       const image = doc.createElement('img');
       image.alt = '';
       image.src = portraitPath(portraits.neutral!);
-      button.append(image, name);
+      button.append(image, id === 'navigator' ? name : t(`crew.room.${id}.tab`));
       button.addEventListener('click', () => { contact = id; refresh(); });
       get('crew-contacts').append(button);
     }

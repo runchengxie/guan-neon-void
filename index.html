@@ -1,19 +1,25 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-loading>
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <meta name="theme-color" content="#020309" />
 <link rel="icon" type="image/svg+xml" href="/icons/icon.svg" />
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
-<title>NEON VOID · 霓虹虚空</title>
+<title data-i18n="ui.meta.title">NEON VOID · 霓虹虚空</title>
+<meta name="description" content="驾驶战机在三维太空中迎战敌机，单人挑战每日连击目标，或与 XINGYU 一起追踪土星背面的信号。" data-i18n-content="ui.meta.description" />
 <meta name="author" content="runchengxie" />
 <meta name="copyright" content="Copyright © 2026 runchengxie. All rights reserved." />
 <link rel="stylesheet" href="/src/style.css" />
 <link rel="stylesheet" href="/src/chapter-picker.css" />
 <link rel="stylesheet" href="/src/crew-quarters.css" />
+<link rel="stylesheet" href="/src/flight-deck.css" />
 </head>
 <body>
+<div id="boot" role="status">
+  <span>NEON VOID</span>
+  <button type="button" id="boot-retry" hidden>Retry / 重试</button>
+</div>
 
 <div id="hud" class="hidden">
   <div id="crosshair"><span class="ch-dot"></span><span class="ch-l ch-t"></span><span class="ch-l ch-b"></span><span class="ch-l ch-lf"></span><span class="ch-l ch-rt"></span></div>
@@ -22,49 +28,49 @@
   <div id="hitmarker"></div>
 
   <div id="panel-tl" class="panel">
-    <div class="row">得分 <b id="ui-score">0</b></div>
-    <div class="row dim">最高 <b id="ui-hi">0</b></div>
-    <div class="row">波次 <b id="ui-wave">-</b></div>
-    <div class="row dim">击坠 <b id="ui-kills">0</b></div>
+    <div class="row" data-i18n-rich="ui.score.current">得分 <b id="ui-score">0</b></div>
+    <div class="row dim" data-i18n-rich="ui.score.best">最高 <b id="ui-hi">0</b></div>
+    <div class="row" data-i18n-rich="ui.score.wave">波次 <b id="ui-wave">-</b></div>
+    <div class="row dim" data-i18n-rich="ui.score.kills">击坠 <b id="ui-kills">0</b></div>
   </div>
 
-  <div id="combo" class="hidden">×<b id="ui-combo">1</b> 连击</div>
+  <div id="combo" class="hidden" data-i18n-rich="ui.score.combo">×<b id="ui-combo">1</b> 连击</div>
 
   <div id="boss-ui" class="hidden">
-    <div id="boss-name">无畏级 · 环带关卡</div>
+    <div id="boss-name" data-i18n="ui.hud.boss">无畏级 · 环带关卡</div>
     <div class="bar boss"><div id="boss-fill"></div></div>
   </div>
 
   <div id="banner" class="hidden"><div id="banner-main"></div><div id="banner-sub"></div></div>
-  <div id="warning" class="hidden">⚠ 偏离战区 · 立即返航 ⚠</div>
-  <div id="missile-warn" class="hidden">◤ 导弹来袭 · C 热诱弹 / 急转规避 ◥</div>
+  <div id="warning" class="hidden" data-i18n="ui.hud.boundary">⚠ 偏离战区 · 立即返航 ⚠</div>
+  <div id="missile-warn" class="hidden" data-i18n="ui.hud.missile">导弹来袭！按 C 放热诱弹，或急转躲避。</div>
 
   <canvas id="radar" width="180" height="180"></canvas>
 
   <div id="panel-bc">
     <div class="bar-block">
-      <div class="bar-row"><label>结构</label><div class="bar"><div id="hp-fill" class="fill hp"></div></div></div>
-      <div class="bar-row"><label>护盾</label><div class="bar"><div id="shield-fill" class="fill shield"></div></div><span id="shield-boost-badge" class="shield-boost-badge hidden">✦ 修复</span></div>
-      <div class="bar-row"><label>能量</label><div class="bar"><div id="energy-fill" class="fill energy"></div></div></div>
-      <div class="bar-row"><label>合击</label><div class="bar"><div id="strike-fill" class="fill strike"></div></div></div>
+      <div class="bar-row"><label data-i18n="ui.hud.hull">结构</label><div class="bar"><div id="hp-fill" class="fill hp"></div></div></div>
+      <div class="bar-row"><label data-i18n="ui.hud.shield">护盾</label><div class="bar"><div id="shield-fill" class="fill shield"></div></div><span id="shield-boost-badge" class="shield-boost-badge hidden" data-i18n="ui.hud.repair">✦ 修复</span></div>
+      <div class="bar-row"><label data-i18n="ui.hud.energy">能量</label><div class="bar"><div id="energy-fill" class="fill energy"></div></div></div>
+      <div class="bar-row"><label data-i18n="ui.hud.strike">合击</label><div class="bar"><div id="strike-fill" class="fill strike"></div></div></div>
     </div>
     <div id="companion" class="bar-block hidden">
-      <div class="bar-row"><label>僚机</label><div class="bar"><div id="companion-fill" class="fill companion"></div></div></div>
+      <div class="bar-row"><label data-i18n="ui.hud.wingmate">僚机</label><div class="bar"><div id="companion-fill" class="fill companion"></div></div></div>
     </div>
     <div id="weapons">
-      <div class="wpn" id="wpn-pulse"><i>1</i> 脉冲炮</div>
-      <div class="wpn" id="wpn-missile"><i>2</i> 导弹 <b id="ui-missiles">×1</b></div>
-      <div class="wpn" id="wpn-laser"><i>3</i> 激光</div>
-      <div class="wpn pow" id="wpn-pow">火力 LV<b id="ui-power">1</b></div>
+      <div class="wpn" id="wpn-pulse" data-i18n-rich="ui.weapon.pulse"><i>1</i> 脉冲炮</div>
+      <div class="wpn" id="wpn-missile" data-i18n-rich="ui.weapon.missile"><i>2</i> 导弹 <b id="ui-missiles">×1</b></div>
+      <div class="wpn" id="wpn-laser" data-i18n-rich="ui.weapon.laser"><i>3</i> 激光</div>
+      <div class="wpn pow" id="wpn-pow" data-i18n-rich="ui.weapon.power">火力 LV<b id="ui-power">1</b></div>
     </div>
   </div>
 
   <div id="panel-br">
-    <div class="skill" id="skill-dash"><div class="cd" id="dash-cd"></div><span>SPACE<br/>闪避</span></div>
-    <div class="skill" id="skill-flare"><div class="cd" id="flare-cd"></div><span>C<br/>热诱</span></div>
-    <div class="skill" id="skill-nova"><div class="cd" id="nova-cd"></div><span>R<br/>新星</span></div>
-    <div class="skill" id="skill-strike"><div class="cd" id="strike-cd"></div><span>Q<br/>合击</span></div>
-    <div class="skill hidden" id="skill-companion"><span>F<br/>僚机</span></div>
+    <div class="skill" id="skill-dash"><div class="cd" id="dash-cd"></div><span data-i18n-rich="ui.skill.dash">SPACE<br/>闪避</span></div>
+    <div class="skill" id="skill-flare"><div class="cd" id="flare-cd"></div><span data-i18n-rich="ui.skill.flare">C<br/>热诱</span></div>
+    <div class="skill" id="skill-nova"><div class="cd" id="nova-cd"></div><span data-i18n-rich="ui.skill.nova">R<br/>新星</span></div>
+    <div class="skill" id="skill-strike"><div class="cd" id="strike-cd"></div><span data-i18n-rich="ui.skill.strike">Q<br/>合击</span></div>
+    <div class="skill hidden" id="skill-companion"><span data-i18n-rich="ui.skill.wingmate">F<br/>僚机</span></div>
   </div>
 
   <div id="toasts"></div>
@@ -81,112 +87,103 @@
 </div>
 
 <div id="menu" class="screen">
-  <div id="void-bg"></div>
   <header class="menu-header">
     <div class="title-wrap">
-      <div class="title-kicker">NV // DEEP SPACE RESPONSE</div>
-      <h1>NEON&nbsp;VOID</h1>
-      <div class="subtitle">霓 虹 虚 空 · 3D 太空狗斗</div>
+      <svg viewBox="0 0 58 56" aria-hidden="true" class="insignia">
+        <path fill="currentColor" d="M29 2 54 49 29 36 4 49ZM29 14 17 37 29 31 41 37Z" fill-rule="evenodd"/>
+        <path fill="currentColor" d="M29 39 35 42 29 55 23 42Z"/>
+        <path d="M9 32Q4 22 24 13M43 13Q62 15 47 30Q42 34 32 36" fill="none" stroke="currentColor" stroke-width="2"/>
+      </svg>
+      <h1 data-i18n="ui.menu.name">NEON VOID</h1>
+      <div class="subtitle" data-i18n="ui.menu.subtitle">霓虹虚空　边境巡航</div>
     </div>
-    <div id="menu-hi" class="dim"></div>
+    <div class="menu-profile">
+      <div id="menu-hi" class="dim"></div>
+      <button id="btn-language" type="button" lang="en-US">English</button>
+    </div>
   </header>
   <main class="menu-deck">
-    <section class="menu-card hangar-entry-card">
-      <div class="menu-card-head">
-        <span>01</span>
-        <div>
-          <b>起飞准备</b>
-          <small>BEFORE FLIGHT</small>
-        </div>
+    <section class="menu-card launch-card">
+      <p id="mission-copy" class="mission-copy" data-i18n="ui.menu.missionCopy">边境航标全部失联。和 XINGYU 一起去土星背面，追查最后一束信号。</p>
+      <div id="menu-start">
+        <button id="btn-start-story" class="mode-launch">
+          <strong data-i18n="ui.menu.story">剧情模式</strong>
+          <small id="story-companion-copy" data-i18n="ui.menu.storyHint">僚机伴飞 · 六章故事</small>
+        </button>
+        <button id="btn-start" class="mode-launch">
+          <strong data-i18n="ui.menu.solo">挑战模式</strong>
+          <small data-i18n="ui.menu.soloHint">单人出击 · 每日连击目标</small>
+        </button>
       </div>
+      <button id="btn-chapter-select" class="chapter-jump-btn" type="button">
+        <span class="chapter-picker-copy">
+          <strong data-i18n="ui.menu.chapters">选择章节</strong>
+          <small data-i18n="ui.menu.chapterHint">从指定章节出击</small>
+        </span>
+        <span class="chapter-picker-count" data-i18n="ui.menu.chapterCount">6 个防区</span>
+      </button>
+      <div id="menu-links">
+        <button id="btn-settings" data-i18n="ui.menu.settings">设置</button>
+        <button id="btn-rewatch" data-i18n="ui.menu.tutorial">飞行教学</button>
+        <button id="btn-leaderboard" data-i18n="ui.menu.leaderboard">排行榜</button>
+        <button id="btn-wishpool" data-i18n="ui.menu.feedback">许愿池</button>
+      </div>
+    </section>
+    <section class="menu-card hangar-entry-card">
       <div class="hangar-entries">
         <button id="btn-call-crew" type="button">
           <img src="/avatars/crew-table.webp" alt="" width="736" height="414" />
-          <strong>值班室</strong>
+          <strong data-i18n="ui.crew.room">值班室</strong>
         </button>
         <button id="btn-hangar" type="button">
-          <strong>进入机库</strong>
-          <small>挑选战机，调整装备</small>
+          <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 2 29 17 44 29 44 33 28 28 27 36 34 42 32 45 24 42 16 45 14 42 21 36 20 28 4 33 4 29 19 17Z" fill="currentColor"/></svg>
+          <strong data-i18n="ui.menu.hangar">机库</strong>
+          <small data-i18n="ui.menu.hangarHint">战机与改装</small>
         </button>
-      </div>
-    </section>
-    <section class="menu-card launch-card">
-      <div class="menu-card-head">
-        <span>02</span>
-        <div>
-          <b>任 务 选 择</b>
-          <small>SELECT MISSION</small>
-        </div>
-      </div>
-      <p id="mission-copy" class="mission-copy">边境航标一夜失联。选择单人挑战，或与 XINGYU AI 一同追踪土星背面的神秘信号。</p>
-      <div id="menu-start">
-        <button id="btn-start-story" class="neon-btn big mode-launch">
-          <span>STORY // ASSAULT</span>
-          <strong>剧情模式</strong>
-          <small id="story-companion-copy">与 XINGYU AI 并肩 · 完整通讯剧情</small>
-        </button>
-        <button id="btn-start" class="neon-btn mode-launch">
-          <span>ARCADE // SOLO</span>
-          <strong>挑战模式</strong>
-          <small>单人空战 · 每日连击任务</small>
-        </button>
-      </div>
-      <button id="btn-chapter-select" class="neon-btn ghost chapter-jump-btn" type="button">
-        <span class="chapter-picker-copy">
-          <strong>章节跳转</strong>
-          <small>已完成序章？从指定章节继续调查</small>
-        </span>
-        <span class="chapter-picker-count">6 章</span>
-      </button>
-      <div id="menu-links">
-        <button id="btn-settings" class="neon-btn ghost">设置</button>
-        <button id="btn-rewatch" class="neon-btn ghost">飞行教学</button>
-        <button id="btn-leaderboard" class="neon-btn ghost">排行榜</button>
-        <button id="btn-wishpool" class="neon-btn ghost">许愿池</button>
       </div>
     </section>
   </main>
   <footer class="menu-footer">
     <div id="menu-options">
       <div class="opt-row">
-        <span class="opt-label">操作模式</span>
+        <span class="opt-label" data-i18n="ui.controls.input">操作</span>
         <div id="mode-sel" class="seg-slider">
-          <button class="mode-btn" data-mode="desktop">键鼠</button>
-          <button class="mode-btn" data-mode="touch">触屏</button>
+          <button class="mode-btn" data-mode="desktop" data-i18n="ui.controls.desktop">键鼠</button>
+          <button class="mode-btn" data-mode="touch" data-i18n="ui.controls.touch">触屏</button>
           <span class="mode-thumb" aria-hidden="true"></span>
         </div>
       </div>
       <div class="opt-row">
-        <span class="opt-label">视觉风格</span>
+        <span class="opt-label" data-i18n="ui.theme.style">画面</span>
         <div id="theme-sel" class="seg-slider">
-          <button class="theme-btn" data-theme="dark">霓虹</button>
-          <button class="theme-btn" data-theme="light">纯白</button>
+          <button class="theme-btn" data-theme="dark" data-i18n="ui.theme.dark">深空</button>
+          <button class="theme-btn" data-theme="light" data-i18n="ui.theme.light">纯白</button>
           <span class="mode-thumb" aria-hidden="true"></span>
         </div>
       </div>
     </div>
     <details class="controls-legend">
-      <summary class="legend-title">操 作 说 明<span class="legend-toggle">（点击展开）</span></summary>
+      <summary class="legend-title" data-i18n-rich="ui.controls.summary">操作说明<span class="legend-toggle" data-i18n="ui.controls.expand">＋</span></summary>
       <div class="controls controls-desktop">
-        <div><b>鼠标</b> 转向 · <b>左键</b> 开火 · <b>右键</b> 快速导弹</div>
-        <div><b>W/S</b> 油门 · <b>A/D</b> 横滚 · <b>Shift</b> 引擎过载推进</div>
-        <div><b>Space</b> 闪避冲刺 · <b>C</b> 热诱弹 · <b>R</b> 新星爆弹 · <b>E / 滚轮 / 1-3</b> 切换武器 · <b>F</b> 切换 AI</div>
-        <div class="dim"><b>M</b> 静音 · <b>Esc</b> 暂停</div>
+        <div data-i18n-rich="ui.controls.mouse"><b data-i18n="ui.controls.pointer">鼠标</b> 转向 · <b data-i18n="ui.controls.leftClick">左键</b> 开火 · <b data-i18n="ui.controls.rightClick">右键</b> 快速导弹</div>
+        <div data-i18n-rich="ui.controls.throttle"><b>W/S</b> 油门 · <b>A/D</b> 横滚 · <b>Shift</b> 引擎过载推进</div>
+        <div data-i18n-rich="ui.controls.combat"><b>Space</b> 闪避冲刺 · <b>D + Space</b> 向右闪避 · <b>C</b> 热诱弹 · <b>R</b> 新星爆弹 · <b data-i18n="ui.controls.cycle">E / 滚轮 / 1-3</b> 切换武器 · <b>F</b> 切换僚机（仅剧情模式）</div>
+        <div class="dim" data-i18n-rich="ui.controls.system"><b>M</b> 静音 · <b>Esc</b> 暂停</div>
       </div>
       <div class="controls controls-touch">
-        <div><b>左侧摇杆</b> 转向 · 目标进入准星后<b>自动开火</b></div>
-        <div><b>右侧按钮</b> 闪避 / 热诱 / 新星 / 推进 / AI · 轻触 AI 轮换，长按三选一</div>
-        <div><b>底部武器条</b> 轻触切换武器 · 按住导弹条快速连射</div>
+        <div data-i18n-rich="ui.controls.touchAim"><b data-i18n="ui.controls.stick">摇杆</b> 转向 · 瞄准后，脉冲炮和激光会<b data-i18n="ui.controls.autoFire">自动开火</b></div>
+        <div data-i18n-rich="ui.controls.touchSkills"><b data-i18n="ui.controls.buttons">技能按钮</b> 闪避、热诱、新星、合击、推进 · 剧情中点僚机头像轮换，长按选择</div>
+        <div data-i18n-rich="ui.controls.touchWeapons"><b data-i18n="ui.controls.bar">底部武器条</b> 轻触切换武器 · 按住导弹条快速连射</div>
       </div>
     </details>
   </footer>
 </div>
 
 <div id="hangar" class="screen hidden">
-  <nav class="hangar-nav" aria-label="机库">
-    <button id="btn-hangar-ship" type="button" aria-pressed="true" aria-controls="hangar-ship">战机整备</button>
-    <button id="btn-crew" type="button" aria-pressed="false" aria-controls="crew-room">值班室</button>
-    <button id="btn-hangar-back" type="button">返回主菜单</button>
+  <nav class="hangar-nav" aria-label="机库" data-i18n-aria-label="ui.hangar.name">
+    <button id="btn-hangar-ship" type="button" aria-pressed="true" aria-controls="hangar-ship" data-i18n="ui.hangar.ship">战机整备</button>
+    <button id="btn-crew" type="button" aria-pressed="false" aria-controls="crew-room" data-i18n="ui.crew.room">值班室</button>
+    <button id="btn-hangar-back" type="button" data-i18n="ui.common.menu">返回主菜单</button>
   </nav>
   <div id="hangar-ship" class="hangar-grid">
     <section class="hangar-preview-pane">
@@ -197,49 +194,49 @@
       <div id="ship-lineage" class="sel-desc ship-lineage"></div>
     </section>
     <section class="hangar-config-pane">
-      <h2 class="alt-title">· 整 备 舱 ·</h2>
-      <div class="sel-label">机 体</div>
+      <h2 class="alt-title" data-i18n="ui.hangar.title">· 整 备 舱 ·</h2>
+      <div class="sel-label" data-i18n="ui.hangar.fighter">机 体</div>
       <div id="ship-sel" class="sel-row"></div>
-      <div class="sel-label">涂 装</div>
+      <div class="sel-label" data-i18n="ui.hangar.paint">涂 装</div>
       <div id="skin-sel" class="sel-row"></div>
       <div id="skin-desc" class="sel-desc"></div>
       <div id="unlock-hint" class="unlock-hint dim"></div>
 
-      <div class="setting-group-title">被动改装</div>
+      <div class="setting-group-title" data-i18n="ui.hangar.mods">被动改装</div>
       <div class="setting-row">
-        <label for="lo-hull">结构强化</label>
+        <label for="lo-hull" data-i18n="ui.hangar.hull">结构强化</label>
         <input id="lo-hull" class="setting-range" type="range" value="0" />
         <b id="lo-hull-val">+0</b>
       </div>
       <div class="setting-row">
-        <label for="lo-shield">护盾强化</label>
+        <label for="lo-shield" data-i18n="ui.hangar.shield">护盾强化</label>
         <input id="lo-shield" class="setting-range" type="range" value="0" />
         <b id="lo-shield-val">+0</b>
       </div>
       <div class="setting-row">
-        <label for="lo-firepower">火力加成</label>
+        <label for="lo-firepower" data-i18n="ui.hangar.firepower">火力加成</label>
         <input id="lo-firepower" class="setting-range" type="range" value="0" />
         <b id="lo-firepower-val">0%</b>
       </div>
       <div class="setting-row">
-        <label for="lo-engine">机动加成</label>
+        <label for="lo-engine" data-i18n="ui.hangar.engine">机动加成</label>
         <input id="lo-engine" class="setting-range" type="range" value="0" />
         <b id="lo-engine-val">0%</b>
       </div>
 
-      <div class="setting-group-title">装配预设</div>
+      <div class="setting-group-title" data-i18n="ui.hangar.presets">装配预设</div>
       <div id="loadout-list" class="loadout-list"></div>
-      <button id="lo-save" class="neon-btn ghost" type="button">保存当前为新预设</button>
+      <button id="lo-save" class="neon-btn ghost" type="button" data-i18n="ui.hangar.save">保存当前为新预设</button>
 
     </section>
   </div>
-  <section id="crew-room" class="hidden" aria-label="值班室">
+  <section id="crew-room" class="hidden" aria-label="值班室" data-i18n-aria-label="ui.crew.room">
     <figure class="crew-photo">
       <img id="crew-portrait" alt="" width="512" height="512" />
       <figcaption id="crew-channel"></figcaption>
     </figure>
     <div class="crew-chat">
-      <div id="crew-contacts" role="group" aria-label="选择通话对象"></div>
+      <div id="crew-contacts" role="group" aria-label="选择通话对象" data-i18n-aria-label="ui.crew.contacts"></div>
       <div class="crew-message" aria-live="polite" aria-atomic="true">
         <div class="crew-nameplate">
           <h2 id="crew-name"></h2>
@@ -247,46 +244,47 @@
         </div>
         <p id="crew-response"></p>
       </div>
-      <div id="crew-topics" role="group" aria-label="换个话题"></div>
+      <div id="crew-topics" role="group" aria-label="换个话题" data-i18n-aria-label="ui.crew.topics"></div>
     </div>
   </section>
 </div>
 
 <div id="chapter-select" class="screen hidden">
   <div class="chapter-select-head">
-    <h2 class="alt-title">· 章 节 选 择 ·</h2>
-    <button id="btn-chapter-back" class="neon-btn ghost" type="button">返回主菜单</button>
+    <h2 class="alt-title" data-i18n="ui.chapter.title">· 章 节 选 择 ·</h2>
+    <button id="btn-chapter-back" class="neon-btn ghost" type="button" data-i18n="ui.common.menu">返回主菜单</button>
   </div>
   <div id="chapter-grid" class="chapter-grid"></div>
   <div class="chapter-select-foot">
-    <button id="btn-replay-prologue" class="neon-btn ghost" type="button">重玩序章教学</button>
+    <div class="chapter-total"><span id="chapter-count"></span><span data-i18n="ui.chapter.hint">每章前两波清场后，穿过双环收留言</span></div>
+    <button id="btn-replay-prologue" class="neon-btn ghost" type="button" data-i18n="ui.chapter.replay">重玩序章教学</button>
   </div>
 </div>
 
 <div id="upgrade" class="screen hidden">
-  <h2 class="up-title">· 母舰机库 ·</h2>
-  <div class="up-sub">回收敌方科技 · 点选一项强化，再按「装备」确认</div>
+  <h2 class="up-title" data-i18n="ui.upgrade.title">· 母舰机库 ·</h2>
+  <div class="up-sub" data-i18n="ui.upgrade.hint">回收敌方科技 · 点选一项强化，再按「装备」确认</div>
   <div id="up-chapter" class="up-chapter"></div>
   <div id="upgrade-cards"></div>
   <div class="up-actions">
-    <button id="up-skip" class="neon-btn ghost">跳过（不强化）</button>
-    <button id="up-confirm" class="neon-btn" disabled>装 备</button>
+    <button id="up-skip" class="neon-btn ghost" data-i18n="ui.upgrade.skip">跳过（不强化）</button>
+    <button id="up-confirm" class="neon-btn" disabled data-i18n="ui.upgrade.equip">装 备</button>
   </div>
 </div>
 
 <div id="hub" class="screen hidden">
-  <h2 class="hub-title">· 返 回 母 舰 ·</h2>
+  <h2 class="hub-title" data-i18n="ui.hub.title">· 返 回 母 舰 ·</h2>
   <div class="hub-sub" id="hub-cleared"></div>
   <div class="hub-next" id="hub-next"></div>
-  <div class="hub-quip" id="hub-quip">（机库咖啡机：本舰不提供入侵者特调）</div>
-  <button id="btn-hub-continue" class="neon-btn hub-continue">返回机库 · 继续<kbd>Enter</kbd></button>
+  <div class="hub-quip" id="hub-quip" data-i18n="ui.hub.coffee">（机库咖啡机：本舰不提供入侵者特调）</div>
+  <button id="btn-hub-continue" class="neon-btn hub-continue" data-i18n-rich="ui.hub.continue">返回机库 · 继续<kbd>Enter</kbd></button>
 </div>
 
 <div id="pause" class="screen hidden">
-  <h2>· 已暂停 ·</h2>
-  <button id="btn-resume" class="neon-btn">继续作战</button>
-  <button id="btn-settings-pause" class="neon-btn ghost">设 置</button>
-  <button id="btn-quit" class="neon-btn ghost">返回主菜单</button>
+  <h2 data-i18n="ui.pause.title">· 已暂停 ·</h2>
+  <button id="btn-resume" class="neon-btn" data-i18n="ui.pause.resume">继续作战</button>
+  <button id="btn-settings-pause" class="neon-btn ghost" data-i18n="ui.pause.settings">设 置</button>
+  <button id="btn-quit" class="neon-btn ghost" data-i18n="ui.common.menu">返回主菜单</button>
 </div>
 
 <div id="story" class="screen hidden">
@@ -296,175 +294,174 @@
       <div id="story-name" class="story-name"></div>
       <p id="story-text" class="story-text"></p>
       <div class="story-actions">
-        <button id="story-skip" class="neon-btn ghost">跳 过 <kbd>Esc</kbd></button>
-        <button id="story-continue" class="neon-btn">继 续 <kbd>Enter</kbd></button>
+        <button id="story-skip" class="neon-btn ghost" data-i18n-rich="ui.story.skip">跳 过 <kbd>Esc</kbd></button>
+        <button id="story-continue" class="neon-btn" data-i18n-rich="ui.story.continue">继 续 <kbd>Enter</kbd></button>
       </div>
     </div>
   </div>
 </div>
 
 <div id="settings" class="screen hidden">
-  <h2 class="alt-title">· 设 置 ·</h2>
+  <h2 class="alt-title" data-i18n="ui.settings.title">设置</h2>
   <div class="settings-body">
-    <div class="settings-tabs" role="tablist" aria-label="设置分组">
-      <button class="settings-tab active" data-tab="input" type="button" role="tab" aria-selected="true">输入</button>
-      <button class="settings-tab" data-tab="display" type="button" role="tab" aria-selected="false">显示</button>
-      <button class="settings-tab" data-tab="scene" type="button" role="tab" aria-selected="false">场景</button>
-      <button class="settings-tab" data-tab="companion" type="button" role="tab" aria-selected="false">僚机</button>
+    <div class="settings-tabs" role="tablist" aria-label="设置分组" data-i18n-aria-label="ui.settings.sections">
+      <button class="settings-tab active" data-tab="input" type="button" role="tab" aria-selected="true" data-i18n="ui.settings.input">输入</button>
+      <button class="settings-tab" data-tab="display" type="button" role="tab" aria-selected="false" data-i18n="ui.settings.display">显示</button>
+      <button class="settings-tab" data-tab="scene" type="button" role="tab" aria-selected="false" data-i18n="ui.settings.scene">场景</button>
+      <button class="settings-tab" data-tab="companion" type="button" role="tab" aria-selected="false" data-i18n="ui.settings.wingmate">僚机</button>
     </div>
     <div class="settings-panel" data-panel="input" role="tabpanel">
       <div class="setting-row">
-        <label>操作模式</label>
+        <label data-i18n="ui.controls.input">操作模式</label>
         <div id="mode-sel-settings" class="seg-slider">
-          <button class="mode-btn" data-mode="desktop" type="button">键鼠</button>
-          <button class="mode-btn" data-mode="touch" type="button">触屏</button>
-          <span class="mode-thumb" aria-hidden="true"></span>
+          <button class="mode-btn" data-mode="desktop" type="button" data-i18n="ui.controls.desktop">键鼠</button>
+          <button class="mode-btn" data-mode="touch" type="button" data-i18n="ui.controls.touch">触屏</button>
         </div>
       </div>
       <div class="setting-row">
-        <label for="set-sens">触屏灵敏度</label>
+        <label for="set-sens" data-i18n="ui.settings.sensitivity">触屏灵敏度</label>
         <input id="set-sens" type="range" min="0.5" max="2" step="0.05" value="1" />
         <b id="set-sens-val">1.0x</b>
       </div>
       <div class="setting-row">
-        <label>常驻开火（触屏）</label>
-        <button id="set-fire" class="toggle-btn" type="button">关</button>
+        <label data-i18n="ui.settings.fire">常驻开火（触屏）</label>
+        <button id="set-fire" class="toggle-btn" type="button" data-i18n="ui.common.off">关</button>
       </div>
       <div class="setting-row">
-        <label>触控布局</label>
+        <label data-i18n="ui.settings.layout">触控布局</label>
         <div class="seg touch-hand-seg">
-          <button class="touch-hand-btn" data-touch-hand="right" type="button">右手技能</button>
-          <button class="touch-hand-btn" data-touch-hand="left" type="button">左手技能</button>
+          <button class="touch-hand-btn" data-touch-hand="right" type="button" data-i18n="ui.settings.right">右手技能</button>
+          <button class="touch-hand-btn" data-touch-hand="left" type="button" data-i18n="ui.settings.left">左手技能</button>
         </div>
       </div>
       <div class="setting-row">
-        <label for="set-touch-size">按钮尺寸</label>
+        <label for="set-touch-size" data-i18n="ui.settings.buttonSize">按钮尺寸</label>
         <input id="set-touch-size" class="setting-range" type="range" min="0.85" max="1.15" step="0.05" value="1" />
         <b id="set-touch-size-val">100%</b>
       </div>
       <div class="setting-row">
-        <label for="set-touch-opacity">控件透明度</label>
+        <label for="set-touch-opacity" data-i18n="ui.settings.opacity">控件透明度</label>
         <input id="set-touch-opacity" class="setting-range" type="range" min="0.5" max="1" step="0.05" value="1" />
         <b id="set-touch-opacity-val">100%</b>
       </div>
     </div>
     <div class="settings-panel hidden" data-panel="display" role="tabpanel">
       <div class="setting-row">
-        <label>画质</label>
+        <label data-i18n="ui.settings.quality">画质</label>
         <div class="seg">
-          <button class="seg-btn" data-quality="ultra" type="button">极高</button>
-          <button class="seg-btn" data-quality="high" type="button">高</button>
-          <button class="seg-btn" data-quality="low" type="button">低</button>
+          <button class="seg-btn" data-quality="ultra" type="button" data-i18n="ui.settings.ultra">极高</button>
+          <button class="seg-btn" data-quality="high" type="button" data-i18n="ui.settings.high">高</button>
+          <button class="seg-btn" data-quality="low" type="button" data-i18n="ui.settings.low">低</button>
         </div>
       </div>
       <div class="setting-row">
-        <label for="set-bloom">泛光（霓虹极高）</label>
-        <button id="set-bloom" class="toggle-btn effect-toggle" type="button">开</button>
+        <label for="set-bloom" data-i18n="ui.settings.bloom">泛光（深空极高）</label>
+        <button id="set-bloom" class="toggle-btn effect-toggle" type="button" data-i18n="ui.common.on">开</button>
       </div>
       <div class="setting-row">
-        <label for="set-sun-glare">太阳眩光（暗色）</label>
-        <button id="set-sun-glare" class="toggle-btn effect-toggle" type="button">开</button>
+        <label for="set-sun-glare" data-i18n="ui.settings.sunGlare">太阳眩光（深空）</label>
+        <button id="set-sun-glare" class="toggle-btn effect-toggle" type="button" data-i18n="ui.common.on">开</button>
       </div>
-      <div class="setting-row effect-intensity" id="row-sun-glare-int">
-        <label for="set-sun-glare-int">眩光强度</label>
+      <div class="setting-row" id="row-sun-glare-int">
+        <label for="set-sun-glare-int" data-i18n="ui.settings.glareStrength">眩光强度</label>
         <input id="set-sun-glare-int" class="setting-range" type="range" min="0" max="1" step="0.05" value="0.5" />
         <b id="set-sun-glare-int-val">50%</b>
       </div>
     </div>
     <div class="settings-panel hidden" data-panel="scene" role="tabpanel">
       <div class="setting-row">
-        <label for="set-saturn">土星受光面</label>
-        <button id="set-saturn" class="toggle-btn effect-toggle" type="button">关</button>
+        <label for="set-saturn" data-i18n="ui.settings.saturn">土星受光面</label>
+        <button id="set-saturn" class="toggle-btn effect-toggle" type="button" data-i18n="ui.common.off">关</button>
       </div>
       <div class="setting-row">
-        <label for="set-jet">黑洞喷流</label>
-        <button id="set-jet" class="toggle-btn effect-toggle" type="button">开</button>
+        <label for="set-jet" data-i18n="ui.settings.jet">黑洞喷流</label>
+        <button id="set-jet" class="toggle-btn effect-toggle" type="button" data-i18n="ui.common.on">开</button>
       </div>
-      <div class="setting-row effect-intensity" id="row-jet-int">
-        <label for="set-jet-int">喷流强度</label>
-        <input id="set-jet-int" class="setting-range" min="0" max="1" step="0.05" value="1" />
+      <div class="setting-row" id="row-jet-int">
+        <label for="set-jet-int" data-i18n="ui.settings.jetStrength">喷流强度</label>
+        <input id="set-jet-int" class="setting-range" type="range" min="0" max="1" step="0.05" value="1" />
         <b id="set-jet-int-val">100%</b>
       </div>
     </div>
     <div class="settings-panel hidden" data-panel="companion" role="tabpanel">
       <div class="setting-row">
-        <label id="companion-concept-label">XINGYU 预设</label>
+        <label id="companion-concept-label" data-i18n="ui.settings.preset">XINGYU 预设</label>
         <div class="seg companion-mode-seg">
-          <button class="companion-mode-btn" data-companion-mode="assault" type="button">羽·强袭</button>
-          <button class="companion-mode-btn" data-companion-mode="repair" type="button">语·修复</button>
-          <button class="companion-mode-btn" data-companion-mode="salvage" type="button">雨·回收</button>
+          <button class="companion-mode-btn" data-companion-mode="assault" type="button" data-i18n="ui.settings.assault">羽·强袭</button>
+          <button class="companion-mode-btn" data-companion-mode="repair" type="button" data-i18n="ui.settings.repair">语·修复</button>
+          <button class="companion-mode-btn" data-companion-mode="salvage" type="button" data-i18n="ui.settings.salvage">雨·回收</button>
         </div>
       </div>
-      <div id="companion-mode-note" class="setting-note">同一 XINGYU · 元气少女预设 · 双联火力与导弹协同</div>
+      <div id="companion-mode-note" class="setting-note" data-i18n="ui.settings.assaultHint">同一 XINGYU · 元气少女预设 · 双联火力与导弹协同</div>
     </div>
   </div>
-  <button id="btn-settings-back" class="neon-btn">返 回</button>
+  <button id="btn-settings-back" class="neon-btn" data-i18n="ui.common.back">返 回</button>
 </div>
 
 <div id="leaderboard" class="screen hidden">
-  <h2 class="alt-title">· 排 行 榜 ·</h2>
+  <h2 class="alt-title" data-i18n="ui.leaderboard.title">· 排 行 榜 ·</h2>
   <div id="lb-status" class="dim"></div>
   <ol id="lb-list"></ol>
-  <button id="btn-lb-back" class="neon-btn">返回主菜单</button>
+  <button id="btn-lb-back" class="neon-btn" data-i18n="ui.common.menu">返回主菜单</button>
 </div>
 
 <div id="wishpool" class="screen hidden">
-  <h2 class="alt-title">· 许 愿 池 ·</h2>
-  <div id="wp-note" class="dim">把建议、吐槽或新点子投进虚空，我们会看见</div>
-  <textarea id="wp-text" maxlength="280" rows="4" placeholder="想说点什么…（最多 280 字）"></textarea>
-  <button id="btn-wp-submit" class="neon-btn ghost" type="button">投 入 虚 空</button>
+  <h2 class="alt-title" data-i18n="ui.feedback.title">· 许 愿 池 ·</h2>
+  <div id="wp-note" class="dim" data-i18n="ui.feedback.note">把建议、吐槽或新点子投进虚空，我们会看见</div>
+  <textarea id="wp-text" maxlength="280" rows="4" placeholder="想说点什么…（最多 280 字）" data-i18n-placeholder="ui.feedback.placeholder"></textarea>
+  <button id="btn-wp-submit" class="neon-btn ghost" type="button" data-i18n="ui.feedback.submit">投 入 虚 空</button>
   <div id="wp-status" class="dim"></div>
-  <button id="btn-wp-back" class="neon-btn">返回主菜单</button>
+  <button id="btn-wp-back" class="neon-btn" data-i18n="ui.common.menu">返回主菜单</button>
 </div>
 
 <div id="gameover" class="screen hidden">
-  <h2 id="go-title">飞 船 没 了</h2>
-  <p id="go-flavor" class="go-flavor">别慌，人没事。最后一刻我们把你传送了回来。下次悠着点，XINGYU 一直闹着要看广告把你复活。</p>
+  <h2 id="go-title" data-i18n="ui.defeat.title">飞 船 没 了</h2>
+  <p id="go-flavor" class="go-flavor" data-i18n="ui.defeat.story">别慌，人没事。最后一刻我们把你传送了回来。下次悠着点，XINGYU 一直闹着要看广告把你复活。</p>
   <div class="stats">
-    <div class="stat-row">最终得分 <b id="go-score">0</b></div>
-    <div class="stat-row">抵达波次 <b id="go-wave">0</b></div>
-    <div class="stat-row">击坠数量 <b id="go-kills">0</b></div>
-    <div class="stat-row dim">累计得分 <b id="go-total">0</b></div>
-    <div id="go-hi" class="newhi hidden">★ 新纪录 ★</div>
+    <div class="stat-row" data-i18n-rich="ui.results.score">最终得分 <b id="go-score">0</b></div>
+    <div class="stat-row" data-i18n-rich="ui.results.wave">抵达波次 <b id="go-wave">0</b></div>
+    <div class="stat-row" data-i18n-rich="ui.results.kills">击坠数量 <b id="go-kills">0</b></div>
+    <div class="stat-row dim" data-i18n-rich="ui.results.total">累计得分 <b id="go-total">0</b></div>
+    <div id="go-hi" class="newhi hidden" data-i18n="ui.results.record">★ 新纪录 ★</div>
     <div id="go-unlocks" class="hidden"></div>
   </div>
   <div id="go-upload-box">
     <div class="upload-row">
-      <input id="go-upload-name" maxlength="16" placeholder="输入昵称" autocomplete="off" />
-      <button id="go-upload-btn" class="neon-btn ghost" type="button">上传成绩</button>
+      <input id="go-upload-name" maxlength="16" placeholder="输入昵称" autocomplete="off" data-i18n-placeholder="ui.results.nickname" />
+      <button id="go-upload-btn" class="neon-btn ghost" type="button" data-i18n="ui.results.upload">上传成绩</button>
     </div>
     <div id="go-upload-status" class="dim"></div>
   </div>
-  <button id="btn-retry" class="neon-btn big">再次出击</button>
-  <button id="btn-menu" class="neon-btn ghost">返回主菜单</button>
+  <button id="btn-retry" class="neon-btn big" data-i18n="ui.results.retry">再次出击</button>
+  <button id="btn-menu" class="neon-btn ghost" data-i18n="ui.common.menu">返回主菜单</button>
 </div>
 
 <div id="victory" class="screen hidden">
-  <h2 id="vo-title">母 巢 肃 清</h2>
-  <p id="vo-flavor" class="go-flavor">深空重归寂静。你穿过残骸与星尘，把这一段航程刻进了 XINGYU 的记忆里。</p>
+  <h2 id="vo-title" data-i18n="ui.victory.title">母 巢 肃 清</h2>
+  <p id="vo-flavor" class="go-flavor" data-i18n="ui.victory.story">深空重归寂静。你穿过残骸与星尘，把这一段航程刻进了 XINGYU 的记忆里。</p>
   <div class="stats">
-    <div class="stat-row">最终得分 <b id="vo-score">0</b></div>
-    <div class="stat-row">抵达波次 <b id="vo-wave">0</b></div>
-    <div class="stat-row">击坠数量 <b id="vo-kills">0</b></div>
-    <div class="stat-row dim">累计得分 <b id="vo-total">0</b></div>
-    <div id="vo-hi" class="newhi hidden">★ 新纪录 ★</div>
+    <div class="stat-row" data-i18n-rich="ui.results.score">最终得分 <b id="vo-score">0</b></div>
+    <div class="stat-row" data-i18n-rich="ui.results.wave">抵达波次 <b id="vo-wave">0</b></div>
+    <div class="stat-row" data-i18n-rich="ui.results.kills">击坠数量 <b id="vo-kills">0</b></div>
+    <div class="stat-row dim" data-i18n-rich="ui.results.total">累计得分 <b id="vo-total">0</b></div>
+    <div id="vo-hi" class="newhi hidden" data-i18n="ui.results.record">★ 新纪录 ★</div>
     <div id="vo-unlocks" class="hidden"></div>
   </div>
   <div id="vo-upload-box">
     <div class="upload-row">
-      <input id="vo-upload-name" maxlength="16" placeholder="输入昵称" autocomplete="off" />
-      <button id="vo-upload-btn" class="neon-btn ghost" type="button">上传成绩</button>
+      <input id="vo-upload-name" maxlength="16" placeholder="输入昵称" autocomplete="off" data-i18n-placeholder="ui.results.nickname" />
+      <button id="vo-upload-btn" class="neon-btn ghost" type="button" data-i18n="ui.results.upload">上传成绩</button>
     </div>
     <div id="vo-upload-status" class="dim"></div>
   </div>
-  <button id="vo-retry" class="neon-btn big">再次出击</button>
-  <button id="vo-menu" class="neon-btn ghost">返回主菜单</button>
+  <button id="vo-retry" class="neon-btn big" data-i18n="ui.results.retry">再次出击</button>
+  <button id="vo-menu" class="neon-btn ghost" data-i18n="ui.common.menu">返回主菜单</button>
 </div>
 
-<button id="btn-skip-prologue" class="neon-btn ghost hidden">跳过教学（P）</button>
+<button id="btn-skip-prologue" class="neon-btn ghost hidden" data-i18n="ui.tutorial.skip">跳过教学（P）</button>
 
 <div id="scanlines"></div>
-<script type="module" src="/src/main.ts"></script>
+<script type="module" src="/src/start.ts"></script>
 <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "b110e8bb3cca4e6aabeccc68414f1c11"}'></script>
 </body>
 </html>

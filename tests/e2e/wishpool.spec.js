@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.js';
 
 // Same-origin requests to the feedback Pages Function are stubbed so the UI
 // test never depends on a deployed backend. External requests (Cloudflare

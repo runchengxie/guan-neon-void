@@ -1,6 +1,7 @@
 import { CHAPTER_INTRO_BRIEF } from './chapters.js';
 import type { ControlMode } from './control-mode.js';
 import type { GameSession } from './game-session.js';
+import { t } from './i18n.js';
 import { portraitPath } from './portrait-path.js';
 import type { PlayerVariant } from './ships.js';
 import { BOSS_KINDS, PLAYER_VARIANTS } from './ships.js';
@@ -29,9 +30,13 @@ import type { RuntimeContext } from './types/runtime.js';
 
 const PROLOGUE_SEEN_KEY = 'neonvoid.prologueSeen';
 
-// ASSAULT.lines 的键集合：PortraitMap 的四种情绪 + kill/playerHit 两组事件台词。
-type CompanionGroupKey = keyof PortraitMap | 'kill' | 'playerHit' | 'modeSwitch' | 'repair' | 'salvage';
-type CompanionEventType = 'kill' | 'player-hit' | 'mode-switch' | 'repair' | 'salvage';
+type CompanionGroupKey = keyof PortraitMap | 'kill' | 'playerHit' | 'repair' | 'salvage';
+type CompanionEventType = 'kill' | 'player-hit' | 'repair' | 'salvage';
+
+// Preset changes have their own announcement and must not consume combat cooldown.
+function isCombatEvent(type: string): type is CompanionEventType {
+  return type === 'kill' || type === 'player-hit' || type === 'repair' || type === 'salvage';
+}
 
 // 解析某个情绪对应的立绘 URL：支持字符串（单图）或按情绪分发的映射。
 function portraitUrl(portrait: string | PortraitMap | null, mood?: keyof PortraitMap): string | null {
@@ -42,29 +47,18 @@ function portraitUrl(portrait: string | PortraitMap | null, mood?: keyof Portrai
 }
 
 // 按操控方式给出教学各步骤的操作提示。isTouch 决定提示文案指向触屏键还是键盘。
-function tutorialHints(isTouch: boolean): Record<'fire' | 'switch' | 'dash' | 'flare' | 'nova' | 'strike' | 'companion', string> {
+type TutorialHints = ReturnType<typeof tutorialHints>;
+
+function tutorialHints(isTouch: boolean) {
   return {
-    fire: isTouch
-      ? '校准完成。一架敌机出现了，按住右下角开火键，把它打下来。'
-      : '校准完成。一架敌机出现了，按住鼠标左键开火，把它打下来。',
-    switch: isTouch
-      ? '再来一架。点右下角的武器芯片切换导弹或激光，再用新火力解决它。'
-      : '再来一架。按 2 或 E 切换导弹 / 激光，再用新火力解决它。',
-    dash: isTouch
-      ? '接下来是保命技能。按住方向再点右侧闪避键，能向前或侧向冲刺闪避并短暂无敌。'
-      : '接下来是保命技能。按住 W/A/S/D 再按 SPACE 闪避冲刺，冲刺瞬间短暂无敌。试试看。',
-    flare: isTouch
-      ? '遇到导弹来袭时，点右侧热诱键抛撒诱饵引开导弹。按一下试试。'
-      : '遇到导弹来袭时，按 C 抛撒热诱弹引开导弹。按一下试试。',
-    nova: isTouch
-      ? '新星是范围爆弹，冷却较长。点右侧新星键清空周围敌机。'
-      : '新星是范围爆弹，冷却较长。按 R 清空周围敌机。',
-    strike: isTouch
-      ? '合击需要攒满能量条，再与强袭僚机协同倾泻火力。能量已为你充满，点合击键试试。'
-      : '合击需要攒满能量条，再与强袭僚机协同倾泻火力。能量已为你充满，按 Q 试试。',
-    companion: isTouch
-      ? '最后是僚机。轻触左上角 AI 头像可轮换强袭 / 修复 / 回收三种预设。'
-      : '最后是僚机。按 F 轮换强袭 / 修复 / 回收三种预设，或按住 F 三选一。',
+    isTouch,
+    fire: isTouch ? t('radio.tutorial.fire.touch') : t('radio.tutorial.fire.desktop'),
+    switch: isTouch ? t('radio.tutorial.switch.touch') : t('radio.tutorial.switch.desktop'),
+    dash: isTouch ? t('radio.tutorial.dash.touch') : t('radio.tutorial.dash.desktop'),
+    flare: isTouch ? t('radio.tutorial.flare.touch') : t('radio.tutorial.flare.desktop'),
+    nova: isTouch ? t('radio.tutorial.nova.touch') : t('radio.tutorial.nova.desktop'),
+    strike: isTouch ? t('radio.tutorial.strike.touch') : t('radio.tutorial.strike.desktop'),
+    companion: isTouch ? t('radio.tutorial.companion.touch') : t('radio.tutorial.companion.desktop'),
   };
 }
 
@@ -155,6 +149,7 @@ function createStoryDialogue(
   function onStoryKey(e: KeyboardEvent): void {
     if (game.state !== 'story') return;
     if (e.code === 'Enter' || e.code === 'Space') {
+      if (e.target instanceof HTMLButtonElement) return;
       e.preventDefault();
       advance();
     } else if (e.code === 'Escape') {
@@ -194,6 +189,7 @@ function spawnTutorialEnemy(ctx: RuntimeContext): EnemyEntity | null {
 interface TutorialState {
   prologueActive: boolean;
   step: number;
+  fireHintRemaining: number;
   firedOnce: boolean;
   switchedOnce: boolean;
   done: (() => void) | null;
@@ -207,20 +203,24 @@ function attachTutorialHooks(
   ctx: RuntimeContext,
   game: GameSession,
   state: TutorialState,
-  hints: Record<'fire' | 'switch' | 'dash' | 'flare' | 'nova' | 'strike' | 'companion', string>,
+  hints: TutorialHints,
   comm: (text: string, mood?: keyof PortraitMap) => void,
   finish: () => void,
 ): void {
   game.onPlayerFire = () => {
-    if (!state.prologueActive || state.step !== 1 || state.firedOnce) return;
+    // Touch auto-fire can start on the same frame as the aiming instructions.
+    if (hints.isTouch || !state.prologueActive || state.step !== 1 || state.firedOnce) return;
     state.firedOnce = true;
-    comm('很好，火力压制到位。继续把它打下来。', 'battle');
+    comm(t('radio.tutorial.firing'), 'battle');
   };
   game.onWeaponSwitch = (w: PlayerWeapon) => {
     if (!state.prologueActive || state.step !== 3 || state.switchedOnce) return;
     if (w === 'pulse') return; // 必须切到导弹 / 激光
     state.switchedOnce = true;
-    comm('武器已切换，用新火力解决这架敌机。', 'battle');
+    const prompt = hints.isTouch && w === 'missile'
+      ? t('radio.tutorial.missileHold')
+      : t('radio.tutorial.switched');
+    if (state.enemyB?.active) comm(prompt, 'battle');
     state.step = 4;
   };
   game.onPlayerSkill = (skill) => {
@@ -246,7 +246,7 @@ function attachTutorialHooks(
   };
   game.onCompanionEvent = (event) => {
     if (!state.prologueActive || state.step !== 14 || event !== 'mode-switch') return;
-    comm('训练完成。真正的战斗，现在开始。', 'smile');
+    comm(t('radio.tutorial.complete'), 'smile');
     finish();
   };
 }
@@ -255,36 +255,31 @@ function attachTutorialHooks(
 function tickTutorial(
   ctx: RuntimeContext,
   state: TutorialState,
-  hints: Record<'fire' | 'switch' | 'dash' | 'flare' | 'nova' | 'strike' | 'companion', string>,
+  hints: TutorialHints,
   comm: (text: string, mood?: keyof PortraitMap) => void,
+  dt: number,
 ): void {
   switch (state.step) {
     case 0:
       comm(hints.fire, 'serious');
+      state.fireHintRemaining = hints.isTouch ? 2.5 : 0;
       state.enemyA = spawnTutorialEnemy(ctx);
       state.step = 1;
       break;
     case 1:
-      if (state.enemyA && !state.enemyA.active) {
-        comm('命中，节奏对了。这就是交战的感觉。', 'smile');
-        state.step = 2;
+      state.fireHintRemaining -= dt;
+      if (state.fireHintRemaining <= 0 && state.enemyA && !state.enemyA.active) {
+        comm(hints.switch, 'serious');
+        state.enemyB = spawnTutorialEnemy(ctx);
+        state.step = 3;
       }
-      break;
-    case 2:
-      comm(hints.switch, 'serious');
-      state.enemyB = spawnTutorialEnemy(ctx);
-      state.step = 3;
       break;
     case 4:
       if (state.enemyB && !state.enemyB.active) {
-        comm('漂亮。真正的机师还要学会保命，下面带你过一遍保命与协同技能。', 'smile');
-        state.step = 5;
+        ctx.player.dashCd = 0;
+        comm(hints.dash, 'serious');
+        state.step = 6;
       }
-      break;
-    case 5:
-      ctx.player.dashCd = 0;
-      comm(hints.dash, 'serious');
-      state.step = 6;
       break;
     // 6/7/9/11/14 等技能/僚机操作，由 onPlayerSkill / onCompanionEvent 钩子推进。
     default:
@@ -297,13 +292,13 @@ function createPrologueTutorial(
   game: GameSession,
   prologueName: string,
   prologuePortrait: PortraitMap,
-  hints: Record<'fire' | 'switch' | 'dash' | 'flare' | 'nova' | 'strike' | 'companion', string>,
+  getHints: () => TutorialHints,
   restoreCompanionHook: (event: string) => void,
 ): {
   readonly prologueActive: boolean;
   readonly seen: boolean;
   run: (done?: () => void, toMenu?: boolean) => void;
-  tick: () => void;
+  tick: (dt: number) => void;
   skip: () => void;
   cancel: () => void;
 } {
@@ -312,6 +307,7 @@ function createPrologueTutorial(
   const state: TutorialState = {
     prologueActive: false,
     step: 0,
+    fireHintRemaining: 0,
     firedOnce: false,
     switchedOnce: false,
     done: null,
@@ -320,6 +316,7 @@ function createPrologueTutorial(
     enemyB: null,
   };
 
+  let hints: TutorialHints;
   // 领航员教学 comm（不独占、不碰 game.state）。
   const comm = (text: string, mood: keyof PortraitMap = 'serious'): void =>
     tutComm(ctx, prologueName, prologuePortrait, text, mood);
@@ -343,6 +340,7 @@ function createPrologueTutorial(
     state.toMenu = toMenu;
     state.enemyA = null;
     state.enemyB = null;
+    hints = getHints();
     game.start(1, { waves: false, banner: false });
     attachTutorialHooks(ctx, game, state, hints, comm, finish);
     showSkipBtn();
@@ -380,7 +378,7 @@ function createPrologueTutorial(
       return state.prologueActive;
     },
     run,
-    tick: () => tickTutorial(ctx, state, hints, comm),
+    tick: dt => tickTutorial(ctx, state, hints, comm, dt),
     skip,
     cancel,
   };
@@ -504,7 +502,7 @@ function render(el: StoryEl, beat: StoryBeat): void {
       el.portrait.style.backgroundImage = '';
       el.portrait.style.backgroundSize = '';
       el.portrait.style.backgroundPosition = '';
-      el.portrait.textContent = (beat.name || '？').slice(0, 1);
+      el.portrait.textContent = (beat.name || t('radio.unknown')).slice(0, 1);
       el.portrait.classList.remove('has-img');
     }
   }
@@ -534,7 +532,7 @@ function captainQuip(ctx: RuntimeContext): void {
   const quips = persona?.quips;
   if (!quips || quips.length === 0) return;
   const line = quips[Math.floor(Math.random() * quips.length)];
-  emitComms(ctx, `${persona.captain} · 舰长`, line, { colorHex: 0x00f6ff, portrait: persona.portrait });
+  emitComms(ctx, t('radio.captain', { name: persona.captain }), line, { colorHex: 0x00f6ff, portrait: persona.portrait });
 }
 
 /**
@@ -556,9 +554,6 @@ function companionLine(ctx: RuntimeContext, eventType?: CompanionEventType): voi
   } else if (eventType === 'player-hit') {
     groupKey = 'playerHit';
     mood = 'neutral';
-  } else if (eventType === 'mode-switch') {
-    groupKey = 'modeSwitch';
-    mood = 'smile';
   } else if (eventType === 'repair') {
     groupKey = 'repair';
     mood = 'smile';
@@ -592,7 +587,7 @@ function bossTaunt(ctx: RuntimeContext, kind: number): void {
   if (!lines || lines.length === 0) return;
   const boss = BOSS_KINDS[kind] || BOSS_KINDS[0];
   const line = lines[Math.floor(Math.random() * lines.length)];
-  emitComms(ctx, boss.persona, line, { colorHex: 0xff2040, portrait: boss.portrait });
+  emitComms(ctx, boss.persona, line, { colorHex: 0xff2040, portrait: boss.portrait, mood: 'battle' });
 }
 
 function chapterComm(ctx: RuntimeContext, wave: number, returning: boolean): void {
@@ -666,7 +661,7 @@ export function setupStory(
   let lastChapterWave = 0;
 
   // 互动序章教学状态机
-  const hints = tutorialHints((getControlMode?.() ?? 'desktop') === 'touch');
+  const hints = () => tutorialHints(getControlMode?.() === 'touch');
   const tutorial = createPrologueTutorial(
     ctx, game, prologue.name, prologue.portrait, hints,
     (type) => dispatchCompanionEvent(type),
@@ -686,15 +681,15 @@ export function setupStory(
   // 作为内部闭包，可直接访问本作用域的 eventCdT 冷却计时。
   function dispatchCompanionEvent(type: string): void {
     if (!enabled || game.state !== 'playing') return;
-    if (eventCdT > 0) return; // 冷却中，跳过本次事件触发
-    companionLine(ctx, type as CompanionEventType | undefined);
+    if (eventCdT > 0 || !isCombatEvent(type)) return;
+    companionLine(ctx, type);
     eventCdT = 6; // 事件台词 6 秒内不再因击杀/受击触发
   }
 
   // 每帧推进：仅在剧情开启且正在战斗时，按节奏喷出僚机/BOSS 通讯。
   function tick(dt: number): void {
     if (!enabled || game.state !== 'playing') return;
-    if (tutorial.prologueActive) { tutorial.tick(); return; }
+    if (tutorial.prologueActive) { tutorial.tick(dt); return; }
     if (eventCdT > 0) eventCdT -= dt;
     const wave = ctx.enemies.wave;
     if (wave !== lastChapterWave) {

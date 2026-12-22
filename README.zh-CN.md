@@ -1,17 +1,16 @@
 # 霓虹虚空 · NEON VOID
 
-[English](README.md) · [直接开玩](https://runchengxie.github.io/guan-neon-void/)
+[直接开玩](https://runchengxie.github.io/guan-neon-void/?lang=zh-CN) · [English](README.md)
 
-驾驶战机闯过六章太空战。你可以在波次之间选择升级，每五波会遇到一位首领。游戏界面为中文。
+驾驶战机闯过六片星域，每五波打一次首领。机库里的三架战机都能零分试玩。
 
-起飞前，可以去[值班室](docs/portraits.zh-CN.md)问问谁拿走了最后一颗樱桃。
+第一次玩可以选剧情模式。跟着教学飞一圈，再带上僚机出发。挑战模式每天有一个连击目标，击落敌机后，四秒内打掉下一架就能接上连击。
 
-- 第一次玩，选剧情模式。飞行教学可以跳过。僚机能帮你攻击、修复战机或收集补给。通关后再玩第一章，听听诺娃说什么。
-- 想单飞，选挑战模式。每天有一个连击目标，击坠敌机后，在四秒内击坠下一架就能续上连击。
+移动鼠标转向，按住左键开火。按 D 向右横滚，剧情模式按 F 切换僚机，按 Esc 暂停。手机上用摇杆转向，锁定后脉冲炮和激光自动开火。长按导弹键发射导弹。
 
-电脑上用鼠标转向，左键开火，空格闪避。手机上用摇杆转向，瞄准后自动开火。[查看操作和画质设置](docs/flight.zh-CN.md)
+[飞行操作](docs/flight.zh-CN.md) · [认识队友](docs/portraits.zh-CN.md)
 
-GitHub Pages 版把进度保存在当前浏览器里，不提供在线排行榜和许愿池。
+主菜单可以切换中英文。浏览器允许本地存储时，GitHub Pages 版会在当前浏览器保存进度。这个版本没有在线排行榜和反馈表单。
 
 ## 在自己的电脑上运行
 
@@ -26,4 +25,4 @@ npm run dev
 
 打开终端里 Vite 显示的本地网址就能玩。仓库里已包含游戏所需的美术资源。
 
-[开发指南](docs/development.zh-CN.md) · [项目文档](docs/README.md) · [版权声明](LICENSE)（保留所有权利）
+[开发指南](docs/development.zh-CN.md) · [导出到 Blender](docs/development.zh-CN.md#导出到-blender) · [项目文档](docs/README.md) · [版权声明](LICENSE)（保留所有权利）

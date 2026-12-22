@@ -59,6 +59,19 @@ function makeCtx(): any {
   } as any;
 }
 
+describe('strike assist hints', () => {
+  it.each([false, true])('only recommends Assault when there is a wingmate (story=%s)', enabled => {
+    const ctx = makeCtx();
+    ctx.story = { enabled };
+    ctx.input.pressed = (code: string) => code === 'KeyQ';
+    const player = new Player(ctx);
+    player.strikeCharge = player.maxStrikeCharge;
+    player.updateSkills(1 / 60);
+    expect(ctx.proj.novaBlast).toHaveBeenCalledOnce();
+    expect(ctx.hud.toast).toHaveBeenCalledTimes(enabled ? 1 : 0);
+  });
+});
+
 describe('VARIANT_STATS', () => {
   it('defines exactly three variants with sane stat sheets', () => {
     expect(Object.keys(VARIANT_STATS).sort()).toEqual(['interceptor', 'phantom', 'striker']);
@@ -107,6 +120,40 @@ describe('Player constructor & reset', () => {
     expect(cam.fov).toBe(aspect < 1 ? 82 : 72);
     p.updateCamera(1 / 60);
     expect(cam.position).toEqual(first);
+  });
+});
+
+describe('roll feedback', () => {
+  it('keeps a right roll visible when the mouse steers left', () => {
+    const ctx = makeCtx();
+    const player = new Player(ctx);
+    ctx.input.down = (code: string) => code === 'KeyD';
+    ctx.input.consumeMouse = () => ({ dx: -30, dy: 0 });
+    for (let i = 0; i < 20; i++) player.updateRotation(1 / 60);
+    expect(player.model!.rotation.z).toBeLessThan(-0.2);
+    expect(player.ship.rotation.y).toBeGreaterThan(0);
+  });
+
+  it.each([['KeyA', 1], ['KeyD', -1]] as const)('%s banks the model without moving the gun or changing roll physics', (key, sign) => {
+    const ctx = makeCtx();
+    const player = new Player(ctx);
+    ctx.input.down = (code: string) => code === key;
+    player.mounts[1].set(-1.9, -0.12, 0.2);
+    for (let i = 0; i < 24; i++) player.updateRotation(1 / 60);
+    // Pre-bank baseline for 24 simulation ticks at 60 Hz.
+    expect(player.ship.rotation.z * sign).toBeCloseTo(0.689604, 5);
+    expect(player.model!.rotation.z * sign).toBeGreaterThan(0.2);
+    expect(player.model!.rotation.z * sign).toBeLessThan(0.4);
+    const muzzle = player.mounts[1].clone().applyQuaternion(player.ship.quaternion);
+    ctx.proj.spawnBullet = vi.fn();
+    player.firePulse();
+    expect(ctx.proj.spawnBullet.mock.calls[0][0].pos).toEqual(muzzle);
+    ctx.input.down = () => false;
+    for (let i = 0; i < 36; i++) player.updateRotation(1 / 60);
+    expect(player.model!.rotation.z).toBeCloseTo(0, 2);
+    player.model!.rotation.z = 0.3;
+    player.reset();
+    expect(player.model!.rotation.z).toBe(0);
   });
 });
 

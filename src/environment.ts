@@ -739,7 +739,7 @@ export class Environment {
   syncBlackHoleQuality() {
     const data = this.blackHole.userData;
     const quality = this.ctx.settings.quality;
-    const cinematic = quality !== 'low' && supportsCinematicBlackHole(this.ctx);
+    const cinematic = this.supportsJets();
     const ultra = cinematic && quality === 'ultra';
     if (cinematic && !data.cinematicGroup) {
       const { group, jetMaterial, jetUpper, jetLower } = makeCinematicBlackHole();
@@ -911,6 +911,10 @@ export class Environment {
     this.syncBackdrop(dt);
     this.setSaturnLighting(this.ctx.settings.effects.saturnLighting);
     this.updateBlackHole(dt, time);
+  }
+
+  supportsJets() {
+    return this.ctx.settings.quality !== 'low' && supportsCinematicBlackHole(this.ctx);
   }
 
   // Settings stay interactive while flight and collision updates are paused.
