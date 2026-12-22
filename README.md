@@ -1,17 +1,16 @@
 # NEON VOID · 霓虹虚空
 
-[简体中文](README.zh-CN.md) · [Play in your browser](https://runchengxie.github.io/guan-neon-void/)
+[Play in your browser](https://runchengxie.github.io/guan-neon-void/) · [简体中文](README.zh-CN.md)
 
-Fly a fighter through six chapters of space combat. Pick an upgrade between waves and face a boss every five waves. The game is in Chinese.
+Fly through six sectors and fight a boss every five waves. All three fighters are free to try in the Hangar.
 
-Before takeoff, open [值班室 (Crew Room)](docs/portraits.md) and ask who took the last cherry.
+Pick Story for a short flight lesson and an AI wingmate. Try Solo to chase a daily kill streak. You have four seconds between kills.
 
-- **剧情模式 (Story)** starts with a skippable flight lesson. Your wingmate can attack, repair your ship or collect supplies. Finish Story and try chapter one again for a different greeting.
-- **挑战模式 (Solo)** gives you a daily kill streak target. Make the next kill within four seconds to keep the streak going.
+Move the mouse to steer and hold left click to fire. Press D to roll right, F to switch wingmates in Story and Esc to pause. On a phone, steer with the stick. Pulse and laser fire on lock. Hold the missile button to launch.
 
-Use the mouse to steer, left click to fire and Space to dodge. Press Esc to pause and release the mouse. On a phone, steer with the stick and line up a target to fire automatically. [Controls and graphics settings](docs/flight.md)
+[Flight guide](docs/flight.md) · [Meet the crew](docs/portraits.md)
 
-The GitHub Pages edition saves progress in this browser. It has no online leaderboard or feedback form.
+Switch between English and Simplified Chinese on the main menu. GitHub Pages saves progress in this browser when storage is available. It has no online leaderboard or feedback form.
 
 ## Run locally
 
@@ -26,4 +25,4 @@ npm run dev
 
 Open the local URL printed by Vite. All playable art is included.
 
-[Developer guide](docs/development.md) · [Project notes in Chinese](docs/README.md) · [License](LICENSE) (all rights reserved)
+[Developer guide](docs/development.md) · [Export to Blender](docs/development.md#export-to-blender) · [Project notes in Chinese](docs/README.md) · [License](LICENSE) (all rights reserved)

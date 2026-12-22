@@ -1,5 +1,5 @@
 /* Flight deck. Keep the center-right open for the live model. */
-#menu {
+#menu, #settings {
   --ink: #f5f6f3;
   --quiet: #b6c6d7;
   --divider: #d0e6ff33;
@@ -8,6 +8,8 @@
   --accent: #ffc082;
   --launch: #ffb36b;
   --on-launch: #241308;
+}
+#menu {
   --edge: clamp(18px, 5vw, 100px);
   --step: clamp(8px, 1.4dvh, 16px);
   --side: clamp(338px, 31vw, 482px);
@@ -23,7 +25,7 @@
   color: var(--ink);
   text-align: left;
 }
-:root[data-theme="light"] #menu {
+:root[data-theme="light"] :is(#menu, #settings) {
   --ink: #101921;
   --quiet: #283646;
   --divider: #233d5d47;
@@ -32,6 +34,8 @@
   --accent: #243445;
   --launch: #13191e;
   --on-launch: white;
+}
+:root[data-theme="light"] #menu {
   background: linear-gradient(90deg, #fcfbf8 0%, #fcfbf8e6 29%, #fdfcf922 72%),
     linear-gradient(0deg, #fcfbf8 2%, transparent 40%, #fff8);
 }
@@ -307,4 +311,65 @@ body.touch-mode .controls-touch { display: block; }
   #menu-links button { font-size: 10px; }
   #menu-hi, .hangar-entries button::after { display: none; }
   #menu .hangar-entries strong { font-size: 12px; }
+}
+
+/* Settings use the flight deck palette. Keep the three-way controls wide
+   enough for every translated label, including on short landscape displays. */
+#settings {
+  --cy: var(--accent);
+  background: #080f1cde;
+  color: var(--ink);
+  font-family: system-ui, "Microsoft YaHei", sans-serif;
+}
+:root[data-theme="light"] #settings { background: #f7f8f9ed; }
+#settings .alt-title { color: var(--ink); font-family: inherit; font-weight: 600; letter-spacing: .025em; text-shadow: none; }
+#settings .settings-body {
+  width: min(510px, 94vw);
+  background: var(--pane);
+  border: 1px solid var(--divider);
+  border-radius: 16px;
+  box-shadow: none;
+}
+#settings .settings-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+#settings :is(button, label, .setting-note) { font-family: inherit; letter-spacing: 0; }
+#settings :is(label, .setting-note) { color: var(--quiet); text-align: left; }
+#settings .setting-row b { color: var(--ink); }
+#settings :is(.seg, .seg-slider) { flex: 1; min-width: 0; gap: 4px; }
+#settings .seg-slider { background: transparent; border: none; padding: 0; }
+#settings button {
+  color: var(--ink);
+  border-radius: 8px;
+  border: 1px solid var(--divider);
+  box-shadow: none;
+  text-shadow: none;
+  background: transparent;
+}
+#settings :is(.seg, .seg-slider) button { min-width: 0; flex: 1; padding-inline: 2px; }
+#settings .settings-tab { padding-inline: 1px; }
+#settings .toggle-btn { min-width: 62px; }
+#settings button:hover { background: var(--hover); border-color: var(--accent); }
+#settings button:is(.active, .on) {
+  color: var(--on-launch);
+  background: var(--launch);
+  border-color: var(--launch);
+}
+#settings input[type="range"] { background: var(--quiet); border: 0; }
+#settings input[type="range"]::-webkit-slider-thumb { box-shadow: none; background: var(--accent); }
+#settings input[type="range"]::-moz-range-thumb { box-shadow: none; background: var(--accent); }
+#settings :is(input, button):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 445px) {
+  #settings .settings-tabs { grid-template-columns: 1fr 1fr; }
+  #settings .setting-row { gap: 6px; }
+  #settings .setting-row label { flex-basis: 94px; }
+  #settings .setting-row b { min-width: 36px; font-size: 12px; }
+  #settings .setting-row:has(.seg:not(.touch-hand-seg)) { flex-direction: column; align-items: stretch; }
+  #settings .setting-row:has(.seg:not(.touch-hand-seg)) label { flex-basis: auto; }
+  #settings .mode-btn { font-size: 12px; }
+}
+@media (orientation: landscape) and (max-height: 420px) {
+  #settings .settings-body { width: min(750px, 95vw); }
+  #settings .setting-row { gap: 6px; }
+  #settings .setting-row label { flex-basis: 78px; }
+  #settings .mode-btn { padding-block: 5px; font-size: 11px; }
+  #settings [data-panel="companion"] .setting-row { grid-column: 1 / -1; }
 }

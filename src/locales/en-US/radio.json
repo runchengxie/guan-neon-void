@@ -17,8 +17,6 @@
   "radio.tutorial.missileHold": "Missiles selected. Aim, then hold Missile to fire. Release to stop.",
   "radio.tutorial.switched": "Weapon switched. Take down that fighter.",
   "radio.tutorial.complete": "Training complete. Time for the real fight.",
-  "radio.tutorial.hit": "Hit! You’ve got the rhythm now.",
-  "radio.tutorial.skills": "Nice work. Time to practice dodging and teamwork.",
   "radio.unknown": "?",
   "radio.captain": "Captain {name}",
   "radio.chapter.waves": "Waves {start}–{end}",

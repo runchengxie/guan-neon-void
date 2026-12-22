@@ -24,6 +24,50 @@ const _m = new THREE.Matrix4();
 const _s = new THREE.Vector3();
 const Z_AXIS = new THREE.Vector3(0, 0, 1);
 
+// A single tapered tracer, oriented along local +Z. Alpha falls toward the tail.
+function tracer() {
+  const profile = [[0, 0.3, 1], [0.55, 0, 0.8], [0.33, -0.22, 1], [0.2, -0.52, 0.54], [0, -1.9, 0]];
+  const rings = profile.length - 1;
+  const geo = new THREE.CylinderGeometry(1, 1, 1, 5, rings, true);
+  geo.clearGroups();
+  const pos = geo.getAttribute('position');
+  const colors = new Float32Array(pos.count * 4);
+  for (let i = 0; i < pos.count; i++) {
+    const [r, z, alpha] = profile[Math.round((0.5 - pos.getY(i)) * rings)];
+    pos.setXYZ(i, r * pos.getX(i), -r * pos.getZ(i), z);
+    colors.set([1, 1, 1, alpha], 4 * i);
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 4));
+  const mat = new THREE.MeshBasicMaterial({
+    vertexColors: true, transparent: true, depthWrite: false, toneMapped: false,
+  });
+  mat.onBeforeCompile = shader => {
+    // At point-blank range a full-width tracer would hide the target.
+    shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', `
+#include <begin_vertex>
+float distanceToEye = length(cameraPosition - instanceMatrix[3].xyz);
+transformed.xy *= .35 + .65 * smoothstep(4.,50.,distanceToEye);
+`);
+    shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', `
+#include <color_fragment>
+diffuseColor.rgb += vec3(1.35) * smoothstep(.84, 1., diffuseColor.a);
+`);
+  };
+  return new THREE.InstancedMesh(geo, mat, MAX_BULLETS);
+}
+
+const LASER_RANGE = 900;
+function contact(origin: THREE.Vector3, dir: THREE.Vector3, center: THREE.Vector3, radius: number) {
+  const t = raySphereHit(origin.x, origin.y, origin.z, dir.x, dir.y, dir.z,
+    center.x, center.y, center.z, radius + 1.5, LASER_RANGE);
+  if (t < 0) return -1;
+  // The hit test returns the closest point on the segment. Light the entry
+  // surface instead, retaining the same tolerance for grazing hits.
+  const along = _v2.subVectors(center, origin).dot(dir);
+  const offsetSq = _v2.addScaledVector(dir, -along).lengthSq();
+  return clamp(along - Math.sqrt(Math.max(0, radius * radius - offsetSq)), 0, LASER_RANGE);
+}
+
 // All bullets (player + enemy) live in one InstancedMesh: one draw call.
 export class Projectiles {
   ctx: RuntimeContext;
@@ -37,7 +81,7 @@ export class Projectiles {
   bIsPlayer: Uint8Array;
   bIsAlly: Uint8Array; // companion shots: hit enemies, no score
   bScale: Float32Array;
-  bKind: Uint8Array; // 0 = bullet (octahedron), 1 = beam (thin/long)
+  bKind: Uint8Array; // 0 = tracer, 1 = beam (thin/long)
   missiles: MissileSlot[];
   flares: Flare[];
   laserGroup: THREE.Group;
@@ -52,9 +96,7 @@ export class Projectiles {
     const scene = ctx.scene;
 
     /* ---- bullets ---- */
-    const geo = new THREE.OctahedronGeometry(0.55, 0);
-    const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false });
-    this.mesh = new THREE.InstancedMesh(geo, mat, MAX_BULLETS);
+    this.mesh = tracer();
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.mesh.frustumCulled = false;
     // allocate instanceColor buffer
@@ -71,7 +113,7 @@ export class Projectiles {
     this.bIsPlayer = new Uint8Array(MAX_BULLETS);
     this.bIsAlly = new Uint8Array(MAX_BULLETS); // companion shots: hit enemies, no score
     this.bScale = new Float32Array(MAX_BULLETS);
-    this.bKind = new Uint8Array(MAX_BULLETS); // 0 = bullet (octahedron), 1 = beam (thin/long)
+    this.bKind = new Uint8Array(MAX_BULLETS); // 0 = tracer, 1 = beam (thin/long)
 
     /* ---- missiles ---- */
     this.missiles = [];
@@ -102,7 +144,7 @@ export class Projectiles {
 
     /* ---- laser beam ---- */
     this.laserGroup = new THREE.Group();
-    const coreGeo = new THREE.CylinderGeometry(0.16, 0.16, 1, 6, 1, true);
+    const coreGeo = new THREE.CylinderGeometry(0.095, 0.095, 1, 6, 1, true);
     coreGeo.rotateX(-Math.PI / 2);
     coreGeo.translate(0, 0, -0.5); // origin at start, extends along -Z
     const outerGeo = coreGeo.clone();
@@ -119,7 +161,7 @@ export class Projectiles {
       map: makeGlowTexture(64), color: neon(0x00f6ff, 2), blending: THREE.AdditiveBlending,
       depthWrite: false, toneMapped: false,
     }));
-    this.laserGlow.scale.setScalar(6);
+    this.laserGlow.visible = false;
     this.laserGroup.add(this.laserCore, this.laserOuter, this.laserGlow);
     this.laserGroup.visible = false;
     this.laserGroup.frustumCulled = false;
@@ -146,7 +188,9 @@ export class Projectiles {
     this.bIsAlly[i] = ally ? 1 : 0;
     this.bScale[i] = scale;
     this.bKind[i] = kind === 'beam' ? 1 : 0;
-    TMP.c1.setHex(color).multiplyScalar(colorIntensity);
+    TMP.c1.setHex(color);
+    if (!isPlayer) TMP.c1.setRGB(1, 0.17 + TMP.c1.g * 0.32, 0.02 + TMP.c1.b * 0.12);
+    TMP.c1.multiplyScalar(colorIntensity);
     this.mesh.setColorAt(i, TMP.c1);
     this.mesh.instanceColor!.needsUpdate = true;
     return true;
@@ -259,6 +303,7 @@ export class Projectiles {
     if (!active || !dir) {
       if (this.laserOn) {
         this.laserOn = false;
+        this.laserGlow.visible = false;
         this.laserGroup.visible = false;
         this.ctx.audio.laserStop();
       }
@@ -269,41 +314,39 @@ export class Projectiles {
       this.laserGroup.visible = true;
       this.ctx.audio.laserStart();
     }
-    const RANGE = 900;
-    _v.copy(dir);
     this.laserGroup.position.copy(origin);
     _q.setFromUnitVectors(Z_AXIS, _v2.copy(dir).negate());
     this.laserGroup.quaternion.copy(_q);
     const pulse = 1 + 0.18 * Math.sin(performance.now() * 0.06);
-    this.laserCore.scale.set(pulse, pulse, RANGE);
-    this.laserOuter.scale.set(3.4 * pulse, 3.4 * pulse, RANGE);
-    this.laserGlow.position.set(0, 0, -2);
-
+    this.laserCore.scale.set(pulse, pulse, LASER_RANGE);
+    this.laserOuter.scale.set(3.4 * pulse, 3.4 * pulse, LASER_RANGE);
     this.laserTick -= dt;
-    if (this.laserTick <= 0) {
-      this.laserTick = 0.09;
-      const dmg = dps * 0.09;
-      const check = (center: THREE.Vector3, radius: number): boolean => raySphereHit(
-        origin.x, origin.y, origin.z,
-        _v.x, _v.y, _v.z,
-        center.x, center.y, center.z,
-        radius + 1.5,
-        RANGE,
-      ) >= 0;
-      for (const e of this.ctx.enemies.list as (EnemyEntity | BossEntity)[]) {
-        if (!e.active) continue;
-        if (check(e.pos, e.radius)) {
-          this.ctx.enemies.damage(e, dmg, e.pos, true);
-          this.ctx.fx.sparks(e.pos, 0x00f6ff, 3);
-          this.ctx.hud.hit();
-        }
+    const tick = this.laserTick <= 0;
+    if (tick) this.laserTick = 0.09;
+    // Track the beam each frame. Only damage ticks emit sparks and score hits.
+    let nearest = Infinity;
+    for (const e of this.ctx.enemies.list as (EnemyEntity | BossEntity)[]) {
+      if (!e.active) continue;
+      const hit = contact(origin, dir, e.pos, e.radius);
+      if (hit < 0) continue;
+      nearest = Math.min(nearest, hit);
+      if (tick) {
+        this.ctx.enemies.damage(e, dps * 0.09, e.pos, true);
+        this.ctx.fx.sparks(_v2.copy(origin).addScaledVector(dir, hit), 0x00f6ff, 3);
+        this.ctx.hud.hit();
       }
-      for (const a of this.ctx.env.asteroids ?? []) {
-        if (!a.active) continue;
-        if (check(a.group.position, a.radius)) {
-          this.ctx.env.damageAsteroid(a, dmg, a.group.position);
-        }
-      }
+    }
+    for (const a of this.ctx.env.asteroids ?? []) {
+      if (!a.active) continue;
+      const hit = contact(origin, dir, a.group.position, a.radius);
+      if (hit < 0) continue;
+      nearest = Math.min(nearest, hit);
+      if (tick) this.ctx.env.damageAsteroid(a, dps * 0.09, a.group.position);
+    }
+    this.laserGlow.visible = nearest < Infinity;
+    if (this.laserGlow.visible) {
+      this.laserGlow.position.z = -nearest;
+      this.laserGlow.scale.setScalar(pulse * Math.min(18, 1.8 + nearest * 0.055));
     }
   }
 
@@ -439,8 +482,9 @@ export class Projectiles {
       _q.setFromUnitVectors(Z_AXIS, _v);
       const sc = this.bScale[i];
       if (this.bKind[i] === 1) {
-        // beam: thin (x0.4) and long (x14) — distinct from the round bullet
-        _s.set(sc * 0.4, sc * 0.4, sc * 14);
+        _s.set(sc * 0.4, sc * 0.4, sc * 7);
+      } else if (!this.bIsPlayer[i]) {
+        _s.set(sc * 1.35, sc * 1.35, sc * 1.8);
       } else {
         _s.set(sc, sc, sc * 3.6);
       }
@@ -474,7 +518,8 @@ export class Projectiles {
       ms.trailAcc -= dt;
       if (ms.trailAcc <= 0) {
         ms.trailAcc = 0.016;
-        fx.trail(ms.pos, _v.copy(ms.dir).multiplyScalar(-18), ms.hostile ? 0xff4030 : 0xffa030, 2.0, 0.5);
+        fx.trail(_v2.copy(ms.pos).addScaledVector(ms.dir, -1), _v.copy(ms.dir).multiplyScalar(-18),
+          ms.hostile ? 0xff5030 : 0xffbe58, 2.25, 0.23);
       }
       if (ms.arm <= 0) this.missileFuse(ms);
     }
@@ -554,6 +599,7 @@ export class Projectiles {
     for (const ms of this.missiles) { ms.active = false; ms.mesh.visible = false; }
     for (const f of this.flares) { f.active = false; f.sprite.visible = false; }
     this.laserOn = false;
+    this.laserGlow.visible = false;
     this.laserGroup.visible = false;
   }
 }

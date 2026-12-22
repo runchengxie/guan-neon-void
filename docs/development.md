@@ -4,7 +4,37 @@
 
 The game runs in the browser. Vite compiles TypeScript and Three.js renders the battlefield. The three player hulls come from `src/airframes.ts`. `src/ships.ts` attaches weapons and engine effects. You can edit or run the game without Blender.
 
+The tail view helps you tell the fighters apart. The Interceptor has two canted fins, the Striker has four engines below broad armored shoulders, and the Phantom has split tips that fold inward. Each model still uses one hull mesh and one outline batch. The silhouette test in `src/airframes.test.ts` compares their projected shapes from behind.
+
 Portraits are WebP files in `public/avatars/`. The optional private `public/story` submodule contains archived artwork. Leave it uninitialized for normal builds.
+
+## Export to Blender
+
+After `npm ci`, choose a folder outside the checkout and run this from the project root.
+
+```sh
+npm run export:airframes -- ../neon-airframes
+```
+
+The command creates the folder if needed. It refuses to overwrite any of `interceptor.glb`, `striker.glb` or `phantom.glb`. In Blender, choose File → Import → glTF 2.0 and open one file. Switch to Material Preview to see the linear vertex colors without baked hangar lighting.
+
+Each hull keeps its game origin and uses one meter per game unit. In Blender the nose points along +Y and up is +Z. The separate outline mesh contains loose edges. Convert it to a curve and add bevel depth to render the lines. Weapons and engine effects are omitted. Export is one-way. Editing a GLB does not change the game.
+
+To rebuild the editable formation, run the next command from the project root after exporting all three GLBs. It was tested with Blender 4.5.18 LTS. Use the path to your Blender executable if it is unavailable on your PATH.
+
+```sh
+blender --background --factory-startup --python-exit-code 1 --python scripts/build-fleet.py -- ../neon-airframes --render
+```
+
+The script writes `Neon-Fleet.blend` and a 1280 × 720 EEVEE preview, `Formation.png`, beside the GLBs. Omit `--render` to create just the scene. The script refuses to overwrite its outputs. The scene has one collection per ship. Hulls retain the source colors in `SourceRGB` and the studio finish in `Paint`. Panel seams and lights are editable curves. You can open the saved scene without the GLBs. The preview uses studio lights and will differ from the in-game view.
+
+## Languages and local saves
+
+`src/start.ts` loads the English catalog before importing `src/main.ts`. Keep matching keys and placeholders in `src/locales/en-US/` and `src/locales/zh-CN/`. Translate display text only. Ship IDs, saves and API fields are shared.
+
+The menu switch reloads the page and stores `neonvoid.locale`. A `lang` query wins over the saved choice. Without either, a browser with an existing `neonvoid.meta` save opens in Chinese. Other new players and unknown locale codes use English. If a Chinese file fails to load, the game uses English for that visit and keeps the saved preference. If the English catalog cannot load, the startup screen offers a retry.
+
+When the browser blocks storage access, the language switch uses the URL and game progress stays in memory until the page reloads. GitHub Pages and Cloudflare use separate browser storage. The service worker caches both catalogs on installation.
 
 ## Test a change
 
@@ -21,7 +51,7 @@ For a graphics comparison, use the same viewport and GPU for each run. Open `/?a
 | Rendering path | Starting pixel budget | Minimum budget |
 | --- | ---: | ---: |
 | White theme on a software renderer such as SwiftShader, any quality | 921,600 | 518,400 |
-| White theme on hardware or neon on Ultra | 4,096,000 | 1,440,000 |
+| White theme on hardware or Dark on Ultra | 4,096,000 | 1,440,000 |
 
 On software renderers, the white theme draws at most one pixel per CSS pixel. Other paths keep their quality tier's ratio cap. On small viewports the minimum budget is limited to the CSS pixel count. The canvas keeps its aspect ratio. These limits do not resize the HUD.
 

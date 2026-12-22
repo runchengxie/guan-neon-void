@@ -1,4 +1,5 @@
 {
+  "flight.solo": "Solo has no wingmate. Switch to Story to fly with one.",
   "flight.best": "Best {score}",
   "flight.overall": "Lifetime {score}",
   "flight.newShip": "Fighter · {name}",

@@ -1157,8 +1157,10 @@ export function createMissileMesh(): THREE.Group {
     const { fill, edge } = buildHull([
       T(new THREE.ConeGeometry(0.28, 1.0, 5), [0, 0, -0.8], [-HPI, 0, 0]),
       T(new THREE.CylinderGeometry(0.26, 0.3, 1.3, 5), [0, 0, 0.25], [-HPI, 0, 0]),
+      T(new THREE.BoxGeometry(1.42, 0.07, 0.48), [0, 0, 0.7]),
+      T(new THREE.BoxGeometry(0.07, 1.42, 0.48), [0, 0, 0.7]),
     ]);
-    missileAssets = { fill, edge, mats: makeMats(0xffa030, 0x140a02, 2.2) };
+    missileAssets = { fill, edge, mats: makeMats(0xffa030, 0x8c7564, 2.2) };
   }
   const g = new THREE.Group();
   g.add(new THREE.Mesh(missileAssets.fill, missileAssets.mats.fill),

@@ -1,7 +1,10 @@
+import { Scene, Texture } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { CHAPTERS } from './chapters.js';
+import { Companion } from './companion.js';
 import { BOSS_KINDS } from './ships.js';
 import { setupStory } from './story.js';
-import { CHAPTER_COMMS, COMPANION_VOICE_PACKS, ENDING } from './story-data.js';
+import { BOSS_TAUNTS, CHAPTER_COMMS, COMPANION_VOICE_PACKS, ENDING } from './story-data.js';
 import { hasVisitedLilyBay } from './story-progress.js';
 
 // setupStory 在入口就访问 document.getElementById，Node 测试环境没有 document，给个最小 stub。
@@ -32,6 +35,29 @@ function createStoryFixture() {
   };
   return { ctx, game, comm };
 }
+
+// The real wingmate only needs a canvas to generate its glow texture.
+vi.mock('./utils.js', async importOriginal => ({
+  ...await importOriginal<typeof import('./utils.js')>(),
+  makeGlowTexture: () => new Texture(),
+}));
+
+function attachWingmate({ ctx, game }: ReturnType<typeof createStoryFixture>, story: ReturnType<typeof setupStory>) {
+  ctx.scene = new Scene();
+  ctx.game = game;
+  ctx.story = story;
+  ctx.hud.toast = vi.fn();
+  ctx.player.setShieldBoost = vi.fn();
+  return new Companion(ctx);
+}
+
+it('keeps the rabbit beacon on the dorsal fin and the final coordinate with the horse', () => {
+  expect(BOSS_KINDS[3].intro).toContain('背鳍');
+  expect(BOSS_TAUNTS[3].some(line => line.includes('背鳍'))).toBe(true);
+  const final = CHAPTERS.find(chapter => chapter.isFinal)!;
+  expect(final.blurb).toContain('还差最后一枚坐标');
+  expect(BOSS_KINDS[final.bossKind].intro).toContain('最后一枚坐标');
+});
 
 describe('Lily Bay return visit', () => {
   afterEach(() => vi.unstubAllGlobals());
@@ -96,6 +122,24 @@ describe('Lily Bay return visit', () => {
     expect(elements.get('story-text').textContent).toContain('靠窗');
   });
 
+  it.each([0, 1, 2, 3, 4, 5])('uses the battle portrait for boss %i taunts', kind => {
+    const { ctx, story, clicks, comm } = visit();
+    ctx.enemies.list = [{ active: true, isBoss: true }];
+    story.playBossIntro(kind);
+    clicks.get('story-continue')!();
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0.8);
+    try {
+      story.tick(13);
+    } finally {
+      random.mockRestore();
+    }
+    const [name, line, options] = comm.mock.calls.at(-1);
+    expect(name).toBe(BOSS_KINDS[kind].persona);
+    expect(BOSS_TAUNTS[kind]).toContain(line);
+    expect(options.mood).toBe('battle');
+    expect(options.portrait.battle).toBe(BOSS_KINDS[kind].portrait.battle);
+  });
+
   it('does not unlock the visit through solo play, a preview or autopilot', () => {
     const { game, story, data, clicks } = visit(false);
     game.onBossDefeated(BOSS_KINDS.length - 1);
@@ -140,6 +184,22 @@ describe('Lily Bay return visit', () => {
 });
 
 describe('companion event hooks (星羽)', () => {
+  it('announces a preset once and leaves the next combat call available', () => {
+    const { ctx, game, comm } = createStoryFixture();
+    const story = setupStory(ctx, game, { enabled: true });
+    const wing = attachWingmate({ ctx, game, comm }, story);
+    ctx.settings.companionMode = 'repair';
+    wing.setMode('repair', { announce: true });
+    expect(comm).toHaveBeenCalledTimes(1);
+    const pack = COMPANION_VOICE_PACKS.repair.lines;
+    expect(pack.modeSwitch).toContain(comm.mock.calls[0][1]);
+    game.onCompanionEvent('player-hit');
+    expect(comm).toHaveBeenCalledTimes(2);
+    expect(pack.playerHit).toContain(comm.mock.calls[1][1]);
+    game.onCompanionEvent('kill');
+    expect(comm).toHaveBeenCalledTimes(2);
+  });
+
   it('plays a battle-faced quip on kill', () => {
     const { ctx, game, comm } = createStoryFixture();
     setupStory(ctx, game, { enabled: true });
@@ -200,6 +260,36 @@ describe('interactive prologue covers every skill', () => {
     return { active, tutorial: true } as any;
   }
 
+  it('keeps touch guidance through automatic shots and explains manual missile fire', () => {
+    const { ctx, game, comm } = createStoryFixture();
+    const enemy = createEnemy(true);
+    const second = createEnemy(true);
+    ctx.enemies.spawnEnemy = vi.fn().mockReturnValueOnce(enemy).mockReturnValueOnce(second);
+    let touch = false;
+    const story = setupStory(ctx, game, { enabled: true, getControlMode: () => touch ? 'touch' : 'desktop' });
+    touch = true;
+    story.playPrologue(true, undefined, { force: true });
+    story.tick(0.01);
+    expect(comm.mock.calls.at(-1)[1]).toContain('自动开火');
+    game.onPlayerFire();
+    game.onPlayerFire();
+    enemy.active = false;
+    story.tick(1);
+    expect(comm).toHaveBeenCalledTimes(1);
+    story.tick(2);
+    story.tick(0.01);
+    expect(comm.mock.calls.at(-1)[1]).toContain('轻触');
+    game.onWeaponSwitch('missile');
+    expect(comm.mock.calls.at(-1)[1]).toContain('长按导弹');
+    second.active = false;
+    story.tick(0.1);
+    game.onPlayerSkill('dash');
+    game.onPlayerSkill('flare');
+    game.onPlayerSkill('nova');
+    expect(comm.mock.calls.at(-1)[1]).toContain('点合击');
+    expect(comm.mock.calls.at(-1)[1]).toContain('冲击波');
+  });
+
   it('walks fire → switch → dash → flare → nova → strike → companion switch', () => {
     const { ctx, game, comm } = createStoryFixture();
     const enemyA = createEnemy(true);
@@ -215,12 +305,13 @@ describe('interactive prologue covers every skill', () => {
     expect(ctx.enemies.spawnEnemy).toHaveBeenCalledTimes(1);
     expect(comm.mock.calls.at(-1)[1]).toContain('开火');
 
-    // 击杀敌 A：case1 判定击杀 → step2
+    // One call combines the hit confirmation with the switch prompt.
     enemyA.active = false;
     story.tick(0.1);
     expect(comm.mock.calls.at(-1)[1]).toContain('命中');
-    // case2 提示切武器 + spawn 敌 B → step3
+    expect(comm.mock.calls.at(-1)[1]).toContain('切换导弹');
     story.tick(0.1);
+    expect(comm).toHaveBeenCalledTimes(2);
     expect(comm.mock.calls.at(-1)[1]).toContain('切换导弹');
     expect(ctx.enemies.spawnEnemy).toHaveBeenCalledTimes(2);
 
@@ -228,10 +319,12 @@ describe('interactive prologue covers every skill', () => {
     game.onWeaponSwitch('missile');
     expect(comm.mock.calls.at(-1)[1]).toContain('武器已切换');
 
-    // 击杀敌 B → case4 判定 → step5 提示闪避
+    // The second hit leads directly to the dash prompt.
     enemyB.active = false;
     story.tick(0.1);
+    expect(comm.mock.calls.at(-1)[1]).toContain('闪避');
     story.tick(0.1);
+    expect(comm).toHaveBeenCalledTimes(4);
     expect(comm.mock.calls.at(-1)[1]).toContain('闪避');
 
     // 逐个释放技能，每次推进并给出下一步提示
@@ -241,12 +334,18 @@ describe('interactive prologue covers every skill', () => {
     expect(comm.mock.calls.at(-1)[1]).toContain('新星');
     game.onPlayerSkill('nova');
     expect(comm.mock.calls.at(-1)[1]).toContain('合击');
+    expect(comm.mock.calls.at(-1)[1]).toContain('按 Q');
+    expect(comm.mock.calls.at(-1)[1]).toContain('冲击波');
+    expect(comm.mock.calls.at(-1)[1]).toContain('附近的强袭僚机');
     expect(ctx.player.strikeCharge).toBe(ctx.player.maxStrikeCharge); // 教学直接补满能量
     game.onPlayerSkill('strike');
     expect(comm.mock.calls.at(-1)[1]).toContain('僚机');
 
     // 切换僚机 → 训练完成 → 回调
-    game.onCompanionEvent('mode-switch');
+    const wing = attachWingmate({ ctx, game, comm }, story);
+    comm.mockClear();
+    wing.setMode('repair', { announce: true });
+    expect(comm).toHaveBeenCalledTimes(1);
     expect(comm.mock.calls.at(-1)[1]).toContain('训练完成');
     expect(done).toHaveBeenCalledTimes(1);
     expect(story.prologueActive).toBe(false);

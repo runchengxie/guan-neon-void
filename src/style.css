@@ -515,7 +515,27 @@ body.touch-mode .neon-btn.hub-continue kbd { display: none; }
   filter: none;
   image-rendering: auto;
 }
-.comm-avatar.has-img { color: transparent; }
+.comm-avatar.has-img { position: relative; overflow: hidden; }
+/* Keep the signal visible until the portrait decodes, even on a failed request. */
+.comm-avatar.has-img::before {
+  content: '✦';
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  color: #baf8ff;
+  background: #143045;
+  font-size: 24px;
+}
+.comm-avatar.has-img::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: inherit;
+  background-size: inherit;
+  background-position: inherit;
+  background-repeat: no-repeat;
+}
 .comm-avatar.ai-avatar {
   background-size: 113%;
   background-position: center 28%;
@@ -585,7 +605,7 @@ body.touch-mode .story-actions .neon-btn kbd { display: none; }
 
 .screen h2 { font-size: clamp(38px, 6vw, 64px); letter-spacing: 0.3em; color: #fff; font-family: var(--font-display); text-shadow: 0 0 18px var(--rd), 0 0 50px var(--rd); }
 #pause h2 { text-shadow: 0 0 18px var(--cy), 0 0 50px var(--cy); }
-.alt-title { text-shadow: 0 0 18px var(--cy), 0 0 50px var(--cy) !important; }
+.screen .alt-title { text-shadow: 0 0 18px var(--cy), 0 0 50px var(--cy); }
 
 #hangar { gap: 10px; margin: 14px 0; }
 /* ---------------- hangar unlock states ---------------- */
@@ -604,28 +624,10 @@ body.touch-mode .story-actions .neon-btn kbd { display: none; }
 .ship-btn.active .lock-tag { color: #402800; }
 
 /* ---------------- settings screen ---------------- */
-.settings-body {
-  display: flex; flex-direction: column; gap: 18px;
-  width: min(460px, 86vw); padding: 24px 28px 26px;
-  background: rgba(2, 14, 24, 0.72);
-  border: 1px solid rgba(0, 246, 255, 0.35);
-  box-shadow: 0 0 18px rgba(0, 246, 255, 0.15), inset 0 0 24px rgba(0, 246, 255, 0.05);
-}
-/* settings grouping tabs */
-.settings-tabs {
-  display: flex; gap: 8px; justify-content: center; flex-wrap: wrap;
-}
+.settings-body { display: flex; flex-direction: column; gap: 18px; padding: 24px 28px 26px; }
 .settings-tab {
-  pointer-events: auto; cursor: pointer; font-family: inherit;
-  font-size: 13px; font-weight: 700; letter-spacing: 2px;
-  padding: 7px 20px; color: rgba(190, 235, 255, 0.6);
-  background: rgba(0, 16, 26, 0.5); border: 1px solid rgba(0, 246, 255, 0.22);
-  transition: all 0.15s;
-}
-.settings-tab:hover { border-color: var(--cy); color: #fff; }
-.settings-tab.active {
-  color: #001018; background: var(--cy); border-color: var(--cy);
-  box-shadow: 0 0 14px rgba(0, 246, 255, 0.5);
+  pointer-events: auto; cursor: pointer;
+  font-size: 13px; font-weight: 700; padding-block: 7px;
 }
 .settings-panel {
   display: flex; flex-direction: column; gap: 14px;
@@ -640,10 +642,6 @@ body.touch-mode .story-actions .neon-btn kbd { display: none; }
   margin: 18px 0 4px; padding-left: 8px; border-left: 3px solid var(--cy);
   font-size: 13px; letter-spacing: 4px; color: rgba(0, 246, 255, 0.9);
 }
-/* Intensity sliders hang under their toggle, indented to the label column. */
-.effect-intensity { padding-left: 142px; }
-.effect-intensity label { flex: 0 0 auto; }
-
 #set-sens,
 .setting-range {
   pointer-events: auto; flex: 1; appearance: none; height: 6px;
@@ -662,32 +660,12 @@ body.touch-mode .story-actions .neon-btn kbd { display: none; }
 }
 
 .toggle-btn, .seg-btn, .companion-mode-btn, .touch-hand-btn {
-  pointer-events: auto; cursor: pointer; font-family: inherit;
-  font-size: 14px; font-weight: 700; letter-spacing: 3px;
-  padding: 7px 22px; color: rgba(190, 235, 255, 0.65);
-  background: rgba(0, 16, 26, 0.5); border: 1px solid rgba(0, 246, 255, 0.25);
-  transition: all 0.15s;
+  pointer-events: auto; cursor: pointer;
+  font-size: 14px; font-weight: 700;
+  padding: 7px 12px;
 }
-.toggle-btn:hover, .seg-btn:hover, .companion-mode-btn:hover, .touch-hand-btn:hover { border-color: var(--cy); color: #fff; }
-.toggle-btn.on, .seg-btn.active, .companion-mode-btn.active, .touch-hand-btn.active {
-  color: #001018; background: var(--cy); border-color: var(--cy);
-  box-shadow: 0 0 16px rgba(0, 246, 255, 0.6);
-}
-.seg { display: flex; gap: 8px; }
-.companion-mode-seg { flex: 1; }
-.companion-mode-btn {
-  flex: 1;
-  min-width: 0;
-  padding-inline: 12px;
-}
-.touch-hand-seg { flex: 1; }
-.touch-hand-btn {
-  flex: 1;
-  min-width: 0;
-  padding-inline: 11px;
-  letter-spacing: 1px;
-  white-space: nowrap;
-}
+.seg { display: flex; }
+.touch-hand-btn { white-space: nowrap; }
 
 /* The settings overlay is also a one-screen surface. On phone browser
  * viewports, reserve space for the address bar by tightening vertical rhythm
@@ -992,9 +970,7 @@ body.touch-mode .story-actions .neon-btn kbd { display: none; }
 .touch-ai-menu.opens-up .touch-ai-repair { top: -15px; }
 .touch-ai-menu.opens-up .touch-ai-salvage { top: -72px; }
 
-/* desktop keyboard/mouse companion picker: a HUD chip that shows the active
- * incarnation (tap F cycles, hold F opens the 1/2/3 picker below it). Hidden in
- * touch mode, where the touch AI button owns the same job. */
+/* Touch uses its own AI chip, but a hardware keyboard can still open the picker. */
 #desk-ai {
   position: absolute;
   top: max(14px, env(safe-area-inset-top));
@@ -1079,8 +1055,18 @@ body.touch-mode .story-actions .neon-btn kbd { display: none; }
   font: 700 10px/1 inherit;
   letter-spacing: 0;
 }
-body.touch-mode #desk-ai,
-body.touch-mode #desk-ai-menu { display: none; }
+body.touch-mode #desk-ai { display: none; }
+body.touch-mode #desk-ai-menu {
+  top: max(14px, env(safe-area-inset-top));
+  z-index: 17;
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  pointer-events: auto;
+}
+@media (orientation: portrait) {
+  body.touch-mode #desk-ai-menu { top: 30dvh; }
+}
 
 .touch-count {
   position: absolute; right: 6px; top: 6px; z-index: 2;
@@ -1641,6 +1627,34 @@ body.touch-mode #touch-pause {
   backdrop-filter: blur(4px);
 }
 
+@media (orientation: portrait) and (max-width: 760px),
+       (orientation: landscape) and (max-height: 520px) {
+  body.touch-mode #comm {
+    --radio-avatar: clamp(44px, 7vw, 54px);
+    grid-template-columns: var(--radio-avatar) minmax(0, 1fr);
+    padding: 5px 7px;
+    gap: 1px 7px;
+    background: rgba(2, 10, 20, 0.86);
+    text-shadow: none;
+  }
+  body.touch-mode .comm-avatar {
+    width: var(--radio-avatar);
+    height: var(--radio-avatar);
+    border-radius: 9px;
+  }
+  body.touch-mode .comm-name {
+    font-size: 12px;
+    line-height: 1.2;
+    letter-spacing: 0.02em;
+    text-shadow: none !important;
+  }
+  body.touch-mode .comm-text {
+    font-size: 12px;
+    line-height: 1.3;
+    letter-spacing: 0;
+  }
+}
+
 @media (orientation: portrait) and (max-width: 760px) {
   body.touch-mode #panel-tl {
     right: max(64px, calc(env(safe-area-inset-right) + 58px));
@@ -1685,9 +1699,9 @@ body.touch-mode #touch-pause {
   }
   body.touch-mode .wpn { padding: 6px 8px; }
   body.touch-mode #comm {
-    top: 188px;
+    top: max(191px, calc(21dvh + 53px));
     bottom: auto;
-    width: min(92vw, 440px);
+    width: min(94vw, 440px);
   }
   body.touch-mode #toasts { bottom: 310px; }
 }
@@ -1698,7 +1712,15 @@ body.touch-mode #touch-pause {
     font-size: 10px;
     padding: 7px 9px 6px 11px;
   }
-  body.touch-mode #radar { top: 104px; width: 78px; height: 78px; }
+  body.touch-mode #panel-tl::after { display: none; }
+  /* Score and radar share the top row. Radio sits below both, above the stick. */
+  body.touch-mode #radar {
+    left: calc(max(10px, env(safe-area-inset-left)) + 144px);
+    top: max(10px, env(safe-area-inset-top));
+    width: 74px;
+    height: 74px;
+  }
+  body.touch-mode #boss-ui { width: clamp(180px, 100vw - 460px, 520px); }
   body.touch-mode #panel-bc { padding: 6px 9px 5px; }
   body.touch-mode #touch-stick {
     left: max(18px, env(safe-area-inset-left));
@@ -1709,17 +1731,13 @@ body.touch-mode #touch-pause {
   body.touch-mode #touch-buttons { gap: 7px; }
   body.touch-mode .touch-btn { border-radius: 15px; }
   body.touch-mode #comm {
-    top: 40%;
-    width: min(390px, 44vw);
-    grid-template-columns: 74px minmax(0, auto);
-    padding: 10px 12px 10px 10px;
+    top: calc(max(10px, env(safe-area-inset-top)) + 82px);
+    left: max(10px, env(safe-area-inset-left));
+    width: min(310px, 34vw);
   }
-  body.touch-mode .comm-avatar {
-    width: 74px;
-    height: 74px;
-  }
-  body.touch-mode:has(#comm:not(.hidden)) #radar {
-    opacity: 0.18;
+  body.touch-mode[data-touch-hand="left"] #comm {
+    left: auto;
+    right: max(10px, env(safe-area-inset-right));
   }
 }
 
@@ -1826,12 +1844,6 @@ body.touch-mode #touch-pause {
    SETTINGS
    ============================================================ */
 
-:root[data-theme="light"] .settings-body {
-  background: var(--panel-bg-strong);
-  border: 1px solid var(--border);
-  box-shadow: var(--panel-shadow);
-}
-
 :root[data-theme="light"] .setting-row label {
   color: var(--text-dim);
 }
@@ -1856,32 +1868,6 @@ body.touch-mode #touch-pause {
 :root[data-theme="light"] .setting-range::-moz-range-thumb {
   background: #0a0a0a;
   border: none;
-  box-shadow: none;
-}
-
-:root[data-theme="light"] .toggle-btn,
-:root[data-theme="light"] .seg-btn,
-:root[data-theme="light"] .companion-mode-btn,
-:root[data-theme="light"] .touch-hand-btn {
-  color: var(--text-strong);
-  background: #ffffff;
-  border: 1px solid #0a0a0a;
-}
-:root[data-theme="light"] .toggle-btn:hover,
-:root[data-theme="light"] .seg-btn:hover,
-:root[data-theme="light"] .companion-mode-btn:hover,
-:root[data-theme="light"] .touch-hand-btn:hover {
-  border-color: #0a0a0a;
-  color: var(--text-strong);
-}
-:root[data-theme="light"] .toggle-btn.on,
-:root[data-theme="light"] .seg-btn.active,
-:root[data-theme="light"] .companion-mode-btn.active,
-:root[data-theme="light"] .touch-hand-btn.active {
-  /* inverted: black fill + white text */
-  color: var(--on-accent);
-  background: #0a0a0a;
-  border-color: #0a0a0a;
   box-shadow: none;
 }
 
@@ -2309,8 +2295,9 @@ body.touch-mode #touch-pause {
   border: 2px solid #444;
 }
 :root[data-theme="light"] .comm-name {
-  color: var(--text-strong);
-  text-shadow: none;
+  /* Override the speaker-specific neon glow set inline by HUD.comm. */
+  color: var(--text-strong) !important;
+  text-shadow: none !important;
 }
 :root[data-theme="light"] .comm-text {
   color: var(--text);
@@ -2533,7 +2520,6 @@ body.touch-mode #touch-pause {
   }
 
   body.touch-mode #radar {
-    top: 96px;
     width: 66px;
     height: 66px;
   }
@@ -2773,4 +2759,26 @@ body.touch-mode[data-touch-hand="left"] .touch-ai-salvage { left: 85px; }
   font-size: 13px;
   letter-spacing: 2px;
   padding: 8px 14px;
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  body.touch-mode[data-touch-hand="left"] #radar {
+    right: calc(max(10px, env(safe-area-inset-right)) + 144px);
+  }
+}
+
+/* Leave the top corners to the score, radar and pause control in either hand. */
+@media (orientation: portrait) and (max-width: 760px),
+       (orientation: landscape) and (max-height: 520px) {
+  body.touch-mode #btn-skip-prologue {
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    min-height: 44px;
+    white-space: nowrap;
+    transition-property: background, color, box-shadow;
+  }
+}
+@media (orientation: portrait) and (max-width: 760px) {
+  body.touch-mode #btn-skip-prologue { top: 138px; }
 }

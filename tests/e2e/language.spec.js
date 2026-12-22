@@ -120,6 +120,45 @@ test('language: all five desktop skills clear the weapon bar during Story', asyn
   }
 });
 
+test('language: settings fit the panel and the jet slider keeps its value across languages', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto('/?e2e&lang=en-US');
+  await ready(page, 'en-US');
+  for (const language of ['en-US', 'zh-CN']) {
+    await page.locator('#btn-settings').click();
+    await page.evaluate(() => document.fonts.ready);
+    for (const tab of ['input', 'display', 'companion', 'scene']) {
+      await page.locator(`.settings-tab[data-tab="${tab}"]`).click();
+      for (const [width, height] of [[320, 568], [667, 300], [375, 667]]) {
+        await page.setViewportSize({ width, height });
+        const issues = await page.locator('.settings-body').evaluate(panel => {
+          const outer = panel.getBoundingClientRect();
+          const errors = [];
+          for (const field of panel.querySelectorAll('button,input,b,label')) {
+            if (!field.offsetHeight) continue;
+            const box = field.getBoundingClientRect();
+            if (box.left < outer.left || box.right > outer.right || box.top < 0 || box.bottom > innerHeight
+              || (field.tagName === 'BUTTON' && field.scrollWidth > field.clientWidth + 1)
+              || (field.type === 'range' && box.width < 64)) errors.push(field.id || field.innerText);
+          }
+          return errors;
+        });
+        expect(issues, `${language} ${tab} ${width}x${height}`).toEqual([]);
+      }
+    }
+    const jet = page.locator('#set-jet-int');
+    await expect(jet).toHaveAttribute('type', 'range');
+    if (language === 'en-US') {
+      await jet.press('End');
+      await jet.press('ArrowLeft');
+    }
+    await expect(jet).toHaveValue('0.95');
+    await expect(page.locator('#set-jet-int-val')).toHaveText('95%');
+    await page.locator('#btn-settings-back').click();
+    if (language === 'en-US') await switchTo(page, 'zh-CN');
+  }
+});
+
 test('language: translated menu actions fit short, narrow and desktop screens', async ({ page }) => {
   for (const lang of ['en-US', 'zh-CN']) {
     await page.goto('/?e2e&lang=' + lang);

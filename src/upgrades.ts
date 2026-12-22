@@ -29,7 +29,7 @@ export const UPGRADES: Upgrade[] = [
   { id: 'hull',    icon: '⬡', name: t('crew.upgrade.hull.name'), desc: t('crew.upgrade.hull.desc'), max: 3, apply: (p) => { p.maxHp += 25; p.hp = p.maxHp; } },
   { id: 'engine',  icon: '»', name: t('crew.upgrade.engine.name'), desc: t('crew.upgrade.engine.desc'), max: 3, apply: (p) => { p.speedMul *= 1.1; p.energyRegenMul *= 1.25; } },
   { id: 'm-volley', icon: '▲', name: t('crew.upgrade.m-volley.name'), desc: t('crew.upgrade.m-volley.desc'), max: 3, apply: (p) => { p.missileVolley += 1; } },
-  { id: 'm-scatter', icon: '✧', name: t('crew.upgrade.m-scatter.name'), desc: t('crew.upgrade.m-scatter.desc'), max: 2, apply: (p) => { p.missileScatter += 1; } },
+  { id: 'm-scatter', icon: '✧', name: t('crew.upgrade.m-scatter.name'), desc: t('crew.upgrade.m-scatter.desc'), max: 1, apply: (p) => { p.missileScatter += 1; } },
   { id: 'm-dmg',    icon: '✸', name: t('crew.upgrade.m-dmg.name'), desc: t('crew.upgrade.m-dmg.desc'), max: 3, apply: (p) => { p.missileDmgMul *= 1.2; } },
   { id: 'm-rof',    icon: '≡', name: t('crew.upgrade.m-rof.name'), desc: t('crew.upgrade.m-rof.desc'), max: 3, apply: (p) => { p.missileCdMul *= 0.85; } },
   { id: 'laser',   icon: '|', name: t('crew.upgrade.laser.name'), desc: t('crew.upgrade.laser.desc'), max: 2, apply: (p) => { p.laserCostMul *= 0.75; } },

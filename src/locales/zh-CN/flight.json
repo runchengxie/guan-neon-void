@@ -1,4 +1,5 @@
 {
+  "flight.solo": "挑战模式单飞，剧情模式可切换僚机",
   "flight.best": "最高纪录 {score}",
   "flight.overall": "累计得分 {score}",
   "flight.newShip": "机体「{name}」",

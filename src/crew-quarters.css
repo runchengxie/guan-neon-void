@@ -182,7 +182,10 @@
   .crew-photo { height: min(40dvh, max(155px, calc(100dvh - 369px))); }
   .crew-chat { padding: 9px 12px; gap: 9px; }
   #crew-contacts { padding-block-end: 6px; }
-  #crew-contacts button { flex-direction: row; gap: 4px; justify-content: center; font-size: 12px; }
+  #crew-contacts button { gap: 4px; justify-content: center; font-size: 12px; }
+  @media (min-width: 420px) {
+    #crew-contacts button { flex-direction: row; }
+  }
   #crew-contacts img { width: 34px; }
   #crew-response { font-size: 14px; }
 }

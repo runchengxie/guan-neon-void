@@ -30,9 +30,13 @@ import type { RuntimeContext } from './types/runtime.js';
 
 const PROLOGUE_SEEN_KEY = 'neonvoid.prologueSeen';
 
-// ASSAULT.lines 的键集合：PortraitMap 的四种情绪 + kill/playerHit 两组事件台词。
-type CompanionGroupKey = keyof PortraitMap | 'kill' | 'playerHit' | 'modeSwitch' | 'repair' | 'salvage';
-type CompanionEventType = 'kill' | 'player-hit' | 'mode-switch' | 'repair' | 'salvage';
+type CompanionGroupKey = keyof PortraitMap | 'kill' | 'playerHit' | 'repair' | 'salvage';
+type CompanionEventType = 'kill' | 'player-hit' | 'repair' | 'salvage';
+
+// Preset changes have their own announcement and must not consume combat cooldown.
+function isCombatEvent(type: string): type is CompanionEventType {
+  return type === 'kill' || type === 'player-hit' || type === 'repair' || type === 'salvage';
+}
 
 // 解析某个情绪对应的立绘 URL：支持字符串（单图）或按情绪分发的映射。
 function portraitUrl(portrait: string | PortraitMap | null, mood?: keyof PortraitMap): string | null {
@@ -184,6 +188,7 @@ function spawnTutorialEnemy(ctx: RuntimeContext): EnemyEntity | null {
 interface TutorialState {
   prologueActive: boolean;
   step: number;
+  fireHintRemaining: number;
   firedOnce: boolean;
   switchedOnce: boolean;
   done: (() => void) | null;
@@ -202,7 +207,8 @@ function attachTutorialHooks(
   finish: () => void,
 ): void {
   game.onPlayerFire = () => {
-    if (!state.prologueActive || state.step !== 1 || state.firedOnce) return;
+    // Touch auto-fire can start on the same frame as the aiming instructions.
+    if (hints.isTouch || !state.prologueActive || state.step !== 1 || state.firedOnce) return;
     state.firedOnce = true;
     comm(t('radio.tutorial.firing'), 'battle');
   };
@@ -213,7 +219,7 @@ function attachTutorialHooks(
     const prompt = hints.isTouch && w === 'missile'
       ? t('radio.tutorial.missileHold')
       : t('radio.tutorial.switched');
-    comm(prompt, 'battle');
+    if (state.enemyB?.active) comm(prompt, 'battle');
     state.step = 4;
   };
   game.onPlayerSkill = (skill) => {
@@ -250,34 +256,29 @@ function tickTutorial(
   state: TutorialState,
   hints: TutorialHints,
   comm: (text: string, mood?: keyof PortraitMap) => void,
+  dt: number,
 ): void {
   switch (state.step) {
     case 0:
       comm(hints.fire, 'serious');
+      state.fireHintRemaining = hints.isTouch ? 2.5 : 0;
       state.enemyA = spawnTutorialEnemy(ctx);
       state.step = 1;
       break;
     case 1:
-      if (state.enemyA && !state.enemyA.active) {
-        comm(t('radio.tutorial.hit'), 'smile');
-        state.step = 2;
+      state.fireHintRemaining -= dt;
+      if (state.fireHintRemaining <= 0 && state.enemyA && !state.enemyA.active) {
+        comm(hints.switch, 'serious');
+        state.enemyB = spawnTutorialEnemy(ctx);
+        state.step = 3;
       }
-      break;
-    case 2:
-      comm(hints.switch, 'serious');
-      state.enemyB = spawnTutorialEnemy(ctx);
-      state.step = 3;
       break;
     case 4:
       if (state.enemyB && !state.enemyB.active) {
-        comm(t('radio.tutorial.skills'), 'smile');
-        state.step = 5;
+        ctx.player.dashCd = 0;
+        comm(hints.dash, 'serious');
+        state.step = 6;
       }
-      break;
-    case 5:
-      ctx.player.dashCd = 0;
-      comm(hints.dash, 'serious');
-      state.step = 6;
       break;
     // 6/7/9/11/14 等技能/僚机操作，由 onPlayerSkill / onCompanionEvent 钩子推进。
     default:
@@ -290,13 +291,13 @@ function createPrologueTutorial(
   game: GameSession,
   prologueName: string,
   prologuePortrait: PortraitMap,
-  hints: TutorialHints,
+  getHints: () => TutorialHints,
   restoreCompanionHook: (event: string) => void,
 ): {
   readonly prologueActive: boolean;
   readonly seen: boolean;
   run: (done?: () => void, toMenu?: boolean) => void;
-  tick: () => void;
+  tick: (dt: number) => void;
   skip: () => void;
   cancel: () => void;
 } {
@@ -305,6 +306,7 @@ function createPrologueTutorial(
   const state: TutorialState = {
     prologueActive: false,
     step: 0,
+    fireHintRemaining: 0,
     firedOnce: false,
     switchedOnce: false,
     done: null,
@@ -313,6 +315,7 @@ function createPrologueTutorial(
     enemyB: null,
   };
 
+  let hints: TutorialHints;
   // 领航员教学 comm（不独占、不碰 game.state）。
   const comm = (text: string, mood: keyof PortraitMap = 'serious'): void =>
     tutComm(ctx, prologueName, prologuePortrait, text, mood);
@@ -336,6 +339,7 @@ function createPrologueTutorial(
     state.toMenu = toMenu;
     state.enemyA = null;
     state.enemyB = null;
+    hints = getHints();
     game.start(1, { waves: false, banner: false });
     attachTutorialHooks(ctx, game, state, hints, comm, finish);
     showSkipBtn();
@@ -373,7 +377,7 @@ function createPrologueTutorial(
       return state.prologueActive;
     },
     run,
-    tick: () => tickTutorial(ctx, state, hints, comm),
+    tick: dt => tickTutorial(ctx, state, hints, comm, dt),
     skip,
     cancel,
   };
@@ -549,9 +553,6 @@ function companionLine(ctx: RuntimeContext, eventType?: CompanionEventType): voi
   } else if (eventType === 'player-hit') {
     groupKey = 'playerHit';
     mood = 'neutral';
-  } else if (eventType === 'mode-switch') {
-    groupKey = 'modeSwitch';
-    mood = 'smile';
   } else if (eventType === 'repair') {
     groupKey = 'repair';
     mood = 'smile';
@@ -585,7 +586,7 @@ function bossTaunt(ctx: RuntimeContext, kind: number): void {
   if (!lines || lines.length === 0) return;
   const boss = BOSS_KINDS[kind] || BOSS_KINDS[0];
   const line = lines[Math.floor(Math.random() * lines.length)];
-  emitComms(ctx, boss.persona, line, { colorHex: 0xff2040, portrait: boss.portrait });
+  emitComms(ctx, boss.persona, line, { colorHex: 0xff2040, portrait: boss.portrait, mood: 'battle' });
 }
 
 function chapterComm(ctx: RuntimeContext, wave: number, returning: boolean): void {
@@ -659,7 +660,7 @@ export function setupStory(
   let lastChapterWave = 0;
 
   // 互动序章教学状态机
-  const hints = tutorialHints((getControlMode?.() ?? 'desktop') === 'touch');
+  const hints = () => tutorialHints(getControlMode?.() === 'touch');
   const tutorial = createPrologueTutorial(
     ctx, game, prologue.name, prologue.portrait, hints,
     (type) => dispatchCompanionEvent(type),
@@ -679,15 +680,15 @@ export function setupStory(
   // 作为内部闭包，可直接访问本作用域的 eventCdT 冷却计时。
   function dispatchCompanionEvent(type: string): void {
     if (!enabled || game.state !== 'playing') return;
-    if (eventCdT > 0) return; // 冷却中，跳过本次事件触发
-    companionLine(ctx, type as CompanionEventType | undefined);
+    if (eventCdT > 0 || !isCombatEvent(type)) return;
+    companionLine(ctx, type);
     eventCdT = 6; // 事件台词 6 秒内不再因击杀/受击触发
   }
 
   // 每帧推进：仅在剧情开启且正在战斗时，按节奏喷出僚机/BOSS 通讯。
   function tick(dt: number): void {
     if (!enabled || game.state !== 'playing') return;
-    if (tutorial.prologueActive) { tutorial.tick(); return; }
+    if (tutorial.prologueActive) { tutorial.tick(dt); return; }
     if (eventCdT > 0) eventCdT -= dt;
     const wave = ctx.enemies.wave;
     if (wave !== lastChapterWave) {
