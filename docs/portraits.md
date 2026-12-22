@@ -10,14 +10,14 @@ The menu illustration shows the navigator and Xingyu in Assault mode on a break.
 
 | Contact | Visual cues |
 | --- | --- |
-| Xingyu · Assault | Low champagne pigtails with peach bows, red feather clips and a lavender cardigan with embroidered cherries |
-| Xingyu · Repair | A loose silver mint braid, a small cluster of white flowers and a sage shirt |
-| Xingyu · Salvage | A dark bob, two small recovery sensors and a charcoal hoodie with orange lining |
+| Xingyu · Assault | Blue waves, fin-shaped side pieces with blue bows and a white frilled headband |
+| Xingyu · Repair | Long white hair, curved dragon horns, lilac eyes and a silver flower |
+| Xingyu · Salvage | Copper hair, amber eyes, orange daisies and a black ribbon on an ivory blouse |
 | Xing · Navigator | An indigo bob, a blue star clip and a casual blue shirt |
 
 ## Asset workflow
 
-The character brief for the built-in image generator was to illustrate one adult character in an everyday room. Use a square two-by-two sheet with equal, borderless cells. Keep the face, outfit and setting consistent. Show a listening expression and a smile across the top, then a serious look and an urgent call across the bottom. The three XINGYU presets share violet eyes and a star pendant. Keep the navigator distinct.
+The character brief for the built-in image generator was to illustrate one adult character in an everyday room. Use a square two-by-two sheet with equal, borderless cells. Keep the face, outfit and setting consistent. Show a listening expression and a smile across the top, then a serious look and an urgent call across the bottom. The three XINGYU presets wear a small gold star at the collar. Keep the navigator distinct.
 
 Use the corresponding portrait as the identity reference. Check the result at the size of the radio card before exporting each cell as a 512 × 512 WebP. The menu uses a separate 736 × 414 illustration of Xingyu holding a cherry over the captain's cup while Xing laughs. Keep faces and the cherry near the middle vertically so the image still works on short screens.
 
