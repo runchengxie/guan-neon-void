@@ -80,7 +80,6 @@ saveMeta(localStorage, metaState);
 
 /* ---------------- renderer ---------------- */
 const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
-renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.domElement.className = 'game';
 document.body.prepend(renderer.domElement);
@@ -97,10 +96,6 @@ const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerH
 const renderPipeline = createRenderPipeline({ renderer, scene, camera, settings });
 renderPipeline.init();
 renderPipeline.attachContextHandlers();
-// Sync the canvas to the true visible height (address bar excluded) once at
-// startup, then let the pipeline own resize/visualViewport listeners.
-renderPipeline.handleResize();
-renderPipeline.attachResizeHandlers();
 
 /* ---------------- game context ---------------- */
 // Built incrementally (game/systems construct against `ctx` before it is fully
@@ -108,7 +103,8 @@ renderPipeline.attachResizeHandlers();
 // modules assigned below (fx/env/audio/input) keep `any`; player/enemies/proj/
 // hud are the migrated classes.
 const ctx = {
-  renderer, scene, camera, composer: renderPipeline.composer,
+  renderer, scene, camera,
+  get composer() { return renderPipeline.composer; },
   settings,
   runtime,
   pipeline: renderPipeline,
@@ -137,6 +133,10 @@ setupNeonCursor(document, () => ctx.input.locked);
 ctx.audio = new AudioSys();
 ctx.fx = new Effects(ctx);
 ctx.env = new Environment(ctx);
+renderPipeline.attachResizeHandlers(() => ctx.env.syncBlackHoleQuality());
+scene.onBeforeRender = () => {
+  if (settings.quality === 'ultra' && renderPipeline.composer) ctx.env.projectBlackHole();
+};
 // Apply the persisted visual-effect settings once the world + pipeline exist;
 // the black-hole jet in particular defaults on and is only enabled here.
 applyEffectSettings();
@@ -598,7 +598,7 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('.seg-btn')) {
     settings.quality = button.dataset.quality as QualityLevel;
     ctx.audio.tone({ type: 'square', f0: 620, f1: 880, dur: 0.06, vol: 0.06 });
     renderPipeline.setQuality(settings.quality);
-    ctx.composer = renderPipeline.composer;
+    ctx.env.syncBlackHoleQuality();
     saveSettings(localStorage, settings);
     syncSettingsUi();
   });

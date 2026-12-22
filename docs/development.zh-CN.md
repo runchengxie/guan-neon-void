@@ -8,9 +8,13 @@
 
 运行 `npm run check`，依次执行 Biome、Vitest、TypeScript 检查和生产构建。另跑 `npm run lint:complexity` 检查复杂度。构建后用 `npm run check:size` 核对压缩后的 JS 和 CSS 大小，统计不含字体和图片。
 
-用 `npx playwright install chromium` 安装浏览器。运行 `npm run test:e2e` 做浏览器回归，或用 `npm run test:e2e:smoke` 跑 CI 选取的用例。另跑 `npm run test:e2e:soak` 采样 30 秒战斗。Playwright 使用 SwiftShader 软件渲染，结果不能代表显卡速度。
+用 `npx playwright install chromium` 安装浏览器。运行 `npm run test:e2e` 做浏览器回归，或用 `npm run test:e2e:smoke` 跑 CI 选取的用例。另跑 `npm run test:e2e:soak` 采样 30 秒战斗。Playwright 默认使用 SwiftShader。设置 `NEON_VOID_TEST_GPU=1` 后可在本地请求硬件加速，Chromium 仍可能回退到软件渲染。
 
 在本地服务打开 `/?autotest&metrics&wave=10`，在控制台查看 `window.__NEON_VOID_TEST__.snapshot()`。快照记录帧时间、对象池缺口和敌机分离检查峰值。只加 `?metrics` 就能自己驾驶并收集统计。
+
+比较画质时，请固定浏览器视口和显卡。打开 `/?autotest&e2e&metrics&wave=16`，在战斗中查看 `window.__NEON_VOID_TEST__.snapshot().renderPixelRatio`。极高画质和纯白主题把 3D 画布限制在 409.6 万像素以内。持续掉帧时，游戏可以逐次将渲染像素比降低 25%。下限取视口 CSS 像素总数和 144 万像素中较小的一项。切换画质或主题会重置临时调整。
+
+先运行 `npm run build:pages`，再执行 `node scripts/benchmark-render.mjs 1920 1080`。脚本在端口 4197 启动本地服务，用独立的 Chromium 浏览器环境逐一比较四组主题和画质。每组从第 16 波开始，持续 10 秒。输出包含渲染设备、画布尺寸、全程平均帧率和后 5 秒的帧率及帧间隔第 95 百分位。脚本测量浏览器动画回调间隔。比较前请核对显卡名称，软件渲染会跳过部分特效。
 
 ## 发布
 

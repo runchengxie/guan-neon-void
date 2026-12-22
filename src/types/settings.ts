@@ -8,7 +8,7 @@ export type CompanionMode = 'assault' | 'repair' | 'salvage';
 export type TouchHand = 'right' | 'left';
 
 /** Per-effect visual toggles + intensities, independent of the coarse quality
- * tier. Quality still drives raw performance (pixel ratio, MSAA); these let a
+ * tier. Quality controls the pixel ratio and available effects. These let a
  * player dial individual spectacle up or down. */
 export interface VisualEffects {
   /** Lens glare that grows as the camera faces the sun (dark theme only). */
@@ -21,7 +21,7 @@ export interface VisualEffects {
   blackHoleJet: boolean;
   /** Black-hole jet strength, clamped to [0, 1]. */
   blackHoleJetIntensity: number;
-  /** UnrealBloom post pass. */
+  /** Glow around bright objects on dark ultra. */
   bloom: boolean;
 }
 

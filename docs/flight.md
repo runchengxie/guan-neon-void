@@ -17,4 +17,10 @@ On touch screens, steer with the stick. Missiles require a tap even with auto-fi
 
 In Story, try repair when your shields are low. Switch to salvage to draw supplies to your ship. In Solo, the target cycles from three to six kills by UTC date. It stays fixed for the run and adds no score bonus.
 
-If the game stutters, try the dark theme with low quality. Progress is local to each site and browser.
+## Graphics
+
+Start with the neon theme (霓虹) on High (高). On hardware WebGL, Ultra (极高) bends the background around black holes. It also supports bloom on compatible GPUs. The white theme (纯白) turns the scene into dark lines on paper and disables bloom.
+
+On Ultra or the white theme, the game can lower the 3D resolution during sustained slowdowns. It keeps your saved settings and the HUD stays sharp. If play still feels uneven, try neon on High, then Low (低).
+
+Progress is local to each site and browser.

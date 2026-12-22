@@ -1,9 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-// 复现关卡选择失效：点选某章后应从该章起始波次开局，而不是总从第 1 波开始。
-// 修复前 game.start 的包装层吞掉 startWave，开局波次会回到 1。
-// 这里点选第二章（起始波次 6），断言开局瞬间 enemies.wave 已是 5（即下一波为 6），
-// 不依赖实时波次推进，避免 headless 下 rAF 节流导致的抖动。
+// Guard against dropping startWave as the chapter selection passes through game.start.
 test.describe.configure({ timeout: 60_000 });
 
 test.use({
@@ -31,27 +28,18 @@ test('@smoke chapter select starts at the chosen chapter wave', async ({ page })
   await page.locator('#btn-chapter-select').click();
   await page.locator('#chapter-grid').waitFor({ state: 'visible', timeout: 10_000 });
 
-  // 第二章起始波次为 6（src/chapters.ts）。
-  const goButtons = page.locator('.chapter-go');
-  await expect(goButtons.nth(1)).toBeVisible();
-  await goButtons.nth(1).click();
-
-  const skip = page.locator('#story-skip');
-  if (await skip.count()) {
-    await skip.click({ timeout: 5000 }).catch(() => {});
-  }
-
-  await page.waitForFunction(
-    () => globalThis.__NEON_VOID_TEST__?.snapshot().state === 'playing',
-    null,
-    { timeout: 15_000 },
-  );
-
-  // 开局瞬间 enemies.wave 已被 startWaves 设为 startWave - 1。
-  const enemyWave = await page.evaluate(
-    () => globalThis.__NEON_VOID_TEST__?.snapshot().enemyWave,
-  );
-  expect(enemyWave).toBe(5);
+  // Chapter two starts synchronously. Its recap plays over combat, so there is
+  // no skip dialog to wait for. Read the wave before the 2.2 s countdown runs.
+  const chapterTwo = page.locator('.chapter-go').nth(1);
+  await expect(chapterTwo).toBeVisible();
+  await chapterTwo.evaluate(button => {
+    button.addEventListener('click', () => {
+      globalThis.__NEON_VOID_TEST__.chapterStart = globalThis.__NEON_VOID_TEST__.snapshot();
+    }, { once: true });
+  });
+  await chapterTwo.click();
+  const start = await page.evaluate(() => globalThis.__NEON_VOID_TEST__.chapterStart);
+  expect(start).toMatchObject({ state: 'playing', enemyWave: 5 });
   await expect.poll(() => page.evaluate(
     () => globalThis.__NEON_VOID_TEST__.snapshot().visualChapter,
   )).toBe(1);

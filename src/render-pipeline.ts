@@ -1,64 +1,31 @@
-// Render pipeline: owns the post-processing EffectComposer (bloom + tone-map),
-// the low/high dark-theme path that renders straight to the canvas, quality
-// switching, resize, and WebGL context-loss recovery. Extracted from main.js
-// so the entry file stays focused on game wiring.
+// The scene stays linear until the last draw. Apply lensing, the renderer's
+// tone mapping and optional paper conversion in one trip to the canvas.
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { isSoftwareRenderer } from './renderer-info.js';
 import { qualityProfile } from './settings.js';
 import type { Settings } from './types/settings.js';
 import { attachViewportResize, viewSize } from './viewport.js';
 
-// E-ink ("墨水屏") world shader. The 3D scene is still rendered neon-on-dark;
-// this pass converts luminance to ink-on-paper AFTER tone-mapping so a near-white
-// scene + glowing bloom (which previously washed to solid white) is never needed.
-// Dark background -> paper white; bright neon edges -> black ink. Runs only on
-// the light theme and only while the composer exists.
-const InkShader = {
-  uniforms: {
-    tDiffuse: { value: null as THREE.Texture | null },
-    paper: { value: new THREE.Color(0xf3f1ea) }, // warm paper white
-    ink: { value: new THREE.Color(0x121519) },   // near-black ink
-  },
-  vertexShader: `
-    varying vec2 vUv;
-    void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
-  `,
-  fragmentShader: `
-    uniform sampler2D tDiffuse;
-    uniform vec3 paper;
-    uniform vec3 ink;
-    varying vec2 vUv;
-    void main() {
-      vec4 c = texture2D(tDiffuse, vUv);
-      float lum = dot(c.rgb, vec3(0.299, 0.587, 0.114));
-      // p high (dark scene) -> paper; p low (bright neon) -> ink.
-      float p = smoothstep(0.32, 0.72, 1.0 - lum);
-      gl_FragColor = vec4(mix(ink, paper, p), c.a);
-    }
-  `,
-};
+const MAX_POST_PIXELS = 2560 * 1600;
+const MIN_POST_PIXELS = 1600 * 900;
 
-// Gravitational-lensing approximation. Real lensing bends background light that
-// passes *behind* the hole; foreground objects in front of it stay put. We fake
-// this in screen space with a depth-aware warp: a depth texture tells us whether
-// each pixel is farther than the black hole, and only those pixels (the
-// background starfield / nebula behind the hole) get bent into an Einstein ring.
-// Foreground ships, asteroids and bullets have a nearer depth and pass through
-// untouched. Runs only on the ultra profile to protect weak GPUs.
-const LensShader = {
+const DisplayShader = {
   uniforms: {
     tDiffuse: { value: null as THREE.Texture | null },
-    tDepth: { value: null as THREE.DepthTexture | null }, // scene depth (0 near .. 1 far)
-    center: { value: new THREE.Vector2(0.5, 0.5) }, // black hole pos in UV space
-    holeDepth: { value: 0.5 },  // black hole depth in [0,1] (set each frame)
-    radius: { value: 0.22 },    // influence radius (UV units)
-    strength: { value: 0.06 },  // max angular warp toward the ring
+    tDepth: { value: null as THREE.DepthTexture | null },
+    tBloom: { value: null as THREE.Texture | null },
+    useBloom: { value: false },
+    center: { value: new THREE.Vector2(0.5, 0.5) },
+    holeDepth: { value: 0 },
+    radius: { value: 0 },
+    aspect: { value: 1 },
+    useInk: { value: false },
+    // The ink mix runs after the scene has been converted to display sRGB.
+    paper: { value: new THREE.Color(0xf3f1ea).convertLinearToSRGB() },
+    ink: { value: new THREE.Color(0x121519).convertLinearToSRGB() },
   },
   vertexShader: `
     varying vec2 vUv;
@@ -67,41 +34,108 @@ const LensShader = {
   fragmentShader: `
     uniform sampler2D tDiffuse;
     uniform sampler2D tDepth;
+    uniform sampler2D tBloom;
+    uniform bool useBloom;
     uniform vec2 center;
     uniform float holeDepth;
     uniform float radius;
-    uniform float strength;
+    uniform float aspect;
+    uniform bool useInk;
+    uniform vec3 paper;
+    uniform vec3 ink;
     varying vec2 vUv;
+
     void main() {
-      vec2 d = vUv - center;
-      float dist = length(d);
-      // Outside the influence radius: untouched, return scene as-is.
-      if (dist > radius) { gl_FragColor = texture2D(tDiffuse, vUv); return; }
-
-      float pixDepth = texture2D(tDepth, vUv).x;
-      // Depth test: only pixels BEHIND the hole (farther) are lensed. Foreground
-      // objects (ships/asteroids closer than the hole) keep their true shape.
-      float behind = step(holeDepth, pixDepth);
-      if (behind < 0.5) { gl_FragColor = texture2D(tDiffuse, vUv); return; }
-
-      // Smooth falloff: strongest near the photon ring, fading to the rim.
-      float fall = 1.0 - smoothstep(0.0, radius, dist);
-      // Tangential (Einstein-ring) displacement: swirl the lookup around the
-      // center instead of pulling straight in, so background stars smear into
-      // arcs hugging the horizon rather than a plain pinch.
-      vec2 dir = normalize(d + 1e-5);
-      vec2 tang = vec2(-dir.y, dir.x);
-      vec2 warped = vUv - (dir * 0.6 + tang * 0.8) * fall * strength;
-      vec4 c = texture2D(tDiffuse, warped);
-
-      // Warm photon-ring glow at the inner edge (Interstellar-style rim).
-      float rim = smoothstep(radius * 0.55, radius * 0.8, dist)
-                * (1.0 - smoothstep(radius * 0.8, radius * 0.98, dist));
-      c.rgb += rim * vec3(1.0, 0.82, 0.55) * 0.5;
-      gl_FragColor = c;
+      vec2 pos = vUv;
+      float rim = 0.0;
+      if (radius > 0.0) {
+        vec2 scale = vec2(aspect, 1.0);
+        vec2 d = (vUv - center) * scale;
+        float dist = length(d);
+        // Only stars behind the hole bend. Leave foreground ships untouched.
+        if (dist < radius && texture2D(tDepth, vUv).x >= holeDepth) {
+          float fall = 1.0 - smoothstep(0.0, radius, dist);
+          vec2 dir = d / max(dist, 1e-5);
+          vec2 tang = vec2(-dir.y, dir.x);
+          pos -= (dir * 0.6 + tang * 0.8) * fall * min(0.06, radius * 0.4) / scale;
+          rim = smoothstep(radius * 0.55, radius * 0.8, dist)
+              * (1.0 - smoothstep(radius * 0.8, radius * 0.98, dist));
+        }
+      }
+      gl_FragColor = texture2D(tDiffuse, pos);
+      gl_FragColor.rgb += rim * vec3(1.0, 0.82, 0.55) * 0.055;
+      if (useBloom) {
+        vec3 glow = textureLod(tBloom, pos, 0.8).rgb * 0.46
+                  + textureLod(tBloom, pos, 2.0).rgb * 0.32
+                  + textureLod(tBloom, pos, 3.8).rgb * 0.22;
+        gl_FragColor.rgb += glow * 0.75;
+      }
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+      if (useInk) {
+        float lum = dot(gl_FragColor.rgb, vec3(0.299, 0.587, 0.114));
+        gl_FragColor.rgb = mix(ink, paper, smoothstep(0.32, 0.72, 1.0 - lum));
+      }
     }
   `,
 };
+
+// Average four bilinear taps to cover a 4x4 footprint. The GPU builds the
+// smaller mip levels, so nearby and broad glow share one reduced texture.
+class SceneBloom extends ShaderPass {
+  readonly renderTargetBright = new THREE.WebGLRenderTarget(1, 1, {
+    type: THREE.HalfFloatType,
+    depthBuffer: false,
+    generateMipmaps: true,
+    minFilter: THREE.LinearMipmapLinearFilter,
+  });
+
+  constructor() {
+    super({
+      uniforms: {
+        tDiffuse: { value: null },
+        texel: { value: new THREE.Vector2(1, 1) },
+      },
+      vertexShader: DisplayShader.vertexShader,
+      fragmentShader: `
+        uniform sampler2D tDiffuse;
+        uniform vec2 texel;
+        varying vec2 vUv;
+
+        vec3 bright(vec2 uv) {
+          vec3 c = texture2D(tDiffuse, uv).rgb;
+          return min(c, vec3(3.0)) * smoothstep(0.55, 1.25, max(c.r, max(c.g, c.b)));
+        }
+
+        void main() {
+          vec2 off = vec2(texel.x, -texel.y);
+          vec3 sum = bright(vUv + texel) + bright(vUv - texel) + bright(vUv + off) + bright(vUv - off);
+          gl_FragColor = vec4(sum * 0.25, 1.0);
+        }
+      `,
+    });
+    this.needsSwap = false;
+    this.material.depthTest = false;
+    this.material.depthWrite = false;
+  }
+
+  override setSize(width: number, height: number) {
+    this.renderTargetBright.setSize(
+      this.enabled ? Math.max(1, Math.floor(width / 4)) : 1,
+      this.enabled ? Math.max(1, Math.floor(height / 4)) : 1,
+    );
+    this.uniforms.texel.value.set(1 / width, 1 / height);
+  }
+
+  override render(renderer: THREE.WebGLRenderer, _write: THREE.WebGLRenderTarget, read: THREE.WebGLRenderTarget) {
+    super.render(renderer, this.renderTargetBright, read, 0, false);
+  }
+
+  override dispose() {
+    this.renderTargetBright.dispose();
+    super.dispose();
+  }
+}
 
 interface RenderPipelineOptions {
   renderer: THREE.WebGLRenderer;
@@ -110,179 +144,179 @@ interface RenderPipelineOptions {
   settings: Settings;
 }
 
-interface ComposerPasses {
-  renderPass: RenderPass;
-  bloom: UnrealBloomPass;
-  lensPass: ShaderPass;
-  outputPass: OutputPass;
-  inkPass: ShaderPass;
+function createComposer(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera,
+  bloom: SceneBloom, display: ShaderPass, hdr: boolean) {
+  const target = new THREE.WebGLRenderTarget(1, 1, {
+    type: hdr ? THREE.HalfFloatType : THREE.UnsignedByteType,
+    depthTexture: new THREE.DepthTexture(1, 1),
+  });
+  const composer = new EffectComposer(renderer, target);
+  // Use physical pixels here so odd viewports round exactly like the canvas.
+  composer.setPixelRatio(1);
+  composer.addPass(new RenderPass(scene, camera));
+  composer.addPass(bloom);
+  // Bloom reads the scene without swapping targets. Send the result straight
+  // to the canvas, leaving the second full-size target unbound.
+  display.needsSwap = false;
+  display.material.depthTest = false;
+  display.material.depthWrite = false;
+  composer.addPass(display);
+  return composer;
 }
 
-function createComposer(renderer: THREE.WebGLRenderer, passes: ComposerPasses, samples: number) {
-  const { w, h } = viewSize();
-  const rt = new THREE.WebGLRenderTarget(w, h, {
-    type: THREE.HalfFloatType,
-    samples,
-    depthTexture: new THREE.DepthTexture(w, h),
-  });
-  const composer = new EffectComposer(renderer, rt);
-  composer.setSize(w, h);
-  composer.addPass(passes.renderPass);
-  composer.addPass(passes.bloom);
-  composer.addPass(passes.lensPass);
-  composer.addPass(passes.outputPass);
-  // Ink pass is last so it operates on the final tone-mapped LDR image.
-  composer.addPass(passes.inkPass);
-  return composer;
+// The budget is measured in physical pixels. Compute each step from the
+// capped starting resolution so even a very large viewport responds at once.
+function renderScale(settings: Settings, area: number, scale: number) {
+  const cap = qualityProfile(settings.quality).pixelRatioCap;
+  const bounded = settings.quality === 'ultra' || settings.theme === 'light';
+  const maxRatio = bounded ? Math.min(cap, Math.sqrt(MAX_POST_PIXELS / area)) : cap;
+  const floor = bounded ? Math.min(1, Math.sqrt(MIN_POST_PIXELS / area)) : 1;
+  const ratio = Math.max(floor, maxRatio * scale);
+  return { ratio, atFloor: ratio <= floor, scale: ratio / maxRatio };
 }
 
 export function createRenderPipeline({ renderer, scene, camera, settings }: RenderPipelineOptions) {
   const software = isSoftwareRenderer(renderer);
-  const renderPass = new RenderPass(scene, camera);
-  const bloom = new UnrealBloomPass(
-    new THREE.Vector2(window.innerWidth, window.innerHeight), 1.25, 0.6, 0.5);
-  const outputPass = new OutputPass();
-  const inkPass = new ShaderPass(InkShader);
-  inkPass.enabled = false;
-  const lensPass = new ShaderPass(LensShader);
-  lensPass.enabled = false; // enabled on ultra
-  const passes = { renderPass, bloom, lensPass, outputPass, inkPass };
+  const hdr = renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float');
+  const bloom = new SceneBloom();
+  const display = new ShaderPass(DisplayShader);
+  const uniforms = display.uniforms;
   let composer: EffectComposer | null = null;
   let contextLost = false;
-  // Runtime resolution knob: 1 = the full quality-tier pixel-ratio cap. When the
-  // metrics advisor detects sustained stutter it steps this down (×0.75 each),
-  // trading a bit of sharpness for frames. It never drops below 1 (native res).
   let adaptiveScale = 1;
-  const ADAPTIVE_FLOOR = 0.5;
-  let lastPixelRatio = -1;
+  let atFloor = false;
+  let lensEnabled = false;
+  let width = 0;
+  let height = 0;
 
-  // Apply the quality-tier pixel-ratio cap, scaled by the adaptive knob when a
-  // sustained stutter has stepped it down. Idempotent per target ratio so the
-  // per-frame/quality paths don't thrash the GL drawing buffer.
   function applyPixelRatio() {
-    const profile = qualityProfile(settings.quality);
-    const ratio = Math.max(1, profile.pixelRatioCap * adaptiveScale);
-    if (ratio === lastPixelRatio) return;
-    lastPixelRatio = ratio;
-    renderer.setPixelRatio(ratio);
     const { w, h } = viewSize();
-    renderer.setSize(w, h);
-    composer?.setPixelRatio(ratio);
+    if (w <= 0 || h <= 0) return;
+    const budget = renderScale(settings, w * h, adaptiveScale);
+    const ratio = budget.ratio;
+    atFloor = budget.atFloor;
+    adaptiveScale = budget.scale;
+    if (width !== w || height !== h || renderer.getPixelRatio() !== ratio) {
+      // setPixelRatio alone would first allocate at the old viewport size.
+      renderer.setDrawingBufferSize(w, h, ratio);
+    }
+    if (width !== w || height !== h) {
+      width = w;
+      height = h;
+      renderer.domElement.style.width = `${w}px`;
+      renderer.domElement.style.height = `${h}px`;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      uniforms.aspect.value = camera.aspect;
+    }
+    composer?.setSize(Math.max(1, Math.floor(w * ratio)), Math.max(1, Math.floor(h * ratio)));
   }
 
-  // One adaptive step down (×0.75, floor 0.5 of the tier cap). Called by the
-  // metrics advisor once it has confirmed sustained poor performance, so the
-  // game sheds resolution before the frame budget collapses.
   function stepDownPixelRatio() {
-    if (adaptiveScale <= ADAPTIVE_FLOOR) return;
-    adaptiveScale = Math.max(ADAPTIVE_FLOOR, adaptiveScale * 0.75);
-    lastPixelRatio = -1; // force re-apply of the new (lower) ratio
+    if (atFloor) return;
+    adaptiveScale *= 0.75;
     applyPixelRatio();
   }
 
   function init() {
-    applyPixelRatio();
     setWorldTheme(settings.theme);
   }
 
-  // Called each frame by the environment with the black hole's projected UV
-  // position (0..1), its depth in [0,1] (so the shader can mask foreground), and
-  // its screen radius in UV units (so the warp hugs the hole instead of carving
-  // a second dark patch in the background). The pass stays disabled on non-ultra
-  // quality, so this is a cheap no-op then.
+  // Coordinates and depth are in [0,1]. Radius is a fraction of viewport height.
   function setLensTarget(x: number, y: number, depth: number, screenRadius: number) {
-    if (!lensPass.enabled) return;
-    (lensPass.uniforms.center.value as THREE.Vector2).set(x, y);
-    lensPass.uniforms.holeDepth.value = depth;
-    // Keep the warp radius close to the horizon on screen, with a small margin
-    // for the photon-ring glow, so the lens never reads as a separate object.
-    lensPass.uniforms.radius.value = Math.min(0.45, screenRadius * 1.7 + 0.02);
+    if (!lensEnabled) return;
+    const radius = Math.min(0.45, screenRadius * 1.7 + 0.02);
+    const dx = Math.max(0, Math.abs(x - 0.5) - 0.5) * camera.aspect;
+    const dy = Math.max(0, Math.abs(y - 0.5) - 0.5);
+    if (!(depth > 0 && depth < 1 && dx * dx + dy * dy < radius * radius)) {
+      uniforms.radius.value = 0;
+      return;
+    }
+    (uniforms.center.value as THREE.Vector2).set(x, y);
+    uniforms.holeDepth.value = depth;
+    uniforms.radius.value = radius;
   }
 
   function setBloom(enabled: boolean) {
-    bloom.enabled = enabled && !inkPass.enabled && lensPass.enabled;
+    const active = enabled && hdr && lensEnabled && !uniforms.useInk.value;
+    bloom.enabled = active;
+    uniforms.useBloom.value = active;
+    uniforms.tBloom.value = active ? bloom.renderTargetBright.texture : null;
+    if (!active) bloom.uniforms.tDiffuse.value = null;
+    if (composer) bloom.setSize(composer.readBuffer.width, composer.readBuffer.height);
   }
 
   function setWorldTheme(theme: Settings['theme']) {
     settings.theme = theme;
-    inkPass.enabled = theme === 'light';
-    lensPass.enabled = !software && settings.quality === 'ultra';
+    if (contextLost) return;
+    const ink = theme === 'light';
+    if (ink !== uniforms.useInk.value) adaptiveScale = 1;
+    uniforms.useInk.value = ink;
+    lensEnabled = !software && settings.quality === 'ultra';
+    if (!lensEnabled) uniforms.radius.value = 0;
     setBloom(settings.effects.bloom);
-    // Dark high and low render directly. Ink needs a compositor at every tier.
-    const inkSamples = software ? 2 : qualityProfile(settings.quality).msaaSamples || 2;
-    const samples = lensPass.enabled || inkPass.enabled ? inkSamples : 0;
-    if ((composer?.readBuffer.samples ?? 0) === samples) return;
-    composer?.dispose();
-    composer = samples ? createComposer(renderer, passes, samples) : null;
+    if (ink || lensEnabled) {
+      composer ??= createComposer(renderer, scene, camera, bloom, display, hdr);
+    } else {
+      composer?.dispose();
+      composer = null;
+      uniforms.tDiffuse.value = null;
+      uniforms.tDepth.value = null;
+    }
+    applyPixelRatio();
   }
 
   function setQuality(quality: Settings['quality']) {
     settings.quality = quality;
-    // A manual quality change resets the adaptive knob so the tier's full cap
-    // is restored.
     adaptiveScale = 1;
-    lastPixelRatio = -1;
-    applyPixelRatio();
-    // Composer/bloom/ink ownership now lives in setWorldTheme so the light theme
-    // (which forces the composer) stays consistent across quality changes.
     setWorldTheme(settings.theme);
   }
 
-  function handleResize() {
-    const { w, h } = viewSize();
-    camera.aspect = w / h;
-    camera.updateProjectionMatrix();
-    renderer.setSize(w, h);
-    if (composer) composer.setSize(w, h);
+  function attachResizeHandlers(onResize?: () => void) {
+    attachViewportResize(() => {
+      applyPixelRatio();
+      onResize?.();
+    });
   }
 
-  // Debounced window + visualViewport resize wiring lives in viewport.ts so
-  // this factory stays under the per-function line gate.
-  function attachResizeHandlers() {
-    attachViewportResize(handleResize);
-  }
-
-  // WebGL context loss: when the GPU context drops (driver reset, OOM, or a
-  // backgrounded tab on some GPUs) the canvas goes blank. We skip rendering
-  // until it's restored; three.js auto-restores scene resources, but the
-  // composer's render targets are bound to the lost context, so rebuild them.
   function attachContextHandlers() {
     renderer.domElement.addEventListener('webglcontextlost', (e) => {
-      e.preventDefault(); // signal the browser we intend to restore
+      e.preventDefault();
       contextLost = true;
-    });
-    renderer.domElement.addEventListener('webglcontextrestored', () => {
+      // Detach old targets while their original GL context is still lost.
+      // Deleting them after restoration sends stale handles to a new context.
       composer?.dispose();
       composer = null;
-      setWorldTheme(settings.theme);
+      bloom.dispose();
+      display.dispose();
+    });
+    renderer.domElement.addEventListener('webglcontextrestored', () => {
       contextLost = false;
+      setWorldTheme(settings.theme);
     });
   }
 
   function render() {
-    if (contextLost) return; // GPU context dropped — pause rendering
+    if (contextLost) return;
     if (composer) {
-      // RenderPass writes to the current read buffer. Its clone has its own depth texture.
-      lensPass.uniforms.tDepth.value = composer.readBuffer.depthTexture;
+      uniforms.tDepth.value = composer.readBuffer.depthTexture;
       composer.render();
     } else renderer.render(scene, camera);
   }
 
   return {
-    init, setQuality, setWorldTheme, handleResize, attachResizeHandlers, attachContextHandlers, render,
+    init, setQuality, setWorldTheme, handleResize: applyPixelRatio, attachResizeHandlers, attachContextHandlers, render,
     setLensTarget, setBloom, stepDownPixelRatio,
     get composer() { return composer; },
   };
 }
 
-// Public shape of the render pipeline (used by RuntimeContext so the
-// environment can push the black-hole projection each frame).
 export interface RenderPipeline {
   init(): void;
   setQuality(quality: Settings['quality']): void;
   setWorldTheme(theme: Settings['theme']): void;
   handleResize(): void;
-  attachResizeHandlers(): void;
+  attachResizeHandlers(onResize?: () => void): void;
   attachContextHandlers(): void;
   render(): void;
   setLensTarget(x: number, y: number, depth: number, screenRadius: number): void;

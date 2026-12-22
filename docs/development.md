@@ -8,9 +8,13 @@ The game runs in the browser. Vite compiles TypeScript and Three.js renders the 
 
 Run `npm run check` for Biome, Vitest, TypeScript and the production build. Run `npm run lint:complexity` separately. After building, `npm run check:size` checks compressed JS and CSS, excluding fonts and artwork.
 
-Install Chromium with `npx playwright install chromium`. Run `npm run test:e2e` for browser tests or `npm run test:e2e:smoke` for the CI subset. The separate `npm run test:e2e:soak` runs a 30-second combat sample. Playwright uses SwiftShader, so the result does not measure hardware GPU speed.
+Install Chromium with `npx playwright install chromium`. Run `npm run test:e2e` for browser tests or `npm run test:e2e:smoke` for the CI subset. The separate `npm run test:e2e:soak` runs a 30-second combat sample. Playwright uses SwiftShader by default. Set `NEON_VOID_TEST_GPU=1` for a local run with GPU acceleration requested. Chromium may still fall back to software.
 
 Open `/?autotest&metrics&wave=10` on the local server. Inspect `window.__NEON_VOID_TEST__.snapshot()` for frame times, pool misses and peak enemy separation checks. Use `?metrics` alone to collect statistics while flying manually.
+
+For a graphics comparison, use the same viewport and GPU for each run. Open `/?autotest&e2e&metrics&wave=16` and check `window.__NEON_VOID_TEST__.snapshot().renderPixelRatio` during combat. Ultra and the white theme cap the 3D canvas at 4,096,000 pixels. After sustained slow frames the game can reduce the ratio in 25% steps. The lower limit is one pixel per CSS pixel or 1,440,000 pixels for the scene, whichever is smaller. Switch quality or theme to reset the adjustment.
+
+Run `npm run build:pages`, then `node scripts/benchmark-render.mjs 1920 1080` to sample four combinations of theme and quality in fresh Chromium profiles on port 4197. Each sample starts at wave 16 and lasts ten seconds. The output reports the renderer, buffer dimensions, average frame rate and the last five seconds of frame pacing. These are browser animation intervals. Check the GPU name before comparing runs, as software rendering skips cinematic passes.
 
 ## Publish
 
