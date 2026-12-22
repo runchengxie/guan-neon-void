@@ -19,6 +19,8 @@ The menu illustration shows the navigator and Xingyu in Assault mode on a break.
 
 The character brief for the built-in image generator was to illustrate one adult character in an everyday room. Use a square two-by-two sheet with equal, borderless cells. Keep the face, outfit and setting consistent. Show a listening expression and a smile across the top, then a serious look and an urgent call across the bottom. The three XINGYU presets wear a small gold star at the collar. Keep the navigator distinct.
 
+Use fine colored lines and translucent washes. Let warm sunlight catch loose hair and the shoulders, keeping the eyes and mouth clear in a small radio portrait. Assault winks when she smiles. Repair tilts her head and laughs with her eyes closed. Salvage looks to the side with a slight smile.
+
 Use the corresponding portrait as the identity reference. Check the result at the size of the radio card before exporting each cell as a 512 × 512 WebP. The menu uses a separate 736 × 414 illustration of Xingyu holding a cherry over the captain's cup while Xing laughs. Keep faces and the cherry near the middle vertically so the image still works on short screens.
 
 `src/story-data.ts` maps `neutral`, `smile`, `serious` and `battle` to the portraits in `public/avatars/`. Resolve paths through `portraitPath()` when assigning images from game data. The Pages build runs under a repository subdirectory. The service worker caches the current portraits and the menu illustration. Earlier versions of Nova and XINGYU remain available online at their original URLs.
