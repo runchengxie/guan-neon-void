@@ -12,7 +12,14 @@ Install Chromium with `npx playwright install chromium`. Run `npm run test:e2e` 
 
 Open `/?autotest&metrics&wave=10` on the local server. Inspect `window.__NEON_VOID_TEST__.snapshot()` for frame times, pool misses and peak enemy separation checks. Use `?metrics` alone to collect statistics while flying manually.
 
-For a graphics comparison, use the same viewport and GPU for each run. Open `/?autotest&e2e&metrics&wave=16` and check `window.__NEON_VOID_TEST__.snapshot().renderPixelRatio` during combat. Ultra and the white theme cap the 3D canvas at 4,096,000 pixels. After sustained slow frames the game can reduce the ratio in 25% steps. The lower limit is one pixel per CSS pixel or 1,440,000 pixels for the scene, whichever is smaller. Switch quality or theme to reset the adjustment.
+For a graphics comparison, use the same viewport and GPU for each run. Open `/?autotest&e2e&metrics&wave=16` and check `window.__NEON_VOID_TEST__.snapshot().renderPixelRatio` during combat. Ultra and the white theme limit the size of the 3D canvas. After sustained slow frames the game can reduce the pixel ratio in 25% steps. Switch quality or theme to reset the adjustment.
+
+| Rendering path | Starting pixel budget | Minimum budget |
+| --- | ---: | ---: |
+| White theme on a software renderer such as SwiftShader, any quality | 921,600 | 518,400 |
+| White theme on hardware or neon on Ultra | 4,096,000 | 1,440,000 |
+
+On software renderers, the white theme draws at most one pixel per CSS pixel. Other paths keep their quality tier's ratio cap. On small viewports the minimum budget is limited to the CSS pixel count. The canvas keeps its aspect ratio. These limits do not resize the HUD.
 
 Run `npm run build:pages`, then `node scripts/benchmark-render.mjs 1920 1080` to sample four combinations of theme and quality in fresh Chromium profiles on port 4197. Each sample starts at wave 16 and lasts ten seconds. The output reports the renderer, buffer dimensions, average frame rate and the last five seconds of frame pacing. These are browser animation intervals. Check the GPU name before comparing runs, as software rendering skips cinematic passes.
 
