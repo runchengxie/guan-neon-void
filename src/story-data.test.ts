@@ -4,7 +4,7 @@ import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { CHAPTER_INTRO_BRIEF, CHAPTERS } from './chapters.js';
-import { BOSS_KINDS } from './ships.js';
+import { BOSS_KINDS, PLAYER_VARIANTS } from './ships.js';
 import {
   ASSAULT,
   BOSS_TAUNTS,
@@ -32,6 +32,33 @@ describe('Story finale', () => {
   });
 });
 
+it('resolves every campaign portrait to current art, including alternate endings', () => {
+  const cast = [
+    ...BOSS_KINDS.map(boss => boss.portrait),
+    ...PLAYER_VARIANTS.map(ship => ship.persona.portrait),
+    ...Object.values(COMPANION_VOICE_PACKS).map(pack => pack.portrait),
+    PROLOGUE.portrait,
+  ];
+  const current = new Set<string>();
+  for (const portrait of cast) {
+    for (const mood of ['neutral', 'smile', 'serious', 'battle'] as const) {
+      const path = portrait[mood];
+      if (!path) throw new Error(`Missing ${mood} portrait`);
+      expect(path).toMatch(/^\/avatars\/.+\.webp$/);
+      expect(existsSync(fileURLToPath(new URL(`../public${path}`, import.meta.url))), path).toBe(true);
+      current.add(path);
+    }
+  }
+  const scenes = [PROLOGUE, getEnding('assault'), getEnding('repair'), getEnding('salvage')];
+  for (const scene of scenes) {
+    for (const beat of scene.beats) {
+      for (const path of Object.values(beat.portrait ?? scene.portrait)) {
+        expect(current.has(path), path).toBe(true);
+      }
+    }
+  }
+});
+
 describe('ASSAULT portrait is wired', () => {
   // 立绘只有四种表情（portrait map），与台词分组 key 不同。
   const PORTRAIT_MOODS = ['neutral', 'smile', 'serious', 'battle'] as const;
@@ -42,16 +69,6 @@ describe('ASSAULT portrait is wired', () => {
     expect(ASSAULT.portrait).toBeTypeOf('object');
     for (const m of PORTRAIT_MOODS) {
       expect((ASSAULT.portrait as any)[m]).toMatch(/^\/avatars\/.+\.webp$/);
-    }
-  });
-
-  it('every portrait asset exists on disk', () => {
-    const packs = Object.values(COMPANION_VOICE_PACKS);
-    for (const pack of packs) {
-      for (const m of PORTRAIT_MOODS) {
-        const url = new URL(`../public/${pack.portrait[m]}`, import.meta.url);
-        expect(existsSync(fileURLToPath(url)), `${pack.name}.${m}`).toBe(true);
-      }
     }
   });
 

@@ -10,8 +10,8 @@ The menu illustration shows the navigator and 星羽 on a break. A ringed planet
 
 | Contact | Visual cues |
 | --- | --- |
-| 星羽 · assault | Champagne curls, red feather clips and a lavender cardigan with embroidered cherries |
-| 星语 · repair | A silver mint braid, a flower clip and a sage shirt |
+| 星羽 · assault | Low champagne pigtails with peach bows, red feather clips and a lavender cardigan with embroidered cherries |
+| 星语 · repair | A loose silver mint braid, a small cluster of white flowers and a sage shirt |
 | 星雨 · salvage | A dark bob, two small recovery sensors and a charcoal hoodie with orange lining |
 | 星 · navigator | An indigo bob, a blue star clip and a casual blue shirt |
 
@@ -21,6 +21,6 @@ The character brief for the built-in image generator was to illustrate one adult
 
 Use the corresponding portrait as the identity reference. Check the result at the size of the radio card before exporting each cell as a 512 × 512 WebP. The menu uses a separate 736 × 414 illustration of 星羽 holding a cherry over the captain's cup while 星 laughs. Keep faces and the cherry near the middle vertically so the image still works on short screens.
 
-`src/story-data.ts` maps `neutral`, `smile`, `serious` and `battle` to the portraits in `public/avatars/`. Resolve paths through `portraitPath()` when assigning images from game data. The Pages build runs under a repository subdirectory. The service worker caches the published WebP files.
+`src/story-data.ts` maps `neutral`, `smile`, `serious` and `battle` to the portraits in `public/avatars/`. Resolve paths through `portraitPath()` when assigning images from game data. The Pages build runs under a repository subdirectory. The service worker caches the current portraits and the menu illustration. Earlier versions of Nova and XINGYU remain available online at their original URLs.
 
 Run `npx playwright test tests/e2e/crew-quarters.spec.js --workers=1` to check the 16 portraits, topic selection and return to the ship preview. For the offline check, run `npm run build:pages` and then `node scripts/check-pages.mjs`.

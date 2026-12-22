@@ -101,7 +101,7 @@ npm run check:all
 - `npm run lint:complexity`（oxlint 函数级复杂度检查，错误级阻断）
 - `npm run test:e2e:smoke`（仅 `@smoke` 标记的快而稳浏览器用例。以 `CI=1` 运行，即单 worker 串行执行并允许一次重试，避免多浏览器并行抢占内存导致超时误报）
 
-- `npm run build:pages` 和 `node scripts/check-pages.mjs` 在项目子路径下离线重载，检查剧情头像能否解码。
+- `npm run build:pages` 和 `node scripts/check-pages.mjs` 在项目子路径下断网重载，核对六章图片、现用头像和菜单插画的缓存。脚本会解码首领图，并检查值班室和教学通讯实际显示的头像。
 
 GitHub Pages 静态版由 [pages.yml](../.github/workflows/pages.yml) 在主分支推送通过 CI 后发布，使用同一提交的 `npm run build:pages` 产物。
 
