@@ -1,6 +1,6 @@
 # 开发指南
 
-[English](development.md) · [本地启动](../README.zh-CN.md)
+[English](development.md) · [本地启动](../README.zh-CN.md) · [多代理开发复盘](swarm-experiment.zh-CN.md)
 
 游戏在浏览器里运行。Vite 编译 TypeScript，Three.js 渲染战场。`src/airframes.ts` 生成玩家的三款战机机身，`src/ships.ts` 设置武器挂点和引擎特效。开发和游玩都不需要安装 Blender。
 

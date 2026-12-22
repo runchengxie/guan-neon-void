@@ -13,4 +13,8 @@
 - [maintenance.md](maintenance.md) 维护审计、规范评估、已确认问题和演进顺序
 - [testing.md](testing.md) 说明测试命令、现有覆盖、自动测试钩子和手工回归清单
 
+## 开发复盘
+
+- [xQc 风格的多代理开发实验](swarm-experiment.zh-CN.md)（[English](swarm-experiment.md)）
+
 [协作约定](../AGENTS.md)
