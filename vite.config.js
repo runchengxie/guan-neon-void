@@ -42,7 +42,14 @@ export default defineConfig(({ mode }) => ({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,webmanifest}', 'avatars/*.webp', 'chapters/*.webp'],
-        globIgnores: ['feedback-admin.html', 'story/**'],
+        // Historical portraits stay at their existing URLs for older tabs.
+        globIgnores: [
+          'feedback-admin.html', 'story/**',
+          'avatars/boss-nova-*.webp',
+          'avatars/companion-{neutral,smile,serious,battle}-v4.webp',
+          'avatars/companion-repair-*-v1.webp', 'avatars/companion-repair-v1.webp',
+          'avatars/companion-salvage-*-v2.webp', 'avatars/companion-salvage-v2.webp',
+        ],
         // the three.js chunk exceeds the 2 MiB workbox default
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
       },
