@@ -200,7 +200,8 @@ export function saveSettings(storage: KeyValueStore, settings: Settings): void {
   }
 }
 
-// Renderer parameters for each quality level. Low quality caps pixel ratio at
+// MSAA applies only to active post-processing targets. The saved bloom
+// preference takes effect on dark ultra. Low quality caps pixel ratio at
 // 1, drops MSAA and disables bloom entirely. Ultra pushes pixel ratio and MSAA
 // further for high-end desktops; the extra scene spectacle (enhanced black
 // hole) is gated separately on hardware in environment.ts.

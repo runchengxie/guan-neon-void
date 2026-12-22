@@ -208,7 +208,7 @@ describe('visual effects (independent of quality)', () => {
     expect(fx.sunGlare).toBe(true);
     expect(fx.saturnLighting).toBe(false);
     expect(fx.blackHoleJet).toBe(true);
-    expect(fx.bloom).toBe(true); // high quality enables bloom
+    expect(fx.bloom).toBe(true); // saved preference for dark ultra
     expect(fx.sunGlareIntensity).toBe(SUN_GLARE_INTENSITY_DEFAULT);
     expect(fx.blackHoleJetIntensity).toBe(BLACK_HOLE_JET_INTENSITY_DEFAULT);
   });

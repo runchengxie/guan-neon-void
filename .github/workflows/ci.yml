@@ -43,3 +43,8 @@ jobs:
 
       - name: Playwright 冒烟（@smoke，CI 模式串行 + 单次重试）
         run: npm run test:e2e:smoke
+
+      - name: Verify offline launch under the GitHub Pages path
+        run: |
+          npm run build:pages
+          node scripts/check-pages.mjs

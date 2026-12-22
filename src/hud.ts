@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { iconSvg } from './icons.js';
 import type { Player } from './player';
+import { portraitPath } from './portrait-path.js';
 import { SHIP_COLORS } from './ships.js';
 import type {
   CommOptions,
@@ -163,7 +164,7 @@ export class HUD {
     if (avatar) {
       const a = document.createElement('span');
       a.className = 'toast-avatar';
-      a.style.backgroundImage = `url("${avatar}")`;
+      a.style.backgroundImage = `url("${portraitPath(avatar)}")`;
       d.appendChild(a);
     }
     const span = document.createElement('span');
@@ -200,7 +201,7 @@ export class HUD {
       ? ((mood && portrait[mood]) || portrait.neutral || Object.values(portrait)[0] || null)
       : (portrait || null);
     if (portraitUrl) {
-      avatar.style.backgroundImage = `url("${portraitUrl}")`;
+      avatar.style.backgroundImage = `url("${portraitPath(portraitUrl)}")`;
       avatar.textContent = '';
       avatar.classList.add('has-img');
     } else {

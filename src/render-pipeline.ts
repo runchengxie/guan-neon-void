@@ -1,5 +1,5 @@
 // Render pipeline: owns the post-processing EffectComposer (bloom + tone-map),
-// the low-quality fallback that renders straight to the canvas, quality
+// the low/high dark-theme path that renders straight to the canvas, quality
 // switching, resize, and WebGL context-loss recovery. Extracted from main.js
 // so the entry file stays focused on game wiring.
 import * as THREE from 'three';
@@ -9,6 +9,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { isSoftwareRenderer } from './renderer-info.js';
 import { qualityProfile } from './settings.js';
 import type { Settings } from './types/settings.js';
 import { attachViewportResize, viewSize } from './viewport.js';
@@ -49,7 +50,7 @@ const InkShader = {
 // each pixel is farther than the black hole, and only those pixels (the
 // background starfield / nebula behind the hole) get bent into an Einstein ring.
 // Foreground ships, asteroids and bullets have a nearer depth and pass through
-// untouched. Runs ONLY on the high-quality profile to protect weak GPUs.
+// untouched. Runs only on the ultra profile to protect weak GPUs.
 const LensShader = {
   uniforms: {
     tDiffuse: { value: null as THREE.Texture | null },
@@ -117,55 +118,26 @@ interface ComposerPasses {
   inkPass: ShaderPass;
 }
 
-// Owns the EffectComposer: the composer itself, its MSAA sample count and the
-// shared depth texture the lensing pass reads. `buildComposer(samples <= 0)`
-// drops the composer entirely (one fewer full-screen pass on weak GPUs) — the
-// render loop then draws straight to the canvas.
-function createComposer(renderer: THREE.WebGLRenderer, passes: ComposerPasses) {
-  let composer: EffectComposer | null = null;
-  let composerSamples = -1;
-  // Held separately so the lensing pass can read scene depth regardless of the
-  // composer's ping-pong color buffers (depth only exists on the RenderPass RT).
-  let depthTexture: THREE.DepthTexture | null = null;
-
-  function buildComposer(samples: number) {
-    composer?.dispose();
-    depthTexture?.dispose();
-    depthTexture = null;
-    if (samples <= 0) {
-      composer = null;
-      composerSamples = 0;
-      return;
-    }
-    const rt = new THREE.WebGLRenderTarget(window.innerWidth, window.innerHeight, {
-      type: THREE.HalfFloatType,
-      samples,
-    });
-    // Attach a depth texture so the lensing pass can tell foreground from
-    // background. The composer clones this RT for its ping-pong buffers, and
-    // the clone shares the same DepthTexture reference.
-    depthTexture = new THREE.DepthTexture(window.innerWidth, window.innerHeight);
-    depthTexture.type = THREE.UnsignedIntType;
-    rt.depthTexture = depthTexture;
-    composer = new EffectComposer(renderer, rt);
-    composer.addPass(passes.renderPass);
-    composer.addPass(passes.bloom);
-    composer.addPass(passes.lensPass);
-    composer.addPass(passes.outputPass);
-    // Ink pass is last so it operates on the final tone-mapped LDR image.
-    composer.addPass(passes.inkPass);
-    composerSamples = samples;
-  }
-
-  return {
-    buildComposer,
-    get composer() { return composer; },
-    get composerSamples() { return composerSamples; },
-    get depthTexture() { return depthTexture; },
-  };
+function createComposer(renderer: THREE.WebGLRenderer, passes: ComposerPasses, samples: number) {
+  const { w, h } = viewSize();
+  const rt = new THREE.WebGLRenderTarget(w, h, {
+    type: THREE.HalfFloatType,
+    samples,
+    depthTexture: new THREE.DepthTexture(w, h),
+  });
+  const composer = new EffectComposer(renderer, rt);
+  composer.setSize(w, h);
+  composer.addPass(passes.renderPass);
+  composer.addPass(passes.bloom);
+  composer.addPass(passes.lensPass);
+  composer.addPass(passes.outputPass);
+  // Ink pass is last so it operates on the final tone-mapped LDR image.
+  composer.addPass(passes.inkPass);
+  return composer;
 }
 
 export function createRenderPipeline({ renderer, scene, camera, settings }: RenderPipelineOptions) {
+  const software = isSoftwareRenderer(renderer);
   const renderPass = new RenderPass(scene, camera);
   const bloom = new UnrealBloomPass(
     new THREE.Vector2(window.innerWidth, window.innerHeight), 1.25, 0.6, 0.5);
@@ -173,10 +145,9 @@ export function createRenderPipeline({ renderer, scene, camera, settings }: Rend
   const inkPass = new ShaderPass(InkShader);
   inkPass.enabled = false;
   const lensPass = new ShaderPass(LensShader);
-  lensPass.enabled = false; // off unless high quality + black hole visible
-  const { buildComposer, composer, composerSamples, depthTexture } = createComposer(renderer, {
-    renderPass, bloom, lensPass, outputPass, inkPass,
-  });
+  lensPass.enabled = false; // enabled on ultra
+  const passes = { renderPass, bloom, lensPass, outputPass, inkPass };
+  let composer: EffectComposer | null = null;
   let contextLost = false;
   // Runtime resolution knob: 1 = the full quality-tier pixel-ratio cap. When the
   // metrics advisor detects sustained stutter it steps this down (×0.75 each),
@@ -194,8 +165,9 @@ export function createRenderPipeline({ renderer, scene, camera, settings }: Rend
     if (ratio === lastPixelRatio) return;
     lastPixelRatio = ratio;
     renderer.setPixelRatio(ratio);
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    if (composer) composer.setSize(window.innerWidth, window.innerHeight);
+    const { w, h } = viewSize();
+    renderer.setSize(w, h);
+    composer?.setPixelRatio(ratio);
   }
 
   // One adaptive step down (×0.75, floor 0.5 of the tier cap). Called by the
@@ -210,18 +182,13 @@ export function createRenderPipeline({ renderer, scene, camera, settings }: Rend
 
   function init() {
     applyPixelRatio();
-    buildComposer(qualityProfile(settings.quality).msaaSamples);
-    // Gravitational lensing on high and ultra quality (weak GPUs skip it).
-    lensPass.enabled = settings.quality !== 'low';
-    // Bloom follows the independent effect toggle (off under the light theme,
-    // where the ink pass owns the look; no-op on low quality with no composer).
-    setBloom(settings.theme === 'light' ? false : settings.effects.bloom);
+    setWorldTheme(settings.theme);
   }
 
   // Called each frame by the environment with the black hole's projected UV
   // position (0..1), its depth in [0,1] (so the shader can mask foreground), and
   // its screen radius in UV units (so the warp hugs the hole instead of carving
-  // a second dark patch in the background). The pass stays disabled on non-high
+  // a second dark patch in the background). The pass stays disabled on non-ultra
   // quality, so this is a cheap no-op then.
   function setLensTarget(x: number, y: number, depth: number, screenRadius: number) {
     if (!lensPass.enabled) return;
@@ -230,49 +197,29 @@ export function createRenderPipeline({ renderer, scene, camera, settings }: Rend
     // Keep the warp radius close to the horizon on screen, with a small margin
     // for the photon-ring glow, so the lens never reads as a separate object.
     lensPass.uniforms.radius.value = Math.min(0.45, screenRadius * 1.7 + 0.02);
-    lensPass.uniforms.tDepth.value = depthTexture;
   }
 
-  // Apply the light ("纯白") vs dark ("霓虹") world treatment. Light forces the
-  // composer (so the ink pass exists) even on low quality; dark restores the
-  // quality-driven bloom path and drops the composer on low quality.
   function setBloom(enabled: boolean) {
-    // Bloom lives inside the composer, so it needs the composer to exist (a
-    // quality tier with MSAA). It is also always off under the light theme
-    // (the ink pass owns the final look), so low quality + bloom is a no-op —
-    // the quality tier gates the underlying capability.
-    if (enabled && settings.theme === 'dark') {
-      if (!composer) {
-        const samples = qualityProfile(settings.quality).msaaSamples;
-        if (samples > 0) buildComposer(samples);
-      }
-      if (composer) bloom.enabled = true;
-    } else {
-      bloom.enabled = false;
-    }
+    bloom.enabled = enabled && !inkPass.enabled && lensPass.enabled;
   }
 
   function setWorldTheme(theme: Settings['theme']) {
-    const light = theme === 'light';
-    if (light) {
-      if (!composer) buildComposer(Math.max(2, qualityProfile(settings.quality).msaaSamples || 2));
-      inkPass.enabled = true;
-      if (composer) composer.setSize(window.innerWidth, window.innerHeight);
-    } else {
-      const profile = qualityProfile(settings.quality);
-      inkPass.enabled = false;
-      if (profile.msaaSamples <= 0) buildComposer(0);
-      else if (composerSamples !== profile.msaaSamples) buildComposer(profile.msaaSamples);
-      if (composer) composer.setSize(window.innerWidth, window.innerHeight);
-    }
-    // Re-apply the bloom toggle against the new theme (off under light).
+    settings.theme = theme;
+    inkPass.enabled = theme === 'light';
+    lensPass.enabled = !software && settings.quality === 'ultra';
     setBloom(settings.effects.bloom);
+    // Dark high and low render directly. Ink needs a compositor at every tier.
+    const inkSamples = software ? 2 : qualityProfile(settings.quality).msaaSamples || 2;
+    const samples = lensPass.enabled || inkPass.enabled ? inkSamples : 0;
+    if ((composer?.readBuffer.samples ?? 0) === samples) return;
+    composer?.dispose();
+    composer = samples ? createComposer(renderer, passes, samples) : null;
   }
 
   function setQuality(quality: Settings['quality']) {
     settings.quality = quality;
     // A manual quality change resets the adaptive knob so the tier's full cap
-    // is restored; the advisor will re-step it down if the new tier still lags.
+    // is restored.
     adaptiveScale = 1;
     lastPixelRatio = -1;
     applyPixelRatio();
@@ -305,17 +252,20 @@ export function createRenderPipeline({ renderer, scene, camera, settings }: Rend
       contextLost = true;
     });
     renderer.domElement.addEventListener('webglcontextrestored', () => {
-      const profile = qualityProfile(settings.quality);
-      buildComposer(profile.msaaSamples);
-      if (composer) composer.setSize(window.innerWidth, window.innerHeight);
+      composer?.dispose();
+      composer = null;
+      setWorldTheme(settings.theme);
       contextLost = false;
     });
   }
 
   function render() {
     if (contextLost) return; // GPU context dropped — pause rendering
-    if (composer) composer.render();
-    else renderer.render(scene, camera);
+    if (composer) {
+      // RenderPass writes to the current read buffer. Its clone has its own depth texture.
+      lensPass.uniforms.tDepth.value = composer.readBuffer.depthTexture;
+      composer.render();
+    } else renderer.render(scene, camera);
   }
 
   return {
