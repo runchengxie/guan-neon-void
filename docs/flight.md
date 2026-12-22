@@ -4,7 +4,9 @@
 
 ## Before takeoff
 
-Choose 进入机库 to pick a ship, paint and upgrades. Save a preset to use it again later. Adjusting the sliders after loading a preset changes the current setup and leaves the saved copy intact.
+Open 进入机库 to try all three ships at zero points for now. Start with 疾风 (Interceptor) for balance, 重锤 (Striker) for stronger shields or 幻影 (Phantom) for speed. Your choice survives a reload if browser storage is available. Reward paints still require lifetime points in the hangar.
+
+Save your ship, paint and upgrades as a preset. Adjusting the sliders after loading a preset changes the current setup and leaves the saved copy intact.
 
 In the [Crew Room](portraits.md) (值班室), switch contacts to hear different answers to the same question. It won't change your wingmate. Use Tab and Space to chat or press Esc to return to the ship.
 

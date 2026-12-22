@@ -37,6 +37,22 @@ test('Tab and Space reach the crew without starting a flight', async ({ page }) 
   await expect(page.locator('#btn-hangar-ship')).toBeFocused();
 });
 
+test('zero-score pilots can switch trial ships and reload without unlocking paint', async ({ page }) => {
+  await page.goto('/?e2e');
+  await page.locator('#btn-hangar').click();
+  await expect(page.locator('.ship-btn.locked, .ship-btn .lock-tag')).toHaveCount(0);
+  await expect(page.locator('.skin-btn.locked')).toHaveCount(3);
+  await expect(page.locator('#unlock-hint')).toContainText('鎏金');
+  for (const id of ['striker', 'interceptor', 'phantom']) {
+    await page.locator(`.ship-btn[data-id="${id}"]`).click();
+    await expect(page.locator('.ship-btn.active')).toHaveAttribute('data-id', id);
+  }
+  await page.reload();
+  await page.locator('#btn-hangar').click();
+  await expect(page.locator('.ship-btn.active')).toHaveAttribute('data-id', 'phantom');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('neonvoid.meta')).totalScore)).toBe(0);
+});
+
 test('tuning a recalled preset preserves its ship and updates the selected controls', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('neonvoid.meta', JSON.stringify({ totalScore: 9999999 })));
   await page.goto('/?e2e');
