@@ -2,7 +2,9 @@
 
 [简体中文](development.zh-CN.md) · [Quick start](../README.md)
 
-The game runs in the browser. Vite compiles TypeScript and Three.js renders the battlefield. Ships are built in code in `src/ships.ts`. Portraits are WebP files in `public/avatars/`. The optional private `public/story` submodule contains archived artwork. Leave it uninitialized for normal builds.
+The game runs in the browser. Vite compiles TypeScript and Three.js renders the battlefield. The three player hulls come from `src/airframes.ts`. `src/ships.ts` attaches weapons and engine effects. You can edit or run the game without Blender.
+
+Portraits are WebP files in `public/avatars/`. The optional private `public/story` submodule contains archived artwork. Leave it uninitialized for normal builds.
 
 ## Test a change
 
