@@ -34,4 +34,6 @@
 
 静态版构建完成后，运行 `node scripts/check-pages.mjs` 验证项目子路径下的离线启动。两种构建都写入 `dist/`，预览前按目标站点重新构建。日常开发无需 Cloudflare 凭据。
 
+章节选择页使用 `public/chapters/` 下六张 680 × 225 的游戏实景图。文件名对应章节 ID，例如 `ch1.webp`。静态构建复制这个目录，Service Worker 预缓存图片。离线测试会逐张解码。
+
 [架构](architecture.md) · [测试清单](testing.md) · [运维](maintenance.md)
