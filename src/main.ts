@@ -840,6 +840,8 @@ if (runtime.e2e) {
       quickMissileHeld: ctx.input.btn(2),
       aiSelectorOpen: touch.gameplayTimeScale < 1,
       aiPickerOpen: deskAI.isOpen,
+      aiPickerTimeScale: deskAI.gameplayTimeScale,
+      modelBank: ctx.player.model?.rotation.z,
       enemyWave: ctx.enemies.wave,
       visualChapter: ctx.env.visualChapter,
       upgradeVisible: !ctx.hud.el.upgrade.classList.contains('hidden'),
