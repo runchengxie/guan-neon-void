@@ -265,6 +265,20 @@ describe('EnemyManager.startWaves chapter start', () => {
     expect(em.wave).toBe(11);
   });
 
+  it('exposes the wave bonus only during a cleared intermission', () => {
+    em.startWaves(1);
+    expect(em.waveBonus).toBe(0);
+    em.beginWave();
+    em.waveComplete();
+    expect(em.waveBonus).toBe(300);
+    expect(em.ctx.game.addScore).toHaveBeenCalledWith(300);
+    em.beginWave();
+    expect(em.waveBonus).toBe(0);
+    em.waveComplete();
+    em.startWaves(6);
+    expect(em.waveBonus).toBe(0);
+  });
+
   it('clamps a non-positive start wave to 1', () => {
     em.startWaves(0);
     expect(em.wave).toBe(0);

@@ -4,6 +4,8 @@ import '@fontsource/noto-sans-sc/chinese-simplified-700.css';
 import * as THREE from 'three';
 import { AudioSys } from './audio.js';
 import { AutotestController } from './autotest.js';
+import { createBeaconFlight } from './beacon-flight.js';
+import { createChapterNotes, showChapterMap } from './chapter-map.js';
 import { CHAPTERS } from './chapters.js';
 import { Companion } from './companion.js';
 import {
@@ -46,7 +48,7 @@ import {
   THEME_DEFAULT,
   THEME_LEVELS,
 } from './settings';
-import { BOSS_KINDS, PLAYER_VARIANTS, SKINS, setShipPreview } from './ships.js';
+import { PLAYER_VARIANTS, SKINS, setShipPreview } from './ships.js';
 import { setupStory } from './story.js';
 import { TouchControls } from './touch-controls.js';
 import type { PlayerWeapon } from './types/entities';
@@ -144,6 +146,8 @@ ctx.proj = new Projectiles(ctx);
 ctx.enemies = new EnemyManager(ctx);
 ctx.player = new Player(ctx);
 ctx.hud = new HUD(ctx);
+const notes = createChapterNotes(game.storage);
+const beacons = createBeaconFlight(ctx.hud.el.hud, notes.receive);
 ctx.companion = new Companion(ctx);
 ctx.enemies.reset();
 
@@ -163,12 +167,14 @@ const _origStart = game.start.bind(game);
 // like the interactive prologue's game.start(1, { waves:false, banner:false })
 // keep their intent. Without forwarding opts, real waves would start mid-tutorial.
 game.start = (startWave?: number, opts?: { waves?: boolean; banner?: boolean }) => {
+  beacons.reset();
   _origStart(startWave, opts);
   setShipPreview(ctx.player.model!, false);
   if (ctx.companion && story?.enabled) ctx.companion.spawn();
 };
 const _origToMenu = game.toMenu.bind(game);
 game.toMenu = () => {
+  beacons.reset();
   story.cancelPrologue();
   if (ctx.companion) ctx.companion.reset();
   _origToMenu();
@@ -256,36 +262,10 @@ $('btn-retry')!.addEventListener('click', retryRun);
 $('vo-retry')!.addEventListener('click', retryRun);
 $('vo-menu')!.addEventListener('click', () => game.toMenu());
 
-// 章节地图：动态生成卡片，点选即从该章起始波次开局（仅剧情模式）。
-function buildChapterMap() {
-  const map = $('chapter-grid');
-  if (!map) return;
-  map.innerHTML = '';
-  for (const ch of CHAPTERS) {
-    // 卡片本体改为可聚焦的 div：窄屏下点按聚焦（:focus-within）即展开详情，
-    // 「进入」作为独立按钮承载开始游戏的点击，避免整卡点击与展开行为冲突。
-    const card = document.createElement('div');
-    card.className = 'chapter-card';
-    card.tabIndex = 0;
-    card.innerHTML =
-      `<span class="chapter-title">${ch.title}</span>` +
-      `<span class="chapter-blurb">${ch.blurb}</span>` +
-      `<span class="chapter-preview">` +
-        `<span class="chapter-waves">第 ${ch.startWave}–${ch.endWave} 波</span>` +
-        `<span class="chapter-boss">BOSS · ${BOSS_KINDS[ch.bossKind]?.name ?? ''}</span>` +
-      `</span>` +
-      `<button type="button" class="chapter-go">进入 ▸</button>`;
-    const go = card.querySelector('.chapter-go') as HTMLButtonElement;
-    go.addEventListener('click', (event) => {
-      event.stopPropagation();
-      startGame(true, ch.startWave);
-    });
-    map.appendChild(card);
-  }
-}
-buildChapterMap();
-
-$('btn-chapter-select')!.addEventListener('click', () => ctx.hud.showScreen('chapter'));
+$('btn-chapter-select')!.addEventListener('click', () => {
+  showChapterMap($('chapter-grid')!, notes, wave => startGame(true, wave));
+  ctx.hud.showScreen('chapter');
+});
 $('btn-chapter-back')!.addEventListener('click', () => ctx.hud.showScreen('menu'));
 // 机库：进入时启动 3D 预览并刷新解锁/滑块；离开即停预览省 GPU。
 function enterHangar(crew: boolean) {
@@ -1019,6 +999,7 @@ renderer.setAnimationLoop(() => {
   } else if (state === 'playing') {
     const dt = rdt * touch.gameplayTimeScale * deskAI.gameplayTimeScale;
     updatePlaying(dt, rdt);
+    beacons.update(ctx);
     ctx.metrics.frame(rawDt, ctx);
     renderPipeline.render();
   } else if (state === 'dying') {

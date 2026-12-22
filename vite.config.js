@@ -15,7 +15,7 @@ export default defineConfig(({ mode }) => ({
         return html.replace(/<script [^>]*static\.cloudflareinsights\.com[^>]*><\/script>/, '');
       },
       writeBundle({ dir }) {
-        for (const folder of ['icons', 'avatars']) {
+        for (const folder of ['icons', 'avatars', 'chapters']) {
           cpSync(join('public', folder), join(dir, folder), { recursive: true });
         }
       },
@@ -41,7 +41,7 @@ export default defineConfig(({ mode }) => ({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,webmanifest}', 'avatars/*.webp'],
+        globPatterns: ['**/*.{js,css,html,svg,png,webmanifest}', 'avatars/*.webp', 'chapters/*.webp'],
         globIgnores: ['feedback-admin.html', 'story/**'],
         // the three.js chunk exceeds the 2 MiB workbox default
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,

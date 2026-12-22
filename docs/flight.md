@@ -25,6 +25,12 @@ On touch screens, steer with the stick. Missiles require a tap even with auto-fi
 
 In Story, try repair when your shields are low. Switch to salvage to draw supplies to your ship. In Solo, the target cycles from three to six kills by UTC date. It stays fixed for the run and adds no score bonus.
 
+## Beacon routes
+
+After the first wave of a Story chapter, pick an upgrade if offered. Release the throttle and boost, then point toward open space. Once the rings appear, fly through the solid ring and then the next one before the five-second break ends. Faster ships with engine upgrades get more space between rings. In chapter one, steer a little left. The last two routes require a change of direction.
+
+If you miss a ring or the route stays blocked by asteroids or the arena boundary, try again after wave two of that chapter. Skipping a route costs no points. Open 章节跳转 (Chapter Select) to see course hints and read collected messages. If saving is unavailable, messages last until the page reloads.
+
 ## Graphics
 
 Start with the neon theme (霓虹) on High (高). On hardware WebGL, Ultra (极高) bends the background around black holes. It also supports bloom on compatible GPUs. The white theme (纯白) turns the scene into dark lines on paper and disables bloom.

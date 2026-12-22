@@ -149,10 +149,11 @@ export class HUD {
   }
 
   /* ---------------- events ---------------- */
-  banner(main: string, sub = '', dur = 2.2): void {
+  banner(main: string, sub = '', dur = 2.2, compact = false): void {
     this.el.bannerMain.textContent = main;
     this.el.bannerSub.textContent = sub;
     this.el.banner.classList.remove('hidden', 'out', 'show');
+    this.el.banner.classList.toggle('compact', compact);
     void this.el.banner.offsetWidth;
     this.el.banner.classList.add('show');
     this.bannerT = dur;

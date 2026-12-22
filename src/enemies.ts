@@ -58,6 +58,7 @@ export class EnemyManager {
   boss: BossEntity;
   powerups: Powerup[];
   wave: number;
+  waveBonus = 0;
   state: 'idle' | 'intermission' | 'active';
   stateT: number;
   queue: EnemyType[];
@@ -147,6 +148,7 @@ export class EnemyManager {
 
     /* waves */
     this.wave = 0;
+    this.waveBonus = 0;
     this.state = 'idle'; // idle | intermission | active
     this.stateT = 0;
     this.queue = [];
@@ -160,6 +162,7 @@ export class EnemyManager {
   // startWave 支持章节跳关：设为某章起始波次后，下一帧 beginWave 即进入该波，
   // Boss 与剧情通讯都按波次号自动衔接，无需额外处理。
   startWaves(startWave = 1) {
+    this.waveBonus = 0;
     this.wave = Math.max(1, startWave) - 1;
     this.state = 'intermission';
     this.stateT = 2.2;
@@ -172,6 +175,7 @@ export class EnemyManager {
   }
 
   beginWave() {
+    this.waveBonus = 0;
     this.wave++;
     this.ctx.hud.setWave(this.wave);
     const plan = createWavePlan(this.wave);
@@ -200,6 +204,7 @@ export class EnemyManager {
 
   waveComplete() {
     const bonus = 250 + this.wave * 50;
+    this.waveBonus = bonus;
     this.game.addScore(bonus);
     this.ctx.hud.banner('波次肃清', `奖励 +${bonus}`, 2);
     this.audio.waveClear();
