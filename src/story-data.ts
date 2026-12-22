@@ -88,14 +88,9 @@ export const PROLOGUE: PrologueData = {
 
 export const EPILOGUE: EpilogueData = {
   name: '领航员 · 星',
-  portrait: {
-    neutral: '/avatars/navigator-neutral.webp',
-    smile: '/avatars/navigator-smile.webp',
-    serious: '/avatars/navigator-serious.webp',
-    battle: '/avatars/navigator-battle.webp',
-  },
-  mood: 'smile',
-  text: '航标重新亮了。六位首领留下同一组求救坐标，终点在黑洞另一侧。XINGYU 已经把下一段航线标在星图上，三套预设都记得这一程。',
+  portrait: NAVIGATOR_PORTRAIT,
+  mood: 'serious',
+  text: '舰长，听得见吗？我看见你的救生舱了。别急着解安全带，我带你回母舰。',
 };
 
 // 僚机无线电会在战斗中随机出现，不会暂停游戏。
