@@ -5,10 +5,11 @@ import { defaultSettings } from './settings.js';
 
 afterEach(() => vi.unstubAllGlobals());
 
-function makePipeline() {
+function makePipeline(rendererName = 'hardware') {
   vi.stubGlobal('window', { innerWidth: 800, innerHeight: 600, visualViewport: { width: 800, height: 480 } });
   let ratio = 1;
   const renderer = {
+    getContext: () => ({ getExtension: () => null, getParameter: () => rendererName }),
     getPixelRatio: () => ratio,
     setPixelRatio: (value: number) => { ratio = value; },
     setSize: vi.fn(),
@@ -61,4 +62,13 @@ it('retains ink on low quality after WebGL restoration and drops it on dark', ()
   expect(pipeline.composer?.readBuffer.width).toBe(800);
   pipeline.setWorldTheme('dark');
   expect(pipeline.composer).toBeNull();
+});
+
+it('keeps ultra resolution without cinematic passes on software renderers', () => {
+  const { pipeline, renderer } = makePipeline('ANGLE (SwiftShader)');
+  pipeline.setQuality('ultra');
+  expect(renderer.getPixelRatio()).toBe(2);
+  expect(pipeline.composer).toBeNull();
+  pipeline.setWorldTheme('light');
+  expect(pipeline.composer).toBeTruthy();
 });

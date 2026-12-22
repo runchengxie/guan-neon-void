@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { isSoftwareRenderer } from './renderer-info.js';
 import { clampEffectIntensity } from './settings.js';
 import type { RuntimeContext } from './types/runtime.js';
 import { makeGlowTexture, neon, rand, randInt, TMP } from './utils.js';
@@ -191,20 +192,9 @@ const DISK_ECHO_OUTER = 2.35;
 function supportsCinematicBlackHole(ctx: RuntimeContext): boolean {
   const coarsePointer =
     typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
-  let softwareRenderer = false;
-  try {
-    const gl = ctx.renderer.getContext();
-    const debugInfo = gl.getExtension('WEBGL_debug_renderer_info');
-    const rendererName = String(
-      gl.getParameter(debugInfo?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER) || '',
-    );
-    softwareRenderer = /swiftshader|llvmpipe|software/i.test(rendererName);
-  } catch {
-    softwareRenderer = true;
-  }
   return (
     !coarsePointer
-    && !softwareRenderer
+    && !isSoftwareRenderer(ctx.renderer)
     && window.innerWidth >= 900
     && window.innerHeight >= 560
   );

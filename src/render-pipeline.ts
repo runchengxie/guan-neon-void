@@ -9,6 +9,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { isSoftwareRenderer } from './renderer-info.js';
 import { qualityProfile } from './settings.js';
 import type { Settings } from './types/settings.js';
 import { attachViewportResize, viewSize } from './viewport.js';
@@ -136,6 +137,7 @@ function createComposer(renderer: THREE.WebGLRenderer, passes: ComposerPasses, s
 }
 
 export function createRenderPipeline({ renderer, scene, camera, settings }: RenderPipelineOptions) {
+  const software = isSoftwareRenderer(renderer);
   const renderPass = new RenderPass(scene, camera);
   const bloom = new UnrealBloomPass(
     new THREE.Vector2(window.innerWidth, window.innerHeight), 1.25, 0.6, 0.5);
@@ -198,16 +200,17 @@ export function createRenderPipeline({ renderer, scene, camera, settings }: Rend
   }
 
   function setBloom(enabled: boolean) {
-    bloom.enabled = enabled && !inkPass.enabled && settings.quality === 'ultra';
+    bloom.enabled = enabled && !inkPass.enabled && lensPass.enabled;
   }
 
   function setWorldTheme(theme: Settings['theme']) {
     settings.theme = theme;
     inkPass.enabled = theme === 'light';
-    lensPass.enabled = settings.quality === 'ultra';
+    lensPass.enabled = !software && settings.quality === 'ultra';
     setBloom(settings.effects.bloom);
     // Dark high and low render directly. Ink needs a compositor at every tier.
-    const samples = lensPass.enabled || inkPass.enabled ? qualityProfile(settings.quality).msaaSamples || 2 : 0;
+    const inkSamples = software ? 2 : qualityProfile(settings.quality).msaaSamples || 2;
+    const samples = lensPass.enabled || inkPass.enabled ? inkSamples : 0;
     if ((composer?.readBuffer.samples ?? 0) === samples) return;
     composer?.dispose();
     composer = samples ? createComposer(renderer, passes, samples) : null;
