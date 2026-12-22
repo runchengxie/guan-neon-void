@@ -64,6 +64,8 @@ test('a first-wave defeat returns to Story with either retry control', async ({ 
     await expect(page.locator('#desk-ai')).toBeVisible();
     await page.waitForFunction(() => globalThis.__NEON_VOID_TEST__.snapshot().enemyWave === 1);
     await page.evaluate(() => globalThis.__NEON_VOID_TEST__.forceGameOver());
+    // The death sequence advances in simulation time before the rescue dialogue opens.
+    await page.waitForFunction(() => globalThis.__NEON_VOID_TEST__.snapshot().state === 'story');
     await expect(page.locator('#story-text')).toBeVisible();
     expect.soft(await page.locator('#story-text').innerText()).not.toMatch(/航标重新亮了|六位首领|黑洞另一侧|睡莲湾/);
     const next = page.locator('#story-continue');
