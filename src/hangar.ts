@@ -7,6 +7,7 @@
 // 与旧版差异：旧 setupHangar 嵌在菜单卡片里只做机型/涂装；现在整段搬到独立 screen，
 // 并接入预览与被动改装层。返回 preview / refresh / getActiveLoadout 供 main.ts 调度。
 
+import { setupCrewQuarters } from './crew-quarters.js';
 import { createHangarPreview, type HangarPreview } from './hangar-preview.js';
 import {
   clampPassive,
@@ -42,6 +43,7 @@ interface HangarOptions {
 
 interface HangarApi {
   preview: HangarPreview | null;
+  openCrewRoom(): void;
   refresh(): void;
   getActiveLoadout(): Loadout;
 }
@@ -84,10 +86,12 @@ function buildPresetCard(lo: Loadout, onUse: () => void, onDelete: () => void, d
   const summary = `结构 +${Math.round(p.hull)} · 护盾 +${Math.round(p.shield)} · 火力 ${Math.round(p.firepower * 100)}% · 机动 ${Math.round(p.engine * 100)}%`;
   const card = doc.createElement('div');
   card.className = 'loadout-card';
-  card.innerHTML =
-    `<div class="loadout-name">${lo.name}</div>` +
-    `<div class="loadout-meta">${shipName} · ${skinName}</div>` +
-    `<div class="loadout-sum">${summary}</div>`;
+  for (const [key, text] of [['name', lo.name], ['meta', `${shipName} · ${skinName}`], ['sum', summary]]) {
+    const field = doc.createElement('div');
+    field.className = `loadout-${key}`;
+    field.textContent = text;
+    card.appendChild(field);
+  }
   const actions = doc.createElement('div');
   actions.className = 'loadout-card-actions';
   const useBtn = doc.createElement('button');
@@ -280,8 +284,10 @@ export function createHangar(
   const get = (id: string) => documentRef.getElementById(id);
   const canvas = get('hangar-canvas') as HTMLCanvasElement | null;
   const preview = canvas ? createHangarPreview(canvas) : null;
+  const openCrewRoom = setupCrewQuarters(documentRef, preview, () => ctx.settings.companionMode);
 
-  let active: Loadout = readActiveLoadout(storage);
+  // Sliders share this live object. Saved presets keep their own passive values.
+  const active: Loadout = readActiveLoadout(storage);
   let loadouts: Loadout[] = loadLoadouts(storage);
 
   const query = new URLSearchParams(search);
@@ -310,8 +316,8 @@ export function createHangar(
       const card = buildPresetCard(
         lo,
         () => {
-          active = { ...lo, passive: { ...lo.passive } };
-          applyActive(true);
+          Object.assign(active, lo, { passive: { ...lo.passive } });
+          applyActive();
         },
         () => {
           loadouts = loadouts.filter((x) => x.id !== lo.id);
@@ -324,14 +330,19 @@ export function createHangar(
     }
   };
 
-  // 机型/涂装/被动任一变化后：重配玩家模型 + 预览 + 写回 cfg + 同步 UI。
-  const applyActive = (reconfigure = true) => {
+  // The selection and unlock state can change in the hangar or after a run.
+  const refresh = () => {
+    refreshUnlockButtons(documentRef, active, getTotalScore);
+    refreshUnlockHint(get, getTotalScore());
+    showShipDesc(get, active);
+  };
+
+  const applyActive = () => {
     ensureValid();
-    if (reconfigure) ctx.player.configure(active.ship, skinHexOf(active.skin));
+    ctx.player.configure(active.ship, skinHexOf(active.skin));
     writeActiveLoadout(storage, active);
     if (preview) preview.showShip(active.ship, skinHexOf(active.skin));
-    showShipDesc(get, active);
-    refreshUnlockHint(get, getTotalScore());
+    refresh();
     syncSliders(get, active);
     renderPresets();
   };
@@ -352,7 +363,7 @@ export function createHangar(
     (variant) => {
       active.ship = variant.id;
       ctx.audio.tone({ type: 'square', f0: 620, f1: 880, dur: 0.06, vol: 0.06 });
-      applyActive(true);
+      applyActive();
     },
     documentRef,
   );
@@ -371,7 +382,7 @@ export function createHangar(
     (skin) => {
       active.skin = skin.id;
       ctx.audio.tone({ type: 'square', f0: 760, f1: 990, dur: 0.06, vol: 0.06 });
-      applyActive(true);
+      applyActive();
     },
     documentRef,
   );
@@ -386,18 +397,12 @@ export function createHangar(
     () => ctx.audio.tone({ type: 'square', f0: 660, f1: 990, dur: 0.08, vol: 0.06 }),
   );
 
-  // 解锁状态可能随累计得分变化（局后刷新），重新点亮按钮与提示。
-  const refresh = () => {
-    refreshUnlockButtons(documentRef, active, getTotalScore);
-    refreshUnlockHint(get, getTotalScore());
-    showShipDesc(get, active);
-  };
-
   // 初始化：配置玩家模型 + 填充预览 + 同步所有 UI。
-  applyActive(true);
+  applyActive();
 
   return {
     preview,
+    openCrewRoom,
     refresh,
     getActiveLoadout: () => active,
   };

@@ -22,9 +22,34 @@ import {
   POWERUP_DEFS,
   SHIP_COLORS,
   SKINS,
+  setShipPreview,
 } from './ships.js';
 
 const ENEMY_TYPES = ['scout', 'kamikaze', 'gunship', 'heavy', 'elite', 'charger', 'turret', 'healer'];
+
+it.each(PLAYER_VARIANTS)('shares $id preview shading without changing the flight material', variant => {
+  const preview = createPlayerShip(variant.id, 0x9070ff);
+  const flight = createPlayerShip(variant.id, 0x9070ff);
+  const hull = preview.userData.hull;
+  const other = flight.userData.hull;
+  expect(hull.geometry).toBe(other.geometry);
+  const original = hull.material.color.clone();
+  setShipPreview(preview, true);
+  const colors = hull.geometry.getAttribute('color');
+  expect(colors.count).toBe(hull.geometry.getAttribute('position').count);
+  expect(new Set(colors.array).size).toBeGreaterThan(10);
+  expect(hull.material.vertexColors).toBe(true);
+  expect(other.material.vertexColors).toBe(false);
+  expect(other.material.color).toEqual(original);
+  const version = hull.material.version;
+  setShipPreview(preview, true);
+  expect(hull.material.version).toBe(version);
+  setShipPreview(preview, false);
+  expect(hull.material.color).toEqual(original);
+  expect(hull.material.vertexColors).toBe(false);
+  preview.userData.dispose();
+  flight.userData.dispose();
+});
 
 describe('ship data tables', () => {
   it('SHIP_COLORS covers every ship type', () => {
