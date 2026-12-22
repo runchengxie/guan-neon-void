@@ -10,9 +10,9 @@ The menu illustration shows the navigator and Xingyu in Assault mode on a break.
 
 | Contact | Visual cues |
 | --- | --- |
-| Xingyu · Assault | Short blue hair, blue eyes, crossed gold pins and a blue shirt over a white tee |
-| Xingyu · Repair | Long silver hair, lilac eyes, round glasses and a lavender blouse |
-| Xingyu · Salvage | Apricot hair tied with a pink ribbon, amber eyes and a peach cardigan over a white blouse |
+| Xingyu · Assault | Long pink hair, blue eyes, crossed gold pins and a pink dress embroidered with daisies |
+| Xingyu · Repair | Long silver hair, lilac eyes, round glasses and a lavender qipao with floral embroidery |
+| Xingyu · Salvage | A short blue bob, amber eyes and a blue cardigan draped off one shoulder over a floral sundress |
 | Xing · Navigator | An indigo bob, a blue star clip and a casual blue shirt |
 
 ## Asset workflow
