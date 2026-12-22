@@ -1113,9 +1113,7 @@ body.touch-mode .controls-desktop { display: none; }
 .touch-ai-menu.opens-up .touch-ai-repair { top: -15px; }
 .touch-ai-menu.opens-up .touch-ai-salvage { top: -72px; }
 
-/* desktop keyboard/mouse companion picker: a HUD chip that shows the active
- * incarnation (tap F cycles, hold F opens the 1/2/3 picker below it). Hidden in
- * touch mode, where the touch AI button owns the same job. */
+/* Touch uses its own AI chip, but a hardware keyboard can still open the picker. */
 #desk-ai {
   position: absolute;
   top: max(14px, env(safe-area-inset-top));
@@ -1200,8 +1198,18 @@ body.touch-mode .controls-desktop { display: none; }
   font: 700 10px/1 inherit;
   letter-spacing: 0;
 }
-body.touch-mode #desk-ai,
-body.touch-mode #desk-ai-menu { display: none; }
+body.touch-mode #desk-ai { display: none; }
+body.touch-mode #desk-ai-menu {
+  top: max(14px, env(safe-area-inset-top));
+  z-index: 17;
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  pointer-events: auto;
+}
+@media (orientation: portrait) {
+  body.touch-mode #desk-ai-menu { top: 30dvh; }
+}
 
 .touch-count {
   position: absolute; right: 6px; top: 6px; z-index: 2;
