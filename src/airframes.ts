@@ -12,7 +12,7 @@ const amber = 0xff9944;
 
 // Sweep matching polygon rings. Only selected creases get neon strips,
 // leaving triangulation edges and the broad surface panels unlit.
-export function buildAirframe(variant: Variant) {
+export function buildAirframe(variant: Variant, shading: 'preview' | 'paint' = 'preview') {
   const faces: number[] = [];
   const edges: number[] = [];
   const colors: number[] = [];
@@ -116,11 +116,13 @@ export function buildAirframe(variant: Variant) {
   fill.setAttribute('position', new THREE.Float32BufferAttribute(faces, 3));
   fill.computeVertexNormals();
   // Store panel colors and key light for preview. Flight uses a uniform tint.
-  const normal = fill.getAttribute('normal');
-  for (let i = 0; i < normal.count; i++) {
-    const x = normal.getX(i), y = normal.getY(i), z = normal.getZ(i);
-    const light = 0.32 + Math.max(0, y * 0.72 - z * 0.52 + x * 0.39) + Math.max(0, -x * 0.33 + z * 0.16);
-    for (let c = 0; c < 3; c++) colors[i * 3 + c] *= light;
+  if (shading === 'preview') {
+    const normal = fill.getAttribute('normal');
+    for (let i = 0; i < normal.count; i++) {
+      const x = normal.getX(i), y = normal.getY(i), z = normal.getZ(i);
+      const light = 0.32 + Math.max(0, y * 0.72 - z * 0.52 + x * 0.39) + Math.max(0, -x * 0.33 + z * 0.16);
+      for (let c = 0; c < 3; c++) colors[i * 3 + c] *= light;
+    }
   }
   fill.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   const edge = new THREE.BufferGeometry();

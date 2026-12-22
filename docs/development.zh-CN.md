@@ -6,6 +6,26 @@
 
 WebP 头像放在 `public/avatars/`。私有子模块 `public/story` 只存放归档美术，正常构建不用初始化。
 
+## 导出到 Blender
+
+运行 `npm ci` 后，在项目根目录执行以下命令。建议把文件放到仓库外。
+
+```sh
+npm run export:airframes -- ../neon-airframes
+```
+
+命令会按需创建目录。如果 `interceptor.glb`、`striker.glb` 或 `phantom.glb` 已存在，命令会停止，保留原文件。在 Blender 里选择「文件 → 导入 → glTF 2.0」，打开其中一个文件。切到材质预览即可查看原始线性顶点色，涂装里没有烘入机库灯光。
+
+每款机身保留游戏原点，游戏里的一个单位按一米导出。导入 Blender 后，机头朝 +Y，上方为 +Z。轮廓是独立网格，只含边。要渲染线条，可将其转成曲线并设置倒角深度。导出内容不含武器和引擎特效。这里只支持单向导出，修改 GLB 不会改变游戏。
+
+导出三份 GLB 后，在项目根目录运行以下命令，生成可编辑的编队工程。脚本已用 Blender 4.5.18 LTS 验证。如果 PATH 中没有 Blender，请用程序的实际路径替换命令中的 `blender`。
+
+```sh
+blender --background --factory-startup --python-exit-code 1 --python scripts/build-fleet.py -- ../neon-airframes --render
+```
+
+脚本会在 GLB 旁生成 `Neon-Fleet.blend` 工程和一张 1280 × 720 的 EEVEE 预览图 `Formation.png`。去掉 `--render` 可只生成工程。输出文件已存在时，脚本会停止。每架飞机单独成组。机身的 `SourceRGB` 保存原始颜色，`Paint` 保存棚拍用的涂装。接缝和灯带可以按曲线编辑。工程保存后可独立打开，无需 GLB。预览图采用棚拍灯光，和游戏内的画面会有差异。
+
 ## 验证改动
 
 运行 `npm run check`，依次执行 Biome、Vitest、TypeScript 检查和生产构建。另跑 `npm run lint:complexity` 检查复杂度。构建后用 `npm run check:size` 核对压缩后的 JS 和 CSS 大小，统计不含字体和图片。
