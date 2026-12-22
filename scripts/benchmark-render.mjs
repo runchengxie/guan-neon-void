@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { chromium } from '@playwright/test';
 import { preview } from 'vite';
+import { isolateTestPointer } from './pointer-isolation.mjs';
 
 const base = '/guan-neon-void/';
 const [width = 1280, height = 720] = process.argv.slice(2).map(Number);
@@ -9,6 +10,7 @@ assert.ok(Number.isInteger(width) && width > 0 && Number.isInteger(height) && he
 
 async function runScene(browser, quality, theme) {
   const page = await browser.newPage({ viewport: { width, height } });
+  await isolateTestPointer(page.context());
   try {
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));

@@ -55,6 +55,8 @@ npm run check:all
 
 ## 浏览器测试
 
+Windows 上的测试通过 `tests/e2e/fixtures.js` 和 `scripts/pointer-isolation.mjs` 在测试页面里模拟指针锁定。新用例从 `./fixtures.js` 导入 `test`。Linux 和 GitHub Actions 使用浏览器原生接口。`story-retry.spec.js` 会检查窗口失焦后释放鼠标，切回时保持暂停，点击继续作战才能重新锁定。
+
 `tests/e2e/autotest.spec.js` 使用 Playwright 启动 Vite 开发服务器和 Chromium。冒烟测试会打开：
 
 ```text

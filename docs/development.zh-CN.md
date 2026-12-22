@@ -12,6 +12,8 @@ WebP 头像放在 `public/avatars/`。私有子模块 `public/story` 只存放�
 
 用 `npx playwright install chromium` 安装浏览器。运行 `npm run test:e2e` 做浏览器回归，或用 `npm run test:e2e:smoke` 跑 CI 选取的用例。另跑 `npm run test:e2e:soak` 采样 30 秒战斗。Playwright 默认使用 SwiftShader。设置 `NEON_VOID_TEST_GPU=1` 后可在本地请求硬件加速，Chromium 仍可能回退到软件渲染。
 
+在 Windows 上，Playwright、Pages 检查和渲染基准脚本会模拟指针锁定，避免占用桌面鼠标。要验证浏览器原生锁定，请在 Linux 上运行浏览器测试。
+
 在本地服务打开 `/?autotest&metrics&wave=10`，在控制台查看 `window.__NEON_VOID_TEST__.snapshot()`。快照记录帧时间、对象池缺口和敌机分离检查峰值。只加 `?metrics` 就能自己驾驶并收集统计。
 
 比较画质时，请固定浏览器视口和显卡。打开 `/?autotest&e2e&metrics&wave=16`，在战斗中查看 `window.__NEON_VOID_TEST__.snapshot().renderPixelRatio`。极高画质和纯白主题会限制 3D 画布的像素总数。持续掉帧时，游戏可以逐次将渲染像素比降低 25%。切换画质或主题会重置临时调整。

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.js';
 
 // Regression guard for two landscape-phone HUD overlaps reported in the field:
 //   1) weapon chips (1/2/3/火力) sitting on top of the centred status panel

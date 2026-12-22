@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.js';
 
 // Guard against dropping startWave as the chapter selection passes through game.start.
 test.describe.configure({ timeout: 60_000 });

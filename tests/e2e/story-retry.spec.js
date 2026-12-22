@@ -1,7 +1,26 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.js';
 
 test.beforeEach(async ({ page }) => {
   await page.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, route => route.fulfill({ status: 200, body: '' }));
+});
+
+test('@smoke losing focus releases the pointer until the pilot resumes', async ({ page }) => {
+  await page.goto('/?e2e');
+  await page.locator('#btn-start').click();
+  await page.waitForFunction(() => !!document.pointerLockElement);
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+  await expect(page.locator('#btn-resume')).toBeVisible();
+  await page.waitForFunction(() => !document.pointerLockElement);
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(page.locator('#btn-resume')).toBeVisible();
+  expect(await page.evaluate(() => document.pointerLockElement)).toBeNull();
+  await page.locator('#btn-resume').click();
+  await page.waitForFunction(() => !!document.pointerLockElement);
+  await expect(page.locator('#btn-resume')).toBeHidden();
+  await page.evaluate(() => document.exitPointerLock());
+  await page.locator('#btn-quit').click();
+  await expect(page.locator('#btn-start')).toBeVisible();
+  expect(await page.evaluate(() => document.pointerLockElement)).toBeNull();
 });
 
 test('Enter on a focused menu button activates only that button', async ({ page }) => {
