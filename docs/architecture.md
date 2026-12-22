@@ -3,7 +3,7 @@
 
 ## 立绘资源与 submodule
 
-活跃头像位于主仓库 `public/avatars/`，随源码构建并由 Cloudflare Pages 同源托管。调试旧版与未启用立绘归档在私有仓库 `guan-neon-void-assets`，通过 submodule 挂到 `public/story`，主仓库不追踪这些二进制。新增或替换活跃头像请直接改 `public/avatars/` 并提交主仓库。
+活跃头像位于主仓库 `public/avatars/`，随源码构建，在两个站点都按游戏页面所在目录加载。调试旧版与未启用立绘归档在私有仓库 `guan-neon-void-assets`，通过 submodule 挂到 `public/story`，主仓库不追踪这些二进制。新增或替换活跃头像请直接改 `public/avatars/` 并提交主仓库。
 
 ## 总体结构
 

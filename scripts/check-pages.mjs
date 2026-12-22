@@ -1,0 +1,47 @@
+import assert from 'node:assert/strict';
+import { chromium } from '@playwright/test';
+import { preview } from 'vite';
+
+const base = '/guan-neon-void/';
+const server = await preview({
+  base,
+  mode: 'github-pages',
+  preview: { host: '127.0.0.1', port: 4195, strictPort: true },
+});
+try {
+  const browser = await chromium.launch({ args: ['--use-angle=swiftshader'] });
+  try {
+    const page = await browser.newPage({ viewport: { width: 667, height: 300 } });
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    page.on('response', response => {
+      if (response.status() >= 400) errors.push(response.url());
+    });
+    await page.goto(`http://127.0.0.1:4195${base}`, { waitUntil: 'domcontentloaded' });
+    await page.locator('#btn-start-story').waitFor();
+    for (const id of ['btn-wishpool', 'btn-leaderboard', 'go-upload-box', 'vo-upload-box']) {
+      assert.equal(await page.locator(`#${id}`).evaluate(el => el.style.display), 'none');
+    }
+    await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+    await page.context().setOffline(true);
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.locator('#btn-start-story').click();
+    await page.waitForFunction(() => Array.from(document.querySelectorAll('[style]'))
+      .some(el => el.style.backgroundImage.includes('avatars/')));
+    const path = await page.evaluate(async () => {
+      const el = Array.from(document.querySelectorAll('[style]'))
+        .find(node => node.style.backgroundImage.includes('avatars/'));
+      const img = new Image();
+      img.src = el.style.backgroundImage.split('"')[1];
+      await img.decode();
+      return new URL(img.src).pathname;
+    });
+    assert.ok(path.startsWith(`${base}avatars/`), path);
+    assert.deepEqual(errors, []);
+    console.log('Offline Story loaded with portrait:', path);
+  } finally {
+    await browser.close();
+  }
+} finally {
+  await server.close();
+}

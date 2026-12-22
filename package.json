@@ -10,6 +10,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:pages": "vite build --mode github-pages",
     "analyze": "cross-env ANALYZE=1 vite build",
     "preview": "vite preview",
     "lint": "biome check",

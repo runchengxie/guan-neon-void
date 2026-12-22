@@ -1,6 +1,6 @@
 import { registerSW } from 'virtual:pwa-register';
-import '@fontsource/noto-sans-sc/400.css';
-import '@fontsource/noto-sans-sc/700.css';
+import '@fontsource/noto-sans-sc/chinese-simplified-400.css';
+import '@fontsource/noto-sans-sc/chinese-simplified-700.css';
 import * as THREE from 'three';
 import { AudioSys } from './audio.js';
 import { AutotestController } from './autotest.js';
@@ -57,6 +57,12 @@ import { clamp } from './utils.js';
 
 registerSW({ immediate: true });
 
+if (import.meta.env.MODE === 'github-pages') {
+  for (const id of ['btn-wishpool', 'btn-leaderboard', 'go-upload-box', 'vo-upload-box']) {
+    document.getElementById(id)?.style.setProperty('display', 'none');
+  }
+}
+
 const runtime = parseRuntimeOptions(location.search);
 
 /* ---------------- device profile, settings & meta progression ---------------- */
@@ -85,8 +91,8 @@ scene.fog = new THREE.FogExp2(0x050614, 0.00055);
 
 const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 9000);
 
-/* Render pipeline: post-processing (bloom + tone-map) on high quality, direct
- * canvas render on low quality, plus WebGL context-loss recovery. See
+/* Render pipeline: post-processing (bloom + tone-map) on ultra quality, direct
+ * canvas render on low/high dark themes, plus WebGL context-loss recovery. See
  * src/render-pipeline.js — extracted from this file to keep wiring readable. */
 const renderPipeline = createRenderPipeline({ renderer, scene, camera, settings });
 renderPipeline.init();
@@ -326,7 +332,16 @@ function unlockDisplayName({ kind, id }: { kind: 'ship' | 'skin'; id: string }) 
   return kind === 'ship' ? `机体「${item.name}」` : `涂装「${item.name}」`;
 }
 
+function showMissionResult(prefix: 'go' | 'vo') {
+  const line = $(`${prefix}-flavor`)!;
+  line.dataset.original ??= line.textContent ?? '';
+  const { bestCombo, comboTarget } = game;
+  const result = bestCombo >= comboTarget ? '★ 任务完成' : `今日目标 ${comboTarget} 连击`;
+  line.textContent = comboTarget ? `${result} · 本局最高 ${bestCombo} 连击` : line.dataset.original;
+}
+
 function handleGameOver(score: number) {
+  showMissionResult('go');
   const before = metaState.totalScore;
   metaState = addRunScore(metaState, score);
   saveMeta(localStorage, metaState);
@@ -343,6 +358,7 @@ function handleGameOver(score: number) {
 }
 
 function handleVictory(score: number) {
+  showMissionResult('vo');
   const before = metaState.totalScore;
   metaState = addRunScore(metaState, score);
   saveMeta(localStorage, metaState);

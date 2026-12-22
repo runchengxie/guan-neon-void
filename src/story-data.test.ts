@@ -13,8 +13,24 @@ import {
   COMPANION_VOICE_PACKS,
   ENDING,
   EPILOGUE,
+  getEnding,
   PROLOGUE,
 } from './story-data.js';
+
+describe('Story finale', () => {
+  it('shows the same admiral as the first boss encounter', () => {
+    const admiral = BOSS_KINDS[0];
+    const line = ENDING.beats.find((beat) => beat.name === admiral.persona);
+    expect(line?.portrait).toEqual(admiral.portrait);
+  });
+
+  it.each(['assault', 'repair', 'salvage'] as const)('uses the active %s name and portrait', (mode) => {
+    const pack = COMPANION_VOICE_PACKS[mode];
+    const line = getEnding(mode).beats.find((beat) => beat.name === pack.name);
+    expect(line?.portrait).toEqual(pack.portrait);
+    expect(line?.text.trim()).toBeTruthy();
+  });
+});
 
 describe('ASSAULT portrait is wired', () => {
   // 立绘只有四种表情（portrait map），与台词分组 key 不同。

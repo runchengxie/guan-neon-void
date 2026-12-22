@@ -30,6 +30,8 @@ export class GameSession {
   kills: number;
   combo: number;
   comboT: number;
+  bestCombo = 0;
+  comboTarget = 0;
   hi: number;
   dieT: number;
   pendingResume: boolean;
@@ -96,6 +98,12 @@ export class GameSession {
   registerKill(baseScore: number, pos: import('three').Vector3 | null = null) {
     this.combo++;
     this.comboT = 4;
+    if (this.combo > this.bestCombo) {
+      this.bestCombo = this.combo;
+      if (this.combo === this.comboTarget) {
+        this.ctx.hud.toast(`★ 今日任务完成 · ${this.combo} 连击`, 0xffc451);
+      }
+    }
     const gained = scoreForKill(baseScore, this.combo);
     this.score += gained;
     this.kills++;
@@ -113,6 +121,11 @@ export class GameSession {
   start(startWave = 1, opts: { waves?: boolean; banner?: boolean } = {}) {
     const startWaves = opts.waves ?? true;
     const showBanner = opts.banner ?? true;
+    this.bestCombo = 0;
+    // Keep the UTC day's goal for the whole run, even across midnight.
+    this.comboTarget = !this.autoTest && this.ctx.story?.enabled === false
+      ? 3 + Math.floor(Date.now() / 86_400_000) % 4
+      : 0;
     this.score = 0;
     this.kills = 0;
     this.combo = 0;
@@ -134,7 +147,10 @@ export class GameSession {
     audio.resume();
     audio.startMusic();
     audio.setIntensity(1);
-    if (showBanner) hud.banner('作战开始', '交战', 1.8);
+    if (showBanner) {
+      if (this.comboTarget) hud.banner(`今日目标 · ${this.comboTarget} 连击`, '击坠后 4 秒内再击坠一架', 2);
+      else hud.banner('作战开始', '交战', 1.8);
+    }
     if (!this.autoTest && this.shouldLockPointer()) input.lock();
   }
 

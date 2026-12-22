@@ -21,6 +21,7 @@ function createFixture() {
       hideBoss: method('hud.hideBoss'),
       showScreen: method('hud.showScreen'),
       banner: method('hud.banner'),
+      toast: method('hud.toast'),
       comboPop: method('hud.comboPop'),
       killPopup: method('hud.killPopup'),
       showGameOver: method('hud.showGameOver'),
@@ -39,6 +40,41 @@ function createFixture() {
 }
 
 describe('GameSession', () => {
+  it('locks the UTC combo mission at launch and celebrates once without adding points', () => {
+    const { ctx, storage } = createFixture();
+    const story = { enabled: false };
+    const game = new GameSession({ ...ctx, story } as any, { storage: storage as any });
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-12-21T23:59:59Z'));
+    try {
+      game.start();
+      const target = game.comboTarget;
+      expect(target).toBeGreaterThanOrEqual(3);
+      expect(target).toBeLessThanOrEqual(6);
+      clock.mockReturnValue(Date.parse('2026-12-22T00:00:00Z'));
+      game.registerKill(100);
+      game.updateCombo(4);
+      for (let i = 1; i < target; i++) game.registerKill(100);
+      expect(ctx.hud.toast).not.toHaveBeenCalled();
+      const previous = game.score;
+      game.registerKill(100);
+      expect(game.score - previous).toBe(100 + 25 * (target - 1));
+      expect(ctx.hud.toast).toHaveBeenCalledOnce();
+      game.updateCombo(4);
+      for (let i = 0; i <= target; i++) game.registerKill(100);
+      expect(ctx.hud.toast).toHaveBeenCalledOnce();
+      expect(game.bestCombo).toBe(target + 1);
+      expect(game.comboTarget).toBe(target);
+      game.start();
+      expect(game.comboTarget).not.toBe(target);
+      expect(game.bestCombo).toBe(0);
+      story.enabled = true;
+      game.start();
+      expect(game.comboTarget).toBe(0);
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
   it('starts a clean run and locks input outside autotest mode', () => {
     const { ctx, storage } = createFixture();
     const game = new GameSession(ctx as any, { storage: storage as any });

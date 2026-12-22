@@ -3,6 +3,7 @@ import {
   getCompanionModePresentation,
 } from './companion-identity.js';
 import { COMPANION_MODE_ORDER, COMPANION_MODE_SPECS, nextCompanionMode } from './companion-modes.js';
+import { portraitPath } from './portrait-path.js';
 import type { RuntimeContext } from './types/runtime.js';
 import type { CompanionMode } from './types/settings.js';
 
@@ -172,7 +173,7 @@ export class DesktopCompanionSelector {
     option.dataset.mode = mode;
     const portrait = this.doc.createElement('span');
     portrait.className = 'desk-ai-option-portrait';
-    portrait.style.backgroundImage = `url("${presentation.portrait}")`;
+    portrait.style.backgroundImage = `url("${portraitPath(presentation.portrait)}")`;
     const name = this.doc.createElement('span');
     name.className = 'desk-ai-option-name';
     name.textContent = `${presentation.persona}·${presentation.modeLabel}`;
@@ -245,7 +246,7 @@ export class DesktopCompanionSelector {
     const presentation = getCompanionModePresentation(mode);
     this.chip.dataset.mode = mode;
     this.chip.style.setProperty('--ai-color', `#${spec.color.toString(16).padStart(6, '0')}`);
-    this.portrait.style.backgroundImage = `url("${presentation.portrait}")`;
+    this.portrait.style.backgroundImage = `url("${portraitPath(presentation.portrait)}")`;
     this.label.textContent = presentation.optionLabel;
     this.chip.title = `${presentation.nameplate}（轻按 F 轮换 · 按住 F 选择）`;
     for (const optionMode of COMPANION_MODE_ORDER) {

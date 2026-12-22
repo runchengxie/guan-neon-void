@@ -1,12 +1,25 @@
+import { cpSync } from 'node:fs';
+import { join } from 'node:path';
 import { visualizer } from 'rollup-plugin-visualizer';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   base: './',
   server: { open: false, allowedHosts: ['.ngrok.app'] },
   preview: { allowedHosts: ['.ngrok.app'] },
   plugins: [
+    mode === 'github-pages' && {
+      name: 'static-game',
+      transformIndexHtml(html) {
+        return html.replace(/<script [^>]*static\.cloudflareinsights\.com[^>]*><\/script>/, '');
+      },
+      writeBundle({ dir }) {
+        for (const folder of ['icons', 'avatars']) {
+          cpSync(join('public', folder), join(dir, folder), { recursive: true });
+        }
+      },
+    },
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['icons/icon.svg', 'icons/apple-touch-icon.png'],
@@ -28,7 +41,8 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,webmanifest}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,webmanifest}', 'avatars/*.webp'],
+        globIgnores: ['feedback-admin.html', 'story/**'],
         // the three.js chunk exceeds the 2 MiB workbox default
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
       },
@@ -40,6 +54,7 @@ export default defineConfig({
       : []),
   ],
   build: {
+    copyPublicDir: mode !== 'github-pages',
     target: 'es2020',
     chunkSizeWarningLimit: 1200,
     rollupOptions: {
@@ -52,4 +67,4 @@ export default defineConfig({
       },
     },
   },
-});
+}));
