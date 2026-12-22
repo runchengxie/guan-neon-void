@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   addRunScore,
+  FREE_SHIP_TRIAL,
   isShipUnlocked,
   isSkinUnlocked,
   loadMeta,
@@ -76,16 +77,14 @@ describe('saveMeta / addRunScore', () => {
 });
 
 describe('ship unlocks', () => {
-  it('keeps interceptor free and gates striker/phantom by lifetime score', () => {
+  it('keeps the original ship thresholds and opens all three at zero during the trial', () => {
+    expect(SHIP_UNLOCKS).toEqual({ interceptor: 0, striker: 6000, phantom: 30000 });
     const striker = SHIP_UNLOCKS.striker;
     const phantom = SHIP_UNLOCKS.phantom;
     expect(isShipUnlocked('interceptor', 0)).toBe(true);
-    // UNLOCK_ALL short-circuits everything; otherwise the threshold is enforced.
-    if (UNLOCK_ALL) {
-      expect(isShipUnlocked('striker', striker - 1)).toBe(true);
-      expect(isShipUnlocked('striker', striker)).toBe(true);
-      expect(isShipUnlocked('phantom', phantom - 1)).toBe(true);
-      expect(isShipUnlocked('phantom', phantom)).toBe(true);
+    if (FREE_SHIP_TRIAL || UNLOCK_ALL) {
+      expect(isShipUnlocked('striker', 0)).toBe(true);
+      expect(isShipUnlocked('phantom', 0)).toBe(true);
     } else {
       expect(isShipUnlocked('striker', striker - 1)).toBe(false);
       expect(isShipUnlocked('striker', striker)).toBe(true);
@@ -129,7 +128,8 @@ describe('nextUnlock', () => {
     const striker = SHIP_UNLOCKS.striker;
     expect(nextUnlock(0)).toEqual({ kind: 'skin', id: 'gold', threshold: gold });
     expect(nextUnlock(gold - 1)!.id).toBe('gold');
-    expect(nextUnlock(gold)!.id).toBe('striker');
+    expect(nextUnlock(gold)!.id).toBe(FREE_SHIP_TRIAL ? 'crimson' : 'striker');
+    expect(nextUnlock(SKIN_UNLOCKS.crimson)!.id).toBe(FREE_SHIP_TRIAL ? 'sakura' : 'phantom');
     expect(nextUnlock(striker)!.threshold).toBe(SKIN_UNLOCKS.crimson);
   });
 
@@ -152,10 +152,8 @@ describe('unlockProgress', () => {
 
 describe('newlyUnlocked', () => {
   it('lists everything crossed by the score increase', () => {
-    expect(newlyUnlocked(5000, 21000)).toEqual([
-      { kind: 'ship', id: 'striker' },
-      { kind: 'skin', id: 'crimson' },
-    ]);
+    const ships = FREE_SHIP_TRIAL ? [] : [{ kind: 'ship', id: 'striker' }, { kind: 'ship', id: 'phantom' }];
+    expect(newlyUnlocked(5000, 31000)).toEqual([...ships, { kind: 'skin', id: 'crimson' }]);
   });
 
   it('returns an empty list when nothing was crossed', () => {
