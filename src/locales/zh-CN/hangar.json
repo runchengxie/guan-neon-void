@@ -1,0 +1,17 @@
+{
+  "hangar.stats": "{description} · {series} · 结构 {hull} · 护盾 {shield} · 速度 {speed}% · 火力 {firepower}%",
+  "hangar.lineage": "谱系：{lineage}",
+  "hangar.unlock.debug": "全部机体与涂装已开放（调试模式）",
+  "hangar.unlock.complete": "已解锁全部机体与涂装",
+  "hangar.unlock.next": "下个解锁：{name} · 还差 {remaining} 分（累计 {total}）",
+  "hangar.unlock.paintTitle": "{name} · 累计 {threshold} 分解锁",
+  "hangar.unlock.ship": "未解锁 · 需累计 {threshold} 分（当前 {total}，还差 {remaining}）",
+  "hangar.unlock.paint": "未解锁 · 需累计 {threshold} 分（还差 {remaining}）",
+  "hangar.preset.active": "当前装配",
+  "hangar.preset.default": "预设",
+  "hangar.preset.numbered": "预设 {count}",
+  "hangar.preset.stats": "结构 +{hull} · 护盾 +{shield} · 火力 {firepower}% · 机动 {speed}%",
+  "hangar.preset.use": "选用",
+  "hangar.preset.delete": "删除",
+  "hangar.preset.empty": "暂无预设，调好战机后可保存当前装配。"
+}

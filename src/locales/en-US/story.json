@@ -1,0 +1,604 @@
+{
+  "story.name.navigator": "Navigator Xing",
+  "story.intro.mystery": "These visitors appeared out of thin air. No homeworld on any chart. We barely understand half of what they say. The frog keeps checking passes along the blockade, yet he never filed for entry himself. Six bosses on patrol. Are they keeping something out or guarding something inside? Before we call anyone an invader, let's find out where they came from.",
+  "story.intro.welcome": "Welcome back to the bridge, Captain. Every border beacon went dark overnight. Our first signals? A frog, a duck and a spotted dove, each on their own channel. No distress calls. Just the frog repeating, “Passes, please.” We can't even find them yet and he wants our papers. One thing at a time. Meet your AI wingmate, Xingyu.",
+  "story.name.assault": "Xingyu · Assault",
+  "story.intro.xingyu": "Xingyu core online. I've taken the controls of your drone in Assault mode. My name has a different spelling in Chinese for Repair and Salvage. Same sound, same memories. Still me!",
+  "story.intro.presets": "Switch between Assault, Repair and Salvage anytime. Engineering got a little carried away tuning each mode. Now she has three very different personalities. Consider yourself warned.",
+  "story.defeat": "Captain, can you hear me? I see your escape pod. Stay buckled in. I'm taking you back to the carrier.",
+  "story.legacy.assault.serious": [
+    "Three marked on the left. Take the middle one. I've got the sides.",
+    "Overlapping signals ahead. Slow down while I sort them out.",
+    "I'll pin them down. Slip under the rings.",
+    "Echo near the black hole. Ignore the second reticle.",
+    "Odd arc on radar. The black hole may be bending our signal back.",
+    "Straggler on the flank. I'll finish it.",
+    "They're cutting across. Don't let them box us in.",
+    "Formation broken. Put some distance between us.",
+    "Core temperature normal. I've got plenty of fight left.",
+    "Static on the beacon channel. Filtering it out.",
+    "That's glare off debris. Save your shot.",
+    "Cover marked. Stay close if you need it."
+  ],
+  "story.legacy.assault.smile": [
+    "Beautiful shot. Saved it to the replay.",
+    "All clear. You have three seconds to praise me.",
+    "New fins deployed. I look like a glowing swallow.",
+    "I changed that alarm to soft music while I was at it.",
+    "Saturn's rings are bright today. Let's take a lap on the way home.",
+    "You dodged again. I was about to take that one for you.",
+    "I give this blue outfit a nine. You get the last point.",
+    "One beacon lit. A little closer to home.",
+    "That flying belongs in a training film.",
+    "Steady energy curve. I gave it a quiet thumbs-up.",
+    "That volley just nicked our paint.",
+    "Nice teamwork. Putting that on the record."
+  ],
+  "story.legacy.assault.neutral": [
+    "Xingyu online. Sensors, weapons and mood all stable.",
+    "You favor the stick two degrees left. I've trimmed it out.",
+    "No body here. This dress only exists on comms. Looks good, though.",
+    "Rubble ahead. I'll scout a safe route.",
+    "My core sits midship. That blue light outside is my eye.",
+    "A meteor just passed behind us. Shame you missed it.",
+    "Ground crew asked if I needed rest. I asked them the same.",
+    "Do you name your drones, Captain? Does Xingyu count?",
+    "Take me to see Saturn's real rings after this mission.",
+    "Fuel loop nominal. Keep going.",
+    "Standing by on the quiet channel. Call anytime.",
+    "Our trail's a little long. I'll trim it."
+  ],
+  "story.legacy.assault.battle": [
+    "Energy's nearly gone. Save some. I can't lend you mine.",
+    "Missile lock. Turn before it knocks.",
+    "You bring the nerve. I'll keep it within safe limits.",
+    "A bit farther left. Yes, now!",
+    "Steady flying. Forget I said I was worried.",
+    "That one just opened its mouth. Usually means gunfire.",
+    "Enemy nose down. Dive incoming.",
+    "They're making a racket. Guns must be charging together.",
+    "Shots drifting right. I'll cover half the spread.",
+    "Don't chase too far. I've got your six.",
+    "Tight wave. Save a burst of heat.",
+    "Crossfire forming. Slip through the gap."
+  ],
+  "story.legacy.assault.kill": [
+    "Target out of action. Lane clear.",
+    "Clean finish. Next one's at two o'clock.",
+    "That one's yours. I only took the last shot.",
+    "Logged. Their escape pod is clear of the fight.",
+    "That one's fleeing. Let it go for now.",
+    "Their bridge is coming down. Safe for now.",
+    "A fragment broke off. Into your scrapbook it goes.",
+    "Another beacon lit. Keep moving.",
+    "All clear. I'll push the wreckage aside.",
+    "That wraps this wave. I'll watch for the next.",
+    "Kill confirmed. Straightened our route, too.",
+    "Beautiful! Didn't even need my finishing shot."
+  ],
+  "story.legacy.assault.playerHit": [
+    "Shields down two bars. Get clear. I'll cover you.",
+    "No rush to chase. I'll remember that one.",
+    "Armor hit on the right. Still flying steady.",
+    "I'll take the outside. Next volley goes through me.",
+    "Breathe, Captain. Your ship's tougher than that alarm sounds.",
+    "I'll intercept the next one. Level out.",
+    "Still airborne. Repairs will give you a half-hour lecture back home.",
+    "Vitals good. Follow my tail light.",
+    "Took half a volley for you. Still steady.",
+    "Don't tough it out. Let me help.",
+    "Shields charging. Just ride this wave out.",
+    "Minor damage. Stay on my wing."
+  ],
+  "story.taunts.0": [
+    "Ribbit. Fleet etiquette, rule one. Surrender first, then get in line.",
+    "Quit staring at the hat. I earned this rank.",
+    "Any closer and I'll park your ship on a lily pad."
+  ],
+  "story.taunts.1": [
+    "Quack! Flanking me? One tilt of the head and I see you.",
+    "Hold still! I just got everyone in formation.",
+    "Dodge again and I'll start flapping."
+  ],
+  "story.taunts.2": [
+    "Coo. One more lap and I'll take that as courtship.",
+    "Hands off that thread. I just brought it home for my nest.",
+    "Head down means I'm aiming. I'm wide awake."
+  ],
+  "story.taunts.3": [
+    "These ears hear your next turn before you make it.",
+    "Beacon's frozen to the dorsal fin. No trades for carrots. Firepower, maybe.",
+    "Don't let this face fool you. Prisms line up better than rabbits."
+  ],
+  "story.taunts.4": [
+    "Repeating your orders. Catch me. Broadcasting results. You can't.",
+    "This station airs each message once. Fine, twice.",
+    "Your missiles are tying up the public channel. Please call back later."
+  ],
+  "story.taunts.5": [
+    "Hear those hooves? That's your countdown.",
+    "The mane's for show. The furnace does the roasting.",
+    "A straight race wouldn't be fair. First one around the black hole wins."
+  ],
+  "story.legacy.boss.0": [
+    "Guns have a rhythm. Rush in on the pause.",
+    "The ring's turning. Slip through a gap and save the trouble.",
+    "It loves circles. Cut in against the turn.",
+    "Blind spot in this sweep. Marking it now.",
+    "Don't push your luck. That looping armor bites.",
+    "Beacon fragment behind it. Make it move.",
+    "Too calm. It's holding something back. Save energy."
+  ],
+  "story.legacy.boss.1": [
+    "Fancy tailspin. A straight dash breaks it.",
+    "Forget the shadow. Meet it on the next lap.",
+    "Fast orange contact. Don't race it yet.",
+    "It's humming. Waiting for you to slip, I bet.",
+    "Get behind it. There's a blind spot in the turn.",
+    "Don't match its rhythm. Fly your own line.",
+    "The more it shows off, the more it exposes its shield."
+  ],
+  "story.legacy.boss.2": [
+    "Star silk closing in. Keep off the glowing threads.",
+    "It's weaving a net. Cut one corner and leave.",
+    "Head down. It's aiming, not napping.",
+    "Those false stars by the black hole are bait. Don't chase.",
+    "It guards the outer ring. Take the inside.",
+    "Missing cargo pods caught in the silk. Watch your fire.",
+    "Slow beat, heavy hits. Steady."
+  ],
+  "story.legacy.boss.3": [
+    "Prisms rotating. Shots come through the gaps.",
+    "When those long ears fold, dash in.",
+    "Keep off the mirrors. Reflected shots bite.",
+    "Beacon's in icy pieces. Make it give them up.",
+    "Half a beat slow. Take the lead.",
+    "Frost can freeze fire. Watch the loop.",
+    "Core's at the crown. Don't shoot the ears."
+  ],
+  "story.legacy.boss.4": [
+    "Don't repeat its orders. You'll encourage it.",
+    "Regular radio wake. I'll mark the real coordinates.",
+    "That trail leads straight into gunfire. Leave it.",
+    "Wings folding. Break off before the dive.",
+    "Coordinate fragment flashing behind it. Force it out.",
+    "Fast, but vulnerable in the turns.",
+    "Public channel's a mess. Muting half of it."
+  ],
+  "story.legacy.boss.5": [
+    "Mane flaring up. Firestorm next.",
+    "It crouches before it rears. I'll mark it.",
+    "Stay off its nose. That charge runs straight as an exhaust jet.",
+    "Embers burn where the ash lands. Go around.",
+    "Core's in the furnace. Press from the rear flank.",
+    "Angrier means heavier fire. Save energy.",
+    "Count the hoofbeats. Dodge after the second."
+  ],
+  "story.assault.serious": [
+    "Three on the left are mine. Let's take the middle one together, Captain!",
+    "Signals tangled. Give me half a second at low speed to sort them!",
+    "I'll draw fire. Zip under the rings!",
+    "Black hole echo! Follow my real reticle. Ignore the fake.",
+    "That arc's all wrong. I've circled the bounced signal!",
+    "One straggler on the flank. Mine! You've got the front.",
+    "They're closing in. Double back and leave them grabbing air!",
+    "They broke formation. Three, two, one, break away!",
+    "Core's nice and cool. I'm with you to the last light!",
+    "Noisy beacon. Give me two seconds for a clean route.",
+    "Tricky glare off the scrap. I put a little X on the fake reticle.",
+    "Cover marked. Follow my tail light if you need it!"
+  ],
+  "story.assault.smile": [
+    "Yes! That shot's going in today's highlights!",
+    "All clear. You have three seconds to tell me how great I am.",
+    "Fins out! Like a glowing swallow with a mean right hook, huh?",
+    "That alarm sounded mad. I swapped in the victory chime.",
+    "Saturn's rings are so bright today. Let's sneak in a lap after this!",
+    "Dodged again! Guess I'll put this shield away.",
+    "Ten out of ten for my virtual gown. Bonus points if you like it, Captain.",
+    "One beacon lit. The way home just got a little brighter!",
+    "Such a slick move! I've got the perfect title for the replay.",
+    "Look at that steady energy curve! Two thumbs up from me!",
+    "All that noise and they didn't even graze our capes!",
+    "One teamwork point! At a hundred, we get virtual milk tea!"
+  ],
+  "story.assault.neutral": [
+    "Xingyu online! Sensors full, guns full, spirits sky-high!",
+    "You drift two degrees left on the stick. I nudged it back for you.",
+    "No body, no closet space. New gown every day. Clever, right?",
+    "Rubble ahead. Let me find us a safe little path.",
+    "That blue light in the middle is my eye. Give it a smile!",
+    "A meteor snuck past behind us. I'll give you a heads-up next time!",
+    "Ground crew asked if I needed a break. I sent my perkiest emoji.",
+    "Does Xingyu count as a nickname? If not, you owe me a cuter one.",
+    "Let's see Saturn's rings after this. An AI needs a scenery collection too!",
+    "Fuel loop steady. Go for it!",
+    "I'm right here on comms. One whisper and I'm there.",
+    "Long trail back there. I'll tie a bow in it and reel it in."
+  ],
+  "story.assault.battle": [
+    "Almost out of energy! Catch your breath, then hit them hard!",
+    "Missile lock! Turn now. Let it chase our tail lights!",
+    "You take the leap. I'll catch you!",
+    "A bit more left. Right there! Fire!",
+    "Perfect flying! I take back that tiny bit of worry.",
+    "That one's opening its mouth to fire. Let's shut it first!",
+    "Nose down! Dive incoming. Ready to flip right over it?",
+    "Charging together? Great! We can catch the whole bunch!",
+    "Shots drifting right. I'll hold one side. Take the bright gap!",
+    "Don't chase too far. Xingyu has your six!",
+    "Heavy barrage! Save that heat for my countdown.",
+    "Crossfire! Follow my tail light straight through the middle!"
+  ],
+  "story.assault.kill": [
+    "Yes! Kill confirmed! Next one's at two o'clock.",
+    "Nice finish! I'll clap, Captain. You keep firing!",
+    "That one's yours. I just gave it one tiny last nudge.",
+    "Logged, and their escape pod got out safely. Two wins!",
+    "Wow, that one's fast! Let it go. We'll catch it next time.",
+    "Bridge coming down. Lane clear. Keep going!",
+    "A piece broke off! I'll save it for today's scrapbook.",
+    "Another beacon lit! Almost got the whole map sparkling!",
+    "All clear! I'll push the wreckage aside. You charge ahead!",
+    "Great finish! I'll open the next wave!",
+    "Kill confirmed. Straightened our course, too. Perfect!",
+    "You looked so good solo I didn't even get a finishing shot!"
+  ],
+  "story.assault.playerHit": [
+    "Shields down two bars. Follow me out of the fire. I'm here.",
+    "It's okay. I'll remember that little menace.",
+    "Armor hit on the right. Still steady. Deep breath.",
+    "I'll take the outside. Next volley, come get me!",
+    "Vitals normal. Good! That alarm's a real drama queen.",
+    "I'll catch the next shot. Steady the nose for me.",
+    "Still flying beautifully. We'll face the repair crew's lecture together.",
+    "Stable! Follow my tail light. We'll get our rhythm back!",
+    "Caught half that volley for you! Our turn!",
+    "Don't take it all. Give me your hand. I'll pull you clear!",
+    "Shields charging. A few more seconds. I'll count with you.",
+    "Just a scratch. Stay close. We'll get them back once we're safe."
+  ],
+  "story.assault.boss.0": [
+    "Frog guns have a beat. When they go quiet, we charge!",
+    "Ring turning! Follow me through the bright gap!",
+    "Circles again! Cut the other way. Let's make that frog dizzy.",
+    "Blind spot marked. Our turn, Captain!",
+    "Beacon just behind it. Let's get our light back!"
+  ],
+  "story.assault.boss.1": [
+    "Fancy spin, duck! Skip the show. Rush in when it flies straight!",
+    "Let radar chase shadows. I'll mark where it'll be.",
+    "Humming again! Let's give it a drumbeat with our guns!",
+    "Get behind it. That blind spot's calling us!",
+    "The happier it flies, the more shield it shows. Now!"
+  ],
+  "story.assault.boss.2": [
+    "Star silk closing in. Follow my tail light. Avoid the bright threads!",
+    "It's weaving a net. Snip one corner and run!",
+    "Dove's aiming low! Get ready to dodge a heavy one!",
+    "I'll switch off the false stars. Chase the real ones, Captain!",
+    "Cargo pods still tangled in the silk. Make every shot count!"
+  ],
+  "story.assault.boss.3": [
+    "Prisms turning. Through the bright gap together when it opens!",
+    "Bunny ears down! Here's our chance. Go!",
+    "Mirrors bounce shots back. Keep clear and follow my curve!",
+    "Beacon's frozen into chips! Let's ask nicely for them back!",
+    "Core at the crown. Those ears are way too cute to shoot."
+  ],
+  "story.assault.boss.4": [
+    "Parrot on repeat! I'll turn it down. You aim.",
+    "Real coordinates circled. Don't follow that broadcast!",
+    "Wings in, diving! Three, two, one, break!",
+    "Purple wake in sight! Catch it on the turn!",
+    "Public channel's so loud. I'll offer that bird a quiet drink after this."
+  ],
+  "story.assault.boss.5": [
+    "Mane's blazing! Firestorm coming. Get over here!",
+    "It crouches before it rears. Watch the mark. Ready to dodge!",
+    "Nice straight charge. Too bad we're not on that line!",
+    "Hot embers in the ash. Follow me through the clear spots.",
+    "Dodge on the second hoofbeat. Let's win this rhythm game!"
+  ],
+  "story.repair.serious": [
+    "Your shield readings wander like your flight path. Easier to fix, though.",
+    "Starboard's heating up. Keep charging if you enjoy long repair bills.",
+    "You needn't catch every shot. I know, you forget to dodge sometimes.",
+    "Repair array warm. I'll be there before you ask. Or explode.",
+    "Heavy crossfire ahead. Ease through along my mint-green trail.",
+    "Vitals steady. Getting hurt doesn't count as bravery. I've ruled on it.",
+    "Their fire's converging. Steady flying won't cost you any hero points.",
+    "Repair drones hate tight turns. They indulge you even less than I do."
+  ],
+  "story.repair.neutral": [
+    "Xingyu here. Greenhouse ready, tea brewed, damage plan on standby.",
+    "I grow glowing mint in my comms room. Much quieter than alarms.",
+    "Repair pulse cooling. No need to stare. One of us remembers things.",
+    "You fly. Leave the hairline cracks to me.",
+    "Lovely telemetry today, if we ignore those dancing spikes.",
+    "A drone offered you tea. I told it you'd survive this wave first.",
+    "I folded your damage report into a crane. Easier on the eyes than red alerts.",
+    "Each steady breath improves your aim. The data's on my side now."
+  ],
+  "story.repair.smile": [
+    "Dodged again. Good. I almost thought you planned that.",
+    "That fresh shield glow suits you right now.",
+    "I put little aprons on the repair drones. At least they look prepared.",
+    "Steady flying. You've earned spillproof zero-g flower tea.",
+    "I look calm. The repair budget had quite a scare back there.",
+    "Rest after this. A captain is an expensive, stubborn piece of equipment.",
+    "Repairs ahead of schedule. Finally dodging a shot or two, I see.",
+    "Pretty halo, wasn't it? Safe and stylish. You can have both."
+  ],
+  "story.repair.battle": [
+    "Get out of the line of fire. Repairs aren't an invitation to get hit again.",
+    "Shields low. I've got your position. Hold on three seconds.",
+    "Safe gap on the left. Half a beat slower, please. Even that helps.",
+    "Hull shaking too hard. Ease off so the drones can hold on.",
+    "Let that wounded one go. At least it knows when to retreat.",
+    "Pulse nearly ready. Wait for the chime before pushing back in.",
+    "I'm taking over damaged circuits. Just point the nose toward safety.",
+    "Ignore the alarm. It can scream. I can actually fix things."
+  ],
+  "story.repair.kill": [
+    "Target clear. Give the ship and your judgment a moment to recover.",
+    "Quiet lane. Let me check those scratches.",
+    "Kill confirmed. No new damage. Mark the calendar.",
+    "Lovely. First time my drones haven't worked overtime.",
+    "I'll mark the next one. Let your shields settle first.",
+    "Kill logged. Readings still in the green.",
+    "Clean finish. See? You can take advice and still look good.",
+    "Clear for now. Let me smooth those rough shield edges."
+  ],
+  "story.repair.playerHit": [
+    "I saw that. Creative way to catch a shot. Once is plenty.",
+    "Vitals stable. Drones on the way.",
+    "The painful part's over. Leave the damage report to me.",
+    "The hull held. Let's skip the second opinion.",
+    "Follow my mint-green tail light until your shields glow again.",
+    "Breathe slowly. You and the ship are both in my care. No escape.",
+    "I've got the damage covered. Next time, think of me a little sooner.",
+    "No apologies. Stay alive and adjust. Write your reflections over tea."
+  ],
+  "story.repair.modeSwitch": [
+    "Xingyu on repairs. I'll fix it before you've taken the whole ship apart.",
+    "Repair synced. Time to put a ceiling on your courage.",
+    "Greenhouse clinic open. Fly easy. I've forgiven your next repair bill."
+  ],
+  "story.repair.repair": [
+    "Pulse complete. Please cherish your freshly restored ship.",
+    "Nanodrones back. You may be brave again. No demonstration required.",
+    "Cracks sealed. Wait for me next time. You needn't take it alone.",
+    "Repairs done. Tea's still hot. The budget's holding up for now."
+  ],
+  "story.repair.boss.0": [
+    "Thick horseshoe crab shell. No need to test it with your shields.",
+    "It pauses after sweeping the rim. Patience does come in handy."
+  ],
+  "story.repair.boss.1": [
+    "Goose wings diving. Follow my trail. No prize for being in a hurry.",
+    "It's fast. You just need to be steadier. Suits you perfectly."
+  ],
+  "story.repair.boss.2": [
+    "Jellyfish tentacles discharging. Watch the brightest. I'll handle the rest.",
+    "Hatchery opening. Give the repair array some room. Yourself too."
+  ],
+  "story.repair.boss.3": [
+    "Tuna bow charging. Step aside. Your shield isn't a welcome mat.",
+    "Fast on the straight, predictable in turns. Wait for the flank."
+  ],
+  "story.repair.boss.4": [
+    "Sunfish mirror pulse coming. Stay close. Spare my drones the ricochets.",
+    "Don't keep firing at the mirror. It reflects. You might have guessed."
+  ],
+  "story.repair.boss.5": [
+    "Whale song rising. Heavy volley next. Put the heroics away for a moment.",
+    "Huge flagship. No rush to chase it. It'll outlast your patience."
+  ],
+  "story.salvage.serious": [
+    "Three o'clock. Supplies.",
+    "Left. Don't chase.",
+    "False signal.",
+    "Go around.",
+    "On it.",
+    "Keep up.",
+    "Field interference.",
+    "…Slower."
+  ],
+  "story.salvage.neutral": [
+    "Xingyu online.",
+    "Field stable.",
+    "Labels on.",
+    "Mm.",
+    "Still here.",
+    "Teapot… Not mine.",
+    "Lost and found. Full.",
+    "Floating bear. Suspicious."
+  ],
+  "story.salvage.smile": [
+    "Got it.",
+    "…Nice.",
+    "For you.",
+    "Mm. Pretty.",
+    "Cargo bay's happy.",
+    "Little teapot says thanks.",
+    "Keep it.",
+    "…Useful."
+  ],
+  "story.salvage.battle": [
+    "Back. Now.",
+    "Left.",
+    "Missile.",
+    "Don't chase.",
+    "Gap.",
+    "I'm watching.",
+    "Duck.",
+    "Three, two… Dodge."
+  ],
+  "story.salvage.kill": [
+    "Confirmed.",
+    "Next.",
+    "Dropped something.",
+    "Stowed.",
+    "Clean.",
+    "…Acceptable.",
+    "Filed.",
+    "Parts."
+  ],
+  "story.salvage.playerHit": [
+    "Hurt?",
+    "Come back.",
+    "No heroics.",
+    "Shields. Low.",
+    "Eyes on me.",
+    "Still flying.",
+    "…Careful.",
+    "Back off first."
+  ],
+  "story.salvage.modeSwitch": [
+    "Xingyu. Salvage.",
+    "Field deployed.",
+    "Lost and found… Open."
+  ],
+  "story.salvage.salvage": [
+    "Received.",
+    "Got it for you.",
+    "Stowed.",
+    "One more.",
+    "Teapot got it.",
+    "…No thanks needed."
+  ],
+  "story.salvage.boss.0": [
+    "Shell rim. Comes loose.",
+    "After the tail spike. Gap."
+  ],
+  "story.salvage.boss.1": [
+    "Wingtip. Shoot it loose.",
+    "Can't catch it. Magnet can."
+  ],
+  "story.salvage.boss.2": [
+    "Tentacles. Supplies.",
+    "Hatchery… Good at making junk."
+  ],
+  "story.salvage.boss.3": [
+    "Overshot. Hit the side.",
+    "Tail fin. Want it."
+  ],
+  "story.salvage.boss.4": [
+    "Mirror shield. Drops reflectors.",
+    "After the pulse. I'll collect."
+  ],
+  "story.salvage.boss.5": [
+    "Whale belly. Row of cargo bays.",
+    "Lots of parts. …I like it."
+  ],
+  "story.assault.switchExtras": [
+    "Fire control up! Relax, I still remember that cup of tea!",
+    "Xingyu Assault online! Spirits at max! Let's punch through, Captain!"
+  ],
+  "story.name.repair": "Xingyu · Repair",
+  "story.repair.switchExtras": [
+    "Repairs up. Enjoy that charge? Same me, here to clean up after you.",
+    "Xingyu Repair online. Memory intact. I saw that stunt a second ago."
+  ],
+  "story.name.salvage": "Xingyu · Salvage",
+  "story.salvage.switchExtras": [
+    "Words. Fewer. Memory. Intact.",
+    "Xingyu Salvage. You drop it. I get it."
+  ],
+  "story.ending.assault": "Captain! We're both on the list! Can I call dibs on the bed by the window?",
+  "story.ending.repair": "You booked two nights. Perfect. I'll spend the first sewing your wing back on.",
+  "story.ending.salvage": "Twin room. Key collected. Window's mine.",
+  "story.ending.sign": "All beacons lit. Wait. Let me zoom in on that signal from the Nest… It's a sign. Lily Bay Resort.",
+  "story.ending.list": "I turned the pass over. The guest list is on the back. All six bosses are on vacation! They set up the blockade so we wouldn't fly straight through the inn.",
+  "story.name.nova": "Admiral Nova",
+  "story.ending.welcome": "Ribbit. Welcome, both of you. Could you dim those six lights by the lily pond? I believe you call them beacons.",
+  "story.return.nova": "Ribbit! You two again! Last time you fought over the bed by the window, so I put a window on the other side too. Same rules. Get past me first.",
+  "story.return.wave1.assault": "First light, Captain! First to Lily Bay gets the window bed!",
+  "story.return.wave1.repair": "First light. You wanted the window bed last time. Slept on my workbench instead.",
+  "story.return.wave1.salvage": "First light. Same route. Window bed's mine.",
+  "story.return.wave2.navigator": "Nova sent plans. Odd. There's a new hole in our old room's wall.",
+  "story.return.wave4.assault": "Nova wants our passes! Captain, that wall was fine at checkout!",
+  "story.return.wave4.repair": "Nova wants our passes. Don't pay for repairs yet. That hole's cut too neatly.",
+  "story.return.wave4.salvage": "Pass found. No bullet holes in the wall.",
+  "story.wave1.assault": "Zhulong lit! Xingyu Assault on your right. Let's relight that first beacon!",
+  "story.wave1.repair": "Repair on your left rear. I'll try to catch the ship before you break it.",
+  "story.wave1.salvage": "Xingyu Salvage. In formation. Beacon ahead.",
+  "story.wave2.navigator": "Last call before blackout. Lights too bright. Who sleeps in Saturn's rings?",
+  "story.wave3.navigator": "Explosive drones spotted. They're herding cargo pods toward the black hole.",
+  "story.wave4.assault": "That frog again! Checking passes. Who for? There's no checkpoint here.",
+  "story.wave4.repair": "That frog files neater reports than you. What's it guarding?",
+  "story.wave4.salvage": "Frog. Still checking passes. Why?",
+  "story.wave6.assault": "Bifang, behind the rings! Nova's coordinate warns us. Beware the Nest.",
+  "story.wave6.repair": "Frog's note on the coordinates says beware the Nest. Short. Your style.",
+  "story.wave6.salvage": "Coordinate fragment. Warning. Nest.",
+  "story.wave7.navigator": "Fragment points behind Saturn's rings. Second boss patrolling there.",
+  "story.wave8.navigator": "Second signal behind the rings. Fast orange contact. Humming on open comms.",
+  "story.wave9.assault": "See that white duck? Three laps around us already!",
+  "story.wave9.repair": "Three laps for the duck. Lively. Reminds me of a certain pilot.",
+  "story.wave9.salvage": "White duck. Third lap.",
+  "story.wave11.assault": "Lingyu silk's receding. Starlight bends. Follow my tail light!",
+  "story.wave11.repair": "Gravity bends the light. Trust my mint trail over pretty stars.",
+  "story.wave11.salvage": "False stars. Watch tail light.",
+  "story.wave12.navigator": "Third signal. A spotted dove guarding the silk around the Nest.",
+  "story.wave13.assault": "Pods in the silk! Is the dove saving them from the black hole?",
+  "story.wave13.repair": "Cargo pods in silk. Our dove may have a talent for nursing after all.",
+  "story.wave13.salvage": "Cargo pods. Caught by silk.",
+  "story.wave14.navigator": "Three fragments aligned. The Nest hides behind a sky bent by gravity.",
+  "story.wave16.navigator": "Dangkang closing. The Nest pulls in silk. Last beacon by the horizon. Go!",
+  "story.wave17.assault": "Footsteps on the ice-blue channel… Wait, long ears tapping a prism!",
+  "story.wave17.repair": "Long ears tapping inside the prism. At least this patient knocks.",
+  "story.wave17.salvage": "Footsteps. Long ears.",
+  "story.wave18.navigator": "A faster-than-light test behind Saturn's rings tore a rift. That made the tiny black hole.",
+  "story.wave19.navigator": "Fourth fragment frozen in the prism fort. The snow rabbit heard our engines.",
+  "story.wave21.assault": "Luwu buoys lit. Someone's echoing my nav calls! Lovely voice. Chatty parrot.",
+  "story.wave21.repair": "Parrot's repeating our nav calls. I'm jealous. Someone listens to it.",
+  "story.wave21.salvage": "Parrot. Loud.",
+  "story.wave22.navigator": "Fifth signal hopping frequencies. Follow the purple wake, not the sound.",
+  "story.wave23.assault": "The rift brought them here! I know both names on the back of our pass…",
+  "story.wave23.repair": "The rift brought them here. You signed the back of the pass. Why?",
+  "story.wave23.salvage": "Visitors. Other universe. Your name on the back.",
+  "story.wave24.assault": "Last coordinate heating up! Hooves match the black hole's pulse.",
+  "story.wave24.repair": "Last coordinate warming up. Those hooves won't sit still for a checkup.",
+  "story.wave24.salvage": "Last coordinate. Hot. Hooves ahead.",
+  "story.wave26.navigator": "Dijiang. Cinder guards the horizon. Dodge and take the last coordinate.",
+  "story.wave27.navigator": "Visitors and beacons in the Nest beyond the black hole. Break through to seal the rift.",
+  "story.wave28.assault": "Captain, Cinder sent a picture! Three zooms later… It's a water lily!",
+  "story.wave28.repair": "Cinder drew a water lily on the warning. Please spare the flowers this time.",
+  "story.wave28.salvage": "From Cinder. Water lilies. Keep off.",
+  "story.chapter.ch1.title": "Ch. 1 · Border Blackout",
+  "story.chapter.ch1.blurb": "Every border beacon went dark overnight. Why are six bosses guarding them?",
+  "story.chapter.ch1.code": "Zhulong",
+  "story.chapter.ch1.courseHint": "Turn slightly left. Arc through both rings.",
+  "story.chapter.ch1.note": "Xingyu · Assault • Our first light, Captain! Zoom in. That's my wing, bottom right.",
+  "story.chapter.ch2.title": "Ch. 2 · Behind Saturn's Rings",
+  "story.chapter.ch2.blurb": "Our lead takes us behind Saturn's rings, where the second boss is on patrol.",
+  "story.chapter.ch2.code": "Bifang",
+  "story.chapter.ch2.courseHint": "Bear right. The second ring is farther right.",
+  "story.chapter.ch2.note": "Navigator Xing • Tracked a speck behind the rings for three days. Wiped the window. Gone.",
+  "story.chapter.ch3.title": "Ch. 3 · The Jellyfish Court",
+  "story.chapter.ch3.blurb": "The missing pods are tangled in star silk. The dove seems to be guarding them.",
+  "story.chapter.ch3.code": "Lingyu",
+  "story.chapter.ch3.courseHint": "Nose up. Climb through the rings.",
+  "story.chapter.ch3.note": "Xingyu · Repair • The mint in that pod leans toward the glowing jellyfish. Give them room next time.",
+  "story.chapter.ch4.title": "Ch. 4 · Silverfin Current",
+  "story.chapter.ch4.blurb": "The Nest is drawing in its silk. The last beacon sits just outside the event horizon.",
+  "story.chapter.ch4.code": "Dangkang",
+  "story.chapter.ch4.courseHint": "Dive. Look for the second ring below.",
+  "story.chapter.ch4.note": "Xingyu · Salvage • Found a button. Checked it. The one you lost last time.",
+  "story.chapter.ch5.title": "Ch. 5 · Mirror Buoys",
+  "story.chapter.ch5.blurb": "Someone's echoing our navigation calls. Lovely voice. Pity it's a parrot.",
+  "story.chapter.ch5.code": "Luwu",
+  "story.chapter.ch5.courseHint": "Up left first. Through the ring, then down right.",
+  "story.chapter.ch5.note": "Xingyu · Repair • The parrot learned your landing call. The hangar opened 17 times today.",
+  "story.chapter.ch6.title": "Ch. 6 · Whalebone Forge",
+  "story.chapter.ch6.blurb": "One coordinate left. Cinder guards the horizon. The Nest lies beyond.",
+  "story.chapter.ch6.code": "Dijiang",
+  "story.chapter.ch6.courseHint": "Down right first. Through the ring, then up left.",
+  "story.chapter.ch6.note": "Xingyu · Assault • On the fridge, Captain! Line up all six photos to see our way home.",
+  "story.chapter.recap": [
+    "A miscalculated faster-than-light test behind Saturn's rings folded space into a tiny black hole.",
+    "Visitors drifted in through a rift. Most of the talking animals are from another universe.",
+    "The Nest beyond the black hole collected the visitors and the missing beacons. Pick up the trail there."
+  ]
+}

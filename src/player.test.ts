@@ -59,6 +59,19 @@ function makeCtx(): any {
   } as any;
 }
 
+describe('strike assist hints', () => {
+  it.each([false, true])('only recommends Assault when there is a wingmate (story=%s)', enabled => {
+    const ctx = makeCtx();
+    ctx.story = { enabled };
+    ctx.input.pressed = (code: string) => code === 'KeyQ';
+    const player = new Player(ctx);
+    player.strikeCharge = player.maxStrikeCharge;
+    player.updateSkills(1 / 60);
+    expect(ctx.proj.novaBlast).toHaveBeenCalledOnce();
+    expect(ctx.hud.toast).toHaveBeenCalledTimes(enabled ? 1 : 0);
+  });
+});
+
 describe('VARIANT_STATS', () => {
   it('defines exactly three variants with sane stat sheets', () => {
     expect(Object.keys(VARIANT_STATS).sort()).toEqual(['interceptor', 'phantom', 'striker']);

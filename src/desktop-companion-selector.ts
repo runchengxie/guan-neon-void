@@ -3,6 +3,7 @@ import {
   getCompanionModePresentation,
 } from './companion-identity.js';
 import { COMPANION_MODE_ORDER, COMPANION_MODE_SPECS, nextCompanionMode } from './companion-modes.js';
+import { t } from './i18n.js';
 import { portraitPath } from './portrait-path.js';
 import type { RuntimeContext } from './types/runtime.js';
 import type { CompanionMode } from './types/settings.js';
@@ -115,7 +116,7 @@ export class DesktopCompanionSelector {
   private startPress(event: KeyboardEvent) {
     if (this.ctx.game.state !== 'playing') return;
     if (!this.hasCompanionSession()) {
-      this.ctx.hud.toast('挑战模式单飞，剧情模式可切换僚机');
+      this.ctx.hud.toast(t('flight.solo'));
       return;
     }
     this.keyFDown = true;
@@ -137,7 +138,7 @@ export class DesktopCompanionSelector {
     this.chip.type = 'button';
     this.chip.id = 'desk-ai';
     this.chip.className = 'desk-ai';
-    this.chip.setAttribute('aria-label', `切换${companionConceptLabel()}`);
+    this.chip.setAttribute('aria-label', t('radio.companion.switch', { presets: companionConceptLabel() }));
     this.portrait = this.doc.createElement('span');
     this.portrait.className = 'desk-ai-portrait';
     this.label = this.doc.createElement('span');
@@ -176,12 +177,13 @@ export class DesktopCompanionSelector {
     option.type = 'button';
     option.className = `desk-ai-option desk-ai-${mode}`;
     option.dataset.mode = mode;
+    option.setAttribute('aria-label', presentation.nameplate);
     const portrait = this.doc.createElement('span');
     portrait.className = 'desk-ai-option-portrait';
     portrait.style.backgroundImage = `url("${portraitPath(presentation.portrait)}")`;
     const name = this.doc.createElement('span');
     name.className = 'desk-ai-option-name';
-    name.textContent = `${presentation.persona}·${presentation.modeLabel}`;
+    name.textContent = presentation.optionLabel;
     const hint = this.doc.createElement('kbd');
     hint.className = 'desk-ai-option-key';
     hint.textContent = String(COMPANION_MODE_ORDER.indexOf(mode) + 1);
@@ -256,7 +258,7 @@ export class DesktopCompanionSelector {
     this.chip.style.setProperty('--ai-color', `#${spec.color.toString(16).padStart(6, '0')}`);
     this.portrait.style.backgroundImage = `url("${portraitPath(presentation.portrait)}")`;
     this.label.textContent = presentation.optionLabel;
-    this.chip.title = `${presentation.nameplate}（轻按 F 轮换 · 按住 F 选择）`;
+    this.chip.title = t('radio.companion.desktop', { name: presentation.nameplate });
     for (const optionMode of COMPANION_MODE_ORDER) {
       this.options[optionMode]?.classList.toggle('active', optionMode === mode);
     }

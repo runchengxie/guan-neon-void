@@ -28,6 +28,14 @@ blender --background --factory-startup --python-exit-code 1 --python scripts/bui
 
 脚本会在 GLB 旁生成 `Neon-Fleet.blend` 工程和一张 1280 × 720 的 EEVEE 预览图 `Formation.png`。去掉 `--render` 可只生成工程。输出文件已存在时，脚本会停止。每架飞机单独成组。机身的 `SourceRGB` 保存原始颜色，`Paint` 保存棚拍用的涂装。接缝和灯带可以按曲线编辑。工程保存后可独立打开，无需 GLB。预览图采用棚拍灯光，和游戏内的画面会有差异。
 
+## 语言与本地存档
+
+`src/start.ts` 先载入英语词典，再导入 `src/main.ts`。修改文案时，请同步维护 `src/locales/en-US/` 和 `src/locales/zh-CN/` 里的键和占位符。只翻译显示内容。机型标识、存档格式和接口字段保持一致。
+
+在菜单切换语言后，页面会重新载入，浏览器用 `neonvoid.locale` 记住选择。网址里的 `lang` 优先。两者都没有时，浏览器里已有 `neonvoid.meta` 存档的玩家使用中文。新玩家和无法识别的语言代码默认使用英文。中文文件加载失败时，本次改用英文，保留已保存的语言偏好。英语词典加载失败时，可以在启动画面重试。
+
+浏览器禁止访问本地存储时，游戏通过网址切换语言，进度在页面刷新前有效。GitHub Pages 和 Cloudflare 各自保存进度。Service Worker 安装时会缓存两套词典。
+
 ## 验证改动
 
 运行 `npm run check`，依次执行 Biome、Vitest、TypeScript 检查和生产构建。另跑 `npm run lint:complexity` 检查复杂度。构建后用 `npm run check:size` 核对压缩后的 JS 和 CSS 大小，统计不含字体和图片。
@@ -43,7 +51,7 @@ blender --background --factory-startup --python-exit-code 1 --python scripts/bui
 | 渲染方式 | 初始像素上限 | 降档后的像素下限 |
 | --- | ---: | ---: |
 | SwiftShader 等软件渲染器的纯白主题（所有画质） | 921,600 | 518,400 |
-| 硬件渲染的纯白主题，或极高画质的霓虹主题 | 4,096,000 | 1,440,000 |
+| 硬件渲染的纯白主题，或极高画质的深空主题 | 4,096,000 | 1,440,000 |
 
 软件渲染的纯白主题启动时，每个 CSS 像素最多渲染一个像素。其他组合仍受对应画质的像素比限制。如果视口的 CSS 像素总数低于表中下限，就按视口大小计算下限。画布保持原有宽高比，仪表大小不变。
 

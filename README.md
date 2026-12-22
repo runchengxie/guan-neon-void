@@ -1,17 +1,16 @@
 # NEON VOID · 霓虹虚空
 
-[简体中文](README.zh-CN.md) · [Play in your browser](https://runchengxie.github.io/guan-neon-void/)
+[Play in your browser](https://runchengxie.github.io/guan-neon-void/) · [简体中文](README.zh-CN.md)
 
-Fly a fighter through six chapters of space combat. Pick an upgrade between waves and face a boss every five waves. The game is in Chinese.
+Fly through six sectors and fight a boss every five waves. All three fighters are free to try in the Hangar.
 
-For now, you can fly any of the three fighters from your first run. Pick one in 进入机库 (Hangar) or stop by the [Crew Room](docs/portraits.md) to ask who took the last cherry.
+Pick Story for a short flight lesson and an AI wingmate. Try Solo to chase a daily kill streak. You have four seconds between kills.
 
-- **剧情模式 (Story)** starts with a skippable flight lesson. Your wingmate can attack, repair your ship or collect supplies. Finish Story and try chapter one again for a different greeting.
-- **挑战模式 (Solo)** gives you a daily kill streak target. Make the next kill within four seconds to keep the streak going.
+Move the mouse to steer and hold left click to fire. Press D to roll right, F to switch wingmates in Story and Esc to pause. On a phone, steer with the stick. Pulse and laser fire on lock. Hold the missile button to launch.
 
-Steer with the mouse and hold left click to fire. Hold D to roll right or press D and Space to dodge right. In Story, tap F to change wingmates. Esc pauses and releases the mouse. On a phone, steer with the stick and line up a target to fire automatically. [Controls and graphics settings](docs/flight.md)
+[Flight guide](docs/flight.md) · [Meet the crew](docs/portraits.md)
 
-The GitHub Pages edition saves progress in this browser. It has no online leaderboard or feedback form.
+Switch between English and Simplified Chinese on the main menu. GitHub Pages saves progress in this browser when storage is available. It has no online leaderboard or feedback form.
 
 ## Run locally
 

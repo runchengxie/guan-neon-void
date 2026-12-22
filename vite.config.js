@@ -41,7 +41,7 @@ export default defineConfig(({ mode }) => ({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,webmanifest}', 'avatars/*.webp', 'chapters/*.webp'],
+        globPatterns: ['**/*.{js,css,html,svg,png,webmanifest}', 'assets/*.json', 'avatars/*.webp', 'chapters/*.webp'],
         // Historical portraits stay at their existing URLs for older tabs.
         globIgnores: [
           'feedback-admin.html', 'story/**',

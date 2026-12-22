@@ -1,3 +1,4 @@
+import { t } from './i18n.js';
 
 import { scoreForKill } from './scoring.js';
 import type { PlayerWeapon } from './types/entities.js';
@@ -101,7 +102,7 @@ export class GameSession {
     if (this.combo > this.bestCombo) {
       this.bestCombo = this.combo;
       if (this.combo === this.comboTarget) {
-        this.ctx.hud.toast(`★ 今日任务完成 · ${this.combo} 连击`, 0xffc451);
+        this.ctx.hud.toast(t('flight.goalToast', { count: this.combo }), 0xffc451);
       }
     }
     const gained = scoreForKill(baseScore, this.combo);
@@ -148,8 +149,8 @@ export class GameSession {
     audio.startMusic();
     audio.setIntensity(1);
     if (showBanner) {
-      if (this.comboTarget) hud.banner(`今日目标 · ${this.comboTarget} 连击`, '击坠后 4 秒内再击坠一架', 2);
-      else hud.banner('作战开始', '交战', 1.8);
+      if (this.comboTarget) hud.banner(t('flight.goalBanner', { count: this.comboTarget }), t('flight.goalHint'), 2);
+      else hud.banner(t('flight.launch'), t('flight.engage'), 1.8);
     }
     if (!this.autoTest && this.shouldLockPointer()) input.lock();
   }

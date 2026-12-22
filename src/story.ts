@@ -1,6 +1,7 @@
 import { CHAPTER_INTRO_BRIEF } from './chapters.js';
 import type { ControlMode } from './control-mode.js';
 import type { GameSession } from './game-session.js';
+import { t } from './i18n.js';
 import { portraitPath } from './portrait-path.js';
 import type { PlayerVariant } from './ships.js';
 import { BOSS_KINDS, PLAYER_VARIANTS } from './ships.js';
@@ -51,27 +52,13 @@ type TutorialHints = ReturnType<typeof tutorialHints>;
 function tutorialHints(isTouch: boolean) {
   return {
     isTouch,
-    fire: isTouch
-      ? '校准完成。拖动摇杆，把准星对准敌机。锁定后会自动开火。'
-      : '校准完成。一架敌机出现了，按住鼠标左键开火，把它打下来。',
-    switch: isTouch
-      ? '命中！再来一架。轻触导弹或激光切换武器。导弹要长按才会发射。'
-      : '命中！再来一架。按 2 或 E 切换导弹，再用新火力解决它。',
-    dash: isTouch
-      ? '两架都解决了！推住摇杆，再点闪避。冲刺时你会短暂无敌。'
-      : '两架都解决了！按住 W/A/S/D 再按 SPACE 闪避冲刺，冲刺瞬间短暂无敌。试试看。',
-    flare: isTouch
-      ? '点一下热诱，放出诱饵引开导弹。'
-      : '遇到导弹来袭时，按 C 抛撒热诱弹引开导弹。按一下试试。',
-    nova: isTouch
-      ? '点新星，用爆弹攻击周围的敌机。下一发要等一会儿。'
-      : '新星是范围爆弹，冷却较长。按 R 清空周围敌机。',
-    strike: isTouch
-      ? '能量已满，点合击释放冲击波。只有附近的强袭僚机会追加弹幕。'
-      : '合击能量已满，按 Q 释放冲击波。只有附近的强袭僚机会追加弹幕。',
-    companion: isTouch
-      ? '最后，点一下技能栏里的僚机头像，轮换强袭、修复或回收预设。'
-      : '最后是僚机。按 F 轮换强袭 / 修复 / 回收三种预设，或按住 F 三选一。',
+    fire: isTouch ? t('radio.tutorial.fire.touch') : t('radio.tutorial.fire.desktop'),
+    switch: isTouch ? t('radio.tutorial.switch.touch') : t('radio.tutorial.switch.desktop'),
+    dash: isTouch ? t('radio.tutorial.dash.touch') : t('radio.tutorial.dash.desktop'),
+    flare: isTouch ? t('radio.tutorial.flare.touch') : t('radio.tutorial.flare.desktop'),
+    nova: isTouch ? t('radio.tutorial.nova.touch') : t('radio.tutorial.nova.desktop'),
+    strike: isTouch ? t('radio.tutorial.strike.touch') : t('radio.tutorial.strike.desktop'),
+    companion: isTouch ? t('radio.tutorial.companion.touch') : t('radio.tutorial.companion.desktop'),
   };
 }
 
@@ -223,15 +210,15 @@ function attachTutorialHooks(
     // Touch auto-fire can start on the same frame as the aiming instructions.
     if (hints.isTouch || !state.prologueActive || state.step !== 1 || state.firedOnce) return;
     state.firedOnce = true;
-    comm('很好，火力压制到位。继续把它打下来。', 'battle');
+    comm(t('radio.tutorial.firing'), 'battle');
   };
   game.onWeaponSwitch = (w: PlayerWeapon) => {
     if (!state.prologueActive || state.step !== 3 || state.switchedOnce) return;
     if (w === 'pulse') return; // 必须切到导弹 / 激光
     state.switchedOnce = true;
     const prompt = hints.isTouch && w === 'missile'
-      ? '武器已切换。瞄准后长按导弹发射，松手停止。'
-      : '武器已切换，用新火力解决这架敌机。';
+      ? t('radio.tutorial.missileHold')
+      : t('radio.tutorial.switched');
     if (state.enemyB?.active) comm(prompt, 'battle');
     state.step = 4;
   };
@@ -258,7 +245,7 @@ function attachTutorialHooks(
   };
   game.onCompanionEvent = (event) => {
     if (!state.prologueActive || state.step !== 14 || event !== 'mode-switch') return;
-    comm('训练完成。真正的战斗，现在开始。', 'smile');
+    comm(t('radio.tutorial.complete'), 'smile');
     finish();
   };
 }
@@ -514,7 +501,7 @@ function render(el: StoryEl, beat: StoryBeat): void {
       el.portrait.style.backgroundImage = '';
       el.portrait.style.backgroundSize = '';
       el.portrait.style.backgroundPosition = '';
-      el.portrait.textContent = (beat.name || '？').slice(0, 1);
+      el.portrait.textContent = (beat.name || t('radio.unknown')).slice(0, 1);
       el.portrait.classList.remove('has-img');
     }
   }
@@ -544,7 +531,7 @@ function captainQuip(ctx: RuntimeContext): void {
   const quips = persona?.quips;
   if (!quips || quips.length === 0) return;
   const line = quips[Math.floor(Math.random() * quips.length)];
-  emitComms(ctx, `${persona.captain} · 舰长`, line, { colorHex: 0x00f6ff, portrait: persona.portrait });
+  emitComms(ctx, t('radio.captain', { name: persona.captain }), line, { colorHex: 0x00f6ff, portrait: persona.portrait });
 }
 
 /**

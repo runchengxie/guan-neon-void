@@ -9,6 +9,7 @@
 
 import { setupCrewQuarters } from './crew-quarters.js';
 import { createHangarPreview, type HangarPreview } from './hangar-preview.js';
+import { locale, t } from './i18n.js';
 import {
   clampPassive,
   loadLoadouts,
@@ -32,7 +33,7 @@ import type { VariantStats } from './types/entities.js';
 import type { Loadout, LoadoutPassive } from './types/loadout.js';
 import type { RuntimeContext } from './types/runtime.js';
 
-const fmt = (n: number) => n.toLocaleString('zh-CN');
+const fmt = (n: number) => n.toLocaleString(locale);
 
 interface HangarOptions {
   documentRef?: Document;
@@ -63,19 +64,44 @@ const PASSIVE_FIELDS: {
 
 // 机型描述：把基础属性与被动改装合并成一句文本。
 function formatShipDesc(variant: PlayerVariant, stats: VariantStats, p: LoadoutPassive): string {
-  return `${variant.desc} · ${variant.series} · 结构 ${Math.round(stats.hp + p.hull)} · 护盾 ${Math.round(stats.shield + p.shield)} · 速度 ${Math.round(stats.speed * (1 + p.engine) * 100)}% · 火力 ${Math.round(stats.dmg * (1 + p.firepower) * 100)}%`;
+  return t('hangar.stats', {
+    description: variant.desc,
+    series: variant.series,
+    hull: Math.round(stats.hp + p.hull),
+    shield: Math.round(stats.shield + p.shield),
+    speed: Math.round(stats.speed * (1 + p.engine) * 100),
+    firepower: Math.round(stats.dmg * (1 + p.firepower) * 100),
+  });
 }
 
 // 解锁提示：返回主提示文案与是否需要 debug 样式。
 function unlockHintText(total: number): { text: string; debug: boolean } {
-  if (UNLOCK_ALL) return { text: '全部机体与涂装已开放（调试模式）', debug: true };
+  if (UNLOCK_ALL) return { text: t('hangar.unlock.debug'), debug: true };
   const next = nextUnlock(total);
-  if (!next) return { text: '已解锁全部机体与涂装', debug: false };
+  if (!next) return { text: t('hangar.unlock.complete'), debug: false };
   const name = next.kind === 'ship'
     ? PLAYER_VARIANTS.find((v) => v.id === next.id)?.name
     : SKINS.find((s) => s.id === next.id)?.name;
   const remaining = next.threshold - total;
-  return { text: `下个解锁：${name} · 还差 ${fmt(remaining)} 分（累计 ${fmt(total)}）`, debug: false };
+  return {
+    text: t('hangar.unlock.next', { name: name ?? next.id, remaining: fmt(remaining), total: fmt(total) }),
+    debug: false,
+  };
+}
+
+function lockedShipText(threshold: number, total: number): string {
+  const { remaining } = unlockProgress(threshold, total);
+  return t('hangar.unlock.ship', {
+    threshold: fmt(threshold), total: fmt(total), remaining: fmt(remaining),
+  });
+}
+
+// Keep generated names stable on disk. Leave custom names untouched.
+function presetLabel(name: string): string {
+  if (name === '当前装配') return t('hangar.preset.active');
+  if (name === '预设') return t('hangar.preset.default');
+  const match = /^预设 ([1-9]\d*)$/.exec(name);
+  return match ? t('hangar.preset.numbered', { count: match[1] }) : name;
 }
 
 // 预设卡片：生成一张可选用/删除的 preset 卡片 DOM。
@@ -83,10 +109,13 @@ function buildPresetCard(lo: Loadout, onUse: () => void, onDelete: () => void, d
   const shipName = PLAYER_VARIANTS.find((v) => v.id === lo.ship)?.name ?? lo.ship;
   const skinName = SKINS.find((s) => s.id === lo.skin)?.name ?? lo.skin;
   const p = lo.passive;
-  const summary = `结构 +${Math.round(p.hull)} · 护盾 +${Math.round(p.shield)} · 火力 ${Math.round(p.firepower * 100)}% · 机动 ${Math.round(p.engine * 100)}%`;
+  const summary = t('hangar.preset.stats', {
+    hull: Math.round(p.hull), shield: Math.round(p.shield),
+    firepower: Math.round(p.firepower * 100), speed: Math.round(p.engine * 100),
+  });
   const card = doc.createElement('div');
   card.className = 'loadout-card';
-  for (const [key, text] of [['name', lo.name], ['meta', `${shipName} · ${skinName}`], ['sum', summary]]) {
+  for (const [key, text] of [['name', presetLabel(lo.name)], ['meta', `${shipName} · ${skinName}`], ['sum', summary]]) {
     const field = doc.createElement('div');
     field.className = `loadout-${key}`;
     field.textContent = text;
@@ -97,12 +126,12 @@ function buildPresetCard(lo: Loadout, onUse: () => void, onDelete: () => void, d
   const useBtn = doc.createElement('button');
   useBtn.className = 'neon-btn ghost sm';
   useBtn.type = 'button';
-  useBtn.textContent = '选用';
+  useBtn.textContent = t('hangar.preset.use');
   useBtn.addEventListener('click', onUse);
   const delBtn = doc.createElement('button');
   delBtn.className = 'neon-btn ghost sm danger';
   delBtn.type = 'button';
-  delBtn.textContent = '删除';
+  delBtn.textContent = t('hangar.preset.delete');
   delBtn.addEventListener('click', onDelete);
   actions.append(useBtn, delBtn);
   card.appendChild(actions);
@@ -208,8 +237,10 @@ function refreshUnlockButtons(
     const unlocked = isSkinUnlocked(button.dataset.id!, total);
     button.classList.toggle('locked', !unlocked);
     button.classList.toggle('active', button.dataset.id === active.skin);
-    const skin = SKINS.find((item) => item.id === button.dataset.id);
-    button.title = unlocked ? skin!.name : `${skin!.name} · 累计 ${fmt(skinUnlockThreshold(skin!.id))} 分解锁`;
+    const skin = SKINS.find((item) => item.id === button.dataset.id)!;
+    button.title = unlocked ? skin.name : t('hangar.unlock.paintTitle', {
+      name: skin.name, threshold: fmt(skinUnlockThreshold(skin.id)),
+    });
   });
 }
 
@@ -252,7 +283,7 @@ function showShipDesc(get: (id: string) => HTMLElement | null, active: Loadout):
   const el = get('ship-desc');
   if (el) el.textContent = formatShipDesc(variant, stats, p);
   const lineEl = get('ship-lineage');
-  if (lineEl) lineEl.textContent = `谱系：${variant.lineage}`;
+  if (lineEl) lineEl.textContent = t('hangar.lineage', { lineage: variant.lineage });
 }
 
 // 解锁提示区域：显示下一个解锁目标或调试开放状态。
@@ -315,7 +346,7 @@ export function createHangar(
     if (loadouts.length === 0) {
       const empty = documentRef.createElement('div');
       empty.className = 'loadout-empty dim';
-      empty.textContent = '暂无预设 · 调好机型/涂装/被动后点「保存为新预设」';
+      empty.textContent = t('hangar.preset.empty');
       list.appendChild(empty);
       return;
     }
@@ -362,10 +393,7 @@ export function createHangar(
       const lineEl = get('ship-lineage');
       if (lineEl) lineEl.textContent = '';
       const descEl = get('ship-desc');
-      if (descEl) {
-        const { remaining } = unlockProgress(shipUnlockThreshold(variant.id), getTotalScore());
-        descEl.textContent = `未解锁 · 需累计 ${fmt(shipUnlockThreshold(variant.id))} 分（当前 ${fmt(getTotalScore())}，还差 ${fmt(remaining)}）`;
-      }
+      if (descEl) descEl.textContent = lockedShipText(shipUnlockThreshold(variant.id), getTotalScore());
     },
     (variant) => {
       active.ship = variant.id;
@@ -382,8 +410,9 @@ export function createHangar(
       ctx.audio.tone({ type: 'square', f0: 220, f1: 160, dur: 0.1, vol: 0.07 });
       const descEl = get('skin-desc');
       if (descEl) {
-        const { remaining } = unlockProgress(skinUnlockThreshold(skin.id), getTotalScore());
-        descEl.textContent = `未解锁 · 需累计 ${fmt(skinUnlockThreshold(skin.id))} 分（还差 ${fmt(remaining)}）`;
+        const threshold = skinUnlockThreshold(skin.id);
+        const { remaining } = unlockProgress(threshold, getTotalScore());
+        descEl.textContent = t('hangar.unlock.paint', { threshold: fmt(threshold), remaining: fmt(remaining) });
       }
     },
     (skin) => {

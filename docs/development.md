@@ -28,6 +28,14 @@ blender --background --factory-startup --python-exit-code 1 --python scripts/bui
 
 The script writes `Neon-Fleet.blend` and a 1280 × 720 EEVEE preview, `Formation.png`, beside the GLBs. Omit `--render` to create just the scene. The script refuses to overwrite its outputs. The scene has one collection per ship. Hulls retain the source colors in `SourceRGB` and the studio finish in `Paint`. Panel seams and lights are editable curves. You can open the saved scene without the GLBs. The preview uses studio lights and will differ from the in-game view.
 
+## Languages and local saves
+
+`src/start.ts` loads the English catalog before importing `src/main.ts`. Keep matching keys and placeholders in `src/locales/en-US/` and `src/locales/zh-CN/`. Translate display text only. Ship IDs, saves and API fields are shared.
+
+The menu switch reloads the page and stores `neonvoid.locale`. A `lang` query wins over the saved choice. Without either, a browser with an existing `neonvoid.meta` save opens in Chinese. Other new players and unknown locale codes use English. If a Chinese file fails to load, the game uses English for that visit and keeps the saved preference. If the English catalog cannot load, the startup screen offers a retry.
+
+When the browser blocks storage access, the language switch uses the URL and game progress stays in memory until the page reloads. GitHub Pages and Cloudflare use separate browser storage. The service worker caches both catalogs on installation.
+
 ## Test a change
 
 Run `npm run check` for Biome, Vitest, TypeScript and the production build. Run `npm run lint:complexity` separately. After building, `npm run check:size` checks compressed JS and CSS, excluding fonts and artwork.
@@ -43,7 +51,7 @@ For a graphics comparison, use the same viewport and GPU for each run. Open `/?a
 | Rendering path | Starting pixel budget | Minimum budget |
 | --- | ---: | ---: |
 | White theme on a software renderer such as SwiftShader, any quality | 921,600 | 518,400 |
-| White theme on hardware or neon on Ultra | 4,096,000 | 1,440,000 |
+| White theme on hardware or Dark on Ultra | 4,096,000 | 1,440,000 |
 
 On software renderers, the white theme draws at most one pixel per CSS pixel. Other paths keep their quality tier's ratio cap. On small viewports the minimum budget is limited to the CSS pixel count. The canvas keeps its aspect ratio. These limits do not resize the HUD.
 

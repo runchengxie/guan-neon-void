@@ -3,52 +3,6 @@
  * 网格自带 max-height + 内部滚动，永不撑破视口。
  */
 
-/* 主菜单里触发全屏的按钮（沿用旧的 copy / count 视觉） */
-#btn-chapter-select {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  width: 100%;
-  margin-top: 14px;
-  text-align: left;
-}
-
-.chapter-picker-copy {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: 4px;
-  text-align: left;
-}
-
-.chapter-picker-copy strong {
-  font-family: var(--font-display);
-  font-size: 13px;
-  letter-spacing: 0.18em;
-  color: #eaffff;
-}
-
-.chapter-picker-copy small {
-  overflow: hidden;
-  font-size: 12px;
-  letter-spacing: 0.04em;
-  color: #bad9e6;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.chapter-picker-count {
-  flex: none;
-  padding: 4px 8px;
-  font-size: 10px;
-  letter-spacing: 0.12em;
-  color: rgba(0, 246, 255, 0.82);
-  background: rgba(0, 246, 255, 0.08);
-  border: 1px solid rgba(0, 246, 255, 0.2);
-  border-radius: 999px;
-}
-
 /* The route grid scrolls inside the screen on short displays. */
 #chapter-select {
   --map-panel: #08192af5;

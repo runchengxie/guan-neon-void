@@ -1,3 +1,4 @@
+import { t } from './i18n.js';
 export interface ButtonCode {
   key?: string;
   btn?: number;
@@ -13,12 +14,12 @@ export interface TouchButtonDef {
 }
 
 export const HOLD_BUTTONS: TouchButtonDef[] = [
-  { act: 'boost', label: '推进', code: { key: 'ShiftLeft' } },
+  { act: 'boost', label: t('flight.boost'), code: { key: 'ShiftLeft' } },
 ];
 
 export const TAP_BUTTONS: TouchButtonDef[] = [
-  { act: 'dash', label: '闪避', code: { key: 'Space' }, cd: ['dashCd', 'dashCdMax'] },
-  { act: 'flare', label: '热诱', code: { key: 'KeyC' }, cd: ['flareCd', 'flareCdMax'] },
-  { act: 'nova', label: '新星', code: { key: 'KeyR' }, cd: ['novaCd', 'novaCdMax'] },
-  { act: 'strike', label: '合击', code: { key: 'KeyQ' } },
+  { act: 'dash', label: t('flight.dodge'), code: { key: 'Space' }, cd: ['dashCd', 'dashCdMax'] },
+  { act: 'flare', label: t('flight.flare'), code: { key: 'KeyC' }, cd: ['flareCd', 'flareCdMax'] },
+  { act: 'nova', label: t('flight.nova'), code: { key: 'KeyR' }, cd: ['novaCd', 'novaCdMax'] },
+  { act: 'strike', label: t('flight.strike'), code: { key: 'KeyQ' } },
 ];
