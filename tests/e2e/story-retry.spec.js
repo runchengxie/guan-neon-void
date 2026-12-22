@@ -39,6 +39,7 @@ test('skipping a replay counts for the next Story start in the same tab', async 
   await page.keyboard.press('KeyP');
   await page.locator('#btn-start-story').click();
   await expect(page.locator('#btn-skip-prologue')).toBeHidden();
+  await page.locator('#ui-wave').filter({ hasText: /^1$/ }).waitFor();
   await expect(page.locator('#comm-text')).toContainText('第一盏航标');
 });
 
@@ -51,6 +52,7 @@ test('quitting a paused lesson removes its controls before the next launch', asy
   await page.locator('#btn-quit').click();
   await expect(page.locator('#btn-skip-prologue')).toBeHidden();
   await page.locator('#btn-start-story').click();
+  await page.locator('#ui-wave').filter({ hasText: /^1$/ }).waitFor();
   await expect(page.locator('#comm-text')).toContainText('第一盏航标');
 });
 
@@ -64,7 +66,15 @@ test('a first-wave defeat returns to Story with either retry control', async ({ 
     await page.evaluate(() => globalThis.__NEON_VOID_TEST__.forceGameOver());
     await expect(page.locator('#story-text')).toBeVisible();
     expect.soft(await page.locator('#story-text').innerText()).not.toMatch(/航标重新亮了|六位首领|黑洞另一侧|睡莲湾/);
-    await page.locator('#story-continue').click();
+    const next = page.locator('#story-continue');
+    await next.evaluate(button => {
+      // Record focus before layout gets a chance to detach a hidden control.
+      button.addEventListener('click', () => {
+        globalThis.__NEON_VOID_TEST__.staleFocus = document.activeElement === button;
+      }, { once: true });
+    });
+    await next.click();
+    expect(await page.evaluate(() => globalThis.__NEON_VOID_TEST__.staleFocus)).toBe(false);
     await expect(page.locator('#btn-retry')).toBeVisible();
     if (retry === 'keyboard') await page.keyboard.press('Enter');
     else await page.locator('#btn-retry').click();
@@ -76,8 +86,10 @@ test('Enter keeps Solo pilots in Solo after defeat', async ({ page }) => {
   await page.goto('/?e2e');
   await page.locator('#btn-start').click();
   await page.evaluate(() => globalThis.__NEON_VOID_TEST__.forceGameOver());
+  await page.waitForFunction(() => globalThis.__NEON_VOID_TEST__.snapshot().state === 'gameover');
   await expect(page.locator('#btn-retry')).toBeVisible();
   await page.keyboard.press('Enter');
+  await page.waitForFunction(() => globalThis.__NEON_VOID_TEST__.snapshot().state === 'playing');
   await expect(page.locator('#banner-main')).toContainText('今日目标');
   await expect(page.locator('#desk-ai')).toBeHidden();
 });
