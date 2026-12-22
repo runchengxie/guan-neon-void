@@ -177,17 +177,21 @@ export class Companion {
     this.syncSalvageState();
     this.syncPlayerShieldBoost();
     this.syncModeHud();
-    if (changed && announce) {
-      const spec = COMPANION_MODE_SPECS[mode];
-      this.ctx.audio?.tone?.({ type: 'sine', f0: 620, f1: 1180, dur: 0.12, vol: 0.06 });
-      if (this.alive) {
-        this.ctx.fx?.ring?.(this.pos, spec.color, 3, 18, 0.34);
-        this.ctx.fx?.sparks?.(this.pos, spec.accent, 12);
-      }
-      this.ctx.hud.toast(companionSwitchStatus(mode), spec.color);
-      this.ctx.game.onCompanionEvent?.('mode-switch');
-      this.announceIncarnation(mode, spec);
+    if (changed && announce) this.announceModeSwitch(mode);
+  }
+
+  private announceModeSwitch(mode: CompanionMode): void {
+    const spec = COMPANION_MODE_SPECS[mode];
+    this.ctx.audio?.tone?.({ type: 'sine', f0: 620, f1: 1180, dur: 0.12, vol: 0.06 });
+    if (this.alive) {
+      this.ctx.fx?.ring?.(this.pos, spec.color, 3, 18, 0.34);
+      this.ctx.fx?.sparks?.(this.pos, spec.accent, 12);
     }
+    this.ctx.hud.toast(companionSwitchStatus(mode), spec.color);
+    // The final switch can finish training synchronously inside this hook.
+    const inLesson = this.ctx.story?.prologueActive;
+    this.ctx.game.onCompanionEvent?.('mode-switch');
+    if (!inLesson) this.announceIncarnation(mode, spec);
   }
 
   // 切换预设时播放该预设的登场台词，即使剧情总开关 ?story 没开也常驻显示
