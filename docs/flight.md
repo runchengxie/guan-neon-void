@@ -13,11 +13,11 @@ In the [Crew Room](portraits.md) (值班室), switch contacts to hear different 
 | Action | Keyboard and mouse |
 | --- | --- |
 | Aim and fire | Move the mouse and hold left click. Right click launches a missile. |
-| Speed and roll | W/S change speed. A/D roll. Shift boosts while energy lasts. |
+| Speed and roll | W/S change speed. Hold A to roll left or D to roll right. Shift boosts while energy lasts. |
 | Dodge | Press Space. Hold A, D or S to change direction. |
 | Defend | C releases flares against missiles. R triggers a nova that clears nearby enemy bullets. |
 | Switch weapons | E, the wheel or 1–3 select pulse fire, missiles or laser. |
-| Change wingmate in Story | Tap F to cycle or hold F and choose with 1–3. |
+| Change wingmate in Story | Tap F to cycle. Hold F until the picker opens, then press 1, 2 or 3. This works with a physical keyboard in touch mode too. Solo has no wingmate. |
 | Tutorial and joint strike | P skips the tutorial. Press Q when the strike meter is full. |
 | Sound and pause | M toggles sound. Esc pauses and releases the pointer. Switching windows also pauses desktop flight. Click 继续作战 to resume. |
 
