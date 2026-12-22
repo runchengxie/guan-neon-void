@@ -4,7 +4,7 @@
 
 Fly a fighter through six chapters of space combat. Pick an upgrade between waves and face a boss every five waves. The game is in Chinese.
 
-Before takeoff, open [值班室 (Crew Room)](docs/portraits.md) and ask who took the last cherry.
+For now, you can fly any of the three fighters from your first run. Pick one in 进入机库 (Hangar) or stop by the [Crew Room](docs/portraits.md) to ask who took the last cherry.
 
 - **剧情模式 (Story)** starts with a skippable flight lesson. Your wingmate can attack, repair your ship or collect supplies. Finish Story and try chapter one again for a different greeting.
 - **挑战模式 (Solo)** gives you a daily kill streak target. Make the next kill within four seconds to keep the streak going.

@@ -144,7 +144,8 @@ function mountSkinButtons(
   onSelect: (skin: (typeof SKINS)[number]) => void,
   doc: Document,
 ): void {
-  for (const skin of SKINS) {    const button = doc.createElement('button');
+  for (const skin of SKINS) {
+    const button = doc.createElement('button');
     button.className = 'skin-btn';
     button.dataset.id = skin.id;
     button.title = skin.name;
@@ -196,6 +197,8 @@ function refreshUnlockButtons(
   getTotalScore: () => number,
 ): void {
   const total = getTotalScore();
+  const message = doc.getElementById('skin-desc');
+  if (message) message.textContent = '';
   doc.querySelectorAll<HTMLButtonElement>('.ship-btn').forEach((button) => {
     const unlocked = isShipUnlocked(button.dataset.id!, total);
     button.classList.toggle('locked', !unlocked);
@@ -272,6 +275,13 @@ function syncSliders(get: (id: string) => HTMLElement | null, active: Loadout): 
   }
 }
 
+function validateSelection(active: Loadout, score: number) {
+  if (!PLAYER_VARIANTS.some((v) => v.id === active.ship) || !isShipUnlocked(active.ship, score)) {
+    active.ship = 'interceptor';
+  }
+  if (!SKINS.some((s) => s.id === active.skin)) active.skin = 'cyan';
+}
+
 export function createHangar(
   ctx: RuntimeContext,
   {
@@ -296,10 +306,7 @@ export function createHangar(
 
   const skinHexOf = (id: string) => SKINS.find((s) => s.id === id)?.hex ?? 0x00f6ff;
 
-  const ensureValid = () => {
-    if (!PLAYER_VARIANTS.some((v) => v.id === active.ship)) active.ship = 'interceptor';
-    if (!SKINS.some((s) => s.id === active.skin)) active.skin = 'cyan';
-  };
+  const ensureValid = () => validateSelection(active, getTotalScore());
 
   const renderPresets = () => {
     const list = get('loadout-list');
