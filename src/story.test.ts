@@ -1,6 +1,8 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { BOSS_KINDS } from './ships.js';
 import { setupStory } from './story.js';
-import { COMPANION_VOICE_PACKS } from './story-data.js';
+import { CHAPTER_COMMS, COMPANION_VOICE_PACKS, ENDING } from './story-data.js';
+import { hasVisitedLilyBay } from './story-progress.js';
 
 // setupStory 在入口就访问 document.getElementById，Node 测试环境没有 document，给个最小 stub。
 const noopEl = { addEventListener() {}, style: {}, classList: { add() {}, remove() {} }, textContent: '' } as any;
@@ -30,6 +32,112 @@ function createStoryFixture() {
   };
   return { ctx, game, comm };
 }
+
+describe('Lily Bay return visit', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  function visit(enabled = true, data = new Map<string, string>()) {
+    const { ctx, game, comm } = createStoryFixture();
+    const clicks = new Map<string, () => void>();
+    const elements = new Map<string, typeof noopEl>();
+    vi.stubGlobal('document', {
+      getElementById(id: string) {
+        if (!elements.has(id)) elements.set(id, {
+          ...noopEl,
+          addEventListener: (event: string, cb: () => void) => {
+            if (event === 'click') clicks.set(id, cb);
+          },
+        });
+        return elements.get(id);
+      },
+    });
+    vi.stubGlobal('window', { addEventListener() {}, removeEventListener() {}, setTimeout: vi.fn() });
+    ctx.hud.showScreen = vi.fn();
+    game.shouldLockPointer = () => false;
+    game.finishVictory = vi.fn();
+    game.win = vi.fn();
+    game.storage = {
+      getItem: (key: string) => data.get(key) ?? null,
+      setItem: (key: string, value: string) => data.set(key, value),
+    };
+    const story = setupStory(ctx, game, { enabled });
+    story.setFinalChapter(enabled);
+    const wave = (n: number) => {
+      ctx.enemies.wave = n;
+      story.tick(0.1);
+    };
+    return { game, ctx, story, comm, data, clicks, elements, wave };
+  }
+
+  it.each(['continue', 'skip'])('remembers the final battle only after %s closes the ending', action => {
+    const { game, ctx, story, data, clicks, elements, wave, comm } = visit();
+    wave(1);
+    expect(comm.mock.calls[0][1]).toBe(CHAPTER_COMMS[1].text);
+    game.onBossDefeated(0);
+    expect(data.size).toBe(0);
+    game.onBossDefeated(BOSS_KINDS.length - 1);
+    if (action === 'continue') {
+      for (const _beat of ENDING.beats) clicks.get('story-continue')!();
+    }
+    expect(data.size).toBe(0);
+    clicks.get(`story-${action}`)!();
+    expect(game.finishVictory).toHaveBeenCalledOnce();
+    expect(hasVisitedLilyBay(game.storage)).toBe(true);
+    expect(data.size).toBe(1);
+    game.state = 'playing';
+    wave(0);
+    wave(1);
+    expect(comm.mock.calls.at(-1)[1]).toContain('靠窗');
+    ctx.settings.companionMode = 'salvage';
+    wave(4);
+    expect(comm.mock.calls.at(-1)[0]).toContain('星雨');
+    wave(5);
+    story.playBossIntro(0);
+    expect(elements.get('story-text').textContent).toContain('靠窗');
+  });
+
+  it('does not unlock the visit through solo play, a preview or autopilot', () => {
+    const { game, story, data, clicks } = visit(false);
+    game.onBossDefeated(BOSS_KINDS.length - 1);
+    expect(game.win).toHaveBeenCalledOnce();
+    story.enabled = true;
+    story.playEnding();
+    clicks.get('story-skip')!();
+    game.state = 'playing';
+    game.autoTest = true;
+    story.setFinalChapter(true);
+    game.onBossDefeated(BOSS_KINDS.length - 1);
+    clicks.get('story-skip')!();
+    expect(data.size).toBe(0);
+  });
+
+  it('uses the current preset after a reload and preserves later chapter dialogue', () => {
+    const first = visit();
+    first.game.onBossDefeated(BOSS_KINDS.length - 1);
+    first.clicks.get('story-skip')!();
+    const { ctx, wave, comm } = visit(true, first.data);
+    ctx.settings.companionMode = 'repair';
+    wave(1);
+    expect(comm.mock.calls[0][0]).toContain('星语');
+    expect(comm.mock.calls[0][1]).toContain('维修台');
+    wave(6);
+    expect(comm.mock.calls[1][1]).toBe(CHAPTER_COMMS[6].byMode?.repair);
+    const solo = visit(false, first.data);
+    solo.wave(1);
+    expect(solo.comm).not.toHaveBeenCalled();
+  });
+
+  it('finishes victory when storage is unavailable and ignores malformed flags', () => {
+    expect(hasVisitedLilyBay({ getItem: () => 'false' })).toBe(false);
+    expect(hasVisitedLilyBay({ getItem() { throw new Error('denied'); } })).toBe(false);
+    const { game, clicks } = visit();
+    game.storage.setItem = () => { throw new Error('quota'); };
+    game.onBossDefeated(BOSS_KINDS.length - 1);
+    clicks.get('story-skip')!();
+    expect(game.finishVictory).toHaveBeenCalledOnce();
+    expect(hasVisitedLilyBay(game.storage)).toBe(false);
+  });
+});
 
 describe('companion event hooks (星羽)', () => {
   it('plays a battle-faced quip on kill', () => {

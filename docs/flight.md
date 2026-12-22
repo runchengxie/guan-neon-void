@@ -23,4 +23,6 @@ Start with the neon theme (霓虹) on High (高). On hardware WebGL, Ultra (极�
 
 On Ultra or the white theme, the game can lower the 3D resolution during sustained slowdowns. It keeps your saved settings and the HUD stays sharp. If play still feels uneven, try neon on High, then Low (低).
 
-Progress is local to each site and browser.
+After you defeat the final boss in Story and finish or skip the ending, replay chapter one. The crew and the first boss will remember your visit. Solo runs do not unlock the new lines.
+
+Progress is local to each site and browser. If the browser cannot save the visit, the new lines last only until the page reloads.
