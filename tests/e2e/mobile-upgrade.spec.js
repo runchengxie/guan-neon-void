@@ -1,4 +1,4 @@
-import { devices, expect, test } from '@playwright/test';
+import { devices, expect, test } from './fixtures.js';
 
 // Regression guard for the mobile "select a skill → game freezes" bug:
 // on touch devices the upgrade screen must NOT engage pointer lock (which

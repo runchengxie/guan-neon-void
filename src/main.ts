@@ -129,7 +129,9 @@ const game = new GameSession(ctx, {
 ctx.game = game;
 
 /* ---------------- systems ---------------- */
-ctx.input = new Input(renderer.domElement, () => game.state === 'playing');
+ctx.input = new Input(renderer.domElement, event =>
+  game.state === 'playing' && (event.code !== 'Escape' || !deskAI.isOpen),
+);
 // Neon follow-cursor for UI screens (no-op on touch / while pointer-locked).
 setupNeonCursor(document, () => ctx.input.locked);
 ctx.audio = new AudioSys();
@@ -167,6 +169,7 @@ const _origStart = game.start.bind(game);
 // like the interactive prologue's game.start(1, { waves:false, banner:false })
 // keep their intent. Without forwarding opts, real waves would start mid-tutorial.
 game.start = (startWave?: number, opts?: { waves?: boolean; banner?: boolean }) => {
+  game.pendingResume = false;
   beacons.reset();
   _origStart(startWave, opts);
   setShipPreview(ctx.player.model!, false);
@@ -174,6 +177,7 @@ game.start = (startWave?: number, opts?: { waves?: boolean; banner?: boolean }) 
 };
 const _origToMenu = game.toMenu.bind(game);
 game.toMenu = () => {
+  game.pendingResume = false;
   beacons.reset();
   story.cancelPrologue();
   if (ctx.companion) ctx.companion.reset();
@@ -307,10 +311,13 @@ function resumeGame() {
 }
 
 ctx.input.onLockChange = (locked: boolean) => {
-  if (!locked && game.state === 'playing' && !runtime.autotest && controlMode === 'desktop') {
-    pauseGame();
-  } else if (locked && game.state === 'paused') {
+  if (!locked) {
+    game.pendingResume = false;
+    if (game.state === 'playing' && !runtime.autotest && controlMode === 'desktop') pauseGame();
+  } else if (game.state === 'paused' && game.pendingResume && controlMode === 'desktop') {
     resumeGame();
+  } else if (game.state !== 'playing' || controlMode !== 'desktop') {
+    ctx.input.unlock();
   }
 };
 
@@ -766,8 +773,7 @@ window.addEventListener('keydown', (e: KeyboardEvent) => {
     if (game.state === 'playing' || game.state === 'story') story?.skipPrologue();
   }
   if (e.code === 'Enter' && !(e.target instanceof HTMLButtonElement)) {
-    // 桌面端指针被 game 捕获（指针锁定），结算/间歇画面的按钮难以用鼠标点
-    // 击，故补上键盘导航：Enter 触发该画面主按钮的同款逻辑。
+    // Enter also activates the main action between chapters and after a run.
     if (game.state === 'hub' && ctx.hud.current === 'hub') {
       // 等价于 btn-hub-continue：回到战斗循环，主循环接着弹出升级。
       game.state = 'playing';
@@ -833,7 +839,7 @@ if (runtime.e2e) {
       shieldBoosted: ctx.player.shieldBoosted,
       quickMissileHeld: ctx.input.btn(2),
       aiSelectorOpen: touch.gameplayTimeScale < 1,
-      aiPickerOpen: deskAI.gameplayTimeScale < 1,
+      aiPickerOpen: deskAI.isOpen,
       enemyWave: ctx.enemies.wave,
       visualChapter: ctx.env.visualChapter,
       upgradeVisible: !ctx.hud.el.upgrade.classList.contains('hidden'),
@@ -893,6 +899,7 @@ function maybeShowHub(): boolean {
   if (w % 5 === 0 && w < 30 && !game.hubShown) {
     game.hubShown = true;
     game.state = 'hub';
+    ctx.input.unlock();
     ctx.hud.showScreen('hub');
     const idx = CHAPTERS.findIndex((c) => w >= c.startWave && w <= c.endWave);
     const cur = CHAPTERS[idx];

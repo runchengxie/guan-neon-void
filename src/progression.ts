@@ -16,20 +16,17 @@ interface MetaState {
 
 export const META_KEY = 'neonvoid.meta';
 
-// Temporary debug bypass: when true, every ship and skin is usable without any
-// lifetime score. Flip to false to restore the grind-based unlock curve below.
-// Kept as a single flag so the real progression system stays intact and can be
-// re-enabled in one place.
+// Debug bypass also opens skins. The ship trial leaves skin progress alone.
 export const UNLOCK_ALL = false;
+export const FREE_SHIP_TRIAL = true;
 
-// Lifetime score thresholds. interceptor and the six original skins stay free.
-// Tuned so the first reward ship lands in ~2-4 runs and the full roster in a
-// dozen-ish, keeping the meta loop perceptible instead of a distant grind.
+// Keep the original thresholds for when the trial ends.
 export const SHIP_UNLOCKS: Record<string, number> = {
   interceptor: 0,
   striker: 6000,
   phantom: 30000,
 };
+const activeShipUnlocks: Record<string, number> = FREE_SHIP_TRIAL ? {} : SHIP_UNLOCKS;
 
 export const SKIN_UNLOCKS: Record<string, number> = {
   cyan: 0,
@@ -78,7 +75,7 @@ export function addRunScore(meta: MetaState, score: unknown): MetaState {
 }
 
 export function shipUnlockThreshold(shipId: string): number {
-  return SHIP_UNLOCKS[shipId] ?? 0;
+  return activeShipUnlocks[shipId] ?? 0;
 }
 
 export function skinUnlockThreshold(skinId: string): number {
@@ -112,7 +109,7 @@ export function unlockProgress(threshold: number, totalScore: number): { unlocke
 // (used for "new unlock" toasts after a run).
 export function newlyUnlocked(beforeTotal: number, afterTotal: number): Array<{ kind: 'ship' | 'skin'; id: string }> {
   const result: Array<{ kind: 'ship' | 'skin'; id: string }> = [];
-  for (const [id, threshold] of Object.entries(SHIP_UNLOCKS)) {
+  for (const [id, threshold] of Object.entries(activeShipUnlocks)) {
     if (threshold > 0 && beforeTotal < threshold && afterTotal >= threshold) {
       result.push({ kind: 'ship', id });
     }
@@ -138,7 +135,7 @@ export function nextUnlock(totalScore: number): { kind: 'ship' | 'skin'; id: str
       }
     }
   };
-  consider('ship', SHIP_UNLOCKS);
+  consider('ship', activeShipUnlocks);
   consider('skin', SKIN_UNLOCKS);
   return best;
 }

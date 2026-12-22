@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.js';
 
 // Regression guard for the quality-tier pixel-ratio bug: applyPixelRatio capped
 // the render ratio with Math.min(window.devicePixelRatio, cap). On the common

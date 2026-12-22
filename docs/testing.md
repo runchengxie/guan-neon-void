@@ -55,6 +55,8 @@ npm run check:all
 
 ## 浏览器测试
 
+Windows 上的测试通过 `tests/e2e/fixtures.js` 和 `scripts/pointer-isolation.mjs` 在测试页面里模拟指针锁定。新用例从 `./fixtures.js` 导入 `test`。Linux 和 GitHub Actions 使用浏览器原生接口。`story-retry.spec.js` 会检查窗口失焦后释放鼠标，切回时保持暂停，点击继续作战才能重新锁定。
+
 `tests/e2e/autotest.spec.js` 使用 Playwright 启动 Vite 开发服务器和 Chromium。冒烟测试会打开：
 
 ```text
@@ -116,7 +118,7 @@ Cloudflare 部署由 `.github/workflows/deploy.yml` 承担，只在 `ci.yml` 成
 涉及玩法、画面、输入或声音的改动，还应检查：
 
 1. 3 款机体和 9 种涂装（6 种免费 + 3 种解锁）可以选择并持久保存
-2. 鼠标指针可以锁定，按 `Esc` 后可以暂停并继续
+2. 鼠标指针可以锁定，按 `Esc` 后可以暂停并继续。关闭剧情时，焦点应立即离开隐藏按钮。听取返航问候前，先等待第 1 波开始，低帧率时游戏内倒计时会变慢
 3. 三种武器和三种技能都能正常工作
 4. 护盾、结构、能量、导弹冷却／过载／齐射数、冷却和雷达显示正确
 5. 第 5 波首领能够切换阶段并死亡
