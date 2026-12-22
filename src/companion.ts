@@ -13,6 +13,7 @@ import { COMPANION_MODE_ORDER, COMPANION_MODE_SPECS, type CompanionModeSpec } fr
 import { CompanionRepairAura } from './companion-repair-aura.js';
 import { attachCompanionSilhouette, updateCompanionSilhouette } from './companion-silhouettes.js';
 import { setSalvageDropBias } from './drops.js';
+import { t } from './i18n.js';
 import {
   preserveSalvageLife,
   SALVAGE_COLLECT_RADIUS,
@@ -210,7 +211,7 @@ export class Companion {
     if (this.rootEl) {
       if (this.rootEl.dataset) this.rootEl.dataset.mode = this.mode;
       const label = this.rootEl.querySelector?.('label');
-      if (label) label.textContent = `${presentation.persona}·${presentation.modeLabel}`;
+      if (label) label.textContent = presentation.optionLabel;
     }
     if (this.fillEl) {
       this.fillEl.style.background = `#${spec.color.toString(16).padStart(6, '0')}`;
@@ -437,7 +438,7 @@ export class Companion {
     this.ctx.audio?.pickup?.();
     const repairName = getCompanionModePresentation('repair').persona;
     this.ctx.hud.toast(
-      `${repairName}修复脉冲 · 护盾 +${shieldGain} · 结构 +${hullGain}`,
+      t('radio.companion.pulse', { name: repairName, shield: shieldGain, hull: hullGain }),
       COMPANION_MODE_SPECS.repair.color,
     );
     this.ctx.game.onCompanionEvent?.('repair');
@@ -565,7 +566,7 @@ export class Companion {
       this.rootEl?.classList.add('hidden');
       this.syncSalvageState();
       this.syncPlayerShieldBoost();
-      this.ctx.hud.toast('AI 僚机被击落，XINGYU 载荷重组中…', COMPANION_MODE_SPECS[this.mode].color);
+      this.ctx.hud.toast(t('radio.companion.down'), COMPANION_MODE_SPECS[this.mode].color);
     }
     this._syncBars();
   }

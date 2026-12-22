@@ -5,6 +5,7 @@ import { chooseBossSustainDrop, choosePowerupType, enemyDropChance } from './dro
 import { enemyAI } from './enemies/ai.js';
 import { _bv, _m, _q, _v, _v2, _v3 } from './enemies/scratch.js';
 import type { GameSession } from './game-session.js';
+import { t } from './i18n.js';
 import { BOSS_KINDS, createBoss, createPowerup, createShip, getAssets, POWERUP_DEFS, SHIP_COLORS } from './ships.js';
 import type { BossEntity, EnemyEntity, EnemyType, Powerup } from './types/entities';
 import type { RuntimeContext } from './types/runtime';
@@ -186,17 +187,17 @@ export class EnemyManager {
     if (plan.kind === 'boss') {
       this.spawnBoss(plan.bossLevel);
       this.ctx.hud.banner(
-        '⚠ 旗舰来袭 ⚠',
+        t('flight.incoming'),
         BOSS_KINDS[(plan.bossLevel - 1) % BOSS_KINDS.length].name,
         2.8,
       );
       this.audio.bossAlarm();
       this.audio.setIntensity(2);
     } else if (plan.kind === 'opening') {
-      this.ctx.hud.banner('第 1 波', '侦察编队 × 3', 2);
+      this.ctx.hud.banner(t('flight.firstWave'), t('flight.scouts'), 2);
       this.audio.tone({ type: 'triangle', f0: 440, f1: 660, dur: 0.25, vol: 0.1 });
     } else {
-      this.ctx.hud.banner(`第 ${this.wave} 波`, `敌机编队 × ${this.queue.length}`, 2);
+      this.ctx.hud.banner(t('flight.wave', { wave: this.wave }), t('flight.hostiles', { count: this.queue.length }), 2);
       this.audio.tone({ type: 'triangle', f0: 440, f1: 660, dur: 0.25, vol: 0.1 });
     }
     this.state = 'active';
@@ -206,7 +207,7 @@ export class EnemyManager {
     const bonus = 250 + this.wave * 50;
     this.waveBonus = bonus;
     this.game.addScore(bonus);
-    this.ctx.hud.banner('波次肃清', `奖励 +${bonus}`, 2);
+    this.ctx.hud.banner(t('flight.waveClear'), t('flight.bonus', { bonus }), 2);
     this.audio.waveClear();
     this.state = 'intermission';
     this.stateT = 5;
@@ -340,7 +341,7 @@ export class EnemyManager {
         b.phase = newPhase;
         b.patT = 2.0; // stunned pause after phase break
         b.pattern = 'rest';
-        this.ctx.hud.banner(newPhase === 2 ? '旗舰护盾过载' : '旗舰核心暴露', newPhase === 2 ? '第 2 阶段' : '最终阶段', 1.6);
+        this.ctx.hud.banner(newPhase === 2 ? t('flight.shieldOverload') : t('flight.exposed'), newPhase === 2 ? t('flight.secondPhase') : t('flight.lastPhase'), 1.6);
         this.ctx.fx.explode(e.pos, 0xff2040, 2.2);
         this.audio.explosion(0.8);
         // sustain drop so the fight is a war of attrition the player can win
@@ -382,7 +383,7 @@ export class EnemyManager {
     this.audio.explosion(1.6);
     this.game.registerKill(b.score * b.level, b.pos);
     this.ctx.hud.hideBoss();
-    this.ctx.hud.banner('旗舰击破', `+${b.score * b.level}`, 2.6);
+    this.ctx.hud.banner(t('flight.flagshipDown'), `+${b.score * b.level}`, 2.6);
     this.audio.setIntensity(1);
     this.game.pendingUpgrade = true;
     this.game.hubShown = false;
@@ -658,7 +659,7 @@ export class EnemyManager {
     for (let i = 0; i < 1 + Math.min(b.phase, 2); i++) if (this.spawnEnemy('kamikaze', b.pos)) n++;
     if (this.spawnEnemy('scout', b.pos)) n++;
     if (b.phase >= 3 && this.spawnEnemy('gunship', b.pos)) n++;
-    if (n > 0) this.ctx.hud.banner('母巢孵化', `× ${n}`, 1.2);
+    if (n > 0) this.ctx.hud.banner(t('flight.hatch'), `× ${n}`, 1.2);
     b.pattern = 'rest';
     b.patT = Math.max(1.0, 2.4 - b.phase * 0.3);
   }
@@ -671,7 +672,7 @@ export class EnemyManager {
     b.summonT = 16;
     let n = 0;
     for (let i = 0; i < 2; i++) if (this.spawnEnemy('scout', b.pos)) n++;
-    if (n > 0) this.ctx.hud.banner('侦察机增援', '', 1.2);
+    if (n > 0) this.ctx.hud.banner(t('flight.reinforcements'), '', 1.2);
   }
 
   /* ------------------------------ powerups ------------------------------ */

@@ -3,6 +3,7 @@ import {
   getCompanionModePresentation,
 } from './companion-identity.js';
 import { COMPANION_MODE_ORDER, COMPANION_MODE_SPECS, nextCompanionMode } from './companion-modes.js';
+import { t } from './i18n.js';
 import { portraitPath } from './portrait-path.js';
 import type { RuntimeContext } from './types/runtime.js';
 import type { CompanionMode } from './types/settings.js';
@@ -53,7 +54,7 @@ export class TouchCompanionSelector {
     this.button.type = 'button';
     this.button.id = 'touch-ai';
     this.button.className = 'touch-btn touch-ai';
-    this.button.setAttribute('aria-label', `切换${companionConceptLabel()}`);
+    this.button.setAttribute('aria-label', t('radio.companion.switch', { presets: companionConceptLabel() }));
     this.portrait = this.doc.createElement('span');
     this.portrait.className = 'touch-ai-portrait';
     this.label = this.doc.createElement('span');
@@ -77,9 +78,9 @@ export class TouchCompanionSelector {
     option.className = `touch-ai-option touch-ai-${mode}`;
     option.dataset.mode = mode;
     option.style.backgroundImage = `url("${portraitPath(presentation.portrait)}")`;
-    option.setAttribute('aria-label', `${presentation.optionLabel} ${presentation.persona}`);
+    option.setAttribute('aria-label', presentation.nameplate);
     const label = this.doc.createElement('span');
-    label.textContent = `${presentation.persona}·${presentation.modeLabel}`;
+    label.textContent = presentation.optionLabel;
     option.appendChild(label);
     option.addEventListener('pointerdown', (event) => {
       event.preventDefault();
@@ -222,7 +223,7 @@ export class TouchCompanionSelector {
     this.button.style.setProperty('--ai-color', `#${spec.color.toString(16).padStart(6, '0')}`);
     this.portrait.style.backgroundImage = `url("${portraitPath(presentation.portrait)}")`;
     this.label.textContent = presentation.optionLabel;
-    this.button.title = `${presentation.nameplate}（轻触轮换，长按选择）`;
+    this.button.title = t('radio.companion.touch', { name: presentation.nameplate });
     for (const optionMode of COMPANION_MODE_ORDER) {
       this.options[optionMode]?.classList.toggle('active', optionMode === mode);
     }

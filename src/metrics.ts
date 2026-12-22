@@ -1,3 +1,4 @@
+import { t } from './i18n.js';
 import type { RuntimeContext } from './types/runtime.js';
 
 const QUALITY_HINT_WARMUP_SECONDS = 6;
@@ -141,8 +142,8 @@ export class RuntimeMetrics {
     // manual hint as a fallback for when the downshift isn't enough.
     this.onAutoDownshift?.();
     ctx.hud?.banner?.(
-      '检测到持续卡顿',
-      '暂停 → 设置 → 画质 → 低，可提升流畅度',
+      t('flight.lag'),
+      t('flight.lagHelp'),
       4.2,
     );
   }

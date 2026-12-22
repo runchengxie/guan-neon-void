@@ -1,3 +1,4 @@
+import { t } from './i18n.js';
 import type { CompanionMode } from './types/settings.js';
 
 export interface CompanionModeSpec {
@@ -20,9 +21,9 @@ export const COMPANION_MODE_ORDER: CompanionMode[] = ['assault', 'repair', 'salv
 
 export const COMPANION_MODE_SPECS: Record<CompanionMode, CompanionModeSpec> = {
   assault: {
-    label: '强袭',
-    persona: '星羽',
-    callsign: '羽型强袭预设',
+    label: t('crew.assault.modeLabel'),
+    persona: t('crew.assault.persona'),
+    callsign: t('crew.assault.callsign'),
     color: 0xff70d8,
     accent: 0x62eaff,
     formation: [16, 2.5, -12],
@@ -30,14 +31,14 @@ export const COMPANION_MODE_SPECS: Record<CompanionMode, CompanionModeSpec> = {
     damage: 4.4,
     bulletSpeed: 544,
     attacks: true,
-    description: '仅剧情模式 · 元气甜妹 · 双联火力与导弹协同',
-    switchLine: '星羽强袭上线！前面的交给我们一起拿下。',
+    description: t('crew.assault.modeDescription'),
+    switchLine: t('crew.assault.modeSwitch'),
     portrait: '/avatars/companion-preset-assault-smile-v2.webp',
   },
   repair: {
-    label: '修复',
-    persona: '星语',
-    callsign: '语型修复预设',
+    label: t('crew.repair.modeLabel'),
+    persona: t('crew.repair.persona'),
+    callsign: t('crew.repair.callsign'),
     color: 0x87ffd0,
     accent: 0xe8fff8,
     formation: [-14, 4, -14],
@@ -45,14 +46,14 @@ export const COMPANION_MODE_SPECS: Record<CompanionMode, CompanionModeSpec> = {
     damage: 2.8,
     bulletSpeed: 450,
     attacks: false,
-    description: '仅剧情模式 · 温柔腹黑大姐姐 · 专职修复结构、加速护盾恢复，并在场时提升玩家护盾上限（护盾染紫）',
-    switchLine: '星语接管修复阵列。放心，我会尽量赶在你把机体拆完前修好。',
+    description: t('crew.repair.modeDescription'),
+    switchLine: t('crew.repair.modeSwitch'),
     portrait: '/avatars/companion-preset-repair-smile-v3.webp',
   },
   salvage: {
-    label: '回收',
-    persona: '星雨',
-    callsign: '雨型回收预设',
+    label: t('crew.salvage.modeLabel'),
+    persona: t('crew.salvage.persona'),
+    callsign: t('crew.salvage.callsign'),
     color: 0xffa540,
     accent: 0xff6a57,
     // Same forward escort geometry as the other presets, mirrored to the
@@ -62,8 +63,8 @@ export const COMPANION_MODE_SPECS: Record<CompanionMode, CompanionModeSpec> = {
     damage: 3.1,
     bulletSpeed: 470,
     attacks: false,
-    description: '仅剧情模式 · 全场召回补给 · 火力科技权重提升至 35%',
-    switchLine: '星雨。回收。磁场展开。',
+    description: t('crew.salvage.modeDescription'),
+    switchLine: t('crew.salvage.modeSwitch'),
     portrait: '/avatars/companion-preset-salvage-smile-v3.webp',
   },
 };

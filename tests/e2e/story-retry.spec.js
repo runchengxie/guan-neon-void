@@ -25,7 +25,9 @@ test('@smoke losing focus releases the pointer until the pilot resumes', async (
 
 test('Enter on a focused menu button activates only that button', async ({ page }) => {
   await page.goto('/?e2e');
+  await expect(page.locator('#btn-settings')).toBeVisible();
   await page.locator('#btn-settings').focus();
+  await expect(page.locator('#btn-settings')).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.locator('#btn-settings-back')).toBeVisible();
   expect(await page.evaluate(() => globalThis.__NEON_VOID_TEST__.snapshot().state)).toBe('menu');

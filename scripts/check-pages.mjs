@@ -27,6 +27,19 @@ try {
     await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
     await page.context().setOffline(true);
     await page.reload({ waitUntil: 'domcontentloaded' });
+    const storyTitle = page.locator('#btn-start-story strong');
+    await storyTitle.waitFor();
+    assert.equal(await storyTitle.textContent(), 'Story');
+    for (const [lang, title] of [['zh-CN', '剧情模式'], ['en-US', 'Story']]) {
+      await Promise.all([
+        page.waitForEvent('domcontentloaded'),
+        page.locator('#btn-language').click(),
+      ]);
+      await storyTitle.waitFor();
+      assert.equal(await page.locator('html').getAttribute('lang'), lang);
+      assert.equal(await storyTitle.textContent(), title);
+    }
+    console.log('Both language catalogs work offline.');
     await page.locator('#btn-chapter-select').click();
     const images = await page.locator('.chapter-photo').evaluateAll(nodes => Promise.all(
       nodes.map(async img => { await img.decode(); return new URL(img.src).pathname; }),

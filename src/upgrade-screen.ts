@@ -1,5 +1,6 @@
 import { CHAPTERS } from './chapters.js';
 import type { Companion } from './companion.js';
+import { t } from './i18n.js';
 import { iconSvg } from './icons.js';
 import type { Player } from './player.js';
 import { getCompanionVoicePack } from './story-data.js';
@@ -49,7 +50,7 @@ export function createUpgradePresenter(ctx: RuntimeContext, game: RuntimeContext
     const badge = document.getElementById('up-chapter');
     if (badge) {
       badge.textContent = chapter
-        ? `第${CHAPTERS.indexOf(chapter) + 1}防区 · 代号「${chapter.code}」`
+        ? t('flight.sector', { sector: CHAPTERS.indexOf(chapter) + 1, code: chapter.code })
         : '';
     }
 
@@ -81,7 +82,7 @@ export function createUpgradePresenter(ctx: RuntimeContext, game: RuntimeContext
       if (!selected || game.state !== 'upgrade') return;
       if (!apply(target, selected)) return;
       ctx.audio.upgradeSelect();
-      ctx.hud.toast(`${presentText(selected.name)} 已装备`, toastColor, toastAvatar);
+      ctx.hud.toast(t('flight.equipped', { name: presentText(selected.name) }), toastColor, toastAvatar);
       finish();
     };
 
@@ -92,7 +93,7 @@ export function createUpgradePresenter(ctx: RuntimeContext, game: RuntimeContext
       card.innerHTML = `<span class="up-icon">${iconSvg(upgrade.id)}</span>`
         + `<div class="up-name">${presentText(upgrade.name)}</div>`
         + `<div class="up-desc">${presentText(upgrade.desc)}</div>`
-        + `<div class="up-stack">${stack > 0 ? `已装备 ${stack}/${upgrade.max}` : `可叠加 ${upgrade.max} 层`}</div>`;
+        + `<div class="up-stack">${stack > 0 ? t('flight.level', { count: stack, max: upgrade.max }) : t('flight.levels', { max: upgrade.max })}</div>`;
       card.addEventListener('click', () => select(upgrade, card));
       wrap.appendChild(card);
       cards.push(card);

@@ -1,10 +1,17 @@
 import { Matrix4, Quaternion, Vector3 } from 'three';
 import { CHAPTERS, type ChapterDef } from './chapters.js';
 import { segmentSphereHit } from './collision.js';
+import { t } from './i18n.js';
 import type { RuntimeContext } from './types/runtime.js';
 import { viewHeight, viewWidth } from './viewport.js';
 
 const RADIUS = 13;
+const hints = {
+  nextWave: t('radio.beacon.nextWave'),
+  retry: t('radio.beacon.retry'),
+  cruise: t('radio.beacon.cruise'),
+  blocked: t('radio.beacon.blocked'),
+};
 
 interface FlightState {
   game: Pick<RuntimeContext['game'], 'state' | 'autoTest' | 'pendingUpgrade'>;
@@ -50,8 +57,13 @@ export class BeaconFlight {
   private completed?: ChapterDef;
   private checkAt = 0;
   chapter?: ChapterDef;
-  hint = '';
+  // Banner changes follow the route or reason, independent of translated text.
+  hintKey: ChapterDef | keyof typeof hints | null = null;
   next = 2;
+
+  get hint() {
+    return typeof this.hintKey === 'string' ? hints[this.hintKey] : this.hintKey?.courseHint ?? '';
+  }
 
   get active() { return this.next < this.gates.length; }
 
@@ -59,7 +71,7 @@ export class BeaconFlight {
     this.lastWave = 0;
     this.completed = undefined;
     this.chapter = undefined;
-    this.hint = '';
+    this.hintKey = null;
     this.next = 2;
   }
 
@@ -67,14 +79,14 @@ export class BeaconFlight {
     this.lastWave = wave;
     this.next = 2;
     this.chapter = CHAPTERS.find(ch => ch !== this.completed && (wave === ch.startWave || wave === ch.startWave + 1));
-    this.hint = this.chapter?.courseHint ?? '';
+    this.hintKey = this.chapter ?? null;
     this.checkAt = 5;
   }
 
   private missed() {
     this.next = 2;
     this.checkAt = -1;
-    this.hint = this.lastWave === this.chapter?.startWave ? '下一波结束后还能试一次' : '可从章节跳转重试';
+    this.hintKey = this.lastWave === this.chapter?.startWave ? 'nextWave' : 'retry';
   }
 
   private tryLaunch({ player, enemies, env }: FlightState, chapter: ChapterDef) {
@@ -88,7 +100,7 @@ export class BeaconFlight {
     this.orientation.copy(player.ship.quaternion);
     this.forward.set(0, 0, -1).applyQuaternion(this.orientation);
     if (player.vel.lengthSq() > (cruise * 1.25) ** 2 || player.vel.dot(this.forward) < cruise * 0.5) {
-      this.hint = '松开加减速和推进，保持巡航';
+      this.hintKey = 'cruise';
       return;
     }
     const route = chapter.course;
@@ -97,10 +109,10 @@ export class BeaconFlight {
     first.set(route[0], route[1], -50 * stretch).applyQuaternion(this.orientation).add(player.pos);
     second.set(route[2], route[3], -106 * stretch).applyQuaternion(this.orientation).add(player.pos);
     if (player.pos.lengthSq() > 1030 ** 2 || !clearLane(player.pos, first, env.asteroids) || !clearLane(first, second, env.asteroids)) {
-      this.hint = '航线受阻，转向开阔处';
+      this.hintKey = 'blocked';
       return;
     }
-    this.hint = chapter.courseHint;
+    this.hintKey = chapter;
     if (remaining > Math.max(4.6, budget + 0.2)) return;
     this.checkAt = -1;
     this.next = 0;
@@ -110,7 +122,7 @@ export class BeaconFlight {
     const { game, enemies, story, player } = state;
     if (!story.enabled || story.prologueActive || game.autoTest || player.dead || enemies.state !== 'intermission') {
       this.next = 2;
-      this.hint = '';
+      this.hintKey = null;
       return 0;
     }
     if (game.state !== 'playing' || game.pendingUpgrade) return 0;
@@ -175,16 +187,16 @@ export function createBeaconFlight(hud: HTMLElement, receive: (chapter: ChapterD
     },
     update(ctx: RuntimeContext) {
       const visible = flight.active;
-      const hint = flight.hint;
+      const hint = flight.hintKey;
       const passed = flight.update(ctx);
       if (passed) ctx.audio.tone({ f0: passed === 1 ? 660 : 990, dur: 0.14, vol: 0.08 });
-      if (flight.hint && hint !== flight.hint) {
-        ctx.hud.banner(`可选航标 · 清场 +${ctx.enemies.waveBonus}`, flight.hint, 1.8, true);
+      if (flight.hintKey && hint !== flight.hintKey) {
+        ctx.hud.banner(t('radio.beacon.optional', { bonus: ctx.enemies.waveBonus }), flight.hint, 1.8, true);
       }
-      if (passed === 1) ctx.hud.banner('航标 1/2', '再穿过前方的光圈', 1.4, true);
+      if (passed === 1) ctx.hud.banner(t('radio.beacon.first'), t('radio.beacon.nextRing'), 1.4, true);
       if (passed === 2) {
         receive(flight.chapter!);
-        ctx.hud.banner('航标 2/2 · 收到留言', '回到章节跳转查看', 1.6, true);
+        ctx.hud.banner(t('radio.beacon.received'), t('radio.beacon.readNote'), 1.6, true);
       }
       if (flight.active) draw(ctx.camera);
       else if (visible) hide();

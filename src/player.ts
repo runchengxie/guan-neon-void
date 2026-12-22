@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { AudioSys } from './audio.js';
 import type { Effects } from './effects.js';
+import { t } from './i18n.js';
 import {
   clampPassive,
   DEFAULT_PASSIVE,
@@ -453,7 +454,7 @@ export class Player {
       this.audio.nova();
       hud.skillFlash('strike');
       this.ctx.game.onPlayerSkill?.('strike');
-      if (!full) hud.toast('合击未满功率 · 携强袭僚机贴近可解锁全功率', 0xffb020);
+      if (!full && this.ctx.story?.enabled) hud.toast(t('flight.strikeAssist'), 0xffb020);
     }
   }
 
@@ -692,14 +693,14 @@ export class Player {
       // 导弹过载：下一次发射免费多一轮齐射（冷却立即就绪）
       this.overloaded = true;
       this.missileT = 0;
-      text += ' 过载就绪';
+      text += t('flight.overloadReady');
     } else if (type === 'W') {
       if (this.power < 5) {
         this.power++;
         text += ` LV${this.power}`;
       } else {
         game.addScore(500);
-        text = '火力已满 +500';
+        text = t('flight.powerMax');
       }
     }
     hud.toast(text, def.color);

@@ -1,4 +1,5 @@
 import { CHAPTERS, type ChapterDef } from './chapters.js';
+import { t } from './i18n.js';
 import { BOSS_KINDS } from './ships.js';
 
 // Only the chapter ID is persisted. The actual text comes from the game.
@@ -28,9 +29,9 @@ export function showChapterMap(grid: HTMLElement, notes: ReturnType<typeof creat
       `<h3 class="chapter-title">${ch.title}</h3>` +
       `<span class="chapter-blurb">${ch.blurb}</span>` +
       `<div class="chapter-action">` +
-        `<span class="chapter-preview">第 ${ch.startWave} 至 ${ch.endWave} 波` +
+        `<span class="chapter-preview">${t('radio.chapter.waves', { start: ch.startWave, end: ch.endWave })}` +
           `<span class="chapter-boss">${BOSS_KINDS[ch.bossKind].name}</span></span>` +
-        `<button type="button" class="chapter-go" aria-label="进入${ch.title}">进入 ▸</button></div>`;
+        `<button type="button" class="chapter-go">${t('radio.chapter.enter')}</button></div>`;
     const note = document.createElement('p');
     note.className = 'chapter-note';
     const collected = notes.has(ch);
@@ -38,9 +39,11 @@ export function showChapterMap(grid: HTMLElement, notes: ReturnType<typeof creat
     note.classList.toggle('received', collected);
     note.textContent = collected ? ch.note : ch.courseHint;
     card.insertBefore(note, card.lastElementChild);
-    card.querySelector('.chapter-go')!.addEventListener('click', () => start(ch.startWave));
+    const go = card.querySelector('.chapter-go')!;
+    go.setAttribute('aria-label', t('radio.chapter.enterLabel', { title: ch.title }));
+    go.addEventListener('click', () => start(ch.startWave));
     grid.appendChild(card);
   }
-  document.getElementById('chapter-count')!.textContent = `航标留言 ${count}/${CHAPTERS.length}`;
+  document.getElementById('chapter-count')!.textContent = t('radio.chapter.notes', { count, total: CHAPTERS.length });
   grid.scrollTop = 0;
 }

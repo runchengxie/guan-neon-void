@@ -136,7 +136,9 @@ test('all contacts and expressions resolve to distinct full portraits', async ({
 
 test('menu, portrait and topic controls fit after rotation', async ({ page }) => {
   await page.goto('/?e2e');
+  await expect(page.locator('#btn-call-crew')).toBeVisible();
   await page.locator('#btn-call-crew img').evaluate(img => img.decode());
+  await page.evaluate(() => document.fonts.ready);
   for (const [width, height] of viewports) {
     await page.setViewportSize({ width, height });
     await expectFits(page, ['#menu', '#btn-call-crew', '#btn-hangar', '.launch-card', '.menu-footer']);
