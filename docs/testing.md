@@ -66,7 +66,7 @@ npm run check:all
 - 自动测试期间已经生成或排队生成敌机
 - 测试截图可以保存到 Playwright 报告
 
-失败时保留追踪、视频和截图。CI 会上传 `playwright-report`，保留 14 天。
+失败时保留追踪、视频和截图。CI 生成 HTML 报告，当前工作流没有上传报告。
 
 ## 稳定性测试
 
@@ -89,7 +89,11 @@ npm run check:all
 - `npm run lint:complexity`（oxlint 函数级复杂度检查，错误级阻断）
 - `npm run test:e2e:smoke`（仅 `@smoke` 标记的快而稳浏览器用例。以 `CI=1` 运行，即单 worker 串行执行并允许一次重试，避免多浏览器并行抢占内存导致超时误报）
 
-部署由 `.github/workflows/deploy.yml` 承担，只在 `ci.yml` 成功后触发：它重新构建并将产物部署到 Cloudflare Pages，不重复跑测试门禁。手动 `workflow_dispatch` 部署跳过 CI 依赖。
+- `npm run build:pages` 和 `node scripts/check-pages.mjs` 在项目子路径下离线重载，检查剧情头像能否解码。
+
+GitHub Pages 静态版由 [pages.yml](../.github/workflows/pages.yml) 在主分支推送通过 CI 后发布，使用同一提交的 `npm run build:pages` 产物。
+
+Cloudflare 部署由 `.github/workflows/deploy.yml` 承担，只在 `ci.yml` 成功后触发：它重新构建并将产物部署到 Cloudflare Pages，不重复跑测试门禁。手动 `workflow_dispatch` 部署跳过 CI 依赖。
 
 本地 `pre-push` 钩子（`.husky/pre-push`）承担推送前门禁，运行 `check` 与 `lint:complexity`。Playwright 冒烟测试已从本地钩子移出，改由 CI 运行（避免每次推送因本地浏览器版本差异误报）。
 

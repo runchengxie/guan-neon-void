@@ -1,6 +1,7 @@
 import { CHAPTER_INTRO_BRIEF } from './chapters.js';
 import type { ControlMode } from './control-mode.js';
 import type { GameSession } from './game-session.js';
+import { portraitPath } from './portrait-path.js';
 import type { PlayerVariant } from './ships.js';
 import { BOSS_KINDS, PLAYER_VARIANTS } from './ships.js';
 import {
@@ -422,10 +423,10 @@ function createStoryScenes(
     });
   }
 
-  // 通关结局：从终章开局且击败终章 Boss 后触发。覆盖层播完直接走结算。
+  // 通关结局：剧情模式击败终章 Boss 后触发。覆盖层播完直接走结算。
   function playEnding(): void {
     if (!enabled()) return;
-    const ending = getEnding();
+    const ending = getEnding(ctx.settings?.companionMode);
     const portrait = ending.portrait;
     const beats: StoryBeat[] = [
       { name: ending.name, text: ending.text, portrait, mood: (ending.mood || 'neutral') as keyof PortraitMap },
@@ -476,7 +477,7 @@ function render(el: StoryEl, beat: StoryBeat): void {
   if (el.portrait) {
     if (portrait) {
       // 单图立绘：按情绪取对应文件，直接铺满容器。
-      el.portrait.style.backgroundImage = `url("${portrait}")`;
+      el.portrait.style.backgroundImage = `url("${portraitPath(portrait)}")`;
       el.portrait.style.backgroundSize = 'cover';
       el.portrait.style.backgroundPosition = 'center';
       el.portrait.textContent = '';
@@ -635,7 +636,7 @@ export function setupStory(
 
   let enabled = initial;
   let prologueSeen = false;
-  let finalChapter = false; // 终章（第六章）开局时为 true，击败终章 Boss 触发 ending
+  let finalChapter = false; // 剧情模式开局时为 true，击败终章 Boss 触发 ending
   const prologue = getPrologue(); // 领航员名/立绘，互动序章的 comm 署名用
   const prologueSeenKey = PROLOGUE_SEEN_KEY;
   try { prologueSeen = localStorage.getItem(prologueSeenKey) === '1'; } catch { /* no storage */ }

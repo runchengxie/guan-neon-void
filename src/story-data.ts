@@ -1,4 +1,4 @@
-// 剧情覆盖层的文本数据，全部走 ?story 开关，默认不加载。
+// 剧情模式的对话与战斗通讯。
 // 序章、章节通讯和结尾共同组成一段短战役。
 
 import {
@@ -96,31 +96,6 @@ export const EPILOGUE: EpilogueData = {
   },
   mood: 'smile',
   text: '航标重新亮了。六位首领留下同一组求救坐标，终点在黑洞另一侧。XINGYU 已经把下一段航线标在星图上，三套预设都记得这一程。',
-};
-
-// 剧情模式通关结局：从第六章打穿母巢后触发。反转落点是六位首领其实
-// 是来度假的，封锁线只是怕你误入把度假村搞塌。复用 PrologueData 结构，
-// 由 story.ts 的结局播放管线渲染，不新增渲染代码。
-export const ENDING: PrologueData = {
-  name: '领航员 · 星',
-  portrait: {
-    neutral: '/avatars/navigator-neutral.webp',
-    smile: '/avatars/navigator-smile.webp',
-    serious: '/avatars/navigator-serious.webp',
-    battle: '/avatars/navigator-battle.webp',
-  },
-  mood: 'serious',
-  text: '裂缝合上，黑洞另一侧露出一片度假村。六位首领守着封锁线，只想护住民宿，怕你冲进去撞塌它。',
-  beats: [
-    { name: '领航员 · 星', mood: 'smile', text: '青蛙提督刚才那句小心母巢，翻译过来是：别踩坏门口的睡莲。鸭子绕你飞三圈，是在确认你没带违规烟花。' },
-    { name: 'XINGYU · 星羽〔强袭〕', mood: 'smile', text: '所以这一路，我们是在帮一群来度假的动物看门？XINGYU 觉得这趟活儿接得挺值。' },
-    { name: '青蛙提督 · 诺娃', mood: 'smile', text: '呱。房间给你留着。下次来，记得先买门票。饮料在这，别用导弹开罐。', portrait: {
-      neutral: '/avatars/boss-nova-neutral.webp',
-      smile: '/avatars/boss-nova-smile.webp',
-      serious: '/avatars/boss-nova-serious.webp',
-      battle: '/avatars/boss-nova-battle.webp',
-    } },
-  ],
 };
 
 // 僚机无线电会在战斗中随机出现，不会暂停游戏。
@@ -705,9 +680,38 @@ export function getEpilogue(): EpilogueData {
   return EPILOGUE;
 }
 
-export function getEnding(): PrologueData {
-  return ENDING;
+const FINAL_REPLY: Record<CompanionMode, string> = {
+  assault: '舰长！咱们俩的名字也在上面！我抢靠窗那张床，行不行？',
+  repair: '您订了两晚呢。正好，第一晚够我把您的机翼缝回去。',
+  salvage: '双人间。已领钥匙。靠窗归我。',
+};
+
+export function getEnding(mode: CompanionMode = 'assault'): PrologueData {
+  const wing = getCompanionVoicePack(mode);
+  return {
+    name: '领航员 · 星',
+    portrait: NAVIGATOR_PORTRAIT,
+    mood: 'serious',
+    text: '航标全亮了。等等，我把母巢的信号放大看看……那是块招牌。睡莲湾度假村。',
+    beats: [
+      { name: '领航员 · 星', mood: 'smile', text: '我把通行证翻过来了。背面是入住名单。六位首领都来度假，怕咱们一头撞塌民宿，才拉了封锁线。' },
+      { name: wing.name, portrait: wing.portrait, mood: 'smile', text: FINAL_REPLY[mode] },
+      {
+        name: '青蛙提督 · 诺娃',
+        mood: 'smile',
+        text: '呱。两位，欢迎入住。睡莲池边那六盏灯，麻烦调暗一点。你们叫它们航标。',
+        portrait: {
+          neutral: '/avatars/nova-neutral.webp',
+          smile: '/avatars/nova-smile.webp',
+          serious: '/avatars/nova-serious.webp',
+          battle: '/avatars/nova-battle.webp',
+        },
+      },
+    ],
+  };
 }
+
+export const ENDING = getEnding();
 
 // 波次通讯不会暂停战斗。短句会逐步交代六位首领、航标和母巢的关系。
 // 其中 18 / 23 / 27 三波补充了背景起因线：土星环背面超光速试飞折出迷你黑洞，
@@ -723,7 +727,7 @@ export const CHAPTER_COMMS: Record<number, ChapterComm> = {
       salvage: '星雨。已编队。航标，前面。',
     },
   },
-  2: { speaker: 'navigator', mood: 'neutral', text: '黑洞每隔九十秒发出一次脉冲。航标失灵的时间与脉冲完全重合。' },
+  2: { speaker: 'navigator', mood: 'neutral', text: '航标熄灭前，我截到一条广播。有人嫌灯太亮。谁会在土星环里睡觉？' },
   3: { speaker: 'navigator', mood: 'serious', text: '侦测到自爆蜂。它们正把一批运输舱赶向黑洞。' },
   4: {
     speaker: 'companion',
@@ -784,7 +788,7 @@ export const CHAPTER_COMMS: Record<number, ChapterComm> = {
       salvage: '脚步声。长耳朵。',
     },
   },
-  18: { speaker: 'navigator', mood: 'serious', text: '调查有了线索，源头在土星环背面。一支外星文明超光速试飞没算好驱动炉余量，折出了一个迷你黑洞，把一批外来者卷了进来。可他们到底是什么来头，为什么守着封锁线，还得接着查。' },
+  18: { speaker: 'navigator', mood: 'serious', text: '找到试飞记录了。外星飞船在土星环背面超光速试飞，撕开一道裂缝。那个小黑洞就是这么来的。' },
   19: { speaker: 'navigator', mood: 'serious', text: '第四枚碎片被冻进棱晶要塞。雪兔执政已经听见我们的引擎声。' },
   21: {
     speaker: 'companion',
@@ -799,10 +803,10 @@ export const CHAPTER_COMMS: Record<number, ChapterComm> = {
   23: {
     speaker: 'companion',
     mood: 'neutral',
-    text: '那些会说话的动物，不像本宇宙的居民。黑洞撕开的缝隙把他们漂了过来，可他们守着的那套家当，怎么看都不像军队，也不像来打架的。六位首领紧张地守着封锁线，里头好像另有文章。',
+    text: '那群动物是从裂缝飘来的！舰长，通行证背面有两个名字，越看越眼熟。',
     byMode: {
-      repair: '会说话的动物，大多不是本宇宙的居民。黑洞撕开的缝隙把他们漂了过来，守着的那套家当可不像军队。',
-      salvage: '动物。异宇宙。缝隙漂来的。',
+      repair: '裂缝把这群动物卷过来了。通行证背面还有您的签名。您又签了什么？',
+      salvage: '异宇宙访客。通行证，背面。有你。',
     },
   },
   24: {
@@ -819,10 +823,10 @@ export const CHAPTER_COMMS: Record<number, ChapterComm> = {
   28: {
     speaker: 'companion',
     mood: 'smile',
-    text: '六枚坐标已经拼好。我的云端茶还热着，等我们从黑洞另一侧回来再喝。',
+    text: '舰长，战马发来一张图！我放大了三次，确认是朵睡莲。',
     byMode: {
-      repair: '六枚坐标拼好了。茶还热着，舰长也勉强算完整。很圆满。',
-      salvage: '六枚。齐了。茶……还热。',
+      repair: '战马发来的警告上画着睡莲。劳驾，这次别把花也打了。',
+      salvage: '战马来信。睡莲。勿踩。',
     },
   },
 };

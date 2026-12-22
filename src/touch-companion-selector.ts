@@ -3,6 +3,7 @@ import {
   getCompanionModePresentation,
 } from './companion-identity.js';
 import { COMPANION_MODE_ORDER, COMPANION_MODE_SPECS, nextCompanionMode } from './companion-modes.js';
+import { portraitPath } from './portrait-path.js';
 import type { RuntimeContext } from './types/runtime.js';
 import type { CompanionMode } from './types/settings.js';
 
@@ -75,7 +76,7 @@ export class TouchCompanionSelector {
     option.type = 'button';
     option.className = `touch-ai-option touch-ai-${mode}`;
     option.dataset.mode = mode;
-    option.style.backgroundImage = `url("${presentation.portrait}")`;
+    option.style.backgroundImage = `url("${portraitPath(presentation.portrait)}")`;
     option.setAttribute('aria-label', `${presentation.optionLabel} ${presentation.persona}`);
     const label = this.doc.createElement('span');
     label.textContent = `${presentation.persona}·${presentation.modeLabel}`;
@@ -219,7 +220,7 @@ export class TouchCompanionSelector {
     const presentation = getCompanionModePresentation(mode);
     this.button.dataset.mode = mode;
     this.button.style.setProperty('--ai-color', `#${spec.color.toString(16).padStart(6, '0')}`);
-    this.portrait.style.backgroundImage = `url("${presentation.portrait}")`;
+    this.portrait.style.backgroundImage = `url("${portraitPath(presentation.portrait)}")`;
     this.label.textContent = presentation.optionLabel;
     this.button.title = `${presentation.nameplate}（轻触轮换，长按选择）`;
     for (const optionMode of COMPANION_MODE_ORDER) {
