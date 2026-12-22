@@ -169,11 +169,13 @@ game.start = (startWave?: number, opts?: { waves?: boolean; banner?: boolean }) 
 };
 const _origToMenu = game.toMenu.bind(game);
 game.toMenu = () => {
+  story.cancelPrologue();
   if (ctx.companion) ctx.companion.reset();
   _origToMenu();
 };
 const _origFinishGameOver = game.finishGameOver.bind(game);
 game.finishGameOver = () => {
+  story.cancelPrologue();
   if (ctx.companion) ctx.companion.reset();
   _origFinishGameOver();
 };
@@ -246,8 +248,12 @@ $('btn-hub-continue')?.addEventListener('click', () => {
   // 继续后回到战斗循环，主循环会接着弹出升级（pendingUpgrade 仍为真）。
   game.state = 'playing';
 });
-$('btn-retry')!.addEventListener('click', () => { ctx.audio.resume(); game.start(); });
-$('vo-retry')!.addEventListener('click', () => { ctx.audio.resume(); game.start(); });
+function retryRun() {
+  ctx.audio.resume();
+  game.start();
+}
+$('btn-retry')!.addEventListener('click', retryRun);
+$('vo-retry')!.addEventListener('click', retryRun);
 $('vo-menu')!.addEventListener('click', () => game.toMenu());
 
 // 章节地图：动态生成卡片，点选即从该章起始波次开局（仅剧情模式）。
@@ -788,11 +794,9 @@ window.addEventListener('keydown', (e: KeyboardEvent) => {
     } else if (game.state === 'victory' && ctx.hud.current === 'victory') {
       // 等价于 vo-menu：回到机库。
       game.toMenu();
-    } else if (
-      (game.state === 'menu' || game.state === 'gameover')
-      && (ctx.hud.current === 'menu' || ctx.hud.current === 'gameover')
-    ) {
-      // 菜单开始 / 结算重试。
+    } else if (game.state === 'gameover' && ctx.hud.current === 'gameover') {
+      retryRun();
+    } else if (game.state === 'menu' && ctx.hud.current === 'menu') {
       startGame();
     }
   }
@@ -837,6 +841,7 @@ if (runtime.e2e) {
   }
   window.__NEON_VOID_TEST__ = {
     forceUpgrade: () => showUpgrades(),
+    forceGameOver: () => game.gameOver(),
     driveAimAndFire,
     snapshot: () => ({
       ...((existing.snapshot ? existing.snapshot() : {}) as Record<string, unknown>),
