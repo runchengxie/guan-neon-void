@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.js';
 
 test.beforeEach(async ({ page }) => {
   await page.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, route => route.fulfill({ status: 200, body: '' }));
@@ -43,9 +43,17 @@ test('zero-score pilots can switch trial ships and reload without unlocking pain
   await expect(page.locator('.ship-btn.locked, .ship-btn .lock-tag')).toHaveCount(0);
   await expect(page.locator('.skin-btn.locked')).toHaveCount(3);
   await expect(page.locator('#unlock-hint')).toContainText('鎏金');
+  const message = page.locator('#skin-desc');
+  await page.locator('.skin-btn.locked').first().click();
+  await expect(message).toContainText('未解锁');
+  await page.locator('.skin-btn:not(.locked)').nth(1).click();
+  await expect(message).toBeEmpty();
+  await page.locator('.skin-btn.locked').first().click();
+  await expect(message).toContainText('未解锁');
   for (const id of ['striker', 'interceptor', 'phantom']) {
     await page.locator(`.ship-btn[data-id="${id}"]`).click();
     await expect(page.locator('.ship-btn.active')).toHaveAttribute('data-id', id);
+    await expect(message).toBeEmpty();
   }
   await page.reload();
   await page.locator('#btn-hangar').click();

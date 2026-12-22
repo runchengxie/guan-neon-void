@@ -4,7 +4,7 @@
 
 ## Before takeoff
 
-Open 进入机库 to try all three ships at zero points for now. Start with 疾风 (Interceptor) for balance, 重锤 (Striker) for stronger shields or 幻影 (Phantom) for speed. Your choice survives a reload if browser storage is available. Reward paints still require lifetime points in the hangar.
+Open 进入机库 to try all three ships at zero points for now. Start with 疾风 (Interceptor) for balance, 重锤 (Striker) for stronger shields or 幻影 (Phantom) for speed. The browser remembers your choice if local storage is available. A `ship` parameter in the URL takes precedence on reload. Reward paints still require lifetime points in the hangar.
 
 Save your ship, paint and upgrades as a preset. Adjusting the sliders after loading a preset changes the current setup and leaves the saved copy intact.
 
@@ -21,11 +21,17 @@ In the [Crew Room](portraits.md) (值班室), switch contacts to hear different 
 | Switch weapons | E, the wheel or 1–3 select pulse fire, missiles or laser. |
 | Change wingmate in Story | Tap F to cycle or hold F and choose with 1–3. |
 | Tutorial and joint strike | P skips the tutorial. Press Q when the strike meter is full. |
-| Sound and pause | M toggles sound. Esc pauses and releases the pointer. |
+| Sound and pause | M toggles sound. Esc pauses and releases the pointer. Switching windows also pauses desktop flight. Click 继续作战 to resume. |
 
 On touch screens, steer with the stick. Missiles require a tap even with auto-fire. Hold the missile slot to launch without changing weapons. Tap the AI portrait to cycle roles or hold it to choose. Swap hands or resize buttons in settings.
 
 In Story, try repair when your shields are low. Switch to salvage to draw supplies to your ship. In Solo, the target cycles from three to six kills by UTC date. It stays fixed for the run and adds no score bonus.
+
+## Beacon routes
+
+After the first wave of a Story chapter, pick an upgrade if offered. Release the throttle and boost, then point toward open space. Once the rings appear, fly through the solid ring and then the next one before the five-second break ends. Faster ships with engine upgrades get more space between rings. In chapter one, steer a little left. The last two routes require a change of direction.
+
+If you miss a ring or the route stays blocked by asteroids or the arena boundary, try again after wave two of that chapter. Skipping a route costs no points. Open 章节跳转 (Chapter Select) to see course hints and read collected messages. If saving is unavailable, messages last until the page reloads.
 
 ## Graphics
 

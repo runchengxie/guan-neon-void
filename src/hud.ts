@@ -149,10 +149,11 @@ export class HUD {
   }
 
   /* ---------------- events ---------------- */
-  banner(main: string, sub = '', dur = 2.2): void {
+  banner(main: string, sub = '', dur = 2.2, compact = false): void {
     this.el.bannerMain.textContent = main;
     this.el.bannerSub.textContent = sub;
     this.el.banner.classList.remove('hidden', 'out', 'show');
+    this.el.banner.classList.toggle('compact', compact);
     void this.el.banner.offsetWidth;
     this.el.banner.classList.add('show');
     this.bannerT = dur;
@@ -303,6 +304,11 @@ export class HUD {
 
   /* ---------------- screens ---------------- */
   showScreen(name: string): void {
+    // A hidden button can still receive Enter until the next layout pass.
+    const focused = document.activeElement;
+    if (name !== this.current && focused instanceof HTMLElement && this.el[this.current]?.contains(focused)) {
+      focused.blur();
+    }
     for (const s of ['menu', 'pause', 'gameover', 'victory', 'upgrade', 'settings', 'leaderboard', 'wishpool', 'story', 'chapter', 'hub', 'hangar']) {
       this.el[s].classList.toggle('hidden', s !== name);
     }

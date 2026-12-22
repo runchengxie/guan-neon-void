@@ -12,6 +12,8 @@ WebP 头像放在 `public/avatars/`。私有子模块 `public/story` 只存放�
 
 用 `npx playwright install chromium` 安装浏览器。运行 `npm run test:e2e` 做浏览器回归，或用 `npm run test:e2e:smoke` 跑 CI 选取的用例。另跑 `npm run test:e2e:soak` 采样 30 秒战斗。Playwright 默认使用 SwiftShader。设置 `NEON_VOID_TEST_GPU=1` 后可在本地请求硬件加速，Chromium 仍可能回退到软件渲染。
 
+在 Windows 上，Playwright、Pages 检查和渲染基准脚本会模拟指针锁定，避免占用桌面鼠标。要验证浏览器原生锁定，请在 Linux 上运行浏览器测试。
+
 在本地服务打开 `/?autotest&metrics&wave=10`，在控制台查看 `window.__NEON_VOID_TEST__.snapshot()`。快照记录帧时间、对象池缺口和敌机分离检查峰值。只加 `?metrics` 就能自己驾驶并收集统计。
 
 比较画质时，请固定浏览器视口和显卡。打开 `/?autotest&e2e&metrics&wave=16`，在战斗中查看 `window.__NEON_VOID_TEST__.snapshot().renderPixelRatio`。极高画质和纯白主题会限制 3D 画布的像素总数。持续掉帧时，游戏可以逐次将渲染像素比降低 25%。切换画质或主题会重置临时调整。
@@ -35,5 +37,7 @@ WebP 头像放在 `public/avatars/`。私有子模块 `public/story` 只存放�
 | Cloudflare Pages | `npm run build` | 排行榜使用独立 Worker，许愿池通过 Pages Function 写入绑定的 KV。 |
 
 静态版构建完成后，运行 `node scripts/check-pages.mjs` 验证项目子路径下的离线启动。两种构建都写入 `dist/`，预览前按目标站点重新构建。日常开发无需 Cloudflare 凭据。
+
+章节选择页使用 `public/chapters/` 下六张 680 × 225 的游戏实景图。文件名对应章节 ID，例如 `ch1.webp`。静态构建复制这个目录，Service Worker 预缓存图片。离线测试会逐张解码。
 
 [架构](architecture.md) · [测试清单](testing.md) · [运维](maintenance.md)

@@ -4,6 +4,8 @@ import '@fontsource/noto-sans-sc/chinese-simplified-700.css';
 import * as THREE from 'three';
 import { AudioSys } from './audio.js';
 import { AutotestController } from './autotest.js';
+import { createBeaconFlight } from './beacon-flight.js';
+import { createChapterNotes, showChapterMap } from './chapter-map.js';
 import { CHAPTERS } from './chapters.js';
 import { Companion } from './companion.js';
 import {
@@ -46,7 +48,7 @@ import {
   THEME_DEFAULT,
   THEME_LEVELS,
 } from './settings';
-import { BOSS_KINDS, PLAYER_VARIANTS, SKINS, setShipPreview } from './ships.js';
+import { PLAYER_VARIANTS, SKINS, setShipPreview } from './ships.js';
 import { setupStory } from './story.js';
 import { TouchControls } from './touch-controls.js';
 import type { PlayerWeapon } from './types/entities';
@@ -127,7 +129,9 @@ const game = new GameSession(ctx, {
 ctx.game = game;
 
 /* ---------------- systems ---------------- */
-ctx.input = new Input(renderer.domElement, () => game.state === 'playing');
+ctx.input = new Input(renderer.domElement, event =>
+  game.state === 'playing' && (event.code !== 'Escape' || !deskAI.isOpen),
+);
 // Neon follow-cursor for UI screens (no-op on touch / while pointer-locked).
 setupNeonCursor(document, () => ctx.input.locked);
 ctx.audio = new AudioSys();
@@ -144,6 +148,8 @@ ctx.proj = new Projectiles(ctx);
 ctx.enemies = new EnemyManager(ctx);
 ctx.player = new Player(ctx);
 ctx.hud = new HUD(ctx);
+const notes = createChapterNotes(game.storage);
+const beacons = createBeaconFlight(ctx.hud.el.hud, notes.receive);
 ctx.companion = new Companion(ctx);
 ctx.enemies.reset();
 
@@ -163,12 +169,16 @@ const _origStart = game.start.bind(game);
 // like the interactive prologue's game.start(1, { waves:false, banner:false })
 // keep their intent. Without forwarding opts, real waves would start mid-tutorial.
 game.start = (startWave?: number, opts?: { waves?: boolean; banner?: boolean }) => {
+  game.pendingResume = false;
+  beacons.reset();
   _origStart(startWave, opts);
   setShipPreview(ctx.player.model!, false);
   if (ctx.companion && story?.enabled) ctx.companion.spawn();
 };
 const _origToMenu = game.toMenu.bind(game);
 game.toMenu = () => {
+  game.pendingResume = false;
+  beacons.reset();
   story.cancelPrologue();
   if (ctx.companion) ctx.companion.reset();
   _origToMenu();
@@ -256,36 +266,10 @@ $('btn-retry')!.addEventListener('click', retryRun);
 $('vo-retry')!.addEventListener('click', retryRun);
 $('vo-menu')!.addEventListener('click', () => game.toMenu());
 
-// 章节地图：动态生成卡片，点选即从该章起始波次开局（仅剧情模式）。
-function buildChapterMap() {
-  const map = $('chapter-grid');
-  if (!map) return;
-  map.innerHTML = '';
-  for (const ch of CHAPTERS) {
-    // 卡片本体改为可聚焦的 div：窄屏下点按聚焦（:focus-within）即展开详情，
-    // 「进入」作为独立按钮承载开始游戏的点击，避免整卡点击与展开行为冲突。
-    const card = document.createElement('div');
-    card.className = 'chapter-card';
-    card.tabIndex = 0;
-    card.innerHTML =
-      `<span class="chapter-title">${ch.title}</span>` +
-      `<span class="chapter-blurb">${ch.blurb}</span>` +
-      `<span class="chapter-preview">` +
-        `<span class="chapter-waves">第 ${ch.startWave}–${ch.endWave} 波</span>` +
-        `<span class="chapter-boss">BOSS · ${BOSS_KINDS[ch.bossKind]?.name ?? ''}</span>` +
-      `</span>` +
-      `<button type="button" class="chapter-go">进入 ▸</button>`;
-    const go = card.querySelector('.chapter-go') as HTMLButtonElement;
-    go.addEventListener('click', (event) => {
-      event.stopPropagation();
-      startGame(true, ch.startWave);
-    });
-    map.appendChild(card);
-  }
-}
-buildChapterMap();
-
-$('btn-chapter-select')!.addEventListener('click', () => ctx.hud.showScreen('chapter'));
+$('btn-chapter-select')!.addEventListener('click', () => {
+  showChapterMap($('chapter-grid')!, notes, wave => startGame(true, wave));
+  ctx.hud.showScreen('chapter');
+});
 $('btn-chapter-back')!.addEventListener('click', () => ctx.hud.showScreen('menu'));
 // 机库：进入时启动 3D 预览并刷新解锁/滑块；离开即停预览省 GPU。
 function enterHangar(crew: boolean) {
@@ -327,10 +311,13 @@ function resumeGame() {
 }
 
 ctx.input.onLockChange = (locked: boolean) => {
-  if (!locked && game.state === 'playing' && !runtime.autotest && controlMode === 'desktop') {
-    pauseGame();
-  } else if (locked && game.state === 'paused') {
+  if (!locked) {
+    game.pendingResume = false;
+    if (game.state === 'playing' && !runtime.autotest && controlMode === 'desktop') pauseGame();
+  } else if (game.state === 'paused' && game.pendingResume && controlMode === 'desktop') {
     resumeGame();
+  } else if (game.state !== 'playing' || controlMode !== 'desktop') {
+    ctx.input.unlock();
   }
 };
 
@@ -786,8 +773,7 @@ window.addEventListener('keydown', (e: KeyboardEvent) => {
     if (game.state === 'playing' || game.state === 'story') story?.skipPrologue();
   }
   if (e.code === 'Enter' && !(e.target instanceof HTMLButtonElement)) {
-    // 桌面端指针被 game 捕获（指针锁定），结算/间歇画面的按钮难以用鼠标点
-    // 击，故补上键盘导航：Enter 触发该画面主按钮的同款逻辑。
+    // Enter also activates the main action between chapters and after a run.
     if (game.state === 'hub' && ctx.hud.current === 'hub') {
       // 等价于 btn-hub-continue：回到战斗循环，主循环接着弹出升级。
       game.state = 'playing';
@@ -853,7 +839,7 @@ if (runtime.e2e) {
       shieldBoosted: ctx.player.shieldBoosted,
       quickMissileHeld: ctx.input.btn(2),
       aiSelectorOpen: touch.gameplayTimeScale < 1,
-      aiPickerOpen: deskAI.gameplayTimeScale < 1,
+      aiPickerOpen: deskAI.isOpen,
       enemyWave: ctx.enemies.wave,
       visualChapter: ctx.env.visualChapter,
       upgradeVisible: !ctx.hud.el.upgrade.classList.contains('hidden'),
@@ -913,6 +899,7 @@ function maybeShowHub(): boolean {
   if (w % 5 === 0 && w < 30 && !game.hubShown) {
     game.hubShown = true;
     game.state = 'hub';
+    ctx.input.unlock();
     ctx.hud.showScreen('hub');
     const idx = CHAPTERS.findIndex((c) => w >= c.startWave && w <= c.endWave);
     const cur = CHAPTERS[idx];
@@ -1019,6 +1006,7 @@ renderer.setAnimationLoop(() => {
   } else if (state === 'playing') {
     const dt = rdt * touch.gameplayTimeScale * deskAI.gameplayTimeScale;
     updatePlaying(dt, rdt);
+    beacons.update(ctx);
     ctx.metrics.frame(rawDt, ctx);
     renderPipeline.render();
   } else if (state === 'dying') {

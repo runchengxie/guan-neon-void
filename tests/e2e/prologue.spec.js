@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.js';
 
 // 回归守护：互动序章教学必须能从头走到「训练完成」。覆盖完整技能链：
 // 射击 → 切武器 → 闪避 → 热诱 → 新星 → 合击 → 切换僚机。

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { chromium } from '@playwright/test';
 import { preview } from 'vite';
+import { isolateTestPointer } from './pointer-isolation.mjs';
 
 const base = '/guan-neon-void/';
 const server = await preview({
@@ -12,6 +13,7 @@ try {
   const browser = await chromium.launch({ args: ['--use-angle=swiftshader'] });
   try {
     const page = await browser.newPage({ viewport: { width: 667, height: 300 } });
+    await isolateTestPointer(page.context());
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     page.on('response', response => {
@@ -25,6 +27,13 @@ try {
     await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
     await page.context().setOffline(true);
     await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.locator('#btn-chapter-select').click();
+    const images = await page.locator('.chapter-photo').evaluateAll(nodes => Promise.all(
+      nodes.map(async img => { await img.decode(); return new URL(img.src).pathname; }),
+    ));
+    assert.deepEqual(images, Array.from({ length: 6 }, (_, i) => `${base}chapters/ch${i + 1}.webp`));
+    await page.locator('#btn-chapter-back').click();
+    console.log('Offline chapter photos loaded:', images.length);
     await page.locator('#btn-call-crew img').evaluate(img => img.decode());
     await page.locator('#btn-call-crew').click();
     await page.locator('[data-contact="navigator"]').click();

@@ -2,13 +2,17 @@
 // 每章起始波次对齐现有 Boss 波（5 的倍数），Boss 种类沿用 BOSS_KINDS 的 kind。
 // 纯数据，UI 与开局逻辑都从这里读，新增或调整章节只改本文件。
 
-interface ChapterDef {
+export interface ChapterDef {
   id: string;
   title: string;
   startWave: number;
   endWave: number;
   bossKind: number;
   blurb: string;
+  // Gate offsets (x1, y1, x2, y2) in the ship's frame at the wave break.
+  course: [number, number, number, number];
+  courseHint: string;
+  note: string;
   // 防御层代号：每章一条原创神话代号（山海经公共词，非任何现实产品名），用于母舰机库与枢纽屏。
   code: string;
   isFinal?: boolean;
@@ -23,6 +27,9 @@ export const CHAPTERS: ChapterDef[] = [
     bossKind: 0,
     blurb: '边境航标一夜全灭，先弄清六位首领守在这里的原因。',
     code: '烛龙',
+    course: [-7, 0, -24, 0],
+    courseHint: '稍向左转，沿弧线飞过两圈',
+    note: '星羽 · 舰长，我把咱们飞过的第一盏灯拍下来了。您放大看，右下角那截翅膀是我。',
   },
   {
     id: 'ch2',
@@ -32,6 +39,9 @@ export const CHAPTERS: ChapterDef[] = [
     bossKind: 1,
     blurb: '线索指向土星环背面，第二位首领正在那里绕圈巡航。',
     code: '毕方',
+    course: [7, 0, 24, 0],
+    courseHint: '向右压一点，第二圈更靠右',
+    note: '星 · 土星环背面那颗小亮点，我跟了它三天。今天擦了窗，没了。',
   },
   {
     id: 'ch3',
@@ -41,6 +51,9 @@ export const CHAPTERS: ChapterDef[] = [
     bossKind: 2,
     blurb: '星丝缠着失踪的运输舱，斑鸠似乎一直在守着它们。',
     code: '陵鱼',
+    course: [0, 6, 0, 22],
+    courseHint: '抬起机头，顺着光圈爬升',
+    note: '星语 · 运输舱里还有一盆薄荷。叶子全朝着水母发光的地方长。您下次绕远一点吧。',
   },
   {
     id: 'ch4',
@@ -50,6 +63,9 @@ export const CHAPTERS: ChapterDef[] = [
     bossKind: 3,
     blurb: '母巢开始收拢星丝，最后一盏航标就在事件视界外侧。',
     code: '当康',
+    course: [0, -6, 0, -22],
+    courseHint: '向下俯冲，留意下方的第二圈',
+    note: '星雨 · 捡到一枚纽扣。验过了。您上回掉的那颗。',
   },
   {
     id: 'ch5',
@@ -59,6 +75,9 @@ export const CHAPTERS: ChapterDef[] = [
     bossKind: 4,
     blurb: '公共频道里有人复读导航口令，声音很好听，可惜是只鹦鹉。',
     code: '陆吾',
+    course: [-12, 7, 16, -10],
+    courseHint: '先往左上，过圈后转向右下',
+    note: '星语 · 鹦鹉把您的降落口令学会了。今天机库门开了十七次。',
   },
   {
     id: 'ch6',
@@ -69,6 +88,9 @@ export const CHAPTERS: ChapterDef[] = [
     isFinal: true,
     blurb: '六枚坐标拼好了，烈鬃战马守在事件视界前，母巢就在另一侧。',
     code: '帝江',
+    course: [12, -7, -16, 10],
+    courseHint: '先往右下，过圈后拉向左上',
+    note: '星羽 · 舰长，把这张也贴在冰箱上吧。刚好六张，连起来能看见我们回家的路。',
   },
 ];
 

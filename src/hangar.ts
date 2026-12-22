@@ -144,7 +144,8 @@ function mountSkinButtons(
   onSelect: (skin: (typeof SKINS)[number]) => void,
   doc: Document,
 ): void {
-  for (const skin of SKINS) {    const button = doc.createElement('button');
+  for (const skin of SKINS) {
+    const button = doc.createElement('button');
     button.className = 'skin-btn';
     button.dataset.id = skin.id;
     button.title = skin.name;
@@ -196,6 +197,8 @@ function refreshUnlockButtons(
   getTotalScore: () => number,
 ): void {
   const total = getTotalScore();
+  const message = doc.getElementById('skin-desc');
+  if (message) message.textContent = '';
   doc.querySelectorAll<HTMLButtonElement>('.ship-btn').forEach((button) => {
     const unlocked = isShipUnlocked(button.dataset.id!, total);
     button.classList.toggle('locked', !unlocked);
