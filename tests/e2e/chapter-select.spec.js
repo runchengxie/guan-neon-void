@@ -52,6 +52,9 @@ test('@smoke chapter select starts at the chosen chapter wave', async ({ page })
     () => globalThis.__NEON_VOID_TEST__?.snapshot().enemyWave,
   );
   expect(enemyWave).toBe(5);
+  await expect.poll(() => page.evaluate(
+    () => globalThis.__NEON_VOID_TEST__.snapshot().visualChapter,
+  )).toBe(1);
 
   expect(errors).toEqual([]);
 });
