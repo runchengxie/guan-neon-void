@@ -1,10 +1,20 @@
 import { expect, test } from '@playwright/test';
+import sharp from 'sharp';
 
-// The e-ink ("纯白") world applies a post ink pass (bloom off, composer forced).
-// This guards that toggling to the light theme and playing does not throw on the
-// WebGL path — ShaderPass compile, composer rebuild, and theme re-apply must be
-// crash-free. Aesthetics themselves are reviewed by a human; this only proves
-// the path runs.
+// A visible canvas can still be blank or have an incorrect output transfer.
+// Sample the displayed palette without pinning the moving scene to a snapshot.
+async function inkCoverage(page) {
+  const rgb = await sharp(await page.screenshot()).removeAlpha().raw().toBuffer();
+  let paper = 0;
+  let ink = 0;
+  for (let i = 0; i < rgb.length; i += 3) {
+    const r = rgb[i], g = rgb[i + 1], b = rgb[i + 2];
+    if (Math.abs(r - 243) <= 2 && Math.abs(g - 241) <= 2 && Math.abs(b - 234) <= 2) paper++;
+    if (Math.abs(r - 18) <= 2 && Math.abs(g - 21) <= 2 && Math.abs(b - 25) <= 2) ink++;
+  }
+  return { paper: (paper * 3) / rgb.length > 0.15, ink: ink > 100 };
+}
+
 test.beforeEach(async ({ page }) => {
   await page.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, (route) => {
     route.fulfill({ status: 200, contentType: 'application/javascript', body: '' });
@@ -31,7 +41,7 @@ test('@smoke e-ink: light theme boots and plays without errors', async ({ page }
     { timeout: 15_000 },
   );
 
-  // The canvas must remain present and the renderer alive (no thrown shader errors).
   await expect(page.locator('canvas.game')).toBeVisible();
+  await expect.poll(() => inkCoverage(page)).toEqual({ paper: true, ink: true });
   expect(errors).toEqual([]);
 });

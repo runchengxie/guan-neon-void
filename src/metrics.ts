@@ -7,6 +7,11 @@ const QUALITY_HINT_SLOW_FRAME_SECONDS = 1 / 30;
 const QUALITY_HINT_SLOW_RATIO = 0.2;
 const QUALITY_HINT_BAD_WINDOWS = 2;
 const QUALITY_HINT_MAX_FRAME_SECONDS = 0.2;
+// Confirm a sustained slowdown across two windows. A single long frame
+// (shader compilation, resuming a tab) should not change resolution.
+const POST_WARMUP_SECONDS = 0.5;
+const POST_WINDOW_SECONDS = 0.75;
+const POST_MIN_FPS = 50;
 
 export class RuntimeMetrics {
   enabled: boolean;
@@ -27,6 +32,8 @@ export class RuntimeMetrics {
   qualitySlowFrames: number;
   qualityBadWindows: number;
   qualityHintShown: boolean;
+  private sampledQuality?: RuntimeContext['settings']['quality'];
+  private sampledTheme?: RuntimeContext['settings']['theme'];
 
   constructor({
     enabled = false,
@@ -35,8 +42,7 @@ export class RuntimeMetrics {
   }: {
     enabled?: boolean;
     logger?: Console;
-    // Invoked once when the advisor confirms sustained poor high-quality
-    // performance. The render pipeline uses it to step the pixel ratio down.
+    // The renderer owns the resolution floor, which can change on resize.
     onAutoDownshift?: () => void;
   } = {}) {
     this.enabled = enabled;
@@ -87,30 +93,49 @@ export class RuntimeMetrics {
     this.resetQualitySampling();
   }
 
-  private updateQualityHint(dt: number, ctx: RuntimeContext): void {
-    if (this.qualityHintShown) return;
-    const visible = typeof document === 'undefined' || document.visibilityState !== 'hidden';
-    if (ctx.game?.state !== 'playing' || ctx.settings?.quality !== 'high' || !visible) {
+  private canSampleQuality(ctx: RuntimeContext): boolean {
+    const quality = ctx.settings?.quality;
+    const theme = ctx.settings?.theme;
+    if (this.sampledQuality !== quality || this.sampledTheme !== theme) {
+      this.sampledQuality = quality;
+      this.sampledTheme = theme;
+      this.qualityHintShown = false;
       this.resetQualitySession();
-      return;
     }
+    if (this.qualityHintShown) return false;
+    const visible = typeof document === 'undefined' || document.visibilityState !== 'hidden';
+    if (ctx.game?.state !== 'playing' || (quality === 'low' && theme !== 'light') || !visible) {
+      this.resetQualitySession();
+      return false;
+    }
+    return true;
+  }
+
+  private updateQualityHint(dt: number, ctx: RuntimeContext): void {
+    if (!this.canSampleQuality(ctx)) return;
+    const post = ctx.settings.quality === 'ultra' || ctx.settings.theme === 'light';
     if (!Number.isFinite(dt) || dt <= 0) return;
     const sampleDt = Math.min(dt, QUALITY_HINT_MAX_FRAME_SECONDS);
     this.qualityWarmup += sampleDt;
-    if (this.qualityWarmup < QUALITY_HINT_WARMUP_SECONDS) return;
+    if (this.qualityWarmup < (post ? POST_WARMUP_SECONDS : QUALITY_HINT_WARMUP_SECONDS)) return;
 
     this.qualityWindowTime += sampleDt;
     this.qualityWindowFrames++;
     if (sampleDt >= QUALITY_HINT_SLOW_FRAME_SECONDS) this.qualitySlowFrames++;
-    if (this.qualityWindowTime < QUALITY_HINT_WINDOW_SECONDS) return;
+    if (this.qualityWindowTime < (post ? POST_WINDOW_SECONDS : QUALITY_HINT_WINDOW_SECONDS)) return;
 
     const fps = this.qualityWindowFrames / this.qualityWindowTime;
     const slowRatio = this.qualitySlowFrames / Math.max(1, this.qualityWindowFrames);
-    const struggling = fps < QUALITY_HINT_MIN_FPS || slowRatio >= QUALITY_HINT_SLOW_RATIO;
+    const struggling = fps < (post ? POST_MIN_FPS : QUALITY_HINT_MIN_FPS) || slowRatio >= QUALITY_HINT_SLOW_RATIO;
     this.qualityBadWindows = struggling ? this.qualityBadWindows + 1 : 0;
     this.resetQualitySampling();
 
     if (this.qualityBadWindows < QUALITY_HINT_BAD_WINDOWS) return;
+    if (post) {
+      this.onAutoDownshift?.();
+      this.resetQualitySession();
+      return;
+    }
     this.qualityHintShown = true;
     // Auto-recover before asking the player: shed resolution, then keep the
     // manual hint as a fallback for when the downshift isn't enough.

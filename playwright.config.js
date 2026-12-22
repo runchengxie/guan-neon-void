@@ -1,6 +1,11 @@
 
 import { defineConfig, devices } from '@playwright/test';
 
+// Keep CI reproducible. Local runs can exercise the hardware-only lens and bloom.
+const graphicsArgs = process.env.NEON_VOID_TEST_GPU === '1'
+  ? ['--enable-gpu']
+  : ['--use-angle=swiftshader'];
+
 export default defineConfig({
   testDir: './tests/e2e',
   timeout: 35_000,
@@ -19,7 +24,7 @@ export default defineConfig({
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',
     launchOptions: {
-      args: ['--use-angle=swiftshader'],
+      args: graphicsArgs,
     },
   },
   webServer: {

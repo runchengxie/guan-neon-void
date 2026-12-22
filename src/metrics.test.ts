@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RuntimeMetrics } from './metrics.js';
 
 function createContext(overrides: Record<string, unknown> = {}): any {
@@ -14,6 +14,49 @@ function createContext(overrides: Record<string, unknown> = {}): any {
 }
 
 describe('RuntimeMetrics', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it.each([['ultra', 'dark'], ['high', 'light'], ['ultra', 'light']])(
+    'recovers quickly from sustained stutter on %s %s without changing preferences',
+    (quality, theme) => {
+      const onAutoDownshift = vi.fn();
+      const metrics = new RuntimeMetrics({ onAutoDownshift });
+      const ctx = createContext({ settings: { quality, theme } });
+      for (let i = 0; i < 20; i++) metrics.frame(0.05, ctx);
+      expect(onAutoDownshift).not.toHaveBeenCalled();
+      for (let i = 0; i < 30; i++) metrics.frame(0.05, ctx);
+      expect(onAutoDownshift).toHaveBeenCalledTimes(1);
+      for (let i = 0; i < 50; i++) metrics.frame(0.05, ctx);
+      expect(onAutoDownshift).toHaveBeenCalledTimes(2);
+      for (let i = 0; i < 400; i++) metrics.frame(1 / 60, ctx);
+      expect(onAutoDownshift).toHaveBeenCalledTimes(2);
+      expect(ctx.hud.banner).not.toHaveBeenCalled();
+      expect(ctx.settings).toEqual({ quality, theme });
+    },
+  );
+
+  it('ignores isolated stalls, hidden tabs, pause and samples from a previous display mode', () => {
+    const onAutoDownshift = vi.fn();
+    const metrics = new RuntimeMetrics({ onAutoDownshift });
+    const ctx = createContext({ settings: { quality: 'ultra', theme: 'dark' } });
+    const frames = (count: number, dt = 0.05) => {
+      for (let i = 0; i < count; i++) metrics.frame(dt, ctx);
+    };
+    frames(120, 1 / 60);
+    frames(1, 2);
+    frames(120, 1 / 60);
+    vi.stubGlobal('document', { visibilityState: 'hidden' });
+    frames(100);
+    vi.stubGlobal('document', { visibilityState: 'visible' });
+    frames(26);
+    ctx.game.state = 'paused';
+    frames(100);
+    ctx.game.state = 'playing';
+    frames(26);
+    ctx.settings.theme = 'light';
+    frames(26);
+    expect(onAutoDownshift).not.toHaveBeenCalled();
+  });
   it('records frame percentiles, maxima and pool misses', () => {
     const metrics = new RuntimeMetrics({ enabled: true, logger: { info: vi.fn() } as any });
     const ctx = createContext();

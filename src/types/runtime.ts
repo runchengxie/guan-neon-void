@@ -24,9 +24,8 @@ export interface RuntimeContext {
   renderer: THREE.WebGLRenderer;
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;
-  // EffectComposer from renderPipeline; null when the low-quality path renders
-  // straight to the canvas (no post-processing).
-  composer: EffectComposer | null;
+  // Live across theme switches, quality changes and WebGL restoration.
+  readonly composer: EffectComposer | null;
   // Render pipeline handle, so the environment can feed the black-hole screen
   // projection to the lensing pass each frame.
   pipeline: RenderPipeline;

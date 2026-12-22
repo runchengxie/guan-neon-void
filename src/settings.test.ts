@@ -243,15 +243,15 @@ describe('visual effects (independent of quality)', () => {
 });
 
 describe('qualityProfile', () => {
-  it('low quality caps pixel ratio, drops MSAA and disables bloom', () => {
-    expect(qualityProfile('low')).toEqual({ pixelRatioCap: 1, msaaSamples: 0, bloomEnabled: false });
+  it('low quality caps pixel ratio and disables bloom', () => {
+    expect(qualityProfile('low')).toEqual({ pixelRatioCap: 1, bloomEnabled: false });
   });
 
-  it('high quality keeps the original render pipeline', () => {
-    expect(qualityProfile('high')).toEqual({ pixelRatioCap: 1.5, msaaSamples: 4, bloomEnabled: true });
+  it('high quality keeps its supersampling cap and saved bloom preference', () => {
+    expect(qualityProfile('high')).toEqual({ pixelRatioCap: 1.5, bloomEnabled: true });
   });
 
-  it('ultra quality pushes pixel ratio and MSAA for the showcase tier', () => {
-    expect(qualityProfile('ultra')).toEqual({ pixelRatioCap: 2, msaaSamples: 8, bloomEnabled: true });
+  it('ultra quality allows 2x supersampling and bloom', () => {
+    expect(qualityProfile('ultra')).toEqual({ pixelRatioCap: 2, bloomEnabled: true });
   });
 });

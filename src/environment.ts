@@ -949,42 +949,34 @@ export class Environment {
       lowerArc,
     );
 
-    // 大视口增加多普勒亮弧、远侧回声和喷流。软件渲染与手机跳过这些
-    // 透明叠层，继续使用上面的主吸积盘、光子环和上下引力弧。
-    // 高画质桌面拿到整套电影级叠层；极高画质在其上再叠加旋转热斑与引力辉光。
-    let cinematicGroup: THREE.Group | null = null;
-    let jetMaterial: THREE.ShaderMaterial | null = null;
-    let jetUpper: THREE.Mesh | null = null;
-    let jetLower: THREE.Mesh | null = null;
-    let ultraGroup: THREE.Group | null = null;
-    if (supportsCinematicBlackHole(this.ctx)) {
-      if (this.ctx.settings.quality !== 'low') {
-        const cinematic = makeCinematicBlackHole();
-        cinematicGroup = cinematic.group;
-        jetMaterial = cinematic.jetMaterial;
-        jetUpper = cinematic.jetUpper;
-        jetLower = cinematic.jetLower;
-        hole.add(cinematicGroup);
-      }
-      if (this.ctx.settings.quality === 'ultra') {
-        ultraGroup = makeUltraBlackHoleExtras();
-        hole.add(ultraGroup);
-      }
-    }
-
     hole.userData.spin = 0.06;
     hole.userData.horizonRadius = BLACK_HOLE_RADIUS;
     hole.userData.accretionTexture = accretionTexture;
     hole.userData.photonMat = photonMat;
     hole.userData.haloMat = haloMat;
     hole.userData.arcMat = arcMat;
-    hole.userData.cinematicGroup = cinematicGroup;
-    hole.userData.jetMaterial = jetMaterial;
-    hole.userData.jetUpper = jetUpper;
-    hole.userData.jetLower = jetLower;
-    hole.userData.ultraGroup = ultraGroup;
     this.blackHole = hole;
+    this.syncBlackHoleQuality();
     scene.add(hole);
+  }
+
+  // Build optional meshes on first use. Reuse them on later quality switches.
+  syncBlackHoleQuality() {
+    const data = this.blackHole.userData;
+    const quality = this.ctx.settings.quality;
+    const cinematic = quality !== 'low' && supportsCinematicBlackHole(this.ctx);
+    const ultra = cinematic && quality === 'ultra';
+    if (cinematic && !data.cinematicGroup) {
+      const { group, jetMaterial, jetUpper, jetLower } = makeCinematicBlackHole();
+      Object.assign(data, { cinematicGroup: group, jetMaterial, jetUpper, jetLower });
+      this.blackHole.add(group);
+    }
+    if (ultra && !data.ultraGroup) {
+      data.ultraGroup = makeUltraBlackHoleExtras();
+      this.blackHole.add(data.ultraGroup);
+    }
+    if (data.cinematicGroup) data.cinematicGroup.visible = cinematic;
+    if (data.ultraGroup) data.ultraGroup.visible = ultra;
   }
 
   applyVisualChapter(wave: number) {
@@ -1087,37 +1079,24 @@ export class Environment {
     const plasma = this.blackHole.userData.accretionTexture as THREE.Texture;
     plasma.rotation += dt * (this.blackHole.userData.spin as number);
     const cinematicGroup = this.blackHole.userData.cinematicGroup as THREE.Group | null;
-    if (cinematicGroup) {
-      cinematicGroup.visible = this.ctx.settings.quality !== 'low';
-      if (cinematicGroup.visible) {
-        cinematicGroup.rotation.y += dt * 0.012;
-        // Stylized jets are gated by the independent blackHoleJet effect; the
-        // shared shader animates plasma over time and scales by intensity.
-        const jetOn = this.blackHoleJetOn;
-        const jetMaterial = this.blackHole.userData.jetMaterial as THREE.ShaderMaterial | null;
-        const jetUpper = this.blackHole.userData.jetUpper as THREE.Mesh | null;
-        const jetLower = this.blackHole.userData.jetLower as THREE.Mesh | null;
-        if (jetMaterial) {
-          jetMaterial.uniforms.uTime.value = time;
-          jetMaterial.uniforms.uIntensity.value = this.blackHoleJetIntensity;
-        }
-        if (jetUpper) jetUpper.visible = jetOn;
-        if (jetLower) jetLower.visible = jetOn;
-      }
+    if (cinematicGroup?.visible) {
+      cinematicGroup.rotation.y += dt * 0.012;
+      const jetMaterial = this.blackHole.userData.jetMaterial as THREE.ShaderMaterial;
+      jetMaterial.uniforms.uTime.value = time;
+      jetMaterial.uniforms.uIntensity.value = this.blackHoleJetIntensity;
+      this.blackHole.userData.jetUpper.visible = this.blackHoleJetOn;
+      this.blackHole.userData.jetLower.visible = this.blackHoleJetOn;
     }
     // Ultra-only spectacle: a doppler hot spot orbits inside the disk plane and
     // the gravity-well glow breathes. Scalar-only, no allocation.
     const ultraGroup = this.blackHole.userData.ultraGroup as THREE.Group | null;
-    if (ultraGroup) {
-      ultraGroup.visible = this.ctx.settings.quality === 'ultra';
-      if (ultraGroup.visible) {
-        const hotSpot = ultraGroup.userData.hotSpot as THREE.Mesh;
-        hotSpot.rotation.z += dt * 0.15;
-        const hotSpotMat = ultraGroup.userData.hotSpotMat as THREE.MeshBasicMaterial;
-        hotSpotMat.opacity = 0.72 + 0.14 * (0.5 + 0.5 * Math.sin(time * 2.4));
-        const glowMat = ultraGroup.userData.glowMat as THREE.SpriteMaterial;
-        glowMat.opacity = 0.13 + 0.05 * (0.5 + 0.5 * Math.sin(time * 0.7));
-      }
+    if (ultraGroup?.visible) {
+      const hotSpot = ultraGroup.userData.hotSpot as THREE.Mesh;
+      hotSpot.rotation.z += dt * 0.15;
+      const hotSpotMat = ultraGroup.userData.hotSpotMat as THREE.MeshBasicMaterial;
+      hotSpotMat.opacity = 0.72 + 0.14 * (0.5 + 0.5 * Math.sin(time * 2.4));
+      const glowMat = ultraGroup.userData.glowMat as THREE.SpriteMaterial;
+      glowMat.opacity = 0.13 + 0.05 * (0.5 + 0.5 * Math.sin(time * 0.7));
     }
     // Live plasma shimmer: the photon ring, halo and lensed arcs breathe subtly
     // so the disk never reads as a static decal. Scalar-only, no allocation.
@@ -1127,18 +1106,22 @@ export class Environment {
     haloMat.opacity = 0.18 + 0.07 * (0.5 + 0.5 * Math.sin(time * 1.1 + 0.8));
     const arcMat = this.blackHole.userData.arcMat as THREE.MeshBasicMaterial;
     arcMat.opacity = 0.82 + 0.16 * (0.5 + 0.5 * Math.sin(time * 2.2 + 1.3));
-    // project the hole to screen UV and feed the lensing pass (no-op unless high quality)
-    _v.copy(this.blackHole.position).project(this.ctx.camera);
+  }
+
+  // Three updates the view matrix just before calling scene.onBeforeRender.
+  projectBlackHole() {
+    const cam = this.ctx.camera;
+    _v.copy(this.blackHole.position).applyMatrix4(cam.matrixWorldInverse);
+    const viewDepth = -_v.z;
+    _v.applyMatrix4(cam.projectionMatrix);
     const u = _v.x * 0.5 + 0.5;
     const v = _v.y * 0.5 + 0.5;
     // NDC depth [-1,1] -> depth-texture space [0,1] for the foreground mask.
     const holeDepth = _v.z * 0.5 + 0.5;
     // Apparent screen radius of the event horizon from the
     // camera, converted to UV, so the warp hugs the hole, not the whole screen.
-    const cam = this.ctx.camera;
-    const dist = cam.position.distanceTo(this.blackHole.position);
     const horizonR = (this.blackHole.userData.horizonRadius as number) * this.blackHole.scale.x;
-    const screenRadius = (horizonR / Math.max(dist, 1)) / Math.tan((cam.fov * Math.PI) / 360) * 0.5;
+    const screenRadius = horizonR * cam.projectionMatrix.elements[5] * 0.5 / Math.max(viewDepth, 1);
     this.ctx.pipeline.setLensTarget(u, v, holeDepth, screenRadius);
   }
 
