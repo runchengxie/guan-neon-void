@@ -4,6 +4,8 @@
 
 游戏在浏览器里运行。Vite 编译 TypeScript，Three.js 渲染战场。`src/airframes.ts` 生成玩家的三款战机机身，`src/ships.ts` 设置武器挂点和引擎特效。开发和游玩都不需要安装 Blender。
 
+从机尾看，疾风有两片向外倾斜的尾翼。重锤的宽肩装甲下方有四台引擎，幻影的翼尖分叉后向内折回。每架战机的机身和轮廓各绘制一次。`src/airframes.test.ts` 会比较三款战机从后方投影得到的轮廓。
+
 WebP 头像放在 `public/avatars/`。私有子模块 `public/story` 只存放归档美术，正常构建不用初始化。
 
 ## 验证改动

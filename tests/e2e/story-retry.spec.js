@@ -61,8 +61,10 @@ test('a first-wave defeat returns to Story with either retry control', async ({ 
   await page.goto('/?e2e');
   await page.locator('#btn-start-story').click();
   for (const retry of ['keyboard', 'button']) {
-    await expect(page.locator('#desk-ai')).toBeVisible();
+    // The wingmate control updates during flight. Wait for the first wave,
+    // including the initial shader compilation on software renderers.
     await page.waitForFunction(() => globalThis.__NEON_VOID_TEST__.snapshot().enemyWave === 1);
+    await expect(page.locator('#desk-ai')).toBeVisible();
     await page.evaluate(() => globalThis.__NEON_VOID_TEST__.forceGameOver());
     // The death sequence advances in simulation time before the rescue dialogue opens.
     await page.waitForFunction(() => globalThis.__NEON_VOID_TEST__.snapshot().state === 'story');

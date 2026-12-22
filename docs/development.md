@@ -4,6 +4,8 @@
 
 The game runs in the browser. Vite compiles TypeScript and Three.js renders the battlefield. The three player hulls come from `src/airframes.ts`. `src/ships.ts` attaches weapons and engine effects. You can edit or run the game without Blender.
 
+The tail view helps you tell the fighters apart. The Interceptor has two canted fins, the Striker has four engines below broad armored shoulders, and the Phantom has split tips that fold inward. Each model still uses one hull mesh and one outline batch. The silhouette test in `src/airframes.test.ts` compares their projected shapes from behind.
+
 Portraits are WebP files in `public/avatars/`. The optional private `public/story` submodule contains archived artwork. Leave it uninitialized for normal builds.
 
 ## Test a change
