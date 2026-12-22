@@ -11,9 +11,9 @@ function fixture() {
   const ship = { quaternion: new Quaternion() };
   const state = {
     game: { state: 'playing', pendingUpgrade: false, autoTest: false },
-    player: { pos, ship, dead: false },
+    player: { pos, ship, dead: false, speedMul: 1, vel: forward.clone().multiplyScalar(34) },
     story: { enabled: true, prologueActive: false },
-    enemies: { state: 'intermission' as 'intermission' | 'active', wave: 1, waveBonus: 300 },
+    enemies: { state: 'intermission' as 'intermission' | 'active', wave: 1, waveBonus: 300, stateT: 4.55 },
     env: { asteroids: [] as { active: boolean; radius: number; group: { position: Vector3 } }[] },
   };
   const flight = new BeaconFlight();
@@ -39,6 +39,7 @@ describe('chapter beacons', () => {
       const { flight, enemies, player, tick } = fixture();
       enemies.wave = wave;
       player.ship.quaternion.setFromAxisAngle(new Vector3(0, 1, 0), Math.PI / 2);
+      player.vel.applyQuaternion(player.ship.quaternion);
       tick();
       expect(flight.active).toBe(true);
       const [first, second] = flight.gates;
@@ -81,23 +82,26 @@ describe('beacon lifecycle and controls', () => {
     expect(flight.active).toBe(false);
   });
 
-  it.each([0.88, 1, 1.14])('reaches each pair with joystick steering at cruise speed ×%s', speedMul => {
+  it.each([0.88 * 0.9, 0.88, 1, 1.14, 1.14 * 1.2 * 1.1 ** 3])('reaches each pair with joystick steering at cruise speed ×%s', speedMul => {
     const dt = 1 / 30;
     for (const wave of [1, 6, 11, 16, 21, 26]) {
       const { flight, enemies, player, tick } = fixture();
       enemies.wave = wave;
+      enemies.stateT = 5;
+      player.speedMul = speedMul;
+      player.vel.multiplyScalar(speedMul);
       const mouse = { dx: 0, dy: 0 };
       // Run actual steering and throttle without loading the ship renderer.
       const pilot: Player = Object.assign(Object.create(Player.prototype), player, {
-        speedMul, vel: forward.clone().multiplyScalar(34 * speedMul),
         smx: 0, smy: 0, rollVel: 0, model: { rotation: new Vector3() },
         ctx: { input: { down: () => false, consumeMouse: () => mouse } },
       });
       tick();
       let passed = 0;
-      for (let frame = 0; frame < 150 && flight.active; frame++) {
-        const target = flight.gates[flight.next].clone().sub(player.pos)
-          .applyQuaternion(player.ship.quaternion.clone().invert()).normalize();
+      for (let frame = 0; frame < 150 && passed !== 2; frame++) {
+        enemies.stateT -= dt;
+        const target = flight.active ? flight.gates[flight.next].clone().sub(player.pos)
+          .applyQuaternion(player.ship.quaternion.clone().invert()).normalize() : forward;
         const gain = Math.min(8, 1 / Math.hypot(target.x, target.y));
         mouse.dx = steerDelta(target.x * gain, dt);
         mouse.dy = steerDelta(-target.y * gain, dt);
@@ -161,7 +165,7 @@ describe('beacon lifecycle and controls', () => {
       game.autoTest = true;
       tick();
       game.autoTest = false;
-      for (const wave of [0, 2, 5, 10, 25, 30, 31]) {
+      for (const wave of [0, 3, 5, 10, 25, 30, 31]) {
         enemies.wave = wave;
         tick();
         expect(flight.active).toBe(false);
@@ -173,5 +177,66 @@ describe('beacon lifecycle and controls', () => {
     } finally {
       random.mockRestore();
     }
+  });
+});
+
+describe('beacon route admission', () => {
+  it('previews before locking, waits out boost and lets the pilot steer around an obstacle', () => {
+    const { flight, enemies, player, env, tick } = fixture();
+    enemies.stateT = 5;
+    tick();
+    expect(flight.active).toBe(false);
+    enemies.stateT = 4.5;
+    player.vel.z = -152;
+    tick();
+    expect(flight.active).toBe(false);
+    player.vel.z = -34;
+    env.asteroids.push({ active: true, radius: 6, group: { position: new Vector3(0, 0, -90) } });
+    enemies.stateT = 4.3;
+    tick();
+    expect(flight.active).toBe(false);
+    player.ship.quaternion.setFromAxisAngle(new Vector3(0, 1, 0), Math.PI / 2);
+    player.vel.applyQuaternion(player.ship.quaternion);
+    enemies.stateT = 4.1;
+    tick();
+    expect(flight.active).toBe(true);
+    expect(flight.gates[1].x).toBeCloseTo(-106);
+    expect(flight.gates[1].z).toBeCloseTo(24);
+  });
+
+  it('retries a miss on the second break and keeps the same chapter and course', () => {
+    const { flight, enemies, player, tick } = fixture();
+    tick();
+    player.pos.set(100, 0, -70);
+    tick();
+    expect(flight.active).toBe(false);
+    enemies.wave++;
+    tick();
+    expect(flight.gates[0].x).toBe(93);
+    expect(flight.chapter?.id).toBe('ch1');
+    player.pos.copy(flight.gates[0]);
+    expect(tick()).toBe(1);
+    player.pos.copy(flight.gates[1]);
+    expect(tick()).toBe(2);
+  });
+
+  it('skips the second opportunity after success and defers unsafe late launches', () => {
+    const { flight, enemies, player, tick } = fixture();
+    tick();
+    for (const gate of flight.gates) {
+      player.pos.copy(gate);
+      tick();
+    }
+    enemies.wave = 2;
+    tick();
+    expect(flight.active).toBe(false);
+    enemies.wave = 6;
+    enemies.stateT = 2;
+    tick();
+    expect(flight.active).toBe(false);
+    enemies.wave = 7;
+    enemies.stateT = 4.5;
+    tick();
+    expect(flight.active).toBe(true);
   });
 });

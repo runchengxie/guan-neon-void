@@ -2,14 +2,15 @@ import { Matrix4, Quaternion, Vector3 } from 'three';
 import { CHAPTERS, type ChapterDef } from './chapters.js';
 import { segmentSphereHit } from './collision.js';
 import type { RuntimeContext } from './types/runtime.js';
+import { viewHeight, viewWidth } from './viewport.js';
 
 const RADIUS = 13;
 
 interface FlightState {
   game: Pick<RuntimeContext['game'], 'state' | 'autoTest' | 'pendingUpgrade'>;
   story: Pick<RuntimeContext['story'], 'enabled' | 'prologueActive'>;
-  enemies: Pick<RuntimeContext['enemies'], 'wave' | 'state' | 'waveBonus'>;
-  player: { pos: Vector3; ship: { quaternion: Quaternion }; dead: boolean };
+  enemies: Pick<RuntimeContext['enemies'], 'wave' | 'state' | 'waveBonus' | 'stateT'>;
+  player: Pick<RuntimeContext['player'], 'pos' | 'vel' | 'speedMul' | 'dead'> & { ship: { quaternion: Quaternion } };
   env: { asteroids: readonly { active: boolean; radius: number; group: { position: Vector3 } }[] };
 }
 
@@ -46,45 +47,84 @@ export class BeaconFlight {
   private readonly forward = new Vector3();
   private readonly previous = new Vector3();
   private lastWave = 0;
+  private completed?: ChapterDef;
+  private checkAt = 0;
+  chapter?: ChapterDef;
+  hint = '';
   next = 2;
 
   get active() { return this.next < this.gates.length; }
 
   reset() {
     this.lastWave = 0;
+    this.completed = undefined;
+    this.chapter = undefined;
+    this.hint = '';
     this.next = 2;
   }
 
-  private begin({ player, enemies, env }: FlightState) {
-    this.lastWave = enemies.wave;
+  private prepare(wave: number) {
+    this.lastWave = wave;
     this.next = 2;
-    const route = CHAPTERS.find(ch => ch.startWave === enemies.wave)?.course;
-    if (!route || player.pos.lengthSq() > 1030 ** 2) return;
+    this.chapter = CHAPTERS.find(ch => ch !== this.completed && (wave === ch.startWave || wave === ch.startWave + 1));
+    this.hint = this.chapter?.courseHint ?? '';
+    this.checkAt = 5;
+  }
+
+  private missed() {
+    this.next = 2;
+    this.checkAt = -1;
+    this.hint = this.lastWave === this.chapter?.startWave ? '下一波结束后还能试一次' : '可从章节跳转重试';
+  }
+
+  private tryLaunch({ player, enemies, env }: FlightState, chapter: ChapterDef) {
+    const remaining = enemies.stateT;
+    const cruise = 34 * player.speedMul;
+    // Stretch only the forward axis so a tuned engine still leaves time to turn.
+    const stretch = Math.max(1, cruise / 40);
+    const budget = 120 * stretch / cruise + 0.2;
+    if (remaining < budget) return this.missed();
+    this.checkAt = remaining - 0.1;
     this.orientation.copy(player.ship.quaternion);
     this.forward.set(0, 0, -1).applyQuaternion(this.orientation);
+    if (player.vel.lengthSq() > (cruise * 1.25) ** 2 || player.vel.dot(this.forward) < cruise * 0.5) {
+      this.hint = '松开加减速和推进，保持巡航';
+      return;
+    }
+    const route = chapter.course;
     this.previous.copy(player.pos);
     const [first, second] = this.gates;
-    first.set(route[0], route[1], -50).applyQuaternion(this.orientation).add(player.pos);
-    second.set(route[2], route[3], -106).applyQuaternion(this.orientation).add(player.pos);
-    if (clearLane(player.pos, first, env.asteroids) && clearLane(first, second, env.asteroids)) this.next = 0;
+    first.set(route[0], route[1], -50 * stretch).applyQuaternion(this.orientation).add(player.pos);
+    second.set(route[2], route[3], -106 * stretch).applyQuaternion(this.orientation).add(player.pos);
+    if (player.pos.lengthSq() > 1030 ** 2 || !clearLane(player.pos, first, env.asteroids) || !clearLane(first, second, env.asteroids)) {
+      this.hint = '航线受阻，转向开阔处';
+      return;
+    }
+    this.hint = chapter.courseHint;
+    if (remaining > Math.max(4.6, budget + 0.2)) return;
+    this.checkAt = -1;
+    this.next = 0;
   }
 
   update(state: FlightState): number {
     const { game, enemies, story, player } = state;
     if (!story.enabled || story.prologueActive || game.autoTest || player.dead || enemies.state !== 'intermission') {
       this.next = 2;
+      this.hint = '';
       return 0;
     }
     if (game.state !== 'playing' || game.pendingUpgrade) return 0;
     // A jump countdown has no wave-clear bonus.
-    if (this.lastWave !== enemies.wave && enemies.waveBonus > 0) this.begin(state);
+    if (this.lastWave !== enemies.wave && enemies.waveBonus > 0) this.prepare(enemies.wave);
+    if (this.chapter && enemies.stateT <= this.checkAt) this.tryLaunch(state, this.chapter);
     if (!this.active) return 0;
     let passed = 0;
     const center = this.gates[this.next];
     if (crossesGate(this.previous, player.pos, center, this.forward)) {
       passed = ++this.next;
+      if (passed === 2) this.completed = this.chapter;
     } else if (player.pos.dot(this.forward) >= center.dot(this.forward)) {
-      this.next = 2;
+      this.missed();
     }
     this.previous.copy(player.pos);
     return passed;
@@ -112,7 +152,7 @@ export function createBeaconFlight(hud: HTMLElement, receive: (chapter: ChapterD
 
   function draw(camera: RuntimeContext['camera']) {
     camera.updateMatrixWorld();
-    clip.makeScale(window.innerWidth / 2, -window.innerHeight / 2, 1)
+    clip.makeScale(viewWidth() / 2, -viewHeight() / 2, 1)
       .multiply(camera.projectionMatrix).multiply(camera.matrixWorldInverse);
     for (let i = 0; i < rings.length; i++) {
       const ring = rings[i];
@@ -135,14 +175,15 @@ export function createBeaconFlight(hud: HTMLElement, receive: (chapter: ChapterD
     },
     update(ctx: RuntimeContext) {
       const visible = flight.active;
+      const hint = flight.hint;
       const passed = flight.update(ctx);
       if (passed) ctx.audio.tone({ f0: passed === 1 ? 660 : 990, dur: 0.14, vol: 0.08 });
-      if (!visible && flight.active) {
-        ctx.hud.banner(`波次肃清 +${ctx.enemies.waveBonus}`, '可选 · 穿过两道航标收留言', 1.8, true);
+      if (flight.hint && hint !== flight.hint) {
+        ctx.hud.banner(`可选航标 · 清场 +${ctx.enemies.waveBonus}`, flight.hint, 1.8, true);
       }
       if (passed === 1) ctx.hud.banner('航标 1/2', '再穿过前方的光圈', 1.4, true);
       if (passed === 2) {
-        receive(CHAPTERS.find(ch => ch.startWave === ctx.enemies.wave)!);
+        receive(flight.chapter!);
         ctx.hud.banner('航标 2/2 · 收到留言', '回到章节跳转查看', 1.6, true);
       }
       if (flight.active) draw(ctx.camera);

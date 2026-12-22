@@ -19,9 +19,9 @@ In Story, try repair when your shields are low. Switch to salvage to draw suppli
 
 ## Beacon routes
 
-After the first wave of a Story chapter, look for two rings. Pick an upgrade first if offered. Fly through the solid ring and then the next one before the five-second break ends. In chapter one, steer a little left and keep cruising. The last two routes require a change of direction.
+After the first wave of a Story chapter, pick an upgrade if offered. Release the throttle and boost, then point toward open space. Once the rings appear, fly through the solid ring and then the next one before the five-second break ends. Faster ships with engine upgrades get more space between rings. In chapter one, steer a little left. The last two routes require a change of direction.
 
-Open 章节跳转 (Chapter Select) to see each course hint and read the messages you collected. A blocked path or the edge of the arena can prevent the rings from appearing. You can skip a route without losing points. If saving is unavailable, messages last until the page reloads.
+If you miss a ring or the route stays blocked by asteroids or the arena boundary, try again after wave two of that chapter. Skipping a route costs no points. Open 章节跳转 (Chapter Select) to see course hints and read collected messages. If saving is unavailable, messages last until the page reloads.
 
 ## Graphics
 

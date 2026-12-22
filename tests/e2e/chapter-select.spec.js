@@ -56,6 +56,7 @@ test('the six routes show the right notes and fit short and tall screens', async
   await page.goto('/?e2e');
   await page.locator('#btn-chapter-select').click();
   await expect(page.locator('#chapter-count')).toHaveText('航标留言 2/6');
+  await expect(page.locator('.chapter-total')).toContainText('每章前两波清场后，穿过双环收留言');
   const cards = page.locator('.chapter-card');
   await expect(cards).toHaveCount(6);
   await expect(cards.first()).toContainText('星羽');
@@ -72,13 +73,16 @@ test('the six routes show the right notes and fit short and tall screens', async
       grid.scrollTop = 0;
       const first = document.querySelector('.chapter-go').getBoundingClientRect();
       const footer = document.querySelector('.chapter-select-foot').getBoundingClientRect();
+      const instructions = document.querySelector('.chapter-total').getBoundingClientRect();
+      const replay = document.getElementById('btn-replay-prologue').getBoundingClientRect();
       return {
+        instructions: instructions.left >= 0 && instructions.right <= replay.left && instructions.bottom <= footer.bottom,
         width: grid.scrollWidth <= grid.clientWidth && document.body.scrollWidth <= window.innerWidth,
         firstButton: first.bottom <= grid.getBoundingClientRect().bottom + 1,
         footer: footer.bottom <= window.innerHeight + 1 && grid.getBoundingClientRect().bottom <= footer.top,
       };
     });
-    expect(layout, `${width} by ${height}`).toEqual({ width: true, firstButton: true, footer: true });
+    expect(layout, `${width} by ${height}`).toEqual({ instructions: true, width: true, firstButton: true, footer: true });
   }
   await page.locator('#btn-chapter-back').click();
   await page.locator('.theme-btn[data-theme=light]').click();

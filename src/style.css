@@ -112,7 +112,7 @@ canvas.game { display: block; position: fixed; inset: 0; }
   inset: 14% 16%;
   pointer-events: none;
   overflow: clip;
-  mask-image: radial-gradient(circle, transparent 24px, black 32px);
+  mask-image: radial-gradient(circle, transparent clamp(8px, 2.8dvh, 24px), black clamp(12px, 4dvh, 32px));
 }
 .flight-beacon {
   position: absolute;
