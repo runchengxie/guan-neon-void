@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.js';
 
 // 快而稳的冒烟测试：仅验证页面能启动、画布已挂载、无控制台报错。
 // 不依赖 GPU 帧率，也不触发任何战斗逻辑，适合接在 pre-push。

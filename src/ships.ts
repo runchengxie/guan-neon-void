@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { buildAirframe } from './airframes.js';
 import { COMPANION_MODE_SPECS } from './companion-modes.js';
 import type { PortraitMap, ShipModel } from './types/entities.js';
 import type { CompanionMode } from './types/settings.js';
@@ -189,27 +190,10 @@ function addPlayerUpgradeModules(
 /* ===== player variants: detailed fighter hulls ===== */
 
 // 疾风 - balanced multirole fighter: slender nose, canards, swept wings,
-// wingtip fins, twin engines, dorsal spine and antenna mast
+// twin intakes and swept stabilizers
 function buildInterceptor(): PlayerShipAssets {
-  const parts = [
-    T(new THREE.ConeGeometry(0.45, 3.2, 6), [0, 0, -2.6], [-HPI, 0, 0]),                 // nose
-    T(new THREE.CylinderGeometry(0.55, 0.68, 3.6, 6), [0, 0, -0.4], [-HPI, 0, 0]),       // fuselage
-    T(new THREE.OctahedronGeometry(0.5, 0), [0, 0.52, -1.15], [0, 0, 0], [0.55, 0.4, 1.2]), // canopy
-    T(new THREE.BoxGeometry(0.26, 0.3, 2.4), [0, 0.52, 0.6]),                            // dorsal spine
-    T(new THREE.CylinderGeometry(0.03, 0.03, 1.0, 4), [0, 0.95, 0.1]),                   // antenna mast
-    T(new THREE.BoxGeometry(2.9, 0.07, 1.6), [1.9, -0.06, 0.75], [0, -0.35, 0.06]),      // wings
-    T(new THREE.BoxGeometry(2.9, 0.07, 1.6), [-1.9, -0.06, 0.75], [0, 0.35, -0.06]),
-    T(new THREE.BoxGeometry(0.06, 0.6, 0.95), [3.1, 0.22, 1.05], [0, 0, -0.12]),         // wingtip fins
-    T(new THREE.BoxGeometry(0.06, 0.6, 0.95), [-3.1, 0.22, 1.05], [0, 0, 0.12]),
-    T(new THREE.BoxGeometry(1.1, 0.05, 0.6), [0.95, 0.1, -1.5], [0, -0.3, 0]),           // canards
-    T(new THREE.BoxGeometry(1.1, 0.05, 0.6), [-0.95, 0.1, -1.5], [0, 0.3, 0]),
-    T(new THREE.BoxGeometry(0.07, 1.05, 1.25), [0, 0.75, 1.55], [0.14, 0, 0]),           // vertical stabilizer
-    T(new THREE.BoxGeometry(0.06, 0.45, 0.8), [0, -0.55, 1.6], [-0.1, 0, 0]),            // ventral fin
-    T(new THREE.CylinderGeometry(0.3, 0.4, 1.6, 6), [0.58, -0.1, 1.85], [-HPI, 0, 0]),   // engines
-    T(new THREE.CylinderGeometry(0.3, 0.4, 1.6, 6), [-0.58, -0.1, 1.85], [-HPI, 0, 0]),
-  ];
   return {
-    ...buildHull(parts),
+    ...buildAirframe('interceptor'),
     radius: 2.4,
     mounts: [new THREE.Vector3(1.9, -0.12, 0.2), new THREE.Vector3(-1.9, -0.12, 0.2)],
     engines: [new THREE.Vector3(0.58, -0.1, 2.75), new THREE.Vector3(-0.58, -0.1, 2.75)],
@@ -218,27 +202,10 @@ function buildInterceptor(): PlayerShipAssets {
 }
 
 // 重锤 - heavy twin-hull strike gunship: side hulls with forward cannons,
-// thick delta wings, twin tails, four engines
+// gull wings, twin tails, four engines
 function buildStriker(): PlayerShipAssets {
-  const parts = [
-    T(new THREE.BoxGeometry(1.5, 0.8, 4.2)),                                              // central hull
-    T(new THREE.ConeGeometry(0.72, 1.8, 4), [0, 0, -2.9], [-HPI, Math.PI / 4, 0]),        // nose wedge
-    T(new THREE.OctahedronGeometry(0.55, 0), [0, 0.62, -1.1], [0, 0, 0], [0.6, 0.42, 1.15]), // canopy
-    T(new THREE.CylinderGeometry(0.5, 0.62, 3.4, 6), [1.5, 0, 0.5], [-HPI, 0, 0]),        // side hulls
-    T(new THREE.CylinderGeometry(0.5, 0.62, 3.4, 6), [-1.5, 0, 0.5], [-HPI, 0, 0]),
-    T(new THREE.ConeGeometry(0.5, 1.3, 6), [1.5, 0, -1.85], [-HPI, 0, 0]),                // hull noses
-    T(new THREE.ConeGeometry(0.5, 1.3, 6), [-1.5, 0, -1.85], [-HPI, 0, 0]),
-    T(new THREE.CylinderGeometry(0.12, 0.12, 2.4, 5), [1.5, -0.3, -2.6], [-HPI, 0, 0]),   // cannons
-    T(new THREE.CylinderGeometry(0.12, 0.12, 2.4, 5), [-1.5, -0.3, -2.6], [-HPI, 0, 0]),
-    T(new THREE.BoxGeometry(3.2, 0.09, 1.9), [2.7, -0.1, 1.0], [0, -0.25, 0.08]),         // delta wings
-    T(new THREE.BoxGeometry(3.2, 0.09, 1.9), [-2.7, -0.1, 1.0], [0, 0.25, -0.08]),
-    T(new THREE.BoxGeometry(0.07, 1.0, 1.1), [0.8, 0.8, 1.7], [0.1, 0, -0.15]),           // twin tails
-    T(new THREE.BoxGeometry(0.07, 1.0, 1.1), [-0.8, 0.8, 1.7], [0.1, 0, 0.15]),
-    T(new THREE.CylinderGeometry(0.28, 0.36, 1.2, 6), [0.45, -0.15, 2.3], [-HPI, 0, 0]),  // center engines
-    T(new THREE.CylinderGeometry(0.28, 0.36, 1.2, 6), [-0.45, -0.15, 2.3], [-HPI, 0, 0]),
-  ];
   return {
-    ...buildHull(parts),
+    ...buildAirframe('striker'),
     radius: 3.0,
     mounts: [new THREE.Vector3(1.5, -0.3, -3.6), new THREE.Vector3(-1.5, -0.3, -3.6)],
     engines: [
@@ -252,22 +219,8 @@ function buildStriker(): PlayerShipAssets {
 // 幻影 - sleek stealth delta wing: blended body, needle nose, canted rudders,
 // wide wing extensions with upturned tips, one main + two mini engines
 function buildPhantom(): PlayerShipAssets {
-  const parts = [
-    T(new THREE.OctahedronGeometry(1, 0), [0, 0, 0.3], [0, 0, 0], [2.5, 0.38, 2.3]),      // blended delta body
-    T(new THREE.ConeGeometry(0.3, 2.8, 5), [0, 0.02, -2.6], [-HPI, 0, 0]),                // needle nose
-    T(new THREE.OctahedronGeometry(0.42, 0), [0, 0.4, -0.85], [0, 0, 0], [0.6, 0.42, 1.05]), // canopy
-    T(new THREE.BoxGeometry(2.3, 0.05, 1.5), [2.3, 0, 0.85], [0, -0.42, 0.05]),           // wing extensions
-    T(new THREE.BoxGeometry(2.3, 0.05, 1.5), [-2.3, 0, 0.85], [0, 0.42, -0.05]),
-    T(new THREE.BoxGeometry(0.05, 0.7, 0.85), [3.25, 0.28, 1.25], [0, 0, -0.42]),         // upturned tips
-    T(new THREE.BoxGeometry(0.05, 0.7, 0.85), [-3.25, 0.28, 1.25], [0, 0, 0.42]),
-    T(new THREE.BoxGeometry(0.06, 0.95, 0.95), [0.55, 0.55, 1.45], [0.1, 0, -0.5]),       // canted rudders
-    T(new THREE.BoxGeometry(0.06, 0.95, 0.95), [-0.55, 0.55, 1.45], [0.1, 0, 0.5]),
-    T(new THREE.CylinderGeometry(0.42, 0.52, 1.5, 6), [0, -0.05, 1.95], [-HPI, 0, 0]),    // main engine
-    T(new THREE.CylinderGeometry(0.16, 0.22, 1.0, 5), [1.05, -0.08, 1.7], [-HPI, 0, 0]),  // mini engines
-    T(new THREE.CylinderGeometry(0.16, 0.22, 1.0, 5), [-1.05, -0.08, 1.7], [-HPI, 0, 0]),
-  ];
   return {
-    ...buildHull(parts),
+    ...buildAirframe('phantom'),
     radius: 2.2,
     mounts: [new THREE.Vector3(0.95, -0.1, -1.0), new THREE.Vector3(-0.95, -0.1, -1.0)],
     engines: [
@@ -337,26 +290,13 @@ export const PLAYER_VARIANTS: PlayerVariant[] = [
 
 const playerCache: Record<string, PlayerShipAssets> = {};
 
-// Bake two soft lights into the cached hull once. Only the preview material
-// reads these colors. Flight keeps its original silhouette and draw count.
-function shadeHull(geometry: THREE.BufferGeometry) {
-  const normals = geometry.getAttribute('normal');
-  const colors = new THREE.BufferAttribute(new Uint8Array(normals.count * 3), 3, true);
-  for (let i = 0; i < normals.count; i++) {
-    const x = normals.getX(i), y = normals.getY(i), z = normals.getZ(i);
-    const key = Math.max(0, 0.44 * x + 0.8 * y - 0.4 * z);
-    const rim = Math.max(0, -0.8 * x + 0.32 * y + 0.5 * z);
-    colors.setXYZ(i, 0.06 + 0.84 * key + 0.32 * rim, 0.08 + 0.76 * key + 0.14 * rim,
-      0.16 + 0.62 * key + 0.6 * rim);
-  }
-  geometry.setAttribute('color', colors);
-}
+// Airframes store baked panel colors in the cached geometry. The active
+// material reads them in the menu and the hangar only.
 
 export function setShipPreview(model: ShipModel, enabled: boolean) {
   const hull: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial> = model.userData.hull;
   const material = hull.material;
   if (material.vertexColors === enabled) return;
-  if (enabled && !hull.geometry.hasAttribute('color')) shadeHull(hull.geometry);
   material.color.setHex(model.userData.skinHex).multiplyScalar(enabled ? 0.29 : 0.05);
   if (enabled) material.color.addScalar(0.14);
   material.vertexColors = enabled;
@@ -1216,8 +1156,10 @@ export function createMissileMesh(): THREE.Group {
     const { fill, edge } = buildHull([
       T(new THREE.ConeGeometry(0.28, 1.0, 5), [0, 0, -0.8], [-HPI, 0, 0]),
       T(new THREE.CylinderGeometry(0.26, 0.3, 1.3, 5), [0, 0, 0.25], [-HPI, 0, 0]),
+      T(new THREE.BoxGeometry(1.42, 0.07, 0.48), [0, 0, 0.7]),
+      T(new THREE.BoxGeometry(0.07, 1.42, 0.48), [0, 0, 0.7]),
     ]);
-    missileAssets = { fill, edge, mats: makeMats(0xffa030, 0x140a02, 2.2) };
+    missileAssets = { fill, edge, mats: makeMats(0xffa030, 0x8c7564, 2.2) };
   }
   const g = new THREE.Group();
   g.add(new THREE.Mesh(missileAssets.fill, missileAssets.mats.fill),

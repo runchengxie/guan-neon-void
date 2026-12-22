@@ -61,6 +61,15 @@ describe('rollUpgrades', () => {
     expect(picks.map((item: any) => item.id)).not.toContain('rof');
   });
 
+  it('does not spend a second upgrade on an already split volley', () => {
+    const player = makePlayer();
+    const scatter = upgrade('m-scatter');
+    expect(applyUpgrade(player, scatter)).toBe(true);
+    expect(rollUpgrades(player, UPGRADES.length, () => 0)).not.toContain(scatter);
+    expect(applyUpgrade(player, scatter)).toBe(false);
+    expect(player.missileScatter).toBe(1);
+  });
+
   it('handles empty and invalid counts', () => {
     const player = makePlayer();
     expect(rollUpgrades(player, 0, () => 0)).toEqual([]);

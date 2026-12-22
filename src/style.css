@@ -107,6 +107,62 @@ canvas.game { display: block; position: fixed; inset: 0; }
 /* ---------- HUD ---------- */
 #hud { position: fixed; inset: 0; z-index: 15; pointer-events: none; text-shadow: 0 0 8px currentColor; }
 
+.flight-lane {
+  position: absolute;
+  inset: 14% 16%;
+  pointer-events: none;
+  overflow: clip;
+  mask-image: radial-gradient(circle, transparent clamp(8px, 2.8dvh, 24px), black clamp(12px, 4dvh, 32px));
+}
+.flight-beacon {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 100px;
+  height: 100px;
+  margin: -50px;
+  pointer-events: none;
+  border: 3px dashed var(--cy);
+  border-radius: 50%;
+  opacity: 0.55;
+}
+.flight-beacon.next {
+  opacity: 0.95;
+  border-style: solid;
+  box-shadow: 0 0 4px #03142a, inset 0 0 4px #03142a;
+  mask-image: repeating-conic-gradient(transparent 0deg 7deg, black 7deg 83deg, transparent 83deg 90deg);
+}
+:root[data-theme="light"] .flight-beacon.next {
+  box-shadow: 0 0 3px white, inset 0 0 3px white;
+}
+#banner.compact {
+  top: max(5dvh, env(safe-area-inset-top));
+  border: 1px solid var(--cy);
+  border-radius: 8px;
+  padding: 6px 14px;
+  background: #03142aeb;
+  white-space: nowrap;
+  text-shadow: none;
+}
+#banner.compact.show { animation: none; }
+#banner.compact #banner-main {
+  font: 700 clamp(14px, 2.3dvh, 20px)/1.3 var(--font-display);
+  letter-spacing: .05em;
+  text-shadow: none;
+}
+#banner.compact #banner-sub {
+  font: 500 clamp(12px, 1.9dvh, 16px)/1.4 var(--font-display);
+  margin-top: 2px;
+  letter-spacing: 0;
+}
+:root[data-theme="light"] #banner.compact { background: white; }
+@media (orientation: portrait) and (max-width: 600px) {
+  #banner.compact { top: max(21dvh, 132px); padding: 4px 8px; }
+}
+@media (orientation: landscape) and (max-height: 470px) {
+  #banner.compact { top: max(2dvh, env(safe-area-inset-top)); padding-block: 3px; }
+}
+
 .panel { position: absolute; padding: 12px 16px; background: rgba(2, 12, 22, 0.5); border: 1px solid rgba(0, 246, 255, 0.35); box-shadow: 0 0 14px rgba(0, 246, 255, 0.15), inset 0 0 20px rgba(0, 246, 255, 0.05); }
 
 #panel-tl { top: max(18px, env(safe-area-inset-top)); left: max(18px, env(safe-area-inset-left)); min-width: 170px; font-size: 15px; letter-spacing: 1px; color: var(--cy); }
@@ -1077,9 +1133,7 @@ body.touch-mode .controls-desktop { display: none; }
 .touch-ai-menu.opens-up .touch-ai-repair { top: -15px; }
 .touch-ai-menu.opens-up .touch-ai-salvage { top: -72px; }
 
-/* desktop keyboard/mouse companion picker: a HUD chip that shows the active
- * incarnation (tap F cycles, hold F opens the 1/2/3 picker below it). Hidden in
- * touch mode, where the touch AI button owns the same job. */
+/* Touch uses its own AI chip, but a hardware keyboard can still open the picker. */
 #desk-ai {
   position: absolute;
   top: max(14px, env(safe-area-inset-top));
@@ -1164,8 +1218,18 @@ body.touch-mode .controls-desktop { display: none; }
   font: 700 10px/1 inherit;
   letter-spacing: 0;
 }
-body.touch-mode #desk-ai,
-body.touch-mode #desk-ai-menu { display: none; }
+body.touch-mode #desk-ai { display: none; }
+body.touch-mode #desk-ai-menu {
+  top: max(14px, env(safe-area-inset-top));
+  z-index: 17;
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  pointer-events: auto;
+}
+@media (orientation: portrait) {
+  body.touch-mode #desk-ai-menu { top: 30dvh; }
+}
 
 .touch-count {
   position: absolute; right: 6px; top: 6px; z-index: 2;
@@ -1753,56 +1817,6 @@ body.touch-mode #radar {
 }
 #menu-links { margin-top: 14px; }
 
-/* 章节卡片基础样式（全屏章节选择界面复用，见 chapter-picker.css） */
-.chapter-card {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-  padding: 12px 14px;
-  text-align: left;
-  color: #eaffff;
-  background:
-    linear-gradient(100deg, rgba(0, 246, 255, 0.1), transparent 64%),
-    rgba(0, 15, 28, 0.62);
-  border: 1px solid rgba(0, 246, 255, 0.32);
-  border-radius: 12px;
-  cursor: pointer;
-  transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
-}
-.chapter-card:hover {
-  transform: translateY(-3px);
-  border-color: rgba(0, 246, 255, 0.7);
-  background:
-    linear-gradient(100deg, rgba(0, 246, 255, 0.24), rgba(0, 80, 112, 0.08) 72%),
-    rgba(0, 20, 34, 0.82);
-}
-.chapter-card:focus-visible {
-  outline: 2px solid rgba(0, 246, 255, 0.8);
-  outline-offset: 2px;
-}
-.chapter-title {
-  font-size: 14px;
-  letter-spacing: 0.18em;
-  color: #eaffff;
-}
-.chapter-blurb {
-  font-size: 11px;
-  line-height: 1.55;
-  color: rgba(190, 235, 255, 0.55);
-}
-.chapter-go {
-  align-self: flex-end;
-  font-size: 11px;
-  letter-spacing: 0.12em;
-  color: rgba(0, 246, 255, 0.7);
-  /* 现在是真正的 <button>，去掉默认按钮外观，保留文字链样式 */
-  background: none;
-  border: none;
-  padding: 2px 0;
-  font-family: inherit;
-  cursor: pointer;
-}
 .menu-footer {
   width: min(1180px, 92vw);
   flex-shrink: 0;

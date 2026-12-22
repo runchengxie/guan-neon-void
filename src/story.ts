@@ -177,7 +177,7 @@ function createStoryDialogue(
   function detachStoryKeys(): void {
     if (typeof window === 'undefined') return;
     window.removeEventListener('keydown', onStoryKey);
-    if (game.shouldLockPointer()) ctx.input.lock();
+    if (returnState === 'playing' && game.shouldLockPointer()) ctx.input.lock();
   }
 
   return { open, advance, skip };
@@ -302,17 +302,20 @@ function tickTutorial(
 function createPrologueTutorial(
   ctx: RuntimeContext,
   game: GameSession,
-  prologueSeenKey: string,
   prologueName: string,
   prologuePortrait: PortraitMap,
   getHints: () => TutorialHints,
   restoreCompanionHook: (event: string) => void,
 ): {
   readonly prologueActive: boolean;
+  readonly seen: boolean;
   run: (done?: () => void, toMenu?: boolean) => void;
   tick: (dt: number) => void;
   skip: () => void;
+  cancel: () => void;
 } {
+  let seen = false;
+  try { seen = game.storage?.getItem(PROLOGUE_SEEN_KEY) === '1'; } catch { /* current session only */ }
   const state: TutorialState = {
     prologueActive: false,
     step: 0,
@@ -339,7 +342,8 @@ function createPrologueTutorial(
 
   // 互动教学：搭好空场（不起波次、不打横幅），用 hook 检测开火、切武器与各技能，按步推进。
   function run(done?: () => void, toMenu = false): void {
-    try { localStorage.setItem(prologueSeenKey, '1'); } catch { /* no storage */ }
+    seen = true;
+    try { game.storage?.setItem(PROLOGUE_SEEN_KEY, '1'); } catch { /* current session only */ }
     state.prologueActive = true;
     state.step = 0;
     state.firedOnce = false;
@@ -354,8 +358,9 @@ function createPrologueTutorial(
     showSkipBtn();
   }
 
-  // 结束教学：清空 hook、清残留敌机、隐藏跳过按钮，再回调（起第 1 波 / 回主菜单）。
-  function finish(): void {
+  // A paused lesson can be abandoned without starting a wave or re-entering the menu.
+  function cancel(): void {
+    if (!state.prologueActive) return;
     state.prologueActive = false;
     game.onPlayerFire = () => {};
     game.onWeaponSwitch = () => {};
@@ -363,12 +368,15 @@ function createPrologueTutorial(
     game.onCompanionEvent = restoreCompanionHook;
     ctx.enemies.reset();
     hideSkipBtn();
-    const cb = state.done;
-    const toMenu = state.toMenu;
     state.done = null;
     state.toMenu = false;
+  }
+
+  function finish(): void {
+    const { done, toMenu } = state;
+    cancel();
     if (toMenu) game.toMenu();
-    else if (cb) cb();
+    else done?.();
   }
 
   // 供「跳过教学」按钮调用：与正常结束同路径，只是不再播最后一句 comm。
@@ -377,12 +385,14 @@ function createPrologueTutorial(
   }
 
   return {
+    get seen() { return seen; },
     get prologueActive() {
       return state.prologueActive;
     },
     run,
     tick: dt => tickTutorial(ctx, state, hints, comm, dt),
     skip,
+    cancel,
   };
 }
 
@@ -393,7 +403,6 @@ function createStoryScenes(
   dialogue: ReturnType<typeof createStoryDialogue>,
   tutorial: ReturnType<typeof createPrologueTutorial>,
   enabled: () => boolean,
-  prologueSeen: () => boolean,
   returning: () => boolean,
   setBossKind: (kind: number) => void,
   resetCompanionTimer: () => void,
@@ -411,7 +420,7 @@ function createStoryScenes(
     // force 是显式按钮路径（重看序章/重玩教学），即便在 e2e/autotest 下也放行；
     // 自动开局路径仍被 e2e/autotest 跳过，避免序章挡住自动化冒烟流程。
     const interactive = !!fromStart
-      && (!!opts?.force || (!prologueSeen() && !ctx.runtime?.e2e && !ctx.runtime?.autotest));
+      && (!!opts?.force || (!tutorial.seen && !returning() && !ctx.runtime?.e2e && !ctx.runtime?.autotest));
     if (interactive) {
       tutorial.run(done, !!opts?.toMenu);
       return;
@@ -471,7 +480,7 @@ function createStoryScenes(
     );
   }
 
-  // 终章：结算界面之上叠一段收尾，确认后回到结算界面。
+  // 战败时先播放领航员的撤离通讯，再回到结算界面。
   function playEpilogue(): void {
     if (!enabled()) return;
     const epilogue = getEpilogue();
@@ -627,6 +636,7 @@ export interface StoryApi {
   prologueActive: boolean;
   playPrologue: (fromStart?: boolean, done?: () => void, opts?: { toMenu?: boolean; force?: boolean }) => void;
   skipPrologue: () => void;
+  cancelPrologue: () => void;
   playChapterIntro: (startWave: number, done?: () => void) => void;
   playEnding: () => void;
   setFinalChapter: (v: boolean) => void;
@@ -652,11 +662,8 @@ export function setupStory(
 
   let enabled = initial;
   let returning = hasVisitedLilyBay(game.storage);
-  let prologueSeen = false;
   let finalChapter = false; // 剧情模式开局时为 true，击败终章 Boss 触发 ending
   const prologue = getPrologue(); // 领航员名/立绘，互动序章的 comm 署名用
-  const prologueSeenKey = PROLOGUE_SEEN_KEY;
-  try { prologueSeen = localStorage.getItem(prologueSeenKey) === '1'; } catch { /* no storage */ }
 
   // in-game comms timers (only advance while actually playing)
   let companionTimer = 16 + Math.random() * 10; // first companion line ~16-26s in
@@ -668,7 +675,7 @@ export function setupStory(
   // 互动序章教学状态机
   const hints = () => tutorialHints(getControlMode?.() === 'touch');
   const tutorial = createPrologueTutorial(
-    ctx, game, prologueSeenKey, prologue.name, prologue.portrait, hints,
+    ctx, game, prologue.name, prologue.portrait, hints,
     (type) => dispatchCompanionEvent(type),
   );
 
@@ -677,7 +684,7 @@ export function setupStory(
   // 剧情片段：序章教学、跳章摘要、通关结局、Boss 登场、终章收尾。
   const scenes = createStoryScenes(
     ctx, game, dialogue, tutorial,
-    () => enabled, () => prologueSeen || returning, () => returning,
+    () => enabled, () => returning,
     (kind) => { bossKind = kind; },
     () => { companionTimer = 14; },
   );
@@ -768,6 +775,7 @@ export function setupStory(
     },
     playPrologue: scenes.playPrologue,
     skipPrologue: tutorial.skip,
+    cancelPrologue: tutorial.cancel,
     playChapterIntro: scenes.playChapterIntro,
     playEnding: () => scenes.playEnding(),
     setFinalChapter(v: boolean) {

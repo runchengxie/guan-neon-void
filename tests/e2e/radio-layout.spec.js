@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.js';
 import sharp from 'sharp';
 
 test.use({ hasTouch: true, isMobile: true, viewport: { width: 667, height: 300 } });
