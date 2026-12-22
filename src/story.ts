@@ -197,7 +197,6 @@ interface TutorialState {
   toMenu: boolean;
   enemyA: EnemyEntity | null;
   enemyB: EnemyEntity | null;
-  skillSeen: Record<string, boolean>;
 }
 
 // 挂接教学期间的事件钩子：检测开火、切武器与各技能，按步推进。
@@ -223,26 +222,24 @@ function attachTutorialHooks(
   };
   game.onPlayerSkill = (skill) => {
     if (!state.prologueActive) return;
-    // 每个技能步：等待对应技能释放后，推进到下一步并提示下一个操作。
-    const nextHint: Record<string, () => void> = {
-      dash: () => { comm(hints.flare, 'serious'); state.step = 7; },
-      flare: () => { comm(hints.nova, 'serious'); state.step = 9; },
-      nova: () => {
-        // 合击需满能量：教学直接补满，避免新玩家干等充能。
-        ctx.player.addStrikeCharge(ctx.player.maxStrikeCharge);
-        comm(hints.strike, 'serious');
-        state.step = 11;
-      },
-      strike: () => { comm(hints.companion, 'serious'); state.step = 14; },
-    };
-    const next = nextHint[skill];
-    if (!next || state.skillSeen[skill]) return;
-    state.skillSeen[skill] = true;
-    const line = skill === 'strike'
-      ? '全功率合击！强袭僚机与你一起倾泻火力。'
-      : '技能释放成功，节奏很顺。';
-    comm(line, 'battle');
-    next();
+    // Only the requested skill advances training. A pilot who tried the next
+    // skill early must still be able to use it when its prompt appears.
+    if (state.step === 6 && skill === 'dash') {
+      ctx.player.flareCd = 0;
+      state.step = 7;
+      comm(hints.flare, 'serious');
+    } else if (state.step === 7 && skill === 'flare') {
+      ctx.player.novaCd = 0;
+      state.step = 9;
+      comm(hints.nova, 'serious');
+    } else if (state.step === 9 && skill === 'nova') {
+      ctx.player.addStrikeCharge(ctx.player.maxStrikeCharge);
+      state.step = 11;
+      comm(hints.strike, 'serious');
+    } else if (state.step === 11 && skill === 'strike') {
+      state.step = 14;
+      comm(hints.companion, 'serious');
+    }
   };
   game.onCompanionEvent = (event) => {
     if (!state.prologueActive || state.step !== 14 || event !== 'mode-switch') return;
@@ -282,10 +279,11 @@ function tickTutorial(
       }
       break;
     case 5:
+      ctx.player.dashCd = 0;
       comm(hints.dash, 'serious');
       state.step = 6;
       break;
-    // 6/8/10/12/14 等技能/僚机操作，由 onPlayerSkill / onCompanionEvent 钩子推进。
+    // 6/7/9/11/14 等技能/僚机操作，由 onPlayerSkill / onCompanionEvent 钩子推进。
     default:
       break;
   }
@@ -314,7 +312,6 @@ function createPrologueTutorial(
     toMenu: false,
     enemyA: null,
     enemyB: null,
-    skillSeen: {},
   };
 
   // 领航员教学 comm（不独占、不碰 game.state）。
@@ -335,7 +332,6 @@ function createPrologueTutorial(
     state.step = 0;
     state.firedOnce = false;
     state.switchedOnce = false;
-    state.skillSeen = {};
     state.done = done ?? null;
     state.toMenu = toMenu;
     state.enemyA = null;
