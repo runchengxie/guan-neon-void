@@ -846,6 +846,7 @@ if (runtime.e2e) {
       aiSelectorOpen: touch.gameplayTimeScale < 1,
       aiPickerOpen: deskAI.gameplayTimeScale < 1,
       enemyWave: ctx.enemies.wave,
+      visualChapter: ctx.env.visualChapter,
       upgradeVisible: !ctx.hud.el.upgrade.classList.contains('hidden'),
       prologueActive: ctx.story?.prologueActive === true,
       // Projected screen position (UV) of the black hole so visual e2e checks

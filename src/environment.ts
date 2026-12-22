@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { createChapterScenery } from './chapter-scenery.js';
+import { createPlanetSurface } from './planet.js';
 import { isSoftwareRenderer } from './renderer-info.js';
 import { clampEffectIntensity } from './settings.js';
 import type { RuntimeContext } from './types/runtime.js';
@@ -12,9 +14,16 @@ const _toSun = new THREE.Vector3();
 const _camPos = new THREE.Vector3();
 const _saturnDir = new THREE.Vector3(); // scratch for the sun-facing Saturn light
 
-// Five-wave visual chapters reuse the same collision space and geometry. Only
-// ambient accents and landmark weight change, so the campaign reads as a
-// journey without multiplying map assets or gameplay QA surfaces.
+// Fixed sky positions keep each arena recognizable as the pilot turns.
+const SKY_POSITIONS = [
+  { planet: [-2300, 750, -3100], hole: [1430, 680, -2630] },
+  { planet: [-740, 1190, -3110], hole: [2190, -770, -2230] },
+  { planet: [2280, -650, -3110], hole: [-1140, 1040, -2780] },
+  { planet: [-2340, -920, -2870], hole: [1100, 1380, -2660] },
+  { planet: [1530, 1330, -3180], hole: [-1590, -720, -2630] },
+  { planet: [-2580, -1130, -2820], hole: [710, 1090, -2670] },
+] as const;
+
 const VISUAL_CHAPTERS = [
   { dust: 0x77bbee, boundary: 0x1a5f8a, grid: 0x0e4a66, rocks: [0x3a6fd8, 0x3ba8a0, 0x6a55c8] },
   { dust: 0xffc080, boundary: 0xb45a3a, grid: 0x8a5238, rocks: [0xc06b40, 0x9b7a45, 0x8e4d78] },
@@ -68,16 +77,6 @@ function makeGasGiantTexture(): THREE.CanvasTexture {
     g.arc(size * 0.68, size * 0.6, size * 0.07, 0, Math.PI * 2);
     g.fill();
 
-    // Ring shadow: a soft horizontal band where the rings cross the disc. This
-    // is the single most recognizable Saturn detail, cheaply baked into the
-    // body map so both the basic and lit materials pick it up.
-    const shadow = g.createLinearGradient(0, size * 0.42, 0, size * 0.6);
-    shadow.addColorStop(0, 'rgba(30, 22, 12, 0)');
-    shadow.addColorStop(0.5, 'rgba(22, 16, 9, 0.5)');
-    shadow.addColorStop(1, 'rgba(30, 22, 12, 0)');
-    g.fillStyle = shadow;
-    g.fillRect(0, size * 0.42, size, size * 0.18);
-
     // Polar hexagon: a faint lighter six-sided patch at the north pole, a nod
     // to Saturn's jet-stream hexagon without drawing attention away from play.
     const hex = g.createRadialGradient(size * 0.5, size * 0.06, 2, size * 0.5, size * 0.06, size * 0.1);
@@ -97,27 +96,6 @@ function makeGasGiantTexture(): THREE.CanvasTexture {
   });
 }
 
-function makePlanetRingTexture(): THREE.CanvasTexture {
-  // Saturn ring system: warm A/B bands with a clear Cassini division gap.
-  return canvasTexture(512, (g, size) => {
-    const r = size / 2;
-    const ring = g.createRadialGradient(r, r, r * 0.35, r, r, r);
-    ring.addColorStop(0, 'rgba(0,0,0,0)');
-    ring.addColorStop(0.46, 'rgba(0,0,0,0)');
-    ring.addColorStop(0.5, 'rgba(222, 192, 142, 0.5)');
-    ring.addColorStop(0.55, 'rgba(246, 226, 182, 0.82)'); // bright A ring
-    ring.addColorStop(0.585, 'rgba(40, 33, 22, 0)');      // Cassini division
-    ring.addColorStop(0.6, 'rgba(214, 182, 132, 0.5)');   // B ring inner
-    ring.addColorStop(0.68, 'rgba(236, 212, 168, 0.66)'); // B ring
-    ring.addColorStop(0.74, 'rgba(184, 152, 106, 0.4)');  // C ring (crepe)
-    ring.addColorStop(0.8, 'rgba(226, 202, 157, 0.3)');
-    ring.addColorStop(0.9, 'rgba(162, 132, 92, 0.12)');
-    ring.addColorStop(1, 'rgba(0,0,0,0)');
-    g.fillStyle = ring;
-    g.fillRect(0, 0, size, size);
-  });
-}
-
 function makeAccretionTexture(): THREE.CanvasTexture {
   return canvasTexture(768, (g, size) => {
     const r = size / 2;
@@ -130,41 +108,30 @@ function makeAccretionTexture(): THREE.CanvasTexture {
     heat.addColorStop(0, 'rgba(0,0,0,0)');
     heat.addColorStop(Math.max(0, innerUv - 0.05), 'rgba(0,0,0,0)');
     heat.addColorStop(innerUv, 'rgba(255,252,238,0.98)');
-    heat.addColorStop(innerUv + 0.035, 'rgba(255,208,120,0.92)');
-    heat.addColorStop(innerUv + 0.15, 'rgba(255,120,46,0.7)');
-    heat.addColorStop(0.55, 'rgba(226,82,42,0.34)');
-    heat.addColorStop(0.74, 'rgba(150,46,42,0.14)');
-    heat.addColorStop(0.92, 'rgba(120,40,42,0.06)');
+    heat.addColorStop(innerUv + 0.025, 'rgba(255,242,206,0.98)');
+    heat.addColorStop(0.46, 'rgba(255,188,95,0.88)');
+    heat.addColorStop(0.5, 'rgba(247,103,42,0.42)');
+    heat.addColorStop(0.53, 'rgba(255,178,87,0.8)');
+    heat.addColorStop(0.62, 'rgba(242,98,37,0.52)');
+    heat.addColorStop(0.74, 'rgba(198,63,27,0.28)');
+    heat.addColorStop(0.92, 'rgba(156,40,32,0.06)');
     heat.addColorStop(1, 'rgba(0,0,0,0)');
     g.fillStyle = heat;
     g.fillRect(0, 0, size, size);
 
-    // Doppler beaming: one side of the disk moves toward the viewer and burns
-    // brighter and warmer while the receding side dims. A soft wedge breaks the
-    // radial symmetry so the disk reads one-sided instead of symmetric.
-    const beam = g.createLinearGradient(r * 0.1, 0, r * 1.9, 0);
-    beam.addColorStop(0, 'rgba(255,246,220,0.5)');
-    beam.addColorStop(0.28, 'rgba(255,222,170,0.34)');
-    beam.addColorStop(0.5, 'rgba(255,140,60,0.14)');
-    beam.addColorStop(0.74, 'rgba(90,60,96,0.16)');
-    beam.addColorStop(1, 'rgba(36,40,72,0.3)');
-    g.fillStyle = beam;
-    g.fillRect(0, 0, size, size);
-
-    // Plasma filaments, densest near the inner rim, with per-streak brightness
-    // that follows the same doppler asymmetry.
+    // The texture rotates with the gas. The Doppler gradient stays on the mesh.
     g.globalCompositeOperation = 'lighter';
-    for (let i = 0; i < 170; i++) {
-      const t = (i % 85) / 85;
-      const rr = r * (innerUv + 0.03 + t * (0.97 - innerUv));
+    for (let i = 0; i < 360; i++) {
+      const t = (i % 180) / 180;
+      const rr = r * (innerUv + 0.012 + t * (0.98 - innerUv));
       const start = (i * 2.399 + Math.sin(i * 1.7) * 0.6) % (Math.PI * 2);
-      const arc = 0.12 + (i % 11) * 0.03;
-      const side = Math.cos(start) > 0 ? 1 : 0.42;
+      const arc = 0.1 + (i % 11) * 0.048;
+      const fade = 1 - t * t;
       const bright = 0.5 + ((i * 37) % 19) / 26;
       g.strokeStyle = i % 5 === 0
-        ? `rgba(255,248,226,${(0.55 * side * bright).toFixed(3)})`
-        : `rgba(255,118,50,${(0.3 * side * bright).toFixed(3)})`;
-      g.lineWidth = 0.6 + (i % 7) * 0.5;
+        ? `rgba(255,248,226,${(0.55 * fade * bright).toFixed(3)})`
+        : `rgba(255,118,50,${(0.3 * fade * bright).toFixed(3)})`;
+      g.lineWidth = 0.6 + (i % 7) * 0.28;
       g.beginPath();
       g.arc(r, r, rr, start, start + arc);
       g.stroke();
@@ -200,15 +167,48 @@ function supportsCinematicBlackHole(ctx: RuntimeContext): boolean {
   );
 }
 
+function tintAccretion(geometry: THREE.RingGeometry, brightness = 1) {
+  const position = geometry.getAttribute('position');
+  const colors = new Float32Array(position.count * 3);
+  for (let i = 0; i < position.count; i++) {
+    const x = position.getX(i);
+    const approach = 0.5 - 0.5 * x / Math.hypot(x, position.getY(i));
+    colors[i * 3] = brightness * (0.57 + approach);
+    colors[i * 3 + 1] = brightness * (0.21 + 1.14 * approach);
+    colors[i * 3 + 2] = brightness * (0.07 + 1.33 * approach * approach);
+  }
+  geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+}
+
+// Reuse the disk's radial UVs for both images of its far side. Compress the
+// outer edge vertically so the arcs taper into the disk near its equator.
+function makeLensedArc(material: THREE.MeshBasicMaterial, upper: boolean) {
+  const geometry = new THREE.RingGeometry(DISK_INNER, DISK_OUTER, 96, 1, upper ? 0 : Math.PI, Math.PI);
+  tintAccretion(geometry, upper ? 1 : 0.52);
+  const position = geometry.getAttribute('position');
+  for (let i = 0; i < position.count; i++) {
+    const x = position.getX(i);
+    const y = position.getY(i);
+    const radius = Math.hypot(x, y);
+    const t = (radius - DISK_INNER) / (DISK_OUTER - DISK_INNER);
+    const height = 1.08 + t * (upper ? 1.15 : 0.55);
+    position.setXYZ(i, x * BLACK_HOLE_RADIUS, y / radius * height * BLACK_HOLE_RADIUS, 0);
+  }
+  return new THREE.Mesh(geometry, material);
+}
+
 function makeAccretionDisk(texture: THREE.Texture, echo = false): THREE.Mesh {
   const geometry = new THREE.RingGeometry(
     BLACK_HOLE_RADIUS * (echo ? DISK_ECHO_INNER : DISK_INNER),
     BLACK_HOLE_RADIUS * (echo ? DISK_ECHO_OUTER : DISK_OUTER),
     echo ? 80 : 112,
   );
+  tintAccretion(geometry);
   const material = new THREE.MeshBasicMaterial({
     map: texture,
-    color: echo ? 0xff6438 : 0xffd0a0,
+    vertexColors: true,
+    color: echo ? 0xff6438 : 0xffffff,
+    forceSinglePass: true,
     side: THREE.DoubleSide,
     transparent: true,
     opacity: echo ? 0.42 : 1,
@@ -442,13 +442,7 @@ export class Environment {
   stars!: THREE.Points;
   planet!: THREE.Group;
   planetGrid!: THREE.LineSegments;
-  planetBody!: THREE.Mesh;
-  planetBroadRing!: THREE.Mesh;
-  planetBodyBasic!: THREE.MeshBasicMaterial;
-  planetBodyLit!: THREE.MeshStandardMaterial;
-  planetRingBasic!: THREE.MeshBasicMaterial;
-  planetRingLit!: THREE.MeshStandardMaterial;
-  saturnLight!: THREE.DirectionalLight;
+  planetSurface!: ReturnType<typeof createPlanetSurface>;
   saturnLightingOn = false;
   blackHoleJetOn = false;
   blackHoleJetIntensity = 1;
@@ -466,6 +460,7 @@ export class Environment {
   astLineMats!: THREE.LineBasicMaterial[];
   blackHole!: THREE.Group;
   chapterLandmarks: THREE.Group[] = [];
+  private scenery: THREE.Group[] = [];
   activeLandmark: THREE.Group | null = null;
   landmarkAnchorChapter = -1;
   visualChapter = -1;
@@ -663,76 +658,9 @@ export class Environment {
     const grid = new THREE.LineSegments(gridGeo, new THREE.LineBasicMaterial({
       color: 0x6b5836, transparent: true, opacity: 0.32, fog: false,
     }));
-    // dark occluder sphere so the far side of the graticule is hidden
-    const body = new THREE.Mesh(
-      new THREE.SphereGeometry(R * 0.995, 32, 20),
-      new THREE.MeshBasicMaterial({ map: makeGasGiantTexture(), color: 0xfff1dc, fog: false }),
-    );
-    // atmosphere glow — kept faint and warm so Saturn recedes behind combat
-    const atmo = new THREE.Sprite(new THREE.SpriteMaterial({
-      map: makeGlowTexture(), color: neon(0xb89254, 0.28),
-      blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false,
-    }));
-    atmo.scale.setScalar(R * 2.6);
-    // planetary rings
-    const ringGroup = new THREE.Group();
-    const broadRings = new THREE.Mesh(
-      new THREE.RingGeometry(R * 1.18, R * 1.96, 160),
-      new THREE.MeshBasicMaterial({
-        map: makePlanetRingTexture(),
-        transparent: true,
-        opacity: 0.78,
-        side: THREE.DoubleSide,
-        depthWrite: false,
-        fog: false,
-      }),
-    );
-    broadRings.rotation.x = Math.PI / 2;
-    ringGroup.add(broadRings);
-    for (const [rr, hex, op] of [[R * 1.45, 0xe8c98a, 0.35], [R * 1.62, 0xd8a85a, 0.28], [R * 1.78, 0xe8c98a, 0.18], [R * 2.0, 0xf4e0b8, 0.3]] as Array<[number, number, number]>) {
-      const rverts: number[] = [];
-      const SEG = 96;
-      for (let s = 0; s < SEG; s++) {
-        const a0 = (s / SEG) * Math.PI * 2, a1 = ((s + 1) / SEG) * Math.PI * 2;
-        rverts.push(Math.cos(a0) * rr, 0, Math.sin(a0) * rr, Math.cos(a1) * rr, 0, Math.sin(a1) * rr);
-      }
-      const rgeo = new THREE.BufferGeometry();
-      rgeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(rverts), 3));
-      ringGroup.add(new THREE.LineSegments(rgeo, new THREE.LineBasicMaterial({
-        color: hex, transparent: true, opacity: op, fog: false,
-      })));
-    }
-    ringGroup.rotation.set(0.466, 0, 0.13); // ~26.7° Saturn axial tilt
-    planet.add(body, grid, atmo, ringGroup);
-    // Cache body + main ring so the lighting toggle can swap materials without
-    // rebuilding geometry. Lit variants use a sun-facing DirectionalLight.
-    this.planetBody = body;
-    this.planetBroadRing = broadRings;
-    this.planetBodyBasic = body.material as THREE.MeshBasicMaterial;
-    this.planetBodyLit = new THREE.MeshStandardMaterial({
-      map: this.planetBodyBasic.map,
-      color: 0xfff1dc,
-      roughness: 0.92,
-      metalness: 0,
-      fog: false,
-    });
-    const ringBasic = broadRings.material as THREE.MeshBasicMaterial;
-    this.planetRingBasic = ringBasic;
-    this.planetRingLit = new THREE.MeshStandardMaterial({
-      map: ringBasic.map,
-      color: 0xffffff,
-      transparent: true,
-      opacity: ringBasic.opacity,
-      side: THREE.DoubleSide,
-      depthWrite: false,
-      roughness: 0.8,
-      metalness: 0,
-      fog: false,
-    });
-    this.saturnLight = new THREE.DirectionalLight(0xfff0d8, 1.15);
-    this.saturnLight.target = planet;
-    planet.position.set(-2300, 750, -3100);
-    planet.rotation.z = 0.2;
+    this.planetSurface = createPlanetSurface(R * 0.995, makeGasGiantTexture());
+    planet.add(this.planetSurface.body, grid, this.planetSurface.rings);
+    planet.position.fromArray(SKY_POSITIONS[0].planet);
     scene.add(planet);
     this.planet = planet;
     this.planetGrid = grid;
@@ -949,13 +877,13 @@ export class Environment {
 
   /* ---- background black hole.
    * The mesh supplies a convincing silhouette even on low quality; high
-   * quality layers the depth-aware screen-space lensing pass on top. ---- */
+   * quality retains the mesh. Ultra adds lensing on hardware WebGL. ---- */
   buildBlackHole(scene: THREE.Scene) {
     const hole = new THREE.Group();
     // A closer, slightly more central composition lets the disk become one of
     // the arena's landmarks while keeping its entire luminous edge behind play.
-    hole.position.set(1850, 420, -2450);
-    hole.rotation.set(0.32, 0.19, -0.035);
+    hole.position.fromArray(SKY_POSITIONS[0].hole);
+    this.orientBlackHole(hole);
 
     // event horizon: pure black, occludes the starfield behind it. The solid
     // black sphere is what reads as "the hole" — keep it opaque and depth-writing
@@ -968,34 +896,39 @@ export class Environment {
     // Hot, filamented disk. The texture contains hundreds of short orbiting
     // light streaks so it reads as turbulent plasma instead of a flat ring.
     const accretionTexture = makeAccretionTexture();
+    accretionTexture.center.set(0.5, 0.5);
     const disk = makeAccretionDisk(accretionTexture);
     // A second, slightly misaligned layer gives the disk depth and asymmetric
     // hot/cold sides without an extra full-screen pass.
     const diskEcho = makeAccretionDisk(accretionTexture, true);
     // Photon ring and lensed caps: the caps mimic light from the far side of
     // the disk wrapping over and under the event horizon.
-    // The ring is a crisp bright line hugging the shadow (Gargantua's
-    // signature), backed by a soft halo instead of one wide glow.
     const photonMat = new THREE.MeshBasicMaterial({
-      color: 0xfff8e2, side: THREE.DoubleSide,
+      color: 0xfff8e2,
       transparent: true, opacity: 0.95,
       blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false,
     });
     const photon = new THREE.Mesh(
-      new THREE.RingGeometry(BLACK_HOLE_RADIUS * 1.02, BLACK_HOLE_RADIUS * 1.07, 128),
+      new THREE.RingGeometry(BLACK_HOLE_RADIUS * 1.018, BLACK_HOLE_RADIUS * 1.048, 128),
       photonMat,
     );
     const haloMat = new THREE.MeshBasicMaterial({
-      color: 0xffc07a, side: THREE.DoubleSide,
+      color: 0xffad55, map: accretionTexture,
       transparent: true, opacity: 0.22,
       blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false,
     });
-    const photonHalo = new THREE.Mesh(
-      new THREE.RingGeometry(BLACK_HOLE_RADIUS * 1.07, BLACK_HOLE_RADIUS * 1.34, 96),
-      haloMat,
-    );
+    const haloGeometry = new THREE.RingGeometry(BLACK_HOLE_RADIUS * 1.048, BLACK_HOLE_RADIUS * 1.34, 96);
+    // Remap the compressed halo to sample the complete radial glow.
+    const haloUv = haloGeometry.getAttribute('uv');
+    for (let i = 0; i < haloUv.count / 2; i++) {
+      const angle = i * Math.PI * 2 / 96;
+      const uvRadius = 0.5 * DISK_INNER / DISK_OUTER;
+      haloUv.setXY(i, 0.5 + Math.cos(angle) * uvRadius, 0.5 + Math.sin(angle) * uvRadius);
+    }
+    const photonHalo = new THREE.Mesh(haloGeometry, haloMat);
     const arcMat = new THREE.MeshBasicMaterial({
-      color: 0xffc47a,
+      map: accretionTexture,
+      vertexColors: true,
       transparent: true,
       opacity: 0.95,
       blending: THREE.AdditiveBlending,
@@ -1003,15 +936,8 @@ export class Environment {
       toneMapped: false,
       fog: false,
     });
-    const upperArc = new THREE.Mesh(
-      new THREE.TorusGeometry(BLACK_HOLE_RADIUS * 1.28, 9, 7, 72, Math.PI * 0.96),
-      arcMat,
-    );
-    upperArc.position.y = BLACK_HOLE_RADIUS * 0.56;
-    upperArc.rotation.z = Math.PI * 0.04;
-    const lowerArc = upperArc.clone();
-    lowerArc.position.y = -BLACK_HOLE_RADIUS * 0.56;
-    lowerArc.rotation.z = Math.PI * 1.04;
+    const upperArc = makeLensedArc(arcMat, true);
+    const lowerArc = makeLensedArc(arcMat, false);
 
     hole.add(
       horizon,
@@ -1048,8 +974,7 @@ export class Environment {
 
     hole.userData.spin = 0.06;
     hole.userData.horizonRadius = BLACK_HOLE_RADIUS;
-    hole.userData.disk = disk;
-    hole.userData.diskEcho = diskEcho;
+    hole.userData.accretionTexture = accretionTexture;
     hole.userData.photonMat = photonMat;
     hole.userData.haloMat = haloMat;
     hole.userData.arcMat = arcMat;
@@ -1067,6 +992,15 @@ export class Environment {
     if (chapter === this.visualChapter) return;
     this.visualChapter = chapter;
     this.buildChapterLandmarks(this.ctx.scene, chapter);
+    if (!this.scenery[chapter]) {
+      this.scenery[chapter] = createChapterScenery(chapter);
+      this.ctx.scene.add(this.scenery[chapter]);
+    }
+    this.scenery.forEach((group, i) => { group.visible = i === chapter; });
+    const sky = SKY_POSITIONS[chapter];
+    this.planet.position.fromArray(sky.planet);
+    this.blackHole.position.fromArray(sky.hole);
+    this.setPlanetChapter(chapter);
     const palette = VISUAL_CHAPTERS[chapter];
     (this.dust.material as THREE.PointsMaterial).color.setHex(palette.dust);
     (this.boundary.material as THREE.LineBasicMaterial).color.setHex(palette.boundary);
@@ -1081,7 +1015,7 @@ export class Environment {
     this.landmarkAnchorChapter = -1;
 
     // Later chapters pull the black hole forward visually while the planet
-    // recedes. Geometry positions and collision rules remain unchanged.
+    // recedes. The flight envelope itself stays fixed.
     this.blackHole.scale.setScalar(1 + chapter * 0.035);
     this.planet.scale.setScalar(1 - chapter * 0.025);
     this.blackHole.userData.visualChapter = chapter;
@@ -1141,11 +1075,17 @@ export class Environment {
     }
   }
 
+  private orientBlackHole(hole: THREE.Group) {
+    // Align the optical axis with the observer as the ship moves off centre.
+    hole.lookAt(this.ctx.camera.position);
+    hole.rotateZ(-0.12);
+    hole.rotateX(0.16);
+  }
+
   updateBlackHole(dt: number, time: number) {
-    const disk = this.blackHole.userData.disk as THREE.Mesh;
-    const diskEcho = this.blackHole.userData.diskEcho as THREE.Mesh;
-    disk.rotation.z += dt * (this.blackHole.userData.spin as number);
-    diskEcho.rotation.z -= dt * (this.blackHole.userData.spin as number) * 0.55;
+    this.orientBlackHole(this.blackHole);
+    const plasma = this.blackHole.userData.accretionTexture as THREE.Texture;
+    plasma.rotation += dt * (this.blackHole.userData.spin as number);
     const cinematicGroup = this.blackHole.userData.cinematicGroup as THREE.Group | null;
     if (cinematicGroup) {
       cinematicGroup.visible = this.ctx.settings.quality !== 'low';
@@ -1197,7 +1137,7 @@ export class Environment {
     // camera, converted to UV, so the warp hugs the hole, not the whole screen.
     const cam = this.ctx.camera;
     const dist = cam.position.distanceTo(this.blackHole.position);
-    const horizonR = this.blackHole.userData.horizonRadius as number;
+    const horizonR = (this.blackHole.userData.horizonRadius as number) * this.blackHole.scale.x;
     const screenRadius = (horizonR / Math.max(dist, 1)) / Math.tan((cam.fov * Math.PI) / 360) * 0.5;
     this.ctx.pipeline.setLensTarget(u, v, holeDepth, screenRadius);
   }
@@ -1212,7 +1152,10 @@ export class Environment {
   update(dt: number, time: number) {
     const player = this.ctx.player;
     const pp = player.pos;
-    this.applyVisualChapter(this.ctx.enemies?.wave ?? 0);
+    // The wave counter still points to the previous boss during a chapter jump.
+    const enemies = this.ctx.enemies;
+    const next = enemies?.state === 'intermission' && enemies.wave < VISUAL_CHAPTERS.length * 5;
+    this.applyVisualChapter((enemies?.wave ?? 0) + (next ? 1 : 0));
     if (this.activeLandmark) {
       if (this.landmarkAnchorChapter !== this.visualChapter) {
         this.activeLandmark.position.copy(pp);
@@ -1227,8 +1170,8 @@ export class Environment {
     this.updateBoundary(player, pp, dt, time);
 
     this.stars.rotation.y += dt * 0.0035;
-    this.planet.rotation.y += dt * 0.011;
-    (this.planetGrid.material as THREE.LineBasicMaterial).opacity = 0.24 + 0.1 * Math.sin(time * 0.7);
+    this.planetSurface.body.rotation.y += dt * 0.011;
+    (this.planetGrid.material as THREE.LineBasicMaterial).opacity = 0.07 + 0.025 * Math.sin(time * 0.7);
     this.updateSunGlare();
     this.setSaturnLighting(this.ctx.settings.effects.saturnLighting);
     this.updateBlackHole(dt, time);
@@ -1264,29 +1207,15 @@ export class Environment {
     this.sunGlareStreak.visible = on;
   }
 
-  // Toggle Saturn's lit look: swap the body + broad ring between the always-on
-  // MeshBasicMaterial (unlit, matches the neon theme) and a MeshStandardMaterial
-  // lit by a sun-facing DirectionalLight. No geometry is rebuilt — only the
-  // cached material references are swapped. Driven live from settings.effects.
+  setPlanetChapter(index: number) {
+    const sun = this.saturnLightingOn ? _saturnDir.subVectors(this.sunWorldPos, this.planet.position) : null;
+    this.planetSurface.setChapter(index, this.planet, sun);
+  }
+
   setSaturnLighting(on: boolean) {
     if (on === this.saturnLightingOn) return;
     this.saturnLightingOn = on;
-    const body = this.planetBody;
-    const ring = this.planetBroadRing;
-    if (!body || !ring || !this.saturnLight) return;
-    if (on) {
-      body.material = this.planetBodyLit;
-      ring.material = this.planetRingLit;
-      // Aim the key light from the sun's side so the camera-facing disc and the
-      // rings catch a warm terminator instead of flattening to a plain texture.
-      _saturnDir.copy(this.sunWorldPos).sub(this.planet.position).normalize();
-      this.saturnLight.position.copy(this.planet.position).addScaledVector(_saturnDir, 1000);
-      this.ctx.scene.add(this.saturnLight);
-    } else {
-      body.material = this.planetBodyBasic;
-      ring.material = this.planetRingBasic;
-      this.ctx.scene.remove(this.saturnLight);
-    }
+    this.planetSurface.setLight(on ? _saturnDir.subVectors(this.sunWorldPos, this.planet.position) : null);
   }
 
   // Independent black-hole jet gate + strength. The shader beams are parented

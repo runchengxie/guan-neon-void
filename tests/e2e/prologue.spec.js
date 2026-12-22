@@ -38,6 +38,13 @@ test('interactive prologue runs every skill: fire, switch, dash, flare, nova, st
     { timeout: 10_000 },
   );
 
+  const hint = page.locator('#comm-text');
+  await expect(hint).toContainText('鼠标左键');
+  // An early flare must not skip the two target exercises.
+  await page.keyboard.press('KeyC');
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  await expect(hint).toContainText('鼠标左键');
+
   // 第一段：开火把首架 scout 打下来。高频驱动精确瞄准+开火。
   await page.evaluate(() => {
     globalThis.__NEON_VOID_TEST__.driveInterval = setInterval(() => {
@@ -46,6 +53,7 @@ test('interactive prologue runs every skill: fire, switch, dash, flare, nova, st
   });
 
   // 击杀敌 A → 切武器提示出现。
+  await expect(hint).toContainText('按 2 或 E', { timeout: 20_000 });
   await page.keyboard.press('KeyE'); // pulse → missile
   await page.waitForFunction(
     () => globalThis.__NEON_VOID_TEST__?.snapshot().weapon === 'missile',
@@ -53,28 +61,13 @@ test('interactive prologue runs every skill: fire, switch, dash, flare, nova, st
     { timeout: 10_000 },
   );
 
-  // 击杀敌 B（第二架教学敌机），等待进入技能段。
-  await page.waitForFunction(
-    () => {
-      const snap = globalThis.__NEON_VOID_TEST__?.snapshot();
-      return snap.prologueActive === true;
-    },
-    null,
-    { timeout: 20_000 },
-  );
-
-  // 逐个释放技能：闪避 → 热诱 → 新星 → 合击。
-  await page.keyboard.press('Space');
-  await page.waitForTimeout(300);
-  await page.keyboard.press('KeyC');
-  await page.waitForTimeout(300);
-  await page.keyboard.press('KeyR');
-  await page.waitForTimeout(300);
-  await page.keyboard.press('KeyQ');
-  await page.waitForTimeout(300);
-
-  // 切僚机 → 训练完成 → prologueActive 回 false → 回主菜单。
-  await page.keyboard.press('KeyF');
+  // Wait for the actual instruction, not a fixed delay after the previous input.
+  for (const [prompt, key] of [
+    ['SPACE', 'Space'], ['按 C', 'KeyC'], ['按 R', 'KeyR'], ['按 Q', 'KeyQ'], ['按 F', 'KeyF'],
+  ]) {
+    await expect(hint).toContainText(prompt, { timeout: 20_000 });
+    await page.keyboard.press(key);
+  }
   await page.waitForFunction(
     () => globalThis.__NEON_VOID_TEST__?.snapshot().prologueActive === false,
     null,
