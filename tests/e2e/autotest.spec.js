@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.js';
 
 // Third-party endpoints (Cloudflare analytics beacon, shared leaderboard API)
 // must not make the smoke test depend on external network availability, so

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.js';
 
 test.describe.configure({ timeout: 90_000 });
 
@@ -65,6 +65,7 @@ test('@smoke desktop companion chip: F tap cycles, F hold opens the picker', asy
     .toBe('repair');
 
   // Reopen and pick directly with a number key.
+  expect((await page.evaluate(() => globalThis.__NEON_VOID_TEST__.snapshot())).state).toBe('playing');
   await page.keyboard.down('KeyF');
   await page.waitForFunction(
     () => globalThis.__NEON_VOID_TEST__?.snapshot().aiPickerOpen === true,

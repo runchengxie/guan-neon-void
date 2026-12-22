@@ -260,6 +260,7 @@ export class Player {
     this.camQuat.identity();
     this.ship.visible = true;
     this.smx = this.smy = this.rollVel = 0;
+    this.model!.rotation.z = 0;
     this.aimPoint.set(0, 0, -700);
     this.lastPowerTiers = -1;
     this.updatePowerAura();
@@ -379,7 +380,9 @@ export class Player {
     _q.setFromEuler(_e);
     this.ship.quaternion.multiply(_q).normalize();
 
-    this.model!.rotation.z = damp(this.model!.rotation.z, clamp(-this.smx * 0.028, -0.85, 0.85), 10, dt);
+    // Keep manual roll visible even if the mouse steers the opposite way.
+    const bank = rollIn ? rollIn * 0.3 : clamp(-this.smx * 0.028, -0.85, 0.85);
+    this.model!.rotation.z = damp(this.model!.rotation.z, bank, 10, dt);
     this.model!.rotation.x = damp(this.model!.rotation.x, clamp(this.smy * 0.01, -0.32, 0.32), 10, dt);
   }
 

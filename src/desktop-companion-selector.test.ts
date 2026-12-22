@@ -59,11 +59,11 @@ function makeDocument() {
   } as unknown as Document;
 }
 
-function fire(code: string, type: 'keydown' | 'keyup' = 'keydown'): void {
+function fire(code: string, type: 'keydown' | 'keyup' = 'keydown', options: Partial<KeyboardEvent> = {}) {
   const event = new Event(type, { cancelable: true });
-  Object.defineProperty(event, 'code', { configurable: true, value: code });
-  Object.defineProperty(event, 'repeat', { configurable: true, value: false });
+  Object.assign(event, { code, repeat: false }, options);
   windowTarget.dispatchEvent(event);
+  return event;
 }
 
 function tapF(): void {
@@ -87,6 +87,7 @@ function buildSelector(settingsMode: CompanionMode, runtimeMode: CompanionMode) 
     settings,
     game: { state: 'playing' },
     story: { enabled: true },
+    hud: { toast: vi.fn() },
     input: { justKeys: new Set<string>(), keys: new Set<string>() },
     companion: { alive: true, respawnT: 0, repairT: 0, mode: runtimeMode, setMode },
   };
@@ -99,6 +100,45 @@ function buildSelector(settingsMode: CompanionMode, runtimeMode: CompanionMode) 
 }
 
 describe('DesktopCompanionSelector', () => {
+  it('explains Solo once per press without changing or slowing the game', () => {
+    const { ctx, selector, onMode } = buildSelector('assault', 'assault');
+    ctx.story.enabled = ctx.companion.alive = false;
+    fire('KeyF');
+    fire('KeyF', 'keydown', { repeat: true });
+    selector.update(0.5);
+    fire('KeyF', 'keyup');
+    expect(ctx.hud.toast).toHaveBeenCalledTimes(1);
+    expect(selector.gameplayTimeScale).toBe(1);
+    expect(onMode).not.toHaveBeenCalled();
+    ctx.game.state = 'paused';
+    tapF();
+    expect(ctx.hud.toast).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves modified F shortcuts to the browser', () => {
+    const { selector, ctx, onMode } = buildSelector('assault', 'assault');
+    for (const options of [{ ctrlKey: true }, { metaKey: true }, { altKey: true }]) {
+      expect(fire('KeyF', 'keydown', options).defaultPrevented).toBe(false);
+      selector.update(0.4);
+      fire('KeyF', 'keyup');
+    }
+    expect(selector.isOpen).toBe(false);
+    expect(onMode).not.toHaveBeenCalled();
+    expect(ctx.hud.toast).not.toHaveBeenCalled();
+  });
+
+  it('accepts a choice before releasing F without reopening or cycling twice', () => {
+    const { selector, onMode } = buildSelector('assault', 'assault');
+    fire('KeyF');
+    selector.update(0.35);
+    fire('Digit2');
+    selector.update(0.35);
+    fire('KeyF', 'keyup');
+    expect(selector.gameplayTimeScale).toBe(1);
+    expect(onMode).toHaveBeenCalledTimes(1);
+    expect(onMode).toHaveBeenCalledWith('repair');
+  });
+
   it('quick-tapping F cycles to the next live incarnation', () => {
     const { ctx, onMode, selector, setMode, settings } = buildSelector('assault', 'assault');
 

@@ -10,8 +10,8 @@
 
 | 角色 | 造型 |
 | --- | --- |
-| 星羽 · 强袭 | 香槟金卷发，红羽发夹，淡紫色开衫上绣着樱桃 |
-| 星语 · 修复 | 银薄荷色编发，花形发夹，浅绿色衬衫 |
+| 星羽 · 强袭 | 香槟金低双马尾系着桃色蝴蝶结，戴红羽发夹，淡紫色开衫上绣着樱桃 |
+| 星语 · 修复 | 银薄荷色松辫，白色小花发夹，浅绿色衬衫 |
 | 星雨 · 回收 | 深色短发，两个小型回收传感器，深灰卫衣配橙色帽里 |
 | 星 · 领航员 | 靛紫色短卷发，蓝星发夹，蓝色休闲衬衫 |
 
@@ -21,6 +21,6 @@
 
 用对应角色的头像作为相貌参考。先缩到通讯卡大小检查表情，再将每格导出为 512 × 512 的 WebP。菜单单独使用一张 736 × 414 的插画。星羽把樱桃悬在舰长杯口，星在一旁笑。把人脸和樱桃放在画面中段，给矮屏裁切留余地。
 
-`src/story-data.ts` 把 `neutral`、`smile`、`serious` 和 `battle` 映射到 `public/avatars/` 里的头像。GitHub Pages 版使用仓库子路径，界面读取游戏数据中的图片地址时要经过 `portraitPath()`。Service Worker 会缓存发布的 WebP。
+`src/story-data.ts` 把 `neutral`、`smile`、`serious` 和 `battle` 映射到 `public/avatars/` 里的头像。GitHub Pages 版使用仓库子路径，界面读取游戏数据中的图片地址时要经过 `portraitPath()`。Service Worker 会缓存现用头像和菜单插画。早期的诺娃和 XINGYU 头像仍可通过原网址在线访问。
 
 运行 `npx playwright test tests/e2e/crew-quarters.spec.js --workers=1`，检查 16 张头像能否加载，切换话题后能否返回战机预览。检查离线版时，先运行 `npm run build:pages`，再运行 `node scripts/check-pages.mjs`。

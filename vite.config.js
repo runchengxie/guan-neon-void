@@ -15,7 +15,7 @@ export default defineConfig(({ mode }) => ({
         return html.replace(/<script [^>]*static\.cloudflareinsights\.com[^>]*><\/script>/, '');
       },
       writeBundle({ dir }) {
-        for (const folder of ['icons', 'avatars']) {
+        for (const folder of ['icons', 'avatars', 'chapters']) {
           cpSync(join('public', folder), join(dir, folder), { recursive: true });
         }
       },
@@ -41,8 +41,15 @@ export default defineConfig(({ mode }) => ({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,webmanifest}', 'avatars/*.webp'],
-        globIgnores: ['feedback-admin.html', 'story/**'],
+        globPatterns: ['**/*.{js,css,html,svg,png,webmanifest}', 'avatars/*.webp', 'chapters/*.webp'],
+        // Historical portraits stay at their existing URLs for older tabs.
+        globIgnores: [
+          'feedback-admin.html', 'story/**',
+          'avatars/boss-nova-*.webp',
+          'avatars/companion-{neutral,smile,serious,battle}-v4.webp',
+          'avatars/companion-repair-*-v1.webp', 'avatars/companion-repair-v1.webp',
+          'avatars/companion-salvage-*-v2.webp', 'avatars/companion-salvage-v2.webp',
+        ],
         // the three.js chunk exceeds the 2 MiB workbox default
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
       },

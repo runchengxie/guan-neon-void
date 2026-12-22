@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.js';
 
 test.beforeEach(async ({ page }) => {
   await page.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, route => route.fulfill({ status: 200, body: '' }));
@@ -35,6 +35,30 @@ test('Tab and Space reach the crew without starting a flight', async ({ page }) 
   await expect(page.locator('#crew-name')).toHaveText('星羽');
   await page.keyboard.press('Escape');
   await expect(page.locator('#btn-hangar-ship')).toBeFocused();
+});
+
+test('zero-score pilots can switch trial ships and reload without unlocking paint', async ({ page }) => {
+  await page.goto('/?e2e');
+  await page.locator('#btn-hangar').click();
+  await expect(page.locator('.ship-btn.locked, .ship-btn .lock-tag')).toHaveCount(0);
+  await expect(page.locator('.skin-btn.locked')).toHaveCount(3);
+  await expect(page.locator('#unlock-hint')).toContainText('鎏金');
+  const message = page.locator('#skin-desc');
+  await page.locator('.skin-btn.locked').first().click();
+  await expect(message).toContainText('未解锁');
+  await page.locator('.skin-btn:not(.locked)').nth(1).click();
+  await expect(message).toBeEmpty();
+  await page.locator('.skin-btn.locked').first().click();
+  await expect(message).toContainText('未解锁');
+  for (const id of ['striker', 'interceptor', 'phantom']) {
+    await page.locator(`.ship-btn[data-id="${id}"]`).click();
+    await expect(page.locator('.ship-btn.active')).toHaveAttribute('data-id', id);
+    await expect(message).toBeEmpty();
+  }
+  await page.reload();
+  await page.locator('#btn-hangar').click();
+  await expect(page.locator('.ship-btn.active')).toHaveAttribute('data-id', 'phantom');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('neonvoid.meta')).totalScore)).toBe(0);
 });
 
 test('tuning a recalled preset preserves its ship and updates the selected controls', async ({ page }) => {
