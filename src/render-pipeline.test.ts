@@ -167,3 +167,34 @@ it('caps post-processing on a large monitor and steps down from the actual budge
   pipeline.setWorldTheme('dark');
   expect(renderer.getPixelRatio()).toBe(1.5);
 });
+
+it.each(['low', 'high', 'ultra'] as const)('does not supersample software ink at %s quality', quality => {
+  const { pipeline, renderer } = makePipeline('ANGLE (SwiftShader)');
+  pipeline.setWorldTheme('light');
+  pipeline.setQuality(quality);
+  expect(renderer.getPixelRatio()).toBe(1);
+  expect(pipeline.composer?.readBuffer.width).toBe(800);
+  expect(pipeline.composer?.readBuffer.height).toBe(480);
+  pipeline.stepDownPixelRatio();
+  expect(renderer.getPixelRatio()).toBe(1);
+});
+
+it('bounds software ink across resize, recovery and theme changes', () => {
+  const { pipeline, renderer } = makePipeline('llvmpipe');
+  pipeline.attachContextHandlers();
+  pipeline.setWorldTheme('light');
+  vi.stubGlobal('window', { innerWidth: 1920, innerHeight: 1080 });
+  pipeline.handleResize();
+  expect(pipeline.composer?.readBuffer).toMatchObject({ width: 1280, height: 720 });
+  pipeline.stepDownPixelRatio();
+  pipeline.stepDownPixelRatio();
+  expect(pipeline.composer?.readBuffer).toMatchObject({ width: 960, height: 540 });
+  renderer.domElement.dispatchEvent(new Event('webglcontextlost'));
+  renderer.domElement.dispatchEvent(new Event('webglcontextrestored'));
+  expect(pipeline.composer?.readBuffer).toMatchObject({ width: 960, height: 540 });
+  pipeline.setWorldTheme('dark');
+  expect(pipeline.composer).toBeNull();
+  expect(renderer.getPixelRatio()).toBe(1.5);
+  pipeline.setWorldTheme('light');
+  expect(pipeline.composer?.readBuffer).toMatchObject({ width: 1280, height: 720 });
+});
