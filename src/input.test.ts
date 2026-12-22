@@ -46,6 +46,22 @@ afterEach(() => {
 });
 
 describe('Input', () => {
+  it('leaves navigation to the menu and still releases keys held before pausing', () => {
+    let playing = true;
+    const input = new Input(dom, () => playing);
+    windowTarget.dispatchEvent(makeEvent('keydown', { code: 'KeyW' }));
+    playing = false;
+    windowTarget.dispatchEvent(makeEvent('keyup', { code: 'KeyW' }));
+    expect(input.down('KeyW')).toBe(false);
+    for (const code of ['Tab', 'Space', 'KeyE', 'KeyR']) {
+      const event = makeEvent('keydown', { code });
+      windowTarget.dispatchEvent(event);
+      expect(event.defaultPrevented).toBe(false);
+      expect(input.pressed(code)).toBe(false);
+    }
+    input.destroy();
+  });
+
   it('tracks held keys and one-frame key presses', () => {
     const input = new Input(dom);
     const keydown = makeEvent('keydown', { code: 'Space' });

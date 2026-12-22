@@ -46,7 +46,7 @@ import {
   THEME_DEFAULT,
   THEME_LEVELS,
 } from './settings';
-import { BOSS_KINDS, PLAYER_VARIANTS, SKINS } from './ships.js';
+import { BOSS_KINDS, PLAYER_VARIANTS, SKINS, setShipPreview } from './ships.js';
 import { setupStory } from './story.js';
 import { TouchControls } from './touch-controls.js';
 import type { PlayerWeapon } from './types/entities';
@@ -127,7 +127,7 @@ const game = new GameSession(ctx, {
 ctx.game = game;
 
 /* ---------------- systems ---------------- */
-ctx.input = new Input(renderer.domElement);
+ctx.input = new Input(renderer.domElement, () => game.state === 'playing');
 // Neon follow-cursor for UI screens (no-op on touch / while pointer-locked).
 setupNeonCursor(document, () => ctx.input.locked);
 ctx.audio = new AudioSys();
@@ -164,6 +164,7 @@ const _origStart = game.start.bind(game);
 // keep their intent. Without forwarding opts, real waves would start mid-tutorial.
 game.start = (startWave?: number, opts?: { waves?: boolean; banner?: boolean }) => {
   _origStart(startWave, opts);
+  setShipPreview(ctx.player.model!, false);
   if (ctx.companion && story?.enabled) ctx.companion.spawn();
 };
 const _origToMenu = game.toMenu.bind(game);
@@ -287,12 +288,15 @@ buildChapterMap();
 $('btn-chapter-select')!.addEventListener('click', () => ctx.hud.showScreen('chapter'));
 $('btn-chapter-back')!.addEventListener('click', () => ctx.hud.showScreen('menu'));
 // 机库：进入时启动 3D 预览并刷新解锁/滑块；离开即停预览省 GPU。
-$('btn-hangar')!.addEventListener('click', () => {
+function enterHangar(crew: boolean) {
   ctx.audio.resume();
   hangar.refresh();
   ctx.hud.showScreen('hangar');
-  hangar.preview?.start();
-});
+  if (crew) hangar.openCrewRoom();
+  else hangar.preview?.start();
+}
+$('btn-hangar')!.addEventListener('click', () => enterHangar(false));
+$('btn-call-crew')!.addEventListener('click', () => enterHangar(true));
 $('btn-hangar-back')!.addEventListener('click', () => {
   hangar.preview?.stop();
   ctx.hud.showScreen('menu');
@@ -870,7 +874,7 @@ if (runtime.e2e) {
 
 /* ---------------- main loop ---------------- */
 let lastT = performance.now();
-let menuCamA = 0;
+let menuCamA = -0.62;
 let upgradeToggle = false;
 // Ambient (non-playing) screens advance their scene at a reduced cadence. The
 // menu/pause/story overlays still need the 3D world alive behind them, but they
@@ -885,11 +889,13 @@ function updateMenu(rdt: number) {
   const p = ctx.player.pos;
   camera.position.set(
     p.x + Math.cos(menuCamA) * 15,
-    p.y + 3.5 + Math.sin(menuCamA * 0.6) * 2,
+    p.y + 7 + Math.sin(menuCamA * 0.6) * 2,
     p.z + Math.sin(menuCamA) * 15,
   );
+  // The ship sits between the two menu panels.
+  ctx.player.ship.visible = ctx.hud.current === 'menu';
+  if (ctx.player.ship.visible) setShipPreview(ctx.player.model!, true);
   camera.lookAt(p.x, p.y, p.z);
-  camera.rotateY(0.34); // frame the showcase ship right of the menu column
   camera.fov = 60;
   camera.updateProjectionMatrix();
   ctx.player.ship.rotation.y += rdt * 0.25;

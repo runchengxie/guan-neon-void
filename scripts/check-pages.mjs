@@ -25,6 +25,17 @@ try {
     await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
     await page.context().setOffline(true);
     await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.locator('#btn-call-crew img').evaluate(img => img.decode());
+    await page.locator('#btn-call-crew').click();
+    await page.locator('[data-contact="navigator"]').click();
+    await page.locator('[data-mood="smile"]').click();
+    const crewPath = await page.locator('#crew-portrait').evaluate(async img => {
+      await img.decode();
+      return new URL(img.src).pathname;
+    });
+    assert.equal(crewPath, `${base}avatars/navigator-smile.webp`);
+    await page.locator('#btn-hangar-back').click();
+    console.log('Offline crew call loaded with portrait:', crewPath);
     await page.locator('#btn-start-story').click();
     await page.waitForFunction(() => Array.from(document.querySelectorAll('[style]'))
       .some(el => el.style.backgroundImage.includes('avatars/')));

@@ -5,6 +5,7 @@
 - [architecture.md](architecture.md) 说明当前模块职责、运行时依赖、性能设计和重构顺序
 - [game-rules.md](game-rules.md) 记录完整的游戏机制与数值规则（机体、武器、敌机、波次、升级、Boss、掉落、得分）
 - [lore.md](lore.md) 背景设定、主要角色与僚机 AI 的设定思路
+- [人物立绘](portraits.zh-CN.md) 值班室、角色造型和通讯头像的检查方法
 - [level-design.md](level-design.md) 关卡节奏、章节地图与视觉空域复用的设计思路
 - [uiux.md](uiux.md) 界面基调、首屏视口约束与移动端横竖屏优化思路
 - [tech-stack.md](tech-stack.md) 技术栈与各自职责

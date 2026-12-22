@@ -2,6 +2,14 @@
 
 [简体中文](flight.zh-CN.md) · [Play](../README.md)
 
+## Before takeoff
+
+Choose 进入机库 to pick a ship, paint and upgrades. Save a preset to use it again later. Adjusting the sliders after loading a preset changes the current setup and leaves the saved copy intact.
+
+In the [Crew Room](portraits.md) (值班室), switch contacts to hear different answers to the same question. It won't change your wingmate. Use Tab and Space to chat or press Esc to return to the ship.
+
+## In flight
+
 | Action | Keyboard and mouse |
 | --- | --- |
 | Aim and fire | Move the mouse and hold left click. Right click launches a missile. |
@@ -22,6 +30,8 @@ In Story, try repair when your shields are low. Switch to salvage to draw suppli
 Start with the neon theme (霓虹) on High (高). On hardware WebGL, Ultra (极高) bends the background around black holes. It also supports bloom on compatible GPUs. The white theme (纯白) turns the scene into dark lines on paper and disables bloom.
 
 On Ultra or the white theme, the game can lower the 3D resolution during sustained slowdowns. It keeps your saved settings and the HUD stays sharp. If play still feels uneven, try neon on High, then Low (低).
+
+## Return visits
 
 After you defeat the final boss in Story and finish or skip the ending, replay chapter one. The crew and the first boss will remember your visit. Solo runs do not unlock the new lines.
 
