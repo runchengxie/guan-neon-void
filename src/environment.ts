@@ -16,11 +16,11 @@ const _saturnDir = new THREE.Vector3(); // scratch for the sun-facing Saturn lig
 
 // Fixed sky positions keep each arena recognizable as the pilot turns.
 const SKY_POSITIONS = [
-  { planet: [-2300, 750, -3100], hole: [1850, 420, -2450] },
-  { planet: [-1210, 1190, -2950], hole: [2190, -770, -2230] },
-  { planet: [2280, -650, -3110], hole: [-1540, 1040, -2560] },
+  { planet: [-2300, 750, -3100], hole: [1430, 680, -2630] },
+  { planet: [-740, 1190, -3110], hole: [2190, -770, -2230] },
+  { planet: [2280, -650, -3110], hole: [-1140, 1040, -2780] },
   { planet: [-2340, -920, -2870], hole: [1100, 1380, -2660] },
-  { planet: [1530, 1330, -3180], hole: [-2070, -840, -2340] },
+  { planet: [1530, 1330, -3180], hole: [-1590, -720, -2630] },
   { planet: [-2580, -1130, -2820], hole: [710, 1090, -2670] },
 ] as const;
 
@@ -877,7 +877,7 @@ export class Environment {
 
   /* ---- background black hole.
    * The mesh supplies a convincing silhouette even on low quality; high
-   * quality layers the depth-aware screen-space lensing pass on top. ---- */
+   * quality retains the mesh. Ultra adds lensing on hardware WebGL. ---- */
   buildBlackHole(scene: THREE.Scene) {
     const hole = new THREE.Group();
     // A closer, slightly more central composition lets the disk become one of
@@ -1154,7 +1154,7 @@ export class Environment {
     const pp = player.pos;
     // The wave counter still points to the previous boss during a chapter jump.
     const enemies = this.ctx.enemies;
-    const next = enemies?.state === 'intermission' && enemies.wave < 30;
+    const next = enemies?.state === 'intermission' && enemies.wave < VISUAL_CHAPTERS.length * 5;
     this.applyVisualChapter((enemies?.wave ?? 0) + (next ? 1 : 0));
     if (this.activeLandmark) {
       if (this.landmarkAnchorChapter !== this.visualChapter) {

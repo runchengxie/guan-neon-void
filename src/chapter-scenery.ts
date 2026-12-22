@@ -21,10 +21,10 @@ function shade(geometry: THREE.BufferGeometry) {
   const normal = geometry.getAttribute('normal');
   const colors = new Float32Array(3 * normal.count);
   for (let i = 0; i < normal.count; i++) {
-    const light = 0.22 + 0.78 * Math.max(0, -0.48 * normal.getX(i) + 0.7 * normal.getY(i) + 0.53 * normal.getZ(i));
+    const light = 0.065 + 0.56 * Math.max(0, -0.48 * normal.getX(i) + 0.7 * normal.getY(i) + 0.53 * normal.getZ(i));
     colors[3 * i] = light;
-    colors[3 * i + 1] = light + 0.025;
-    colors[3 * i + 2] = light + 0.085;
+    colors[3 * i + 1] = light + 0.012;
+    colors[3 * i + 2] = light + 0.045;
   }
   geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   return geometry;
@@ -54,7 +54,7 @@ function sceneryBuilder() {
       mesh.name = shape;
       pieces.forEach(({ matrix, color }, i) => {
         mesh.setMatrixAt(i, matrix);
-        mesh.setColorAt(i, new THREE.Color(color));
+        mesh.setColorAt(i, new THREE.Color(color).multiplyScalar(0.57));
       });
       mesh.computeBoundingSphere();
       group.add(mesh);
@@ -137,7 +137,7 @@ function silverHelix(place: Place) {
       const slope = Math.atan2(2380 * Math.sin(7 * a) * side, r);
       place('prism', side > 0 ? 0x9efaff : 0x869aff, a, r, [0, y * side, 0], [98, 57, 62], [0, 0, slope]);
     }
-    if (i % 3 === 0) {
+    if (i % 3 === 1) {
       place('beam', 0x4f98b9, a, 1870, [0, 0, 0], [13, Math.hypot(y, z), 13], [Math.atan2(z, y), 0, 0]);
     }
   }
