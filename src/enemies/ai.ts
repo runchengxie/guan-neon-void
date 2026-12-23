@@ -5,9 +5,9 @@
 // manager), so they can call this.faceDir / this.aimAtPlayer / this.fireBullet
 // and read this.ctx exactly as before. No behavior change.
 
-import type { EnemyManager } from '../enemies.js';
+import { rand, TMP, UP } from '../core/utils.js';
 import type { EnemyEntity } from '../types/entities.js';
-import { rand, TMP, UP } from '../utils.js';
+import type { EnemyManager } from './enemies.js';
 import { _v, _v2, _v3 } from './scratch.js';
 
 export const enemyAI = {

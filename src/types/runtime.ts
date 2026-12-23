@@ -1,19 +1,19 @@
 import type * as THREE from 'three';
 import type { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import type { AudioSys } from '../audio.js';
-import type { Companion } from '../companion.js';
-import type { Effects } from '../effects.js';
-import type { EnemyManager } from '../enemies.js';
-import type { Environment } from '../environment.js';
-import type { GameSession } from '../game-session.js';
-import type { HUD } from '../hud.js';
-import type { Input } from '../input.js';
-import type { RuntimeMetrics } from '../metrics.js';
-import type { Player } from '../player.js';
-import type { Projectiles } from '../projectiles.js';
-import type { RenderPipeline } from '../render-pipeline.js';
-import type { parseRuntimeOptions } from '../runtime-options.js';
-import type { setupStory } from '../story.js';
+import type { Projectiles } from '../combat/projectiles.js';
+import type { Companion } from '../companions/companion.js';
+import type { GameSession } from '../core/game-session.js';
+import type { RuntimeMetrics } from '../core/metrics.js';
+import type { parseRuntimeOptions } from '../core/runtime-options.js';
+import type { EnemyManager } from '../enemies/enemies.js';
+import type { Input } from '../input/input.js';
+import type { Player } from '../player/player.js';
+import type { Effects } from '../rendering/effects.js';
+import type { RenderPipeline } from '../rendering/render-pipeline.js';
+import type { AudioSys } from '../services/audio.js';
+import type { setupStory } from '../story/story.js';
+import type { HUD } from '../ui/hud.js';
+import type { Environment } from '../world/environment.js';
 import type { Settings } from './settings.js';
 
 // Cross-module shared context. System fields are typed from their owning

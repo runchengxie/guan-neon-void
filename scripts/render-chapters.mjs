@@ -83,6 +83,7 @@ async function capture(browser, url) {
 const directory = process.argv[2];
 if (!directory) throw new Error('Usage: npm run render:chapters -- <new-directory>');
 const server = await createServer({
+  configFile: 'configs/vite.config.js',
   mode: 'github-pages',
   server: { host: '127.0.0.1', port: 4269, strictPort: true },
   plugins: [cameraPlugin],

@@ -2,11 +2,19 @@
 
 [English](development.md) · [本地启动](../README.zh-CN.md) · [多代理开发复盘](swarm-experiment.zh-CN.md)
 
-游戏在浏览器里运行。Vite 编译 TypeScript，Three.js 渲染战场。`src/airframes.ts` 生成玩家的三款战机机身，`src/ships.ts` 设置武器挂点和引擎特效。开发和游玩都不需要安装 Blender。
+游戏在浏览器里运行。Vite 编译 TypeScript，Three.js 渲染战场。`src/models/airframes.ts` 生成玩家的三款战机机身，`src/models/ships.ts` 设置武器挂点和引擎特效。开发和游玩都不需要安装 Blender。
 
-从机尾看，疾风有两片向外倾斜的尾翼。重锤的宽肩装甲下方有四台引擎，幻影的翼尖分叉后向内折回。每架战机的机身和轮廓各绘制一次。`src/airframes.test.ts` 会比较三款战机从后方投影得到的轮廓。
+从机尾看，疾风有两片向外倾斜的尾翼。重锤的宽肩装甲下方有四台引擎，幻影的翼尖分叉后向内折回。每架战机的机身和轮廓各绘制一次。`src/models/airframes.test.ts` 会比较三款战机从后方投影得到的轮廓。
 
 WebP 头像放在 `public/avatars/`。私有子模块 `public/story` 只存放归档美术，正常构建不用初始化。
+
+## 源码与工具
+
+从 `src/start.ts` 和 `src/main.ts` 看启动流程。战斗规则在 `src/combat/`，场景在 `src/world/`，界面和样式在 `src/ui/`。单元测试与对应模块放在一起。浏览器测试留在 `tests/e2e/`，Cloudflare 接口在 `functions/`。
+
+在项目根目录使用 npm 脚本。脚本已指定 `configs/` 下的 Vite、Vitest 和 Playwright 配置。直接运行工具时需要指定路径，例如 `npx playwright test --config configs/playwright.config.js`。
+
+`npm run format` 用 Biome 格式化工具配置。需要时可加源码路径，例如 `npm run format -- src/core/settings.ts`。`npm run lint` 检查代码和导入顺序，格式检查只覆盖工具配置。编辑器仍可通过 `.editorconfig` 统一文档缩进和换行。
 
 ## 导出到 Blender
 

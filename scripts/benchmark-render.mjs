@@ -67,6 +67,7 @@ async function runScene(browser, quality, theme) {
 }
 
 const server = await preview({
+  configFile: 'configs/vite.config.js',
   base, mode: 'github-pages',
   preview: { host: '127.0.0.1', port: 4197, strictPort: true },
 });

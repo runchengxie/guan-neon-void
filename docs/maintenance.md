@@ -2,7 +2,7 @@
 
 ## 已完成的工程改造
 
-- 使用 Biome 静态检查 TypeScript 和工具脚本，`biome.json` 关闭了格式化功能
+- 使用 Biome 静态检查 TypeScript 和工具脚本，`npm run lint` 同时检查 `configs/` 的格式
 - 长文件门禁（`noExcessiveLinesPerFile`）暂被关闭，标记历史大文件并推动后续拆分
 - 将 Vite 移入开发依赖
 - 将 Wrangler 固定为开发依赖并更新锁文件
@@ -45,7 +45,7 @@ Playwright 自动驾驶测试会检查对象池没有耗尽。30 秒稳定性测
 
 ## 许愿池部署
 
-许愿池把玩家反馈发往同源的 Cloudflare Pages Function（`functions/api/feedback.js`），由它写入一个 KV 命名空间。排行榜（`src/leaderboard.ts`）走独立的外部 Worker `guan-arcade-api`，二者互不依赖。
+许愿池把玩家反馈发往同源的 Cloudflare Pages Function（`functions/api/feedback.js`），由它写入一个 KV 命名空间。排行榜（`src/services/leaderboard.ts`）走独立的外部 Worker `guan-arcade-api`，二者互不依赖。
 
 部署前需要一个 KV 命名空间。仓库已包含 `wrangler.toml`，用 `[[kv_namespaces]]` 把 `FEEDBACK_KV` 绑定到 neonvoid 项目，所以正常 `npm run deploy` 就会自动生效，无需再手动在仪表盘绑定：
 

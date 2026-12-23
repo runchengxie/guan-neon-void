@@ -15,7 +15,7 @@
 
 `src/start.ts` 按网址参数、本地偏好和已有存档选择语言，安装词典后才导入 `src/main.ts`。剧情和机体表在模块初始化时读取文案。菜单切换语言会重新载入页面，让所有表使用同一套文案。`src/i18n.ts` 用英文补齐缺失的中文条目。网址和存档规则见[开发指南](development.zh-CN.md#语言与本地存档)。
 
-`src/pilot-storage.ts` 在浏览器禁止访问本地存储时提供页内存储。游戏只把翻译结果交给界面，机体和章节仍用原有标识读写。
+`src/services/pilot-storage.ts` 在浏览器禁止访问本地存储时提供页内存储。游戏只把翻译结果交给界面，机体和章节仍用原有标识读写。
 
 ## 组合入口
 
@@ -31,49 +31,49 @@
 
 | 模块 | 职责 |
 | --- | --- |
-| `game-session.ts` | 游戏状态、得分、连击、开始、结算和菜单切换 |
-| `chapter-map.ts` | 章节入口与留言记录。写入浏览器存储失败时，本页仍能看见新留言 |
-| `beacon-flight.ts` | 检查休整时间与航线净空，投影两道航标，用战机移动线段判断是否穿过圆面 |
-| `hangar.ts` | 机体、涂装、解锁锁定态、查询参数和本地存储 |
-| `upgrade-screen.ts` | 升级卡片渲染和选择流程 |
-| `autotest.ts` | 自动驾驶、成功条件和浏览器测试快照 |
-| `runtime-options.ts` | 调试查询参数解析 |
-| `metrics.ts` | 帧时间、对象池和编队分离统计 |
-| `touch-controls.ts` | 触屏摇杆、技能按钮簇、自动开火与各触屏子模块装配 |
-| `touch-preferences.ts` | 左右手布局、按钮尺寸与控件透明度到 CSS 变量的即时同步 |
-| `touch-companion-selector.ts` | AI 预设轻触轮换、长按扇形选择、冷却环与临时战斗降速 |
-| `touch-missile-chip.ts` | 导弹武器条的短按切换、长按快速发射与取消释放 |
-| `companion-repair-aura.ts` | 修复模式的双层能量环、环绕加号与脉冲亮度动画 |
+| `src/core/game-session.ts` | 游戏状态、得分、连击、开始、结算和菜单切换 |
+| `src/ui/chapter-map.ts` | 章节入口与留言记录。写入浏览器存储失败时，本页仍能看见新留言 |
+| `src/world/beacon-flight.ts` | 检查休整时间与航线净空，投影两道航标，用战机移动线段判断是否穿过圆面 |
+| `src/ui/hangar.ts` | 机体、涂装、解锁锁定态、查询参数和本地存储 |
+| `src/ui/upgrade-screen.ts` | 升级卡片渲染和选择流程 |
+| `src/core/autotest.ts` | 自动驾驶、成功条件和浏览器测试快照 |
+| `src/core/runtime-options.ts` | 调试查询参数解析 |
+| `src/core/metrics.ts` | 帧时间、对象池和编队分离统计 |
+| `src/input/touch-controls.ts` | 触屏摇杆、技能按钮簇、自动开火与各触屏子模块装配 |
+| `src/input/touch-preferences.ts` | 左右手布局、按钮尺寸与控件透明度到 CSS 变量的即时同步 |
+| `src/input/touch-companion-selector.ts` | AI 预设轻触轮换、长按扇形选择、冷却环与临时战斗降速 |
+| `src/input/touch-missile-chip.ts` | 导弹武器条的短按切换、长按快速发射与取消释放 |
+| `src/companions/companion-repair-aura.ts` | 修复模式的双层能量环、环绕加号与脉冲亮度动画 |
 
 ## 规则层
 
 | 模块 | 规则 |
 | --- | --- |
-| `scoring.ts` | 连击倍率和击坠得分 |
-| `waves.ts` | 波次预算、敌机解锁、首领波次和进攻名额 |
-| `boss-rules.ts` | 首领生命系数、移动参数和模式切换 |
-| `drops.ts` | 掉落概率和掉落类型 |
-| `collision.ts` | 线段与球体、射线与球体命中计算 |
-| `homing.ts` | 导弹每帧最大转向量 |
-| `control-mode.ts` | 操作模式检测、持久化和摇杆转向速率 |
-| `settings.ts` | 设置项校验、持久化、触控布局参数和画质档位参数 |
-| `companion-modes.ts` | AI 预设的名称、配色、编队位置、射击参数和设置顺序 |
-| `companion-identity.ts` | 同一 XINGYU 三预设的称呼、头像和界面文案配置。只管理表现层，不改变玩法 |
-| `progression.ts` | 累计得分、机体与涂装解锁门槛 |
-| `leaderboard.ts` | 排行榜昵称与分数校验、响应清洗和 API 封装 |
+| `src/combat/scoring.ts` | 连击倍率和击坠得分 |
+| `src/enemies/waves.ts` | 波次预算、敌机解锁、首领波次和进攻名额 |
+| `src/enemies/boss-rules.ts` | 首领生命系数、移动参数和模式切换 |
+| `src/combat/drops.ts` | 掉落概率和掉落类型 |
+| `src/combat/collision.ts` | 线段与球体、射线与球体命中计算 |
+| `src/combat/homing.ts` | 导弹每帧最大转向量 |
+| `src/input/control-mode.ts` | 操作模式检测、持久化和摇杆转向速率 |
+| `src/types/settings.ts` | 设置项校验、持久化、触控布局参数和画质档位参数 |
+| `src/companions/companion-modes.ts` | AI 预设的名称、配色、编队位置、射击参数和设置顺序 |
+| `src/companions/companion-identity.ts` | 同一 XINGYU 三预设的称呼、头像和界面文案配置。只管理表现层，不改变玩法 |
+| `src/player/progression.ts` | 累计得分、机体与涂装解锁门槛 |
+| `src/services/leaderboard.ts` | 排行榜昵称与分数校验、响应清洗和 API 封装 |
 | `feedback.js` | 许愿池反馈文本校验与同源 `/api/feedback` 提交封装（fail-soft） |
 
 `functions/api/feedback.js` 是同源 Cloudflare Pages Function：`POST` 写入绑定的 `FEEDBACK_KV` 命名空间，`GET`（需 `FEEDBACK_VIEW_TOKEN` 口令）列出历史反馈供 `/feedback-admin.html` 查看。排行榜的后端 `guan-arcade-api` 是独立外部 Worker，二者互不依赖。
 
 `EnemyManager` 和 `Projectiles` 仍保存对象池与运行时更新，但数值决策和碰撞数学由规则层提供。`Companion` 首屏只创建当前低面数机体，其他载荷在首次切换时创建并缓存。切换动画只缩放和切换已缓存机体，不在每帧路径创建或销毁几何体。修复光环在 `Companion` 初始化时一次创建，运行时只更新可见性、变换和材质透明度。
 
-同一 XINGYU 的三预设是唯一的僚机表现层。`assault`、`repair`、`salvage` 模式标识、数值、存档值与运行时状态保持不变。`story-data.ts` 提供通讯名牌、头像和身份连续台词。
+同一 XINGYU 的三预设是唯一的僚机表现层。`assault`、`repair`、`salvage` 模式标识、数值、存档值与运行时状态保持不变。`src/story/story-data.ts` 提供通讯名牌、头像和身份连续台词。
 
-`crew-quarters.ts` 在机库里显示值班室。进入时读取当前僚机预设，浏览期间只更新本页的通话对象和话题。切回战机整备时恢复 3D 预览。预览隐藏期间不调整画布，避免高分屏反复把绘制缓冲区尺寸当成 CSS 像素。
+`src/ui/crew-quarters.ts` 在机库里显示值班室。进入时读取当前僚机预设，浏览期间只更新本页的通话对象和话题。切回战机整备时恢复 3D 预览。预览隐藏期间不调整画布，避免高分屏反复把绘制缓冲区尺寸当成 CSS 像素。
 
-`hangar-framing.ts` 根据机身顶点的旋转范围和相机视锥取景。换机或改变画幅时重算尺度。菜单和机库通过 `setShipPreview` 显示预先算好的明暗，着色顶点由同机型共享。起飞时恢复原来的战斗材质。
+`src/ui/hangar-framing.ts` 根据机身顶点的旋转范围和相机视锥取景。换机或改变画幅时重算尺度。菜单和机库通过 `setShipPreview` 显示预先算好的明暗，着色顶点由同机型共享。起飞时恢复原来的战斗材质。
 
-`airframes.ts` 用多边形截面构成三款战机的机身与机翼。每款主机身合成一组填充面和一组轮廓线。引擎和升级模块另外绘制。游戏用 `paint` 顶点色配合 `hull-finish.ts` 实时布光。`carrier.ts` 构建母舰，`departure.ts` 在出发倒计时显示起飞架。`ships.ts` 保留碰撞半径、武器挂点和引擎位置。改变机翼外形不会自动改变碰撞判定。
+`src/models/airframes.ts` 用多边形截面构成三款战机的机身与机翼。每款主机身合成一组填充面和一组轮廓线。引擎和升级模块另外绘制。游戏用 `paint` 顶点色配合 `src/models/hull-finish.ts` 实时布光。`src/world/carrier.ts` 构建母舰，`src/ui/departure.ts` 在出发倒计时显示起飞架。`src/models/ships.ts` 保留碰撞半径、武器挂点和引擎位置。改变机翼外形不会自动改变碰撞判定。
 
 ## 运行时依赖
 
@@ -83,7 +83,7 @@
 
 ## 章节场景
 
-`environment.ts` 按波次切换天空和地标。第一次到达一章时，`chapter-scenery.ts` 按形状合批创建实例网格，再次进入时复用。每次只显示当前章。`planet.ts` 让行星和光环共用光照方向，换章时更新着色器参数和倾角。详见[关卡设计](level-design.md)。
+`src/world/environment.ts` 按波次切换天空和地标。第一次到达一章时，`src/world/chapter-scenery.ts` 按形状合批创建实例网格，再次进入时复用。每次只显示当前章。`src/world/planet.ts` 让行星和光环共用光照方向，换章时更新着色器参数和倾角。详见[关卡设计](level-design.md)。
 
 ## 性能设计
 
@@ -96,9 +96,9 @@
 - 模块级临时向量、四元数和矩阵减少每帧分配
 - 高速子弹使用线段扫掠碰撞
 
-`render-pipeline.ts` 只为纯白主题和硬件加速的极高档启用后处理。场景颜色和深度各采样一次，不再给超采样画面叠加多重采样抗锯齿。泛光从宽高各为场景四分之一的纹理提取亮部，使用不同层级的缩略纹理生成光晕。最后一次绘制完成透镜和色调映射，纯白主题在同一次绘制中转为墨色。
+`src/rendering/render-pipeline.ts` 只为纯白主题和硬件加速的极高档启用后处理。场景颜色和深度各采样一次，不再给超采样画面叠加多重采样抗锯齿。泛光从宽高各为场景四分之一的纹理提取亮部，使用不同层级的缩略纹理生成光晕。最后一次绘制完成透镜和色调映射，纯白主题在同一次绘制中转为墨色。
 
-`metrics.ts` 在前台战斗中检测卡顿，无需调试开关。极高档或纯白主题预热半秒后，每 0.75 秒检查一次。平均帧率低于 50 或至少两成的帧耗时达到 1/30 秒，算作一次卡顿。连续两次卡顿会触发[分辨率调整](development.zh-CN.md)，暂停或切换显示模式会重置采样。
+`src/core/metrics.ts` 在前台战斗中检测卡顿，无需调试开关。极高档或纯白主题预热半秒后，每 0.75 秒检查一次。平均帧率低于 50 或至少两成的帧耗时达到 1/30 秒，算作一次卡顿。连续两次卡顿会触发[分辨率调整](development.zh-CN.md)，暂停或切换显示模式会重置采样。
 
 `?metrics` 和自动测试模式会额外记录对象池缺口、实体峰值、帧时间和编队分离检查量。
 
@@ -122,4 +122,4 @@
 2. 先提取纯函数和测试，再移动运行时对象
 3. 保留对象池、连续数据和共享资源
 4. 使用 Playwright 验证浏览器行为
-5. 根据 `metrics.ts` 和浏览器性能分析决定是否增加空间索引
+5. 根据 `src/core/metrics.ts` 和浏览器性能分析决定是否增加空间索引

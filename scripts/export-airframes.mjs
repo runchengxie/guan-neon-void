@@ -2,7 +2,7 @@ import { lstat, mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { LineSegments, Mesh, MeshStandardMaterial, Scene } from 'three';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
-import { buildAirframe } from '../src/airframes.ts';
+import { buildAirframe } from '../src/models/airframes.ts';
 
 // Three's texture-free GLB path only needs asynchronous Blob reads in Node.
 globalThis.FileReader ??= class {
