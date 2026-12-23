@@ -37,6 +37,8 @@ import { Player } from './player';
 import { addRunScore, loadMeta, newlyUnlocked, saveMeta, UNLOCK_ALL } from './progression';
 import { Projectiles } from './projectiles';
 import { createRenderPipeline } from './render-pipeline.js';
+import { createRunHistory, trackBossEncounters } from './run-history.js';
+import { addFlightOptions, showRecap } from './run-recap.js';
 import { parseRuntimeOptions } from './runtime-options.js';
 import {
   clampEffectIntensity,
@@ -162,6 +164,9 @@ ctx.enemies.reset();
 const storyEnabled = runtime.story ?? !(runtime.e2e || runtime.autotest);
 const story = setupStory(ctx, game, { enabled: storyEnabled, getControlMode: () => controlMode });
 ctx.story = story;
+const runHistory = createRunHistory(game.storage);
+trackBossEncounters(game, runHistory);
+game.onPracticeEnd = won => showRecap(game, won, controlMode === 'touch');
 
 /* ---------------- companion (story-mode companion) ---------------- */
 // Story mode spawns a friendly AI companion that fights alongside the player.
@@ -171,10 +176,12 @@ const _origStart = game.start.bind(game);
 // Forward the full signature (incl. opts carrying { waves, banner }) so callers
 // like the interactive prologue's game.start(1, { waves:false, banner:false })
 // keep their intent. Without forwarding opts, real waves would start mid-tutorial.
-game.start = (startWave?: number, opts?: { waves?: boolean; banner?: boolean }) => {
+game.start = (startWave, opts) => {
   game.pendingResume = false;
   beacons.reset();
   _origStart(startWave, opts);
+  story.beginFlight();
+  if (story.enabled && !game.practice && !game.autoTest && opts?.waves !== false) runHistory.enter(game.startWave);
   setShipPreview(ctx.player.model!, false);
   if (ctx.companion && story?.enabled) ctx.companion.spawn();
 };
@@ -188,6 +195,7 @@ game.toMenu = () => {
 };
 const _origFinishGameOver = game.finishGameOver.bind(game);
 game.finishGameOver = () => {
+  story.finishFlight();
   story.cancelPrologue();
   if (ctx.companion) ctx.companion.reset();
   _origFinishGameOver();
@@ -261,14 +269,25 @@ $('btn-hub-continue')?.addEventListener('click', () => {
 });
 function retryRun() {
   ctx.audio.resume();
-  game.start();
+  if (game.practice) game.start(game.startWave, { practice: true });
+  else game.start();
 }
 $('btn-retry')!.addEventListener('click', retryRun);
 $('vo-retry')!.addEventListener('click', retryRun);
 $('vo-menu')!.addEventListener('click', () => game.toMenu());
 
 $('btn-chapter-select')!.addEventListener('click', () => {
-  showChapterMap($('chapter-grid')!, notes, wave => startGame(true, wave));
+  const grid = $('chapter-grid')!;
+  showChapterMap(grid, notes, wave => startGame(true, wave));
+  addFlightOptions(grid, runHistory, chapter => {
+    if (!runHistory.canPractice(chapter)) return;
+    ctx.audio.resume();
+    ctx.player.applyLoadoutPassive(hangar.getActiveLoadout().passive);
+    story.enabled = false;
+    runtime.story = false;
+    uploadScore = 0;
+    game.start(chapter.endWave, { practice: true });
+  });
   ctx.hud.showScreen('chapter');
 });
 $('btn-chapter-back')!.addEventListener('click', () => ctx.hud.showScreen('menu'));
@@ -331,6 +350,7 @@ function unlockDisplayName({ kind, id }: { kind: 'ship' | 'skin'; id: string }) 
 }
 
 function showMissionResult(prefix: 'go' | 'vo') {
+  showRecap(game, prefix === 'vo', controlMode === 'touch');
   const line = $(`${prefix}-flavor`)!;
   line.dataset.original ??= line.textContent ?? '';
   const { bestCombo, comboTarget } = game;
@@ -356,6 +376,7 @@ function handleGameOver(score: number) {
 }
 
 function handleVictory(score: number) {
+  if (story.enabled && !game.autoTest) runHistory.complete();
   showMissionResult('vo');
   const before = metaState.totalScore;
   metaState = addRunScore(metaState, score);
@@ -386,7 +407,7 @@ function resetUploadUi(score: number, prefix = 'go') {
 }
 
 async function uploadRunScore(prefix = 'go') {
-  if (uploadBusy || uploadScore <= 0) return;
+  if (game.practice || uploadBusy || uploadScore <= 0) return;
   const status = $(`${prefix}-upload-status`)!;
   const name = ($(`${prefix}-upload-name`)! as HTMLInputElement).value.trim();
   if (!name) {
@@ -840,6 +861,14 @@ if (runtime.e2e) {
   window.__NEON_VOID_TEST__ = {
     forceUpgrade: () => showUpgrades(),
     forceGameOver: () => game.gameOver(),
+    finishPracticeBoss: () => {
+      if (game.practice && game.state === 'playing' && ctx.enemies.boss.active) {
+        ctx.enemies.bossDeath(ctx.enemies.boss);
+      }
+    },
+    missileHit: () => {
+      if (game.state === 'playing') ctx.player.takeDamage(ctx.player.hp + ctx.player.shield + 1, 'missile');
+    },
     driveAimAndFire,
     snapshot: () => ({
       ...((existing.snapshot ? existing.snapshot() : {}) as Record<string, unknown>),
@@ -855,6 +884,8 @@ if (runtime.e2e) {
       aiPickerTimeScale: deskAI.gameplayTimeScale,
       modelBank: ctx.player.model?.rotation.z,
       enemyWave: ctx.enemies.wave,
+      practice: game.practice,
+      startWave: game.startWave,
       visualChapter: ctx.env.visualChapter,
       upgradeVisible: !ctx.hud.el.upgrade.classList.contains('hidden'),
       upgrades: { ...ctx.player.upStacks },

@@ -33,6 +33,11 @@ export class GameSession {
   comboT: number;
   bestCombo = 0;
   comboTarget = 0;
+  practice = false;
+  startWave = 1;
+  deathCause = 'unknown';
+  deathWave = 0;
+  onPracticeEnd: (won: boolean) => void = () => {};
   hi: number;
   dieT: number;
   pendingResume: boolean;
@@ -119,12 +124,16 @@ export class GameSession {
     if (this.comboT <= 0) this.combo = 0;
   }
 
-  start(startWave = 1, opts: { waves?: boolean; banner?: boolean } = {}) {
+  start(startWave = 1, opts: { waves?: boolean; banner?: boolean; practice?: boolean } = {}) {
     const startWaves = opts.waves ?? true;
+    this.startWave = startWave;
+    this.practice = opts.practice === true;
+    this.deathCause = 'unknown';
+    this.deathWave = 0;
     const showBanner = opts.banner ?? true;
     this.bestCombo = 0;
     // Keep the UTC day's goal for the whole run, even across midnight.
-    this.comboTarget = !this.autoTest && this.ctx.story?.enabled === false
+    this.comboTarget = !this.practice && !this.autoTest && this.ctx.story?.enabled === false
       ? 3 + Math.floor(Date.now() / 86_400_000) % 4
       : 0;
     this.score = 0;
@@ -149,14 +158,17 @@ export class GameSession {
     audio.startMusic();
     audio.setIntensity(1);
     if (showBanner) {
-      if (this.comboTarget) hud.banner(t('flight.goalBanner', { count: this.comboTarget }), t('flight.goalHint'), 2);
+      if (this.practice) hud.banner(t('run.practice'), t('run.unranked'), 2);
+      else if (this.comboTarget) hud.banner(t('flight.goalBanner', { count: this.comboTarget }), t('flight.goalHint'), 2);
       else hud.banner(t('flight.launch'), t('flight.engage'), 1.8);
     }
     if (!this.autoTest && this.shouldLockPointer()) input.lock();
   }
 
-  gameOver() {
+  gameOver(cause = 'unknown') {
     if (this.state !== 'playing') return;
+    this.deathCause = cause;
+    this.deathWave = Math.max(this.startWave, this.ctx.enemies.wave);
     this.state = 'dying';
     this.dieT = 1.7;
     this.ctx.audio.setIntensity(1);
@@ -165,15 +177,16 @@ export class GameSession {
   finishGameOver() {
     this.state = 'gameover';
     const score = Math.floor(this.score);
-    const isNewHi = score > this.hi;
+    const isNewHi = !this.practice && score > this.hi;
     if (isNewHi) {
       this.hi = score;
       this.storage?.setItem('neonvoid.hi', String(score));
     }
     this.ctx.input.unlock();
-    this.ctx.hud.showGameOver(score, this.ctx.enemies.wave, this.kills, isNewHi);
+    this.ctx.hud.showGameOver(score, this.deathWave || this.ctx.enemies.wave, this.kills, isNewHi);
     this.ctx.audio.stopMusic();
-    this.onGameOver(score);
+    if (this.practice) this.onPracticeEnd(false);
+    else this.onGameOver(score);
   }
 
   // 通关：仅在战斗进行中由终章 Boss 被击败触发，转入胜利结算。
@@ -187,7 +200,7 @@ export class GameSession {
   finishVictory() {
     this.state = 'victory';
     const score = Math.floor(this.score);
-    const isNewHi = score > this.hi;
+    const isNewHi = !this.practice && score > this.hi;
     if (isNewHi) {
       this.hi = score;
       this.storage?.setItem('neonvoid.hi', String(score));
@@ -195,11 +208,13 @@ export class GameSession {
     this.ctx.input.unlock();
     this.ctx.hud.showVictory(score, this.ctx.enemies.wave, this.kills, isNewHi);
     this.ctx.audio.stopMusic();
-    this.onVictory(score);
+    if (this.practice) this.onPracticeEnd(true);
+    else this.onVictory(score);
   }
 
   toMenu() {
     this.state = 'menu';
+    this.practice = false;
     const { input, audio, hud, fx, proj, enemies, player } = this.ctx;
     input.unlock();
     audio.stopMusic();

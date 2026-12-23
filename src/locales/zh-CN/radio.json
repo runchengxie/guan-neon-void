@@ -1,4 +1,13 @@
 {
+  "radio.recall.retry.assault": "上回就栽在这波。你转弯，我掩护！",
+  "radio.recall.retry.repair": "上次也是这波。舰长，等护盾回满再逞强吧。",
+  "radio.recall.retry.salvage": "上次折在这儿。补给我盯着。",
+  "radio.recall.clutch.assault": "机翼快掉了还能打下来一架！快撤！",
+  "radio.recall.clutch.repair": "打得漂亮。下次记得多留点船壳给我修。",
+  "radio.recall.clutch.salvage": "拿下一架。再不走就轮到我们了。",
+  "radio.recall.streak.assault": "四连了！舰长，留一架给我呀！",
+  "radio.recall.streak.repair": "都四连了？我才刚收好工具呢。",
+  "radio.recall.streak.salvage": "四连。够我捡一阵了。",
   "radio.tutorial.fire.touch": "校准完成。拖动摇杆，把准星对准敌机。锁定后会自动开火。",
   "radio.tutorial.fire.desktop": "校准完成。一架敌机出现了，按住鼠标左键开火，把它打下来。",
   "radio.tutorial.switch.touch": "命中！再来一架。轻触导弹或激光切换武器。导弹要长按才会发射。",

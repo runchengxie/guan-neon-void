@@ -10,6 +10,17 @@ const carbon = 0x384868;
 const glass = 0x4351b0;
 const amber = 0xff9944;
 
+// Outboard valve centers, shared by the exported hull and flight effects.
+const ports: Record<string, Point> = {
+  interceptor: [2.86, 0.04, 0.61],
+  striker: [3.04, -0.48, -1.43],
+  phantom: [2.86, 0.13, 0.31],
+};
+
+export function maneuverPort(variant: string): Point {
+  return ports[variant] ?? ports.interceptor;
+}
+
 // Sweep matching polygon rings. Only selected creases get neon strips,
 // leaving triangulation edges and the broad surface panels unlit.
 export function buildAirframe(variant: Variant, shading: 'preview' | 'paint' = 'preview') {
@@ -82,6 +93,10 @@ export function buildAirframe(variant: Variant, shading: 'preview' | 'paint' = '
   }
 
   assemble(variant, body, wing);
+  const [x, y, z] = maneuverPort(variant);
+  body([[z - 0.09, x, y, 0.1, 0.1], [z + 0.08, x, y, 0.17, 0.2],
+    [z + 0.48, x, y, 0.14, 0.19], [z + 0.81, x, y, 0.09, 0.1]], carbon, true, []);
+  body([[z + 0.12, x, y, 0.18, 0.22], [z + 0.21, x, y, 0.18, 0.22]], amber, true, []);
 
   // Dorsal fairing and canopy share a lower profile on the stealth jet.
   const h = variant === 'phantom' ? 0.2 : 0.4;
@@ -91,7 +106,7 @@ export function buildAirframe(variant: Variant, shading: 'preview' | 'paint' = '
   const fill = new THREE.BufferGeometry();
   fill.setAttribute('position', new THREE.Float32BufferAttribute(faces, 3));
   fill.computeVertexNormals();
-  // Store panel colors and key light for preview. Flight uses a uniform tint.
+  // Flight and export use the original paint. Only the static preview bakes light.
   if (shading === 'preview') {
     const normal = fill.getAttribute('normal');
     for (let i = 0; i < normal.count; i++) {

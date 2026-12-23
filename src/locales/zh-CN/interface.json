@@ -54,7 +54,7 @@
   "ui.controls.pointer": "鼠标",
   "ui.controls.leftClick": "左键",
   "ui.controls.rightClick": "右键",
-  "ui.controls.throttle": "{0} 油门 · {1} 横滚 · {2} 引擎过载推进",
+  "ui.controls.throttle": "{0} 油门 · {1} 横滚 · {2} 加速 · {3} 切换视角",
   "ui.controls.combat": "{0} 闪避冲刺 · {1} 向右闪避 · {2} 热诱弹 · {3} 新星爆弹 · {4} 切换武器 · {5} 切换僚机（仅剧情模式）",
   "ui.controls.cycle": "E / 滚轮 / 1-3",
   "ui.controls.system": "{0} 静音 · {1} 暂停",

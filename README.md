@@ -2,11 +2,11 @@
 
 [Play in your browser](https://runchengxie.github.io/guan-neon-void/) · [简体中文](README.zh-CN.md)
 
-Fly through six sectors and fight a boss every five waves. All three fighters are free to try in the Hangar.
+Fly through six sectors and fight a boss every five waves. All three fighters are free to try in the Hangar. Open Chapters to practice a boss you have encountered.
 
 Pick Story for a short flight lesson and an AI wingmate. Try Solo to chase a daily kill streak. You have four seconds between kills.
 
-Move the mouse to steer and hold left click to fire. Press D to roll right, F to switch wingmates in Story and Esc to pause. On a phone, steer with the stick. Pulse and laser fire on lock. Hold the missile button to launch.
+Move the mouse to steer and hold left click to fire. Press V to switch views, D to roll right, F to switch wingmates in Story and Esc to pause. On a phone, steer with the stick. Pulse and laser fire on lock. Hold the missile button to launch.
 
 [Flight guide](docs/flight.md) · [Meet the crew](docs/portraits.md)
 

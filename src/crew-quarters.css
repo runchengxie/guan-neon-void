@@ -82,7 +82,13 @@
   border-radius: 16px;
   text-align: left;
 }
-.crew-photo { position: relative; }
+.crew-photo { position: relative; overflow: hidden; }
+@media (prefers-reduced-motion: no-preference) {
+  #crew-portrait { animation: crew-breath 5s ease-in-out infinite; transform-origin: 50% 72%; }
+  @keyframes crew-breath {
+    50% { transform: scale(1.013) translateY(-0.22%); }
+  }
+}
 #crew-portrait { width: 100%; height: auto; aspect-ratio: 1; display: block; }
 #crew-channel {
   position: absolute;

@@ -127,6 +127,8 @@ Cloudflare 部署由 `.github/workflows/deploy.yml` 承担，只在 `ci.yml` 成
 
 涉及画面、输入、音频、自动测试或玩法节奏的改动，提交前也要跑 `npm run test:e2e` 完成手工回归清单。
 
+`tests/e2e/practice.spec.js` 检查章节重试和窄屏结算布局，也验证驾驶舱复位、首领练习重试及胜负后存档不变。
+
 ## 手工回归
 
 涉及玩法、画面、输入或声音的改动，还应检查：

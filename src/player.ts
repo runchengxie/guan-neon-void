@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import type { AudioSys } from './audio.js';
 import type { Effects } from './effects.js';
+import { discharge, FlightFx } from './flight-fx.js';
+import './flight-fx-cockpit.css';
 import type { Plume } from './hull-finish.js';
 import { t } from './i18n.js';
 import {
@@ -85,6 +87,9 @@ export class Player {
   loadoutPassive: LoadoutPassive = { ...DEFAULT_PASSIVE };
   model: ShipModel | null = null;
   readonly shieldMesh = createShield();
+  private readonly flightFx = new FlightFx();
+  private cockpit = false;
+  private indicatedSpeed = -1;
   // 修复僚机生效时的临时护盾加强：记录加成前的基准上限，切离/坠落时还原。
   shieldBoostBase: number | null = null;
   shieldBoosted = false;
@@ -261,6 +266,7 @@ export class Player {
     this.vel.set(0, 0, 0);
     this.ship.quaternion.identity();
     this.ship.rotation.set(0, 0, 0);
+    if (this.cockpit) this.setCockpit(false);
     this.camQuat.identity();
     // A retry or a skipped lesson may leave the old camera far outside port.
     const cam = this.ctx.camera;
@@ -272,7 +278,8 @@ export class Player {
     cam.updateMatrixWorld();
     this.ship.visible = true;
     this.smx = this.smy = this.rollVel = 0;
-    this.model!.rotation.z = 0;
+    this.model!.rotation.set(0, 0, 0);
+    this.flightFx.reset(this);
     this.aimPoint.set(0, 0, -700);
     this.lastPowerTiers = -1;
     this.updatePowerAura();
@@ -289,6 +296,8 @@ export class Player {
     this.updateThrottle(dt);
     this.updateSkills(dt);
     this.updateWeaponSwitching();
+    if (this.ctx.input.pressed('KeyV')) this.setCockpit(!this.cockpit);
+    if (this.cockpit) this.seatPilot();
 
     /* aim: crosshair ray + intercept assist */
     this.updateTarget();
@@ -296,7 +305,7 @@ export class Player {
 
     this.updateFiring(dt);
     this.updateRegen(dt, time);
-    this.updateEngineFx(time);
+    this.updateEngineFx(time, dt);
     this.updateShieldFx(time);
     this.updatePowerAura();
 
@@ -502,10 +511,12 @@ export class Player {
   }
 
   /* Vary the length only. The mouth of each engine stays seated in the nozzle. */
-  updateEngineFx(time: number): void {
+  updateEngineFx(time: number, dt = this.ctx.dt): void {
+    this.flightFx.update(this, dt);
     const throttle = clamp(this.speed / 100, 0.2, 1.1);
     const length = (this.boosting ? 3.4 : 0.4) + throttle * (2.45 + Math.sin(time * 31) * 0.13);
-    for (const s of this.model!.userData.engines as Plume[]) s.scale.z = length;
+    const reversing = !this.boosting && this.ctx.input.down('KeyS');
+    for (const s of this.model!.userData.engines as Plume[]) s.scale.z = reversing ? 0.22 : length;
     if (this.boosting) {
       // speed streaks rushing past the camera
       const f2 = this.forward;
@@ -581,7 +592,7 @@ export class Player {
   }
 
   firePulse(): void {
-    const { audio, fx } = this.ctx;
+    const { audio } = this.ctx;
     this.fireT = 0.1 / this.fireRateMul;
     const dmg = (6 + (this.power - 1) * 1.7) * this.dmgMul;
     const both = this.power >= 3;
@@ -599,8 +610,7 @@ export class Player {
         pos: _v, dir: _v2, speed: PULSE_SPEED, dmg,
         color: 0x00f6ff, isPlayer: true, scale: 1.0, life: 1.7,
       };
-      this.proj.spawnBullet(opts);
-      fx.flash(_v, 0x00f6ff, 2.2);
+      if (this.proj.spawnBullet(opts)) discharge(this, mi);
     }
     if (this.power >= 4) {
       // two extra angled streams
@@ -634,12 +644,13 @@ export class Player {
     const targets = this.missileScatter > 0
       ? this.pickScatterTargets(volley)
       : Array.from({ length: volley }, () => this.target);
+    let flashes = 0;
     for (const t of targets) {
       this.mountIdx ^= 1;
       _v.copy(this.mounts[this.mountIdx]).applyQuaternion(this.ship.quaternion).add(this.pos);
       _v2.copy(this.aimPoint).sub(_v).normalize();
       const opts: SpawnMissileOptions = { pos: _v, dir: _v2, target: t, dmg };
-      this.proj.spawnMissile(opts);
+      if (this.proj.spawnMissile(opts) && flashes++ < 2) discharge(this, this.mountIdx, true);
     }
     this.audio.missile();
     // 互动序章教学检测「已开火」
@@ -699,7 +710,7 @@ export class Player {
     }
   }
 
-  takeDamage(amt: number, _src: string = 'bullet', srcPos: THREE.Vector3 | null = null): void {
+  takeDamage(amt: number, src: string = 'bullet', srcPos: THREE.Vector3 | null = null): void {
     if (this.dead || this.iframes > 0) return;
     this.lastHit = this.ctx.time;
     const { fx, audio, hud } = this.ctx;
@@ -719,14 +730,15 @@ export class Player {
       audio.playerHit();
       fx.sparks(this.pos, 0xff5060, 8);
       fx.shake(0.35);
-      if (this.hp <= 0) this.die();
+      if (this.hp <= 0) this.die(src);
     } else {
       fx.shake(0.15);
     }
   }
 
-  die(): void {
+  die(src = 'unknown'): void {
     if (this.dead) return;
+    if (this.cockpit) this.setCockpit(false);
     this.dead = true;
     this.hp = 0;
     const { fx, audio } = this.ctx;
@@ -738,7 +750,29 @@ export class Player {
     audio.explosion(1.5);
     audio.gameOver();
     this.ship.visible = false;
-    this.ctx.game.gameOver();
+    this.ctx.game.gameOver(src);
+  }
+
+  // Hide the whole local assembly, including the shield, without changing
+  // projection planes or affecting world-space weapon and collision anchors.
+  private setCockpit(on: boolean) {
+    this.cockpit = on;
+    this.ship.visible = !on;
+    this.indicatedSpeed = -1;
+    if (!on) {
+      this.ctx.hud.el.hud.removeAttribute('data-cockpit');
+      const cam = this.ctx.camera;
+      cam.position.copy(followOffset(cam.aspect < 1)).applyQuaternion(this.ship.quaternion).add(this.pos);
+    }
+  }
+
+  private seatPilot() {
+    this.camQuat.copy(this.ship.quaternion);
+    this.ctx.camera.position.set(0, 0.62, -1).applyQuaternion(this.camQuat).add(this.pos);
+    const speed = Math.round(this.speed);
+    if (speed === this.indicatedSpeed) return;
+    this.indicatedSpeed = speed;
+    this.ctx.hud.el.hud.dataset.cockpit = String(speed);
   }
 
   /* camera follows after all world updates so shake is fresh */
@@ -749,7 +783,9 @@ export class Player {
     // 竖屏（窄高比）下把相机拉远、视野放大，飞机显得小一些，看到更多战场。
     const portrait = cam.aspect < 1;
 
-    if (!this.dead) {
+    if (this.cockpit) {
+      this.seatPilot();
+    } else if (!this.dead) {
       followOffset(portrait).applyQuaternion(this.ship.quaternion);
       _v2.copy(this.pos).add(_v);
       cam.position.lerp(_v2, 1 - Math.exp(-20 * dt));

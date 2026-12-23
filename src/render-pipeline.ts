@@ -59,9 +59,12 @@ const DisplayShader = {
           float fall = 1.0 - smoothstep(0.0, radius, dist);
           vec2 dir = d / max(dist, 1e-5);
           vec2 tang = vec2(-dir.y, dir.x);
-          pos -= (dir * 0.6 + tang * 0.8) * fall * min(0.06, radius * 0.4) / scale;
-          rim = smoothstep(radius * 0.55, radius * 0.8, dist)
-              * (1.0 - smoothstep(radius * 0.8, radius * 0.98, dist));
+          // Stronger radial bending near the shadow. Reject foreground samples
+          // at the source too, so a fighter crossing the ring has no ghost.
+          vec2 sampleUv = vUv - (dir + tang * .18) * fall * min(.085, radius * .48) / scale;
+          if (texture2D(tDepth, sampleUv).x >= holeDepth) pos = sampleUv;
+          float arc = abs(dist / radius - .64);
+          rim = (1. - smoothstep(.01, .12, arc)) * (1. - .55 * dir.x);
         }
       }
       gl_FragColor = texture2D(tDiffuse, pos);
