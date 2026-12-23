@@ -1,4 +1,4 @@
-import { clamp } from '../core/utils.js';
+import { clamp } from '../core/clamp.js';
 
 export const SALVAGE_COLLECT_RADIUS = 10;
 export const SALVAGE_LIFE_FLOOR = 5;

@@ -16,7 +16,7 @@ In the [Crew Room](portraits.md), switch contacts to hear different answers to t
 
 Select Carrier from the menu. Hold W/S to move forward or back, A/D to strafe and E/Q to climb or descend. Release to brake gradually. Engine power and drive research increase speed. Movement follows the bow even when you look behind the ship. On touchscreens, hold the side controls to move.
 
-Move the mouse over the battlefield or drag to orbit. Hold Shift or toggle Orders to steady the view. Press V or tap View for a tactical overview and again to restore your angle. R or the bow indicator returns you to the stern. The carrier never locks the pointer.
+Move the pointer freely. Right-drag or swipe to orbit. Releasing a drag never fires. Hold Shift or toggle Orders to steady the view. Press V or tap View for a tactical overview and again to restore your angle. R or the bow indicator returns you to the stern. The carrier never locks the pointer.
 
 Turrets fire automatically. Left-click an enemy to focus fire. Click empty space to clear the order. Right-click to fire the main gun independently. On touchscreens, tap a target or a point and then tap Fire. You can retarget during its 2.5-second cooldown. Use Volley against crowds and EMP to buy four seconds.
 

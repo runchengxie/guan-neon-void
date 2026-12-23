@@ -28,6 +28,8 @@ export class FleetView {
   private readonly bosses: THREE.Mesh[] = [];
   private readonly fx = new Ordnance(this.scene);
   private readonly pose = new THREE.Object3D();
+  private sector = -1;
+  private volume = false;
   private width = 0;
   private height = 0;
   private lastShield = 0;
@@ -40,7 +42,7 @@ export class FleetView {
 
   private readonly renderer: THREE.WebGLRenderer;
 
-  constructor(renderer: THREE.WebGLRenderer) {
+  constructor(renderer: THREE.WebGLRenderer, private ultra = () => false) {
     this.renderer = renderer;
 
     this.carrier.rotation.order = 'ZXY';
@@ -69,13 +71,18 @@ export class FleetView {
     this.scene.add(group);
   }
 
-  private resize() {
+  private resize(wave: number) {
     const { width, height } = this.renderer.domElement;
-    if (!width || !height || (width === this.width && height === this.height)) return;
+    if (!width || !height) return;
+    const sector = Math.floor((wave - 1) / 5);
+    const volume = this.ultra();
+    if (width === this.width && height === this.height && sector === this.sector && volume === this.volume) return;
     const cam = this.camera;
     cam.aspect = width / height;
     cam.updateProjectionMatrix();
-    this.sky.refresh(this.renderer, width, height);
+    this.sky.refresh(this.renderer, width, height, sector, volume);
+    this.sector = sector;
+    this.volume = volume;
     this.width = width;
     this.height = height;
   }
@@ -196,7 +203,7 @@ export class FleetView {
   }
 
   render(state: FleetState, dt: number) {
-    this.resize();
+    this.resize(state.wave);
     this.fx.begin();
     this.follow(state);
     this.deck(state, dt);

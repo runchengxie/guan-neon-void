@@ -46,3 +46,34 @@ it('keeps the carrier centered and restores perspective and height-aware picking
   expect(deck.y).toBeCloseTo(-25);
   view.dispose();
 });
+
+it('bakes once per sector and refreshes on quality, size and context changes', () => {
+  const canvas = Object.assign(new EventTarget(), { width: 960, height: 540 });
+  const bakes: [number, boolean][] = [];
+  const renderer = {
+    domElement: canvas,
+    getRenderTarget: () => null, setRenderTarget() {},
+    render(scene: THREE.Scene, camera: THREE.Camera) {
+      if (camera instanceof THREE.PerspectiveCamera) return;
+      const plate = scene.children[0] as THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
+      const { sector, volume } = plate.material.uniforms;
+      bakes.push([sector.value, volume.value]);
+    },
+  };
+  let ultra = true;
+  const view = new FleetView(renderer as unknown as THREE.WebGLRenderer, () => ultra);
+  const sim = new FleetSim();
+  for (const wave of [1, 2, 5, 6, 10]) {
+    sim.wave = wave;
+    view.render(sim, 0);
+  }
+  ultra = false;
+  view.render(sim, 0);
+  canvas.width = 720;
+  view.render(sim, 0);
+  canvas.dispatchEvent(new Event('webglcontextrestored'));
+  view.render(sim, 0);
+  view.render(sim, 0);
+  expect(bakes).toEqual([[0, true], [1, true], [1, false], [1, false], [1, false]]);
+  view.dispose();
+});

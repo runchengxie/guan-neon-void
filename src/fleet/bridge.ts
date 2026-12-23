@@ -36,7 +36,7 @@ export class FleetBridge {
   get active() { return !!this.view; }
   get playing() { return this.active && !this.dialog; }
 
-  constructor(private renderer: WebGLRenderer, private audio: AudioSys, private storage: Storage, private offer: (anchor: HTMLElement) => void) {
+  constructor(private renderer: WebGLRenderer, private audio: AudioSys, private storage: Storage, private offer: (anchor: HTMLElement) => void, private ultra: () => boolean) {
 
     el('continue').onclick = () => this.resume();
     el('pause').onclick = () => this.show('paused');
@@ -118,14 +118,11 @@ export class FleetBridge {
       field.setPointerCapture(e.pointerId);
     };
     field.onpointermove = e => {
-      if (this.dialog || !this.view) return;
-      if (press) {
-        if (press.pointerId !== e.pointerId) return;
-        dragged ||= Math.hypot(e.clientX - press.clientX, e.clientY - press.clientY) > 6;
-        if (!dragged || press.button !== 0) return;
-      } else if (e.pointerType !== 'mouse' || e.buttons) return;
-      const dx = press ? e.clientX - x : e.movementX;
-      const dy = press ? e.clientY - y : e.movementY;
+      if (this.dialog || !this.view || !press || press.pointerId !== e.pointerId) return;
+      dragged ||= Math.hypot(e.clientX - press.clientX, e.clientY - press.clientY) > 6;
+      if (!dragged || (press.pointerType === 'mouse' && press.button !== 2)) return;
+      const dx = e.clientX - x;
+      const dy = e.clientY - y;
       x = e.clientX;
       y = e.clientY;
       if (!look) return;
@@ -134,6 +131,7 @@ export class FleetBridge {
     };
     field.onpointerup = e => {
       if (press?.pointerId !== e.pointerId) return;
+      dragged ||= Math.hypot(e.clientX - press.clientX, e.clientY - press.clientY) > 6 || e.button !== press.button;
       press = null;
       if (!dragged && !this.dialog && document.elementFromPoint(e.clientX,e.clientY) === field) this.order(e);
     };
@@ -172,7 +170,7 @@ export class FleetBridge {
 
   open() {
     this.audio.ensure();
-    this.view = new FleetView(this.renderer);
+    this.view = new FleetView(this.renderer, this.ultra);
     this.lastAim = { x: 0, y: -45, z: 0 };
     this.sim = new FleetSim();
     try { this.best = Number(this.storage.getItem(recordKey)) || this.best; } catch { /* Keep session best. */ }

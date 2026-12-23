@@ -29,7 +29,7 @@ test('carrier orders, combat and pause stay separate from Solo', async ({ page }
   await expect(page.locator('#btn-start')).toBeVisible();
 });
 
-test('orbit freezes for orders, survives tactical view and resets at the stern', async ({ page }) => {
+test('free cursor orbits only on right drag, freezes for orders, survives tactical view and resets at the stern', async ({ page }) => {
   await page.locator('#btn-fleet').click();
   await page.locator('#fleet-continue').click();
   const arrow = page.locator('#fleet-bearing');
@@ -37,11 +37,22 @@ test('orbit freezes for orders, survives tactical view and resets at the stern',
   const home = await arrow.getAttribute('style');
   await page.mouse.move(520, 320);
   await page.mouse.move(730, 320, { steps: 3 });
+  await expect(arrow).toHaveAttribute('style', home);
+  await page.mouse.down();
+  await page.mouse.move(520, 320);
+  await page.mouse.up();
+  await expect(arrow).toHaveAttribute('style', home);
+  await page.mouse.down({ button: 'right' });
+  await page.mouse.move(730, 320, { steps: 3 });
+  await page.mouse.up({ button: 'right' });
+  await expect(page.locator('#fleet-gun')).toHaveText('Ready');
   const turned = await arrow.getAttribute('style');
   expect(turned).not.toBe(home);
   await page.keyboard.down('Shift');
   await expect(orders).toHaveAttribute('aria-pressed', 'true');
+  await page.mouse.down({ button: 'right' });
   await page.mouse.move(560, 300);
+  await page.mouse.up({ button: 'right' });
   await expect(arrow).toHaveAttribute('style', turned);
   await page.keyboard.up('Shift');
   await expect(orders).toHaveAttribute('aria-pressed', 'false');

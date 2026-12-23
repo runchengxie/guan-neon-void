@@ -16,6 +16,10 @@ Run npm scripts from the project root. They select the Vite, Vitest and Playwrig
 
 `npm run format` formats the tool configs with Biome. Add a source path to format it too, for example `npm run format -- src/core/settings.ts`. `npm run lint` checks code and import order, with formatting enforced only for the tool configs. Editors can still use `.editorconfig` for document indentation and line endings.
 
+## Optional particle experiment
+
+Run `node scripts/webgpu-particles.mjs` with Playwright Chromium installed. The offline probe compares 60 integration steps for 6,000 particles with a CPU reference. A skip means the browser found no usable adapter. A pass checks position accuracy only. It does not measure speed or switch the game away from WebGL. On Windows the probe disables DXC for its own browser process.
+
 ## Export to Blender
 
 After `npm ci`, choose a folder outside the checkout and run this from the project root.
@@ -24,7 +28,7 @@ After `npm ci`, choose a folder outside the checkout and run this from the proje
 npm run export:airframes -- ../neon-airframes
 ```
 
-The command creates the folder if needed. It refuses to overwrite any of `interceptor.glb`, `striker.glb` or `phantom.glb`. In Blender, choose File → Import → glTF 2.0 and open one file. Switch to Material Preview to see the linear vertex colors without baked hangar lighting.
+The command creates the folder if needed. It refuses to overwrite any of `interceptor.glb`, `striker.glb` or `phantom.glb`. In Blender, choose File → Import → glTF 2.0 and open one file. Switch to Material Preview to see the linear vertex colors without baked hangar lighting. The exported hull uses the Blender formation’s alloy settings (metalness 0.38, roughness 0.37).
 
 Each hull keeps its game origin and uses one meter per game unit. In Blender the nose points along +Y and up is +Z. The separate outline mesh contains loose edges. Convert it to a curve and add bevel depth to render the lines. Weapons and engine effects are omitted. Export is one-way. Editing a GLB does not change the game.
 

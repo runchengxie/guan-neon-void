@@ -16,6 +16,10 @@ WebP 头像放在 `public/avatars/`。私有子模块 `public/story` 只存放�
 
 `npm run format` 用 Biome 格式化工具配置。需要时可加源码路径，例如 `npm run format -- src/core/settings.ts`。`npm run lint` 检查代码和导入顺序，格式检查只覆盖工具配置。编辑器仍可通过 `.editorconfig` 统一文档缩进和换行。
 
+## 可选的粒子实验
+
+安装 Playwright 的 Chromium 后运行 `node scripts/webgpu-particles.mjs`。脚本离线计算 6000 个粒子运动 60 步后的位置，与 CPU 结果比较。跳过表示浏览器没有可用的适配器。通过只说明位置误差在容许范围内。实验不测速度，游戏仍使用 WebGL。在 Windows 上，脚本只为本次浏览器进程关闭 DXC。
+
 ## 导出到 Blender
 
 运行 `npm ci` 后，在项目根目录执行以下命令。建议把文件放到仓库外。
@@ -24,7 +28,7 @@ WebP 头像放在 `public/avatars/`。私有子模块 `public/story` 只存放�
 npm run export:airframes -- ../neon-airframes
 ```
 
-命令会按需创建目录。如果 `interceptor.glb`、`striker.glb` 或 `phantom.glb` 已存在，命令会停止，保留原文件。在 Blender 里选择「文件 → 导入 → glTF 2.0」，打开其中一个文件。切到材质预览即可查看原始线性顶点色，涂装里没有烘入机库灯光。
+命令会按需创建目录。如果 `interceptor.glb`、`striker.glb` 或 `phantom.glb` 已存在，命令会停止，保留原文件。在 Blender 里选择「文件 → 导入 → glTF 2.0」，打开其中一个文件。切到材质预览即可查看原始线性顶点色，涂装里没有烘入机库灯光。导出的机身沿用 Blender 编队的合金参数（金属度 0.38，粗糙度 0.37）。
 
 每款机身保留游戏原点，游戏里的一个单位按一米导出。导入 Blender 后，机头朝 +Y，上方为 +Z。轮廓是独立网格，只含边。要渲染线条，可将其转成曲线并设置倒角深度。导出内容不含武器和引擎特效。这里只支持单向导出，修改 GLB 不会改变游戏。
 

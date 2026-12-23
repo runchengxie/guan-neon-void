@@ -15,7 +15,6 @@
 #fleet-bearing {display:inline-block;font:700 16px/1 monospace;color:var(--gold)}
 #fleet #fleet-helm #fleet-fire {color:var(--gold);border-color:#ffd49088}
 #fleet #fleet-helm #fleet-orders[aria-pressed=true] {background:var(--ice);color:#10263d}
-#fleet-aim[data-look] {cursor:grab}
 #fleet-aim[data-look]:active {cursor:grabbing}
 #fleet #fleet-helm button {pointer-events:auto;min-width:38px;background:#122a42b8;touch-action:none;user-select:none;color:var(--ice)}
 #fleet #fleet-helm button:active,#fleet #fleet-camera[aria-pressed=true] {background:#1f7392}

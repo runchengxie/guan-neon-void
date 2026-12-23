@@ -27,6 +27,8 @@ it('round-trips the original hulls and outline segments without preview lighting
     const outline = scene.getObjectByName(`${id}_Outline`);
     const { fill, edge } = buildAirframe(id);
     expect(hull.isMesh).toBe(true);
+    expect(hull.material.metalness).toBeCloseTo(0.38);
+    expect(hull.material.roughness).toBeCloseTo(0.37);
     expect(outline.isLineSegments).toBe(true);
     expect(hull.geometry.attributes.position.array).toEqual(fill.attributes.position.array);
     expect(outline.geometry.attributes.position.array).toEqual(edge.attributes.position.array);

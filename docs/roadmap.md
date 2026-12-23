@@ -19,7 +19,7 @@ Next playtest on a real GPU: check jet direction on each fighter and visibility 
 
 ## Carrier command and Story support
 
-- [x] Orbit the ship without changing course. Hold Shift or toggle Orders to steady the camera. Left-click to focus, right-click to fire and press R to recenter. Touch controls separate dragging, selection and firing.
+- [x] Right-drag or swipe to orbit the ship without changing course. Hold Shift or toggle Orders to steady the camera. Left-click to focus, right-click to fire and press R to recenter. Touch controls separate dragging, selection and firing.
 - [x] Give Story pilots automatic carrier cover. Q uses the existing meter and previews a beam, barrage or guided missiles. Solo retains the original strike.
 - [x] Add one emergency repair per flight and an escort objective in wave 11. See the [flight guide](flight.md).
 - [ ] Playtest orientation, touch aiming and whether players need a configurable command key. Ctrl+W can close the browser tab.
@@ -32,6 +32,13 @@ Next playtest on a real GPU: check jet direction on each fighter and visibility 
 - [ ] Try one environmental hazard before designing six. Candidates include station cover, drifting debris, electric tendrils, a gravity current, reflective shields and solar flares.
 - [ ] Try a closer carrier pass with escorts. Check that the fleet stays outside the arena and leaves targets readable. Consider a station or distant fleet battle only if the scene still feels empty.
 - [ ] Consider hull wear, shield fractures and detachable panels. Full destruction physics and a detailed cockpit interior can wait. For the recap, consider missile interceptions and the lowest hull at a kill.
+
+## Procedural scenery and rendering
+
+- [x] Vary the carrier sky every five waves. Bake eight samples through the atmosphere near the planet rim on Ultra. Keep the simpler glow on High and Low.
+- [ ] Try seeded debris clusters outside the combat boundary. Reuse instanced meshes and keep the targeting lane clear.
+- [ ] Test a low-resolution nebula bake before trying a full-screen ray march. Measure sector transitions on integrated GPUs.
+- [ ] Compare the [particle experiment](development.md#optional-particle-experiment) with CPU updates including buffer transfers and drawing. Keep WebGL available.
 
 ## Maintenance
 

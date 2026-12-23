@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 
+export { clamp } from './clamp.js';
+
 export const rand = (a: number, b: number): number => a + Math.random() * (b - a);
 export const randInt = (a: number, b: number): number => Math.floor(a + Math.random() * (b - a + 1));
-export const clamp = (v: number, a: number, b: number): number => (v < a ? a : v > b ? b : v);
 // frame-rate independent exponential smoothing
 export const damp = (a: number, b: number, k: number, dt: number): number => a + (b - a) * (1 - Math.exp(-k * dt));
 
