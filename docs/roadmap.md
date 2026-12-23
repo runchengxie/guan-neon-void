@@ -29,8 +29,14 @@ Today, a battlefield click sets focus and fires the main gun if ready. Focus alr
 
 ## Friendly carrier support in Story
 
+The existing Q strike has a 100-point cap and gains 6 points per second. A regular kill credited to the player adds 6. Boss defeat adds 40. See [player](../src/player/player.ts) and [enemy rewards](../src/enemies/enemies.ts).
+
 - [ ] Try a short burst of defensive fire against incoming missiles first. Show its cooldown and leave threats for the pilot to evade. Hiding distant scenery must leave the defense unchanged. Keep Solo scores comparable.
-- [ ] Test a telegraphed long-range salvo during a boss fight. Check that the effect leaves enemy warnings visible.
+
+- [ ] Give the distant carrier light automatic fire during combat. Prioritize incoming missiles, then harass ordinary enemies. Preserve kill credit for the pilot and test whether the carrier can clear waves on its own.
+- [ ] Prototype a slower Story support meter separate from Q and fighter energy. Start with a cap of 100, 1 point per active combat second and 5 per pilot kill. Stop charging in menus and between waves. Exclude carrier kills from charge rewards, including boss kills. At full charge, let the pilot call one strike or save it for later.
+- [ ] Try a barrage over a marked area first. Compare it with a sustained beam against a single target and homing missiles against dispersed fighters. Preview the target before spending charge. Keep charge if the pilot cancels or the target disappears before launch.
+- [ ] Show readiness and targeting on desktop and touch. Check the line of fire from the carrier during boss attacks. Keep enemy warnings readable and measure how often support is available per wave.
 - [ ] Consider a repair drone at low hull. Check whether it leaves a useful role for the repair wingmate.
 - [ ] Consider an escort mission with a vulnerable carrier and explicit failure conditions.
 
