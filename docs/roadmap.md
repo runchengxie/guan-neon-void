@@ -31,14 +31,26 @@ Next playtest on a real GPU: check jet direction on each fighter and visibility 
 
 - [ ] Try one environmental hazard before designing six. Candidates include station cover, drifting debris, electric tendrils, a gravity current, reflective shields and solar flares.
 - [ ] Try a closer carrier pass with escorts. Check that the fleet stays outside the arena and leaves targets readable. Consider a station or distant fleet battle only if the scene still feels empty.
-- [ ] Consider hull wear, shield fractures and detachable panels. Full destruction physics and a detailed cockpit interior can wait. For the recap, consider missile interceptions and the lowest hull at a kill.
+- [ ] Consider shield fractures and detachable panels. Full destruction physics and a detailed cockpit interior can wait. For the recap, consider missile interceptions and the lowest hull at a kill.
 
 ## Procedural scenery and rendering
 
 - [x] Vary the carrier sky every five waves. Bake eight samples through the atmosphere near the planet rim on Ultra. Keep the simpler glow on High and Low.
-- [ ] Try seeded debris clusters outside the combat boundary. Reuse instanced meshes and keep the targeting lane clear.
-- [ ] Test a low-resolution nebula bake before trying a full-screen ray march. Measure sector transitions on integrated GPUs.
-- [ ] Compare the [particle experiment](development.md#optional-particle-experiment) with CPU updates including buffer transfers and drawing. Keep WebGL available.
+
+These ideas are parked until development resumes.
+
+Higher priority
+
+- [ ] Compare the current black hole lens with ray marching that bends light around the accretion disk. Check frame time and ghosting on Ultra.
+- [ ] Try volumetric nebulae and dust. Start with a low-resolution bake and measure sector transitions on integrated GPUs before trying full-screen ray marching.
+- [ ] Generate seeded asteroid belts and wreckage outside the arena. Reuse instanced meshes and keep targets visible.
+- [ ] Use procedural noise for stellar surfaces and flares. Keep visual flares independent of combat hazards.
+- [ ] Generate star systems and planets from fixed seeds so each sector looks the same on replay.
+
+Medium priority
+
+- [ ] Benchmark the [WebGPU particle experiment](development.md#optional-particle-experiment) against CPU updates for explosion debris. Include transfers and drawing. Keep WebGL available.
+- [ ] Try procedural materials for armor seams and hull wear.
 
 ## Maintenance
 
