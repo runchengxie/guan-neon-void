@@ -32,8 +32,7 @@
     "check": "npm run lint && npm run test && npm run typecheck && npm run build",
     "check:size": "node scripts/check-size.mjs",
     "check:all": "npm run check && npm run test:e2e",
-    "deploy": "npm run build && wrangler pages deploy dist --project-name neonvoid --branch main",
-    "prepare": "husky"
+    "deploy": "npm run build && wrangler pages deploy dist --project-name neonvoid --branch main"
   },
   "dependencies": {
     "@fontsource/noto-sans-sc": "^5.2.5",
@@ -44,7 +43,6 @@
     "@playwright/test": "^1.61.1",
     "@types/three": "^0.185.1",
     "cross-env": "^10.1.0",
-    "husky": "^9.1.7",
     "oxlint": "^1.75.0",
     "rollup-plugin-visualizer": "^7.0.1",
     "sharp": "^0.35.3",

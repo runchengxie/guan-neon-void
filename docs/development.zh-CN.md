@@ -50,6 +50,8 @@ blender --background --factory-startup --python-exit-code 1 --python scripts/bui
 
 ## 验证改动
 
+合并前，GitHub 要求 [CI](../.github/workflows/ci.yml) 的 `test` 任务基于最新 `main` 通过。项目不安装 Git 钩子，可在本地提前运行检查。
+
 运行 `npm run check`，依次执行 Biome、Vitest、TypeScript 检查和生产构建。另跑 `npm run lint:complexity` 检查复杂度。构建后用 `npm run check:size` 核对压缩后的 JS 和 CSS 大小，统计不含字体和图片。
 
 用 `npx playwright install chromium` 安装浏览器。运行 `npm run test:e2e` 做浏览器回归，或用 `npm run test:e2e:smoke` 跑 CI 选取的用例。另跑 `npm run test:e2e:soak` 采样 30 秒战斗。Playwright 默认使用 SwiftShader。设置 `NEON_VOID_TEST_GPU=1` 后可在本地请求硬件加速，Chromium 仍可能回退到软件渲染。
