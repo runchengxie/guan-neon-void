@@ -218,7 +218,7 @@ fleetButton.onclick = async () => {
   try {
     ctx.audio.ensure();
     const { FleetBridge } = await import('./fleet/bridge.js');
-    fleet = new FleetBridge(renderer, ctx.audio, pilotStorage, presentQualityOffer);
+    fleet = new FleetBridge(renderer, ctx.audio, pilotStorage, presentQualityOffer, () => settings.quality === 'ultra');
     if (game.state === 'menu' && ctx.hud.current === 'menu') fleet.open();
     fleetButton.textContent = t('fleet.menu');
   } catch (error) {

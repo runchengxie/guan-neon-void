@@ -15,7 +15,7 @@ globalThis.FileReader ??= class {
 async function encode(id) {
   const scene = new Scene();
   const { fill, edge } = buildAirframe(id, 'paint');
-  const hull = new Mesh(fill, new MeshStandardMaterial({ vertexColors: true }));
+  const hull = new Mesh(fill, new MeshStandardMaterial({ vertexColors: true, metalness: 0.38, roughness: 0.37 }));
   const outline = new LineSegments(edge, new MeshStandardMaterial({ color: 0x384868 }));
   hull.name = `${id}_Hull`;
   outline.name = `${id}_Outline`;

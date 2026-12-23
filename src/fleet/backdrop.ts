@@ -12,6 +12,27 @@ const fragmentShader = `
 varying vec2 st;
 uniform vec2 span;
 uniform sampler2D grain;
+uniform float sector;
+uniform bool volume;
+// Integrate a thin exponential atmosphere up to the first solid surface.
+vec3 atmosphere(vec2 uv, float r, vec3 light, vec3 tint) {
+  float entry = sqrt(max(0.,1.21-r*r));
+  float stop = r < 1. ? sqrt(1.-r*r) : -entry;
+  float stepZ = (entry-stop)/8.;
+  vec3 glow=vec3(0.);
+  float transmission=1.;
+  for(int i=0;i<8;i++){
+    vec3 pos=vec3(uv,entry-(float(i)+.5)*stepZ);
+    float h=length(pos)-1.;
+    float density=exp(-45.*h);
+    float alpha=1.-exp(-density*stepZ*5.);
+    float sun=dot(normalize(pos),light);
+    float lit=smoothstep(-sqrt(max(0.,2.*h))-.04,.15,sun);
+    glow+=transmission*alpha*lit*mix(vec3(1.,.36,.13),tint,smoothstep(-.1,.28,sun));
+    transmission*=1.-alpha;
+  }
+  return glow;
+}
 float noise(vec2 p){return texture2D(grain,(p+.5)/256.).r;}
 float fbm(vec2 p){
   float sum=0.;
@@ -38,17 +59,21 @@ vec3 stars(vec2 p){
 }
 void main(){
   vec2 p=(st-.5)*span;
+  float phase=fract(sector*.618034);
   vec2 q=p*2.6;
-  float dust=fbm(q*1.85);
+  q.x+=sin(sector*2.4)*.48;
+  vec3 tint=.58+.42*cos(6.283*(phase+vec3(.5,.27,.03)));
+  float dust=fbm(q*1.85+phase*193.);
   float band=exp(-2.2*abs(q.y-.56*q.x-.45+dust*.88));
   float detail=fbm(q*5.+dust*1.6);
   float cloud=band*(.74+.5*detail)*(.9-.4*abs(dust));
   vec3 sky=vec3(.012,.023,.061)+cloud*mix(vec3(.025,.21,.34),vec3(.37,.125,.18),smoothstep(-.6,.9,-p.x+dust));
-  sky+=stars(p*18.)*.84;
+  sky+=tint*cloud*.13;
+  sky+=stars(p*18.+phase*91.)*.84;
   vec2 sun=p-vec2(-.46,.3);
   sky+=vec3(1.,.65,.36)*(.004/(length(sun)+.002)+.18*exp(-abs(sun.y)*500.-abs(sun.x)*12.));
   // Keep the center lane clear. Dawn grazes the planet from upper left.
-  vec2 center=vec2(.47,-.34);
+  vec2 center=vec2(.47,-.34+sin(sector*3.8)*.075);
   vec2 uv=(p-center)/.27;
   float r=length(uv);
   vec3 light=normalize(vec3(-.9,.58,-.64));
@@ -56,15 +81,18 @@ void main(){
   float daylight=max(dot(n,light),0.);
   if(r<1.){
     vec2 sphere=vec2(atan(n.x,n.z),asin(n.y));
-    float vortex=fbm(sphere*8.);
+    float vortex=fbm(sphere*8.+phase*32.);
     float lat=sphere.y+.13*sphere.x+vortex*.055;
     float stripe=fbm(vec2(sphere.x*3.,lat*58.));
     vec3 gas=mix(vec3(.21,.27,.44),vec3(.98,.66,.39),smoothstep(-.31,.39,stripe+vortex*.23));
-    sky=gas*(.04+.76*pow(daylight,.69)) + vec3(.005,.012,.03);
+    sky=mix(gas,tint,.32)*(.04+.76*pow(daylight,.69)) + vec3(.005,.012,.03);
     sky+=vec3(.16,.44,.75)*pow(1.-n.z,3.)*daylight;
   }
   sky+=vec3(.26,.62,1.)*exp(-abs(r-1.)*34.)*(.11+.95*daylight);
-  vec2 ring=mat2(.93,-.37,.37,.93)*uv;
+  if(volume && r>.83 && r<1.1) sky+=atmosphere(uv,r,light,tint)*smoothstep(.83,.94,r);
+  float tilt=.38+.86*sin(4.*sector);
+  float c=cos(tilt),s=sin(tilt);
+  vec2 ring=mat2(c,-s,s,c)*uv;
   ring.y*=4.8;
   float rho=length(ring);
   if((r>1. || ring.y<0.) && rho>1.27 && rho<1.98){
@@ -99,7 +127,7 @@ export class FleetBackdrop {
     this.plate = new THREE.Mesh(
       new THREE.PlaneGeometry(2, 2),
       new THREE.ShaderMaterial({
-        uniforms: { grain: { value: this.noise }, span: { value: this.span } },
+        uniforms: { sector: { value: 0 }, volume: { value: false }, grain: { value: this.noise }, span: { value: this.span } },
         vertexShader,
         fragmentShader,
         depthTest: false,
@@ -123,7 +151,9 @@ export class FleetBackdrop {
     scene.add(this.background);
   }
 
-  refresh(renderer: THREE.WebGLRenderer, width: number, height: number) {
+  refresh(renderer: THREE.WebGLRenderer, width: number, height: number, sector: number, volume: boolean) {
+    this.plate.material.uniforms.sector.value = sector;
+    this.plate.material.uniforms.volume.value = volume;
     const scale = Math.min(1, 1920 / Math.max(width, height));
     this.target.setSize(Math.max(1, Math.round(width * scale)), Math.max(1, Math.round(height * scale)));
     this.span.set(width, height).divideScalar(Math.min(width, height));

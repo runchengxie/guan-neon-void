@@ -1,12 +1,7 @@
 import { Vector3 } from 'three';
 import { t } from '../i18n.js';
 import type { EnemyEntity, RuntimeContext } from '../types/runtime.js';
-
-type Mode = 'laser' | 'missile' | 'barrage';
-
-function live(e: EnemyEntity) {
-  return e.active && !e.tutorial && e.hp > 0 && e.spawnT <= 0.15;
-}
+import { type CarrierMode, carrierMode, escortThreat, inBarrage, live, suppressionDamage, targetRank } from './carrier-rules.js';
 
 export class CarrierSupport {
   cooldown = 0;
@@ -23,7 +18,7 @@ export class CarrierSupport {
   private wave = 0;
   private gun = 2.5;
   private mark: EnemyEntity | null = null;
-  private weapon: Mode = 'laser';
+  private weapon: CarrierMode = 'laser';
   private beam: EnemyEntity | null = null;
   private ticks = 0;
   private wait = 0;
@@ -61,36 +56,27 @@ export class CarrierSupport {
     this.mark = this.beam = null;
   }
 
-  private visible(e: EnemyEntity) {
-    if (!live(e)) return false;
-    const p = this.point.copy(e.pos).project(this.ctx.camera);
-    return Math.abs(p.x) < 0.95 && Math.abs(p.y) < 0.95 && Math.abs(p.z) < 1;
+  private rank(e: EnemyEntity) {
+    if (!live(e)) return Infinity;
+    return targetRank(this.point.copy(e.pos).project(this.ctx.camera), e === this.ctx.player.target);
   }
 
   private preview() {
-    const { player, enemies } = this.ctx;
+    const { enemies } = this.ctx;
     let rank = Infinity;
     let mark: EnemyEntity | null = null;
     let count = 0;
     for (const e of enemies.list) {
-      if (!this.visible(e)) continue;
+      const score = this.rank(e);
+      if (score === Infinity) continue;
       count++;
-      const score = e === player.target ? -1 : this.point.x ** 2 + this.point.y ** 2;
       if (score < rank) {
         rank = score;
         mark = e;
       }
     }
     this.mark = mark;
-    this.weapon = 'laser';
-    if (!mark || mark.isBoss || count < 2) return;
-    this.weapon = 'missile';
-    for (const e of enemies.list) {
-      if (e !== mark && live(e) && e.pos.distanceToSquared(mark.pos) < 85 ** 2) {
-        this.weapon = 'barrage';
-        break;
-      }
-    }
+    if (mark) this.weapon = carrierMode(mark, count, enemies.list);
   }
 
   private rescuePilot(dt: number) {
@@ -112,7 +98,7 @@ export class CarrierSupport {
   private escort(dt: number) {
     const { enemies, hud, fx } = this.ctx;
     if (!this.threat || !live(this.threat)) {
-      this.threat = enemies.list.find(e => live(e) && !e.isBoss) ?? null;
+      this.threat = enemies.list.find(escortThreat) ?? null;
       this.countdown = 10;
     }
     if (!this.threat) return;
@@ -149,9 +135,10 @@ export class CarrierSupport {
     if (this.gun > 0) return;
     this.gun = 2.5;
     for (const e of enemies.list) {
-      if (e.isBoss || !live(e) || e.hp <= 1 || e.pos.distanceToSquared(player.pos) > 420 ** 2) continue;
+      const damage = suppressionDamage(e, player.pos);
+      if (!damage) continue;
       fx.supportFire('gun', e.pos);
-      enemies.damage(e, Math.min(5, e.hp - 1), e.pos, 'carrier');
+      enemies.damage(e, damage, e.pos, 'carrier');
       break;
     }
   }
@@ -194,19 +181,19 @@ export class CarrierSupport {
   // Commit the displayed mark, never a new target under the same key press.
   fire() {
     const mark = this.target;
-    if (!mark || !this.visible(mark)) return false;
+    if (!mark || this.rank(mark) === Infinity) return false;
     const { enemies, fx } = this.ctx;
     if (this.weapon === 'missile') {
       if (!this.launch(mark)) return false;
       let count = 1;
       for (const e of enemies.list) {
-        if (e === mark || !this.visible(e)) continue;
+        if (e === mark || this.rank(e) === Infinity) continue;
         if (!this.launch(e) || ++count === 3) break;
       }
     } else if (this.weapon === 'barrage') {
       fx.supportFire('barrage', mark.pos);
       for (const e of enemies.list) {
-        if (live(e) && e.pos.distanceToSquared(mark.pos) < 85 ** 2) enemies.damage(e, 54, e.pos, 'carrier');
+        if (inBarrage(e, mark.pos)) enemies.damage(e, 54, e.pos, 'carrier');
       }
     } else {
       this.beam = mark;
