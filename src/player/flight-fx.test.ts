@@ -1,8 +1,10 @@
 import * as THREE from 'three';
-import { expect, it, vi } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import { steerDelta } from '../input/control-mode.js';
 import type { RuntimeContext } from '../types/runtime.js';
 import { Player } from './player.js';
+
+afterEach(() => vi.unstubAllGlobals());
 
 function pilot() {
   const jets: THREE.Vector3[] = [];
@@ -16,7 +18,7 @@ function pilot() {
     },
     enemies: { list: [] },
     hud: { el: { hud: { dataset: {} as DOMStringMap, removeAttribute() { delete this.dataset.cockpit; } } } },
-    proj: { spawnBullet: vi.fn(() => true), spawnMissile: vi.fn(() => true), laserFrame: vi.fn() },
+    proj: { spawnBullet: vi.fn((_shot: { pos: THREE.Vector3; dir: THREE.Vector3 }) => true), spawnMissile: vi.fn(() => true), laserFrame: vi.fn() },
     audio: { shoot: vi.fn(), missile: vi.fn(), alarmTick: vi.fn(), explosion: vi.fn(), gameOver: vi.fn() },
     fx: {
       emit: ({ pos, vel, count }: { pos: THREE.Vector3; vel: THREE.Vector3; count: number }) => {
@@ -129,11 +131,74 @@ it.each(['toggle', 'reset', 'death'])('exits cockpit cleanly on %s', exit => {
   expect(camera.quaternion.angleTo(p.ship.quaternion)).toBeCloseTo(0);
   expect(p.ship.visible).toBe(false);
   expect(dataset.cockpit).toBe(String(Math.round(p.speed)));
+  const frame = ctx.scene.children.find(child => child instanceof THREE.InstancedMesh);
+  expect(frame?.visible).toBe(true);
   if (exit === 'death') p.die();
   else if (exit === 'reset') p.reset();
   else p.update(1 / 60, 0);
   p.updateCamera(1 / 60);
   expect(dataset.cockpit).toBeUndefined();
+  expect(frame?.visible).toBe(false);
   expect(p.ship.visible).toBe(exit !== 'death');
   expect(camera.position.distanceTo(p.pos)).toBeGreaterThanOrEqual(follow.length() - 0.01);
+});
+
+it('leads a turn before firing and keeps a shot on the rendered ray under impact', () => {
+  const { p, ctx } = pilot();
+  ctx.input.consumeMouse = () => ({ dx: 16, dy: -8 });
+  ctx.input.btn = () => true;
+  ctx.fx.shakeEuler.set(0.05, -0.04, 0.01);
+  const impact = new THREE.Vector3();
+  ctx.proj.spawnBullet = vi.fn(({ pos, dir }: { pos: THREE.Vector3; dir: THREE.Vector3 }) => {
+    impact.copy(pos).addScaledVector(dir, pos.distanceTo(p.aimPoint));
+    return true;
+  });
+  p.update(1 / 60, 0);
+  const lead = new THREE.Vector3(0, 0, -1).applyQuaternion(p.camQuat)
+    .applyQuaternion(p.ship.quaternion.clone().invert());
+  expect(lead.x).toBeGreaterThan(0);
+  expect(lead.y).toBeGreaterThan(0);
+  p.updateCamera(1 / 60);
+  impact.project(ctx.camera);
+  expect(impact.x).toBeCloseTo(0, 6);
+  expect(impact.y).toBeCloseTo(0, 6);
+});
+
+it('respects reduced motion while boosting, steering and rolling', () => {
+  vi.stubGlobal('matchMedia', () => ({ matches: true }));
+  const { p, ctx } = pilot();
+  ctx.input.down = () => true;
+  ctx.input.consumeMouse = () => ({ dx: 40, dy: 14 });
+  ctx.fx.shakeEuler.set(0.05, -0.04, 0.01);
+  p.update(1 / 60, 0);
+  p.updateCamera(1 / 60);
+  expect(ctx.camera.quaternion.angleTo(p.ship.quaternion)).toBeCloseTo(0, 6);
+  expect(ctx.camera.fov).toBe(72);
+});
+
+it('reuses one cockpit and leaves the aiming area clear after a paused resize', () => {
+  const { p, ctx } = pilot();
+  const { scene, camera } = ctx;
+  p.ship.rotation.set(0.3, -0.7, 1.2);
+  // Three separate V presses enter, leave and re-enter the cockpit.
+  for (let i = 0; i < 3; i++) {
+    p.update(1 / 60, i / 60);
+    p.updateCamera(1 / 60);
+  }
+  const frames = scene.children.filter(child => child instanceof THREE.InstancedMesh);
+  expect(frames).toHaveLength(1);
+  const [frame] = frames;
+  const ray = new THREE.Raycaster();
+  for (const aspect of [16 / 9, 9 / 16]) {
+    camera.aspect = aspect;
+    camera.updateProjectionMatrix();
+    scene.updateMatrixWorld();
+    frame.onBeforeRender({} as THREE.WebGLRenderer, scene, camera, frame.geometry, frame.material as THREE.Material, new THREE.Group());
+    for (const x of [-0.35, 0, 0.35]) {
+      ray.setFromCamera(new THREE.Vector2(x, 0), camera);
+      expect(ray.intersectObject(frame)).toHaveLength(0);
+    }
+    ray.setFromCamera(new THREE.Vector2(0, -0.85), camera);
+    expect(ray.intersectObject(frame)[0].distance).toBeGreaterThan(camera.near);
+  }
 });

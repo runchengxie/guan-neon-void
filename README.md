@@ -14,6 +14,8 @@ New players start on Ultra. If frame rates stay low, pause to choose a lower set
 
 Switch between English and Simplified Chinese on the main menu. GitHub Pages saves progress in this browser when storage is available. It has no online leaderboard or feedback form.
 
+Prefer to command a carrier? Pick [Carrier](docs/flight.md#carrier) to launch fighters and defend your fleet.
+
 ## Run locally
 
 Install Git and Node.js 22.12 or newer, then run the following commands.

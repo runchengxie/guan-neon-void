@@ -1,4 +1,5 @@
 import { registerSW } from 'virtual:pwa-register';
+import { FleetBridge } from './fleet/bridge.js';
 import { locale, t } from './i18n.js';
 import { createPilotStorage } from './services/pilot-storage.js';
 import '@fontsource/noto-sans-sc/chinese-simplified-400.css';
@@ -204,6 +205,7 @@ game.finishGameOver = () => {
 /* ---------------- ui wiring ---------------- */
 /** @returns {HTMLElement|null} */
 const $ = (id: string): HTMLElement | null => document.getElementById(id);
+const fleet = new FleetBridge(renderer, ctx.audio, pilotStorage);
 
 function updateMenuHi() {
   const parts = [];
@@ -809,6 +811,7 @@ window.addEventListener('resize', () => {
 });
 
 window.addEventListener('keydown', (e: KeyboardEvent) => {
+  if (fleet.active) return;
   if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return; // typing a nickname or feedback
   if (e.code === 'KeyM') {
     ctx.audio.ensure();
@@ -821,21 +824,23 @@ window.addEventListener('keydown', (e: KeyboardEvent) => {
   if (e.code === 'KeyP') {
     if (game.state === 'playing' || game.state === 'story') story?.skipPrologue();
   }
-  if (e.code === 'Enter' && !(e.target instanceof HTMLButtonElement)) {
-    // Enter also activates the main action between chapters and after a run.
-    if (game.state === 'hub' && ctx.hud.current === 'hub') {
-      // 等价于 btn-hub-continue：回到战斗循环，主循环接着弹出升级。
-      game.state = 'playing';
-    } else if (game.state === 'victory' && ctx.hud.current === 'victory') {
-      // 等价于 vo-menu：回到机库。
-      game.toMenu();
-    } else if (game.state === 'gameover' && ctx.hud.current === 'gameover') {
-      retryRun();
-    } else if (game.state === 'menu' && ctx.hud.current === 'menu') {
-      startGame();
-    }
-  }
+  if (e.code === 'Enter' && !(e.target instanceof HTMLButtonElement)) activateScreen();
 });
+
+function activateScreen() {
+  // Enter also activates the main action between chapters and after a run.
+  if (game.state === 'hub' && ctx.hud.current === 'hub') {
+    // 等价于 btn-hub-continue：回到战斗循环，主循环接着弹出升级。
+    game.state = 'playing';
+  } else if (game.state === 'victory' && ctx.hud.current === 'victory') {
+    // 等价于 vo-menu：回到机库。
+    game.toMenu();
+  } else if (game.state === 'gameover' && ctx.hud.current === 'gameover') {
+    retryRun();
+  } else if (game.state === 'menu' && ctx.hud.current === 'menu') {
+    startGame();
+  }
+}
 
 /* ---------------- autotest hooks (headless smoke test) ---------------- */
 const autotest = new AutotestController(ctx, game, {
@@ -1054,6 +1059,11 @@ renderer.setAnimationLoop(() => {
   lastT = now;
   ctx.time += rdt;
 
+  if (fleet.active) {
+    fleet.frame(rawDt);
+    ctx.input.endFrame();
+    return;
+  }
   autotest.tick(rdt);
   touch.update(rdt);
   deskAI.update(rdt);

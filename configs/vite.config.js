@@ -9,6 +9,27 @@ export default defineConfig(({ mode }) => ({
   server: { open: false, allowedHosts: ['.ngrok.app'] },
   preview: { allowedHosts: ['.ngrok.app'] },
   plugins: [
+    {
+      name: 'compact-shaders',
+      apply: 'build',
+      transform(code, id) {
+        if (!id.endsWith('/three/build/three.module.js')) return;
+        // Keep GLSL line boundaries and preprocessor directives intact.
+        return code.replace(/^(?:var|const) [\w$]+ = ".*\\n.*";$/gm, (line) =>
+          line
+            .split('\\n')
+            .map((part) =>
+              part.includes('#')
+                ? part
+                : part
+                    .replaceAll('\\t', ' ')
+                    .trim()
+                    .replace(/ *([,;{}()*=]) */g, '$1'),
+            )
+            .join('\\n'),
+        );
+      },
+    },
     mode === 'github-pages' && {
       name: 'static-game',
       transformIndexHtml(html) {

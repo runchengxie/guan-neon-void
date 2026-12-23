@@ -84,10 +84,34 @@
 }
 .crew-photo { position: relative; overflow: hidden; }
 @media (prefers-reduced-motion: no-preference) {
-  #crew-portrait { animation: crew-breath 5s ease-in-out infinite; transform-origin: 50% 72%; }
+  .crew-actor { animation: crew-breath 5s ease-in-out infinite; transform-origin: 50% 72%; }
   @keyframes crew-breath {
     50% { transform: scale(1.013) translateY(-0.22%); }
   }
+}
+
+.crew-actor { position: relative; container-type: inline-size; }
+#crew-motion {
+  display: none;
+  position: absolute;
+  pointer-events: none;
+  top: 26%;
+  left: 50%;
+  width: 100%;
+  translate: -50% -26%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #crew-motion[data-idle=yes] { display: block; }
+  #crew-motion image { transition: transform .16s ease-out; }
+  .blink { animation: crew-blink 4.7s infinite; opacity: 0; }
+  .voice { animation: crew-talk .32s 5; opacity: 0; }
+  .lock { transform-origin: 140px 98px; animation: crew-hair 3.9s ease-in-out infinite alternate; }
+}
+@keyframes crew-hair { to { transform: rotate(3deg); } }
+@keyframes crew-blink { 51%, 55% { opacity: 0; } 52%, 54% { opacity: 1; } }
+@keyframes crew-talk {
+  0%, 100% { opacity: 0; transform: scaleY(.1); }
+  38%, 65% { opacity: 1; transform: scaleY(1); }
 }
 #crew-portrait { width: 100%; height: auto; aspect-ratio: 1; display: block; }
 #crew-channel {
@@ -173,6 +197,8 @@
   .hangar-config-pane { flex: 1 1 auto; }
   #crew-room { grid-template-columns: 1fr; max-width: 465px; }
   .crew-photo { height: min(40dvh, 440px); }
+  .crew-actor { height: 100%; container-type: size; }
+  #crew-motion { width: max(100cqw, 100cqh); }
   #crew-portrait { height: 100%; object-fit: cover; object-position: center 26%; }
   .crew-chat { padding: 14px; gap: 13px; }
   #crew-contacts { padding-bottom: 10px; }

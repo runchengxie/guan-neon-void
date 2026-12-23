@@ -1,25 +1,9 @@
-/* Bezel and speed readout sit behind the existing flight instruments. */
-#hud[data-cockpit]::before,
-#hud[data-cockpit]::after {
-  position: absolute;
-  z-index: -1;
-  pointer-events: none;
-}
-#hud[data-cockpit]::before {
-  content: "";
-  inset: 0;
-  background:
-    linear-gradient(90deg, #101a24, #90aabb 1%, #243448 1.5%, transparent 4% 96%, #243448 98.5%, #90aabb 99%, #101a24),
-    linear-gradient(#060d18 2%, #8194a0 3%, #243345 4%, #0c1421 16% 69%, #495d70 72%, #152538 73%, #263546 80%, #070e19 82%);
-  clip-path: polygon(evenodd, 0 0,100% 0,100% 100%,0 100%,0 0,
-    13% 0,7% 11%,2% 38%,5% 68%,25% 82%,33% 79%,67% 79%,75% 82%,95% 68%,98% 38%,93% 11%,87% 0,13% 0,
-    0 0,8% 0,2% 12%,0 24%,0 0,
-    100% 0,92% 0,98% 12%,100% 24%,100% 0);
-}
 #hud[data-cockpit]::after {
   content: "»  " attr(data-cockpit);
-  top: 65%;
-  left: 8%;
+  position: absolute;
+  pointer-events: none;
+  top: 67%;
+  left: 14%;
   width: 5ch;
   padding: .32em .65em;
   border: 1px solid #84d7e7;
@@ -30,9 +14,6 @@
   text-shadow: 0 0 .25em #3dace3;
   text-align: right;
   font: 600 clamp(12px, 2vmin, 20px)/1 monospace;
-}
-:root[data-theme="light"] #hud[data-cockpit]::before {
-  filter: grayscale(1);
 }
 :root[data-theme="light"] #hud[data-cockpit]::after {
   background: white;
