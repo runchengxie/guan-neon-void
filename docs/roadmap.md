@@ -14,11 +14,29 @@ See the [flight guide](flight.md) for controls and retry rules. Further feature 
 
 Next playtest on a real GPU: check jet direction on each fighter and visibility during missile volleys. Fly across the black hole to check for ghosting.
 
-- [x] Add Carrier with six flagships and an endless option, a 3D cockpit with head movement and a blinking Crew Room portrait for Xingyu.
+- [x] Pilot the carrier along three axes with inertia. V switches between trailing and tactical views. After six flagships, extract or keep fighting. See [Carrier controls](flight.md#carrier).
+- [x] Add head movement in the fighter cockpit and a blinking idle portrait for Xingyu in the Crew Room.
+
+## Carrier controls to prototype
+
+Today, a battlefield click sets focus and fires the main gun if ready. Focus already overrides automatic targeting for turrets and attacking aircraft, even during gun cooldown. See [target selection](../src/fleet/sim.ts) and [input](../src/fleet/bridge.ts).
+
+- [ ] Start with a third-person orbit camera. Keep the carrier centered and let the player look behind it without changing course. Keep WASD relative to the bow and E/Q vertical. Show the bow direction, limit pitch and offer a quick reset behind the stern. Restore the viewing angle after leaving the tactical view.
+- [ ] Hold a command key to freeze the camera and show the cursor over the battlefield and panels. Release it to resume looking around without clearing orders. Test Ctrl as an option. Prefer a remappable key such as Shift for browsers where Ctrl+W closes the tab. Provide an on-screen toggle and a drag alternative to pointer lock. Clear held inputs and release the pointer on pause, focus loss or exit.
+- [ ] Separate orders from firing. Left-click an enemy to mark it for focused fire. Clicking empty space or losing the target restores automatic selection. Right-click to fire the main gun without changing focus. Show cooldown and keep support craft on their jobs. Limit context-menu suppression to the battlefield.
+- [ ] On touchscreens, distinguish orbit drags from taps and provide a separate fire button. Test aiming above and below the carrier, turning the camera while moving and issuing orders during cooldown. Panel clicks must never fire a shot.
+- [ ] Playtest difficulty and orientation before considering independent hull steering or free roll.
+
+## Friendly carrier support in Story
+
+- [ ] Try a short burst of defensive fire against incoming missiles first. Show its cooldown and leave threats for the pilot to evade. Hiding distant scenery must leave the defense unchanged. Keep Solo scores comparable.
+- [ ] Test a telegraphed long-range salvo during a boss fight. Check that the effect leaves enemy warnings visible.
+- [ ] Consider a repair drone at low hull. Check whether it leaves a useful role for the repair wingmate.
+- [ ] Consider an escort mission with a vulnerable carrier and explicit failure conditions.
 
 ## Ideas to revisit after playtesting
 
-- [ ] Playtest carrier balance and cockpit motion. Check Xingyu’s idle animation before expanding it to other portraits or adding speech sync.
+- [ ] Playtest fighter cockpit motion. Check Xingyu’s idle animation before expanding it to other portraits or adding speech sync.
 
 - [ ] Try one environmental hazard before designing six. Candidates include station cover, drifting debris, electric tendrils, a gravity current, reflective shields and solar flares.
 - [ ] Try a closer carrier pass with escorts. Check that the fleet stays outside the arena and leaves targets readable. Consider a station or distant fleet battle only if the scene still feels empty.
