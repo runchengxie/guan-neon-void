@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { clamp } from '../core/utils.js';
+import { t } from '../i18n.js';
 import { SHIP_COLORS } from '../models/ships.js';
 import type { Player } from '../player/player';
 import type {
@@ -23,6 +24,9 @@ const $ = (id: string): HTMLElement => document.getElementById(id) as HTMLElemen
 export class HUD {
   ctx: RuntimeContext;
   el: HudElementMap;
+  private readonly supportStatus = $('support-status');
+  private readonly escortMark = $('escort-mark');
+  private readonly supportMark = $('support-mark');
   radar: HTMLCanvasElement;
   rctx: CanvasRenderingContext2D;
   last: Record<string, string | boolean>;
@@ -341,6 +345,7 @@ export class HUD {
     this.updateStats(game, player);
     this.updateBars(player);
     this.updateWeaponsAndSkills(player);
+    this.updateSupport(player);
     this.updateMissileWarning(dt, player);
     this.updateLockIndicators(player);
     this.updateIndicators();
@@ -420,6 +425,40 @@ export class HUD {
     this.el.skillNova.classList.toggle('oncd', novaF > 0);
     this.el.skillFlare.classList.toggle('oncd', flareF > 0);
     this.el.skillStrike.classList.toggle('oncd', strikeF < 1);
+  }
+
+  private updateEscort(player: Player) {
+    const s = player.support;
+    const e = s.escorting && s.threat;
+    this.escortMark.classList.toggle('hidden', !e);
+    if (!e) return;
+    _v.copy(e.pos).applyMatrix4(this.ctx.camera.matrixWorldInverse);
+    const rear = _v.z >= 0;
+    const x = _v.x;
+    _v.applyMatrix4(this.ctx.camera.projectionMatrix);
+    this.escortMark.style.left = (rear ? (x < 0 ? 10 : 90) : clamp((_v.x + 1) * 50, 10, 90)) + '%';
+    this.escortMark.style.top = (rear ? 50 : clamp((1 - _v.y) * 50, 14, 78)) + '%';
+    const icon = rear ? (x < 0 ? '◀' : '▶') : '▲';
+    this.setText('escort', this.escortMark, icon + ' ' + s.integrity + '/3 · ' + Math.ceil(s.countdown) + 's');
+  }
+
+  private updateSupport(player: Player) {
+    this.updateEscort(player);
+    const support = player.support;
+    const active = support.active;
+    const ready = active && player.strikeCharge >= player.maxStrikeCharge;
+    const target = ready && support.target;
+    this.supportStatus.classList.toggle('hidden', !active);
+    this.supportMark.classList.toggle('hidden', !target);
+    if (!active) return;
+    const cd = Math.ceil(support.cooldown);
+    const status = !support.integrity && this.ctx.enemies.wave === 11 ? t('support.guard') + ' ×' : ready && !target ? t('support.wait') : t('support.guard') + (cd ? ' ' + cd + 's' : ' ✓');
+    this.setText('supportStatus', this.supportStatus, status);
+    if (!target) return;
+    _v.copy(target.pos).project(this.ctx.camera);
+    this.setText('supportMode', this.supportMark, t('support.' + support.mode));
+    this.supportMark.style.left = clamp((_v.x + 1) * 50, 9, 91) + '%';
+    this.supportMark.style.top = clamp((1 - _v.y) * 50, 12, 88) + '%';
   }
 
   // incoming-missile warning: banner + beeper + edge arrow toward the threat

@@ -19,6 +19,7 @@
 <body>
 <div id="boot" role="status">
   <span>NEON VOID</span>
+  <small id="boot-stage">Loading · 加载中</small>
   <button type="button" id="boot-retry" hidden>Retry / 重试</button>
 </div>
 
@@ -46,6 +47,8 @@
   <div id="warning" class="hidden" data-i18n="ui.hud.boundary">⚠ 偏离战区 · 立即返航 ⚠</div>
   <div id="missile-warn" class="hidden" data-i18n="ui.hud.missile">导弹来袭！按 C 放热诱弹，或急转躲避。</div>
 
+  <div id="escort-mark" class="hidden"></div>
+  <div id="support-mark" class="hidden"></div>
   <canvas id="radar" width="180" height="180"></canvas>
 
   <div id="panel-bc">
@@ -53,7 +56,7 @@
       <div class="bar-row"><label data-i18n="ui.hud.hull">结构</label><div class="bar"><div id="hp-fill" class="fill hp"></div></div></div>
       <div class="bar-row"><label data-i18n="ui.hud.shield">护盾</label><div class="bar"><div id="shield-fill" class="fill shield"></div></div><span id="shield-boost-badge" class="shield-boost-badge hidden" data-i18n="ui.hud.repair">✦ 修复</span></div>
       <div class="bar-row"><label data-i18n="ui.hud.energy">能量</label><div class="bar"><div id="energy-fill" class="fill energy"></div></div></div>
-      <div class="bar-row"><label data-i18n="ui.hud.strike">合击</label><div class="bar"><div id="strike-fill" class="fill strike"></div></div></div>
+      <div class="bar-row"><label data-i18n="ui.hud.strike">合击</label><div class="bar"><div id="strike-fill" class="fill strike"></div></div><span id="support-status" class="hidden"></span></div>
     </div>
     <div id="companion" class="bar-block hidden">
       <div class="bar-row"><label data-i18n="ui.hud.wingmate">僚机</label><div class="bar"><div id="companion-fill" class="fill companion"></div></div></div>
@@ -314,7 +317,14 @@
   <div id="fleet-aim"></div>
   <div id="fleet-helm">
     <div><button data-drive="KeyW">↑</button><button data-drive="KeyA">←</button><button data-drive="KeyS">↓</button><button data-drive="KeyD">→</button></div>
-    <section><button data-drive="KeyE" data-i18n="fleet.up"></button><button data-drive="KeyQ" data-i18n="fleet.down"></button><button id="fleet-camera" data-i18n="fleet.camera"></button></section>
+    <section>
+      <button data-drive="KeyE" data-i18n="fleet.up"></button>
+      <button data-drive="KeyQ" data-i18n="fleet.down"></button>
+      <button id="fleet-camera" data-i18n="fleet.camera" aria-keyshortcuts="V"></button>
+      <button id="fleet-home" aria-keyshortcuts="R" data-i18n-title="fleet.reset"><i id="fleet-bearing" aria-hidden="true">↑</i> <span data-i18n="fleet.bow"></span></button>
+      <button id="fleet-orders" data-i18n="fleet.orders"></button>
+      <button id="fleet-fire" data-i18n="fleet.fire"></button>
+    </section>
   </div>
   <header>
     <div><strong id="fleet-wave"></strong><small id="fleet-clock"></small></div>
@@ -325,7 +335,7 @@
     <div><span data-i18n="fleet.wings"></span><strong id="fleet-wings"></strong></div>
     <button id="fleet-pause" data-i18n="fleet.pause"></button>
   </header>
-  <aside><strong id="fleet-boss"></strong><span data-i18n="fleet.gun"></span> · <span id="fleet-gun"></span> · <span id="fleet-speed"></span></aside>
+  <aside><strong id="fleet-boss"></strong><span data-i18n="fleet.gun"></span> · <span id="fleet-gun"></span> · <span id="fleet-speed"></span><small hidden id="fleet-lag" data-i18n="flight.lagHelp"></small></aside>
   <footer>
     <small id="fleet-hint"></small>
     <nav><button data-tab="command" data-i18n="fleet.command"></button><button data-tab="build" data-i18n="fleet.build"></button><button data-tab="power" data-i18n="fleet.power"></button><button data-tab="upgrade" data-i18n="fleet.upgrade"></button></nav>

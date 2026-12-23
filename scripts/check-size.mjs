@@ -20,14 +20,20 @@ const BUDGET = {
 const assetsDir = join(dirname(fileURLToPath(import.meta.url)), '..', 'dist', 'assets');
 
 let failures = 0;
+let shadersKb = 0;
+let fleetKb = 0;
 const totals = { js: 0, css: 0 };
 
 for (const name of readdirSync(assetsDir)) {
   const ext = name.split('.').pop();
+  if (/^shaders-.*\.json$/.test(name)) {
+    shadersKb += gzipSync(readFileSync(join(assetsDir, name))).length / 1024;
+  }
   if (ext !== 'js' && ext !== 'css') continue;
   const buf = readFileSync(join(assetsDir, name));
   const kb = gzipSync(buf).length / 1024;
   totals[ext] += kb;
+  if (/^bridge-.*\.js$/.test(name)) fleetKb += kb;
 
   const limit = BUDGET[ext].perFileKb;
   const ok = kb <= limit;
@@ -36,6 +42,14 @@ for (const name of readdirSync(assetsDir)) {
 }
 
 console.log(`\nJS total:  ${totals.js.toFixed(1)} KB gz (budget ${BUDGET.js.totalKb} KB)`);
+console.log(`Shader data: ${shadersKb.toFixed(1)} KB gz. JS + shaders: ${(totals.js + shadersKb).toFixed(1)} KB gz`);
+// Include externalized shaders in the startup budget. Count Workbox conservatively.
+const startupKb = totals.js + shadersKb - fleetKb;
+console.log(`Startup JS + shaders: ${startupKb.toFixed(1)} KB gz. Deferred fleet: ${fleetKb.toFixed(1)} KB gz`);
+if (startupKb > BUDGET.js.totalKb) {
+  failures += 1;
+  console.error('Startup scripts and shaders exceed budget');
+}
 if (totals.js > BUDGET.js.totalKb) {
   failures += 1;
   console.log(`✗ JS total exceeds budget`);

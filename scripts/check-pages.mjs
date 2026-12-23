@@ -42,6 +42,11 @@ try {
       assert.equal(await storyTitle.textContent(), title);
     }
     console.log('Both language catalogs work offline.');
+    await page.locator('#btn-fleet').click();
+    await page.locator('#fleet-continue').click();
+    await page.locator('#fleet-pause').click();
+    await page.locator('#fleet-exit').click();
+    console.log('Offline carrier module loaded.');
     // Match the full offline set, including combat and ending portraits that
     // are loaded on demand much later in the campaign.
     const portraits = await page.evaluate(async () => {

@@ -78,6 +78,47 @@ it('emits a short trail aft of the missile without displacing the fuse', () => {
   expect(trail.mock.calls[0][4]).toBeLessThan(0.5);
 });
 
+it('ignores receding missiles for carrier defense without changing normal threat lookup', () => {
+  const { shots } = setup();
+  shots.spawnMissile({ pos: new THREE.Vector3(0, 0, -30), dir: forward, hostile: true });
+  shots.spawnMissile({ pos: new THREE.Vector3(0, 0, 90), dir: forward, hostile: true });
+  expect(shots.nearestHostileMissile(origin, 180)).toBe(shots.missiles[0]);
+  expect(shots.nearestHostileMissile(origin, 180, true)).toBe(shots.missiles[1]);
+  shots.flares[0].active = true;
+  shots.missiles[1].flareLock = shots.flares[0];
+  expect(shots.nearestHostileMissile(origin, 180, true)).toBeNull();
+});
+
+it('disarms carrier missiles if a marked fighter slot is reused', () => {
+  const { shots, damage } = setup();
+  const enemy = { pos: new THREE.Vector3(0, 0, -40), spawnT: 0, hp: 30, radius: 2, active: true };
+  Object.assign(shots.ctx.enemies, { list: [enemy] });
+  Object.assign(shots.ctx, { player: { support: { active: true } } });
+  shots.spawnMissile({ pos: origin, dir: forward, target: shots.ctx.enemies.list[0], carrier: true });
+  enemy.spawnT = 0.6;
+  shots.updateMissiles(0.05);
+  expect(shots.missiles[0].active).toBe(false);
+  expect(shots.missiles[0].mesh.visible).toBe(false);
+  expect(damage).not.toHaveBeenCalled();
+});
+
+it('sweeps fast carrier missiles through their lock and clears attribution on pool reuse', () => {
+  const { shots, damage } = setup();
+  const enemy = { pos: new THREE.Vector3(0, 0, -310), spawnT: 0, hp: 30, radius: 2, active: true };
+  Object.assign(shots.ctx.enemies, { list: [enemy] });
+  Object.assign(shots.ctx, { player: { support: { active: true } } });
+  Object.assign(shots.ctx.audio, { explosion: vi.fn() });
+  Object.assign(shots.ctx.fx, { explode: vi.fn() });
+  shots.spawnMissile({ pos: origin, dir: forward, target: shots.ctx.enemies.list[0],
+    carrier: true, speed: 900, maxSpeed: 900 });
+  for (let i = 0; i < 8; i++) shots.updateMissiles(0.05);
+  expect(damage).toHaveBeenCalledOnce();
+  expect(damage).toHaveBeenLastCalledWith(enemy, 42, enemy.pos, 'carrier');
+  shots.spawnMissile({ pos: enemy.pos, dir: forward });
+  shots.explodeMissile(shots.missiles[0]);
+  expect(damage).toHaveBeenLastCalledWith(enemy, 42, enemy.pos, true);
+});
+
 it('places the hotspot at the entry surface even when the center is beyond laser range', () => {
   const { shots, damage } = setup();
   const enemy = { pos: new THREE.Vector3(0, 0, -903), radius: 5, active: true };

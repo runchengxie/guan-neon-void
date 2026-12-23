@@ -34,6 +34,7 @@ export class RuntimeMetrics {
   qualityBadWindows: number;
   qualityHintShown: boolean;
   qualityOfferPending = false;
+  offerFps = 0;
   private slowWindows = 0;
   private sampledQuality?: RuntimeContext['settings']['quality'];
   private sampledTheme?: RuntimeContext['settings']['theme'];
@@ -97,7 +98,7 @@ export class RuntimeMetrics {
     this.resetQualitySampling();
   }
 
-  private canSampleQuality(ctx: RuntimeContext): boolean {
+  private canSampleQuality(ctx: RuntimeContext, fleet: boolean): boolean {
     const quality = ctx.settings?.quality;
     const theme = ctx.settings?.theme;
     if (this.sampledQuality !== quality || this.sampledTheme !== theme) {
@@ -109,15 +110,15 @@ export class RuntimeMetrics {
     }
     if (this.qualityHintShown && quality !== 'ultra' && theme !== 'light') return false;
     const visible = typeof document === 'undefined' || document.visibilityState !== 'hidden';
-    if (ctx.game?.state !== 'playing' || (quality === 'low' && theme !== 'light') || !visible) {
+    if ((!fleet && ctx.game?.state !== 'playing') || (quality === 'low' && theme !== 'light') || !visible) {
       this.resetQualitySession();
       return false;
     }
     return true;
   }
 
-  private updateQualityHint(dt: number, ctx: RuntimeContext): void {
-    if (!this.canSampleQuality(ctx)) return;
+  updateQualityHint(dt: number, ctx: RuntimeContext, fleet = false): void {
+    if (!this.canSampleQuality(ctx, fleet)) return;
     const post = ctx.settings.quality === 'ultra' || ctx.settings.theme === 'light';
     if (!Number.isFinite(dt) || dt <= 0) return;
     const sampleDt = Math.min(dt, QUALITY_HINT_MAX_FRAME_SECONDS);
@@ -141,14 +142,15 @@ export class RuntimeMetrics {
     this.onAutoDownshift?.();
     this.qualityWarmup = 0;
     this.qualityBadWindows = 0;
-    if (!post || this.slowWindows >= 6) this.offerQualityChange(ctx);
+    if (!post || this.slowWindows >= 6) this.offerQualityChange(ctx, fps, fleet);
   }
 
-  private offerQualityChange(ctx: RuntimeContext): void {
+  private offerQualityChange(ctx: RuntimeContext, fps: number, fleet: boolean): void {
     if (this.qualityHintShown || ctx.settings.quality === 'low' || ctx.game.autoTest || ctx.story?.prologueActive) return;
     this.qualityHintShown = true;
     this.qualityOfferPending = true;
-    ctx.hud?.banner?.(t('flight.lag'), t('flight.lagHelp'), 4.2);
+    this.offerFps = Math.round(fps);
+    if (!fleet) ctx.hud?.banner?.(t('flight.lag'), t('flight.lagHelp'), 4.2);
   }
 
   frame(dt: number, ctx: RuntimeContext): void {

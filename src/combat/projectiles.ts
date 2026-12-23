@@ -16,6 +16,7 @@ import { turnDirectionToward } from './homing';
 
 const MAX_BULLETS = 640;
 const MAX_MISSILES = 36;
+type Missile = MissileSlot & { carrier?: boolean };
 
 const _v = new THREE.Vector3();
 const _v2 = new THREE.Vector3();
@@ -82,7 +83,7 @@ export class Projectiles {
   bIsAlly: Uint8Array; // companion shots: hit enemies, no score
   bScale: Float32Array;
   bKind: Uint8Array; // 0 = tracer, 1 = beam (thin/long)
-  missiles: MissileSlot[];
+  missiles: Missile[];
   flares: Flare[];
   laserGroup: THREE.Group;
   laserCore: THREE.Mesh;
@@ -217,8 +218,8 @@ export class Projectiles {
   /* ---------------- missiles ---------------- */
   // hostile=true: enemy missile hunting the player; can be spoofed by flares,
   // out-turned with hard maneuvers, or shot down by player fire
-  spawnMissile({ pos, dir, target = null, dmg = 42, hostile = false, speed = 90, maxSpeed = 230, turnRate = 3.4, life = 6 }: SpawnMissileOptions): boolean {
-    let slot: MissileSlot | null = null;
+  spawnMissile({ pos, dir, target = null, dmg = 42, hostile = false, speed = 90, maxSpeed = 230, turnRate = 3.4, life = 6, carrier = false }: SpawnMissileOptions & { carrier?: boolean }): boolean {
+    let slot: Missile | null = null;
     for (const ms of this.missiles) if (!ms.active) { slot = ms; break; }
     if (!slot) {
       this.ctx.metrics?.recordPoolMiss('missiles');
@@ -232,6 +233,7 @@ export class Projectiles {
     slot.maxSpeed = maxSpeed;
     slot.turnRate = turnRate;
     slot.hostile = hostile;
+    slot.carrier = carrier;
     slot.target = target;
     slot.flareLock = null;
     slot.life = life;
@@ -241,7 +243,7 @@ export class Projectiles {
     return true;
   }
 
-  explodeMissile(ms: MissileSlot): void {
+  explodeMissile(ms: Missile): void {
     ms.active = false;
     ms.mesh.visible = false;
     const { fx, audio, enemies, player } = this.ctx;
@@ -263,7 +265,7 @@ export class Projectiles {
       if (!e.active) continue;
       const d = e.pos.distanceTo(ms.pos);
       if (d < 22 + e.radius) {
-        enemies.damage(e, ms.dmg * clamp(1 - d / 46, 0.35, 1), ms.pos, true);
+        enemies.damage(e, ms.dmg * clamp(1 - d / 46, 0.35, 1), ms.pos, ms.carrier ? 'carrier' : true);
       }
     }
   }
@@ -500,6 +502,14 @@ export class Projectiles {
     const fx = this.ctx.fx;
     for (const ms of this.missiles) {
       if (!ms.active) continue;
+      // Do not let the player missile's automatic reacquisition select an
+      // unmarked enemy, or a new fighter reusing the previous target's slot.
+      if (ms.carrier && (!this.ctx.player.support.active || !ms.target?.active ||
+        ms.target.hp <= 0 || ms.target.spawnT > 0.15)) {
+        ms.active = false;
+        ms.mesh.visible = false;
+        continue;
+      }
       ms.life -= dt;
       ms.arm -= dt;
       if (ms.life <= 0) { this.explodeMissile(ms); continue; }
@@ -511,6 +521,16 @@ export class Projectiles {
         turnDirectionToward(ms.dir, _v, ms.turnRate * dt);
       }
       ms.speed = Math.min(ms.maxSpeed, ms.speed + 260 * dt);
+      // Long-range carrier missiles can cross a fighter in a single frame.
+      if (ms.carrier && ms.target) {
+        const p = ms.pos, d = ms.dir, c = ms.target.pos, step = ms.speed * dt;
+        const t = segmentSphereHit(p.x, p.y, p.z, d.x * step, d.y * step, d.z * step, c.x, c.y, c.z, ms.target.radius + 6);
+        if (t >= 0) {
+          p.addScaledVector(d, t * step);
+          this.explodeMissile(ms);
+          continue;
+        }
+      }
       ms.pos.addScaledVector(ms.dir, ms.speed * dt);
       _q.setFromUnitVectors(Z_AXIS, _v.copy(ms.dir).negate());
       ms.mesh.quaternion.copy(_q);
@@ -582,11 +602,12 @@ export class Projectiles {
     }
   }
 
-  nearestHostileMissile(pos: THREE.Vector3, maxDist: number = Infinity): MissileSlot | null {
+  nearestHostileMissile(pos: THREE.Vector3, maxDist: number = Infinity, incomingOnly = false): MissileSlot | null {
     let best: MissileSlot | null = null;
     let bd = maxDist * maxDist;
     for (const ms of this.missiles) {
       if (!ms.active || !ms.hostile) continue;
+      if (incomingOnly && (ms.flareLock?.active || _v.subVectors(pos, ms.pos).dot(ms.dir) <= 0)) continue;
       const d = ms.pos.distanceToSquared(pos);
       if (d < bd) { bd = d; best = ms; }
     }

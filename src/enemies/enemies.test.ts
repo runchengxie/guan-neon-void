@@ -182,6 +182,28 @@ describe('EnemyManager boss phase thresholds', () => {
   });
   afterEach(() => vi.restoreAllMocks());
 
+  it('scores carrier kills without recharging, including delayed boss death and pooled reuse', () => {
+    const { game, player } = em.ctx;
+    game.onBossDefeated = vi.fn();
+    const scout = em.spawnEnemy('scout');
+    em.damage(scout, scout.hp, scout.pos, 'carrier');
+    expect(game.registerKill).toHaveBeenCalledWith(scout.score, scout.pos);
+    em.damage(em.boss, em.boss.hp, em.boss.pos, 'carrier');
+    em.damage(em.boss, 1, em.boss.pos, true);
+    em.updateBossDeathThroes(em.boss, 1.7);
+    expect(game.registerKill).toHaveBeenCalledTimes(2);
+    expect(game.onBossDefeated).toHaveBeenCalledWith(0);
+    expect(game.pendingUpgrade).toBe(true);
+    expect(player.addStrikeCharge).not.toHaveBeenCalled();
+    em.spawnBoss(2);
+    em.damage(em.boss, em.boss.hp, em.boss.pos, true);
+    em.updateBossDeathThroes(em.boss, 1.7);
+    expect(player.addStrikeCharge).toHaveBeenCalledWith(40);
+    const next = em.spawnEnemy('scout');
+    em.damage(next, next.hp, next.pos, true);
+    expect(player.addStrikeCharge).toHaveBeenLastCalledWith(6);
+  });
+
   it('steps phase 1 -> 2 -> 3 as hp ratio falls, then enters dying', () => {
     em.damage(em.boss, 300); // hp 550 (0.647) -> phase 2
     expect(em.boss.phase).toBe(2);

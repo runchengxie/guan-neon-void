@@ -67,34 +67,51 @@ export function buildPort(scene: THREE.Scene, plate: THREE.Texture | null = null
   const deck = gantry(plate);
   deck.visible = false;
   scene.add(carrier, deck);
+  const supportOrigin = new THREE.Vector3();
+  let medic: THREE.Mesh | undefined;
   let elapsed = 0;
   let departing = false;
+
+  function positionBattery() {
+    // The forward starboard gun stays in orbit even when scenery is disabled.
+    const angle = -0.18 + 0.32 * Math.sin(elapsed * 0.075);
+    carrier.position.set(1900 * Math.sin(angle), 895, -1900 * Math.cos(angle));
+    carrier.rotation.set(0.19, -angle - 0.32, 0.09, 'YXZ');
+    carrier.localToWorld(supportOrigin.set(326, 27, 53));
+  }
+
   function reset() {
     elapsed = 0;
     departing = true;
     deck.visible = false;
+    positionBattery();
   }
   function update(ctx: RuntimeContext, dt: number, enabled: boolean) {
     const { game, enemies, player } = ctx;
     carrier.visible = enabled;
+    if (player.support?.rescuing && game.state === 'playing' && !player.dead) {
+      if (!medic) {
+        medic = new THREE.Mesh(new THREE.OctahedronGeometry(1.2), new THREE.MeshBasicMaterial({ color: 0x57ffd1 }));
+        scene.add(medic);
+      }
+      medic.visible = true;
+      medic.position.copy(player.support.drone);
+      medic.rotation.y += dt * 4;
+    } else if (medic) medic.visible = false;
     // Once the pilot breaks away, never reinsert the rails during this run.
     if (departing && game.state === 'playing') {
       departing = enemies.state === 'intermission' && enemies.stateT > 1 && !game.autoTest
         && !player.dashKick && Math.abs(player.pos.x) < 2 && Math.abs(player.pos.y) < 2;
     }
     deck.visible = enabled && departing && (game.state === 'playing' || game.state === 'paused');
-    if (!enabled) return;
     if (deck.visible) deck.position.z = 30 * (2.2 - enemies.stateT);
     if (game.state === 'menu') {
       carrier.position.set(-160, -250, -1870);
       carrier.rotation.set(0.05, -0.48, 0.12, 'YXZ');
     } else {
       if (game.state === 'playing') elapsed += dt;
-      // Keep the sun near the direction baked into the carrier's plates.
-      const angle = -0.18 + 0.32 * Math.sin(elapsed * 0.075);
-      carrier.position.set(1900 * Math.sin(angle), 895, -1900 * Math.cos(angle));
-      carrier.rotation.set(0.19, -angle - 0.32, 0.09, 'YXZ');
+      positionBattery();
     }
   }
-  return { update, reset };
+  return { update, reset, supportOrigin };
 }

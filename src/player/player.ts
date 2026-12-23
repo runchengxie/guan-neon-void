@@ -3,6 +3,7 @@ import type { Effects } from '../rendering/effects.js';
 import type { AudioSys } from '../services/audio.js';
 import { discharge, FlightFx } from './flight-fx.js';
 import './flight-fx-cockpit.css';
+import { CarrierSupport } from '../combat/carrier-support.js';
 import type { Projectiles } from '../combat/projectiles.js';
 import { clamp, damp, rand, TMP } from '../core/utils.js';
 import { t } from '../i18n.js';
@@ -150,6 +151,7 @@ export class Player {
   flareCdMax!: number;
   /* coordinated strike (协同合击) energy gauge */
   strikeCharge!: number;
+  readonly support: CarrierSupport;
   maxStrikeCharge!: number;
   fireT!: number;
   missileT!: number;
@@ -166,6 +168,7 @@ export class Player {
 
   constructor(ctx: RuntimeContext) {
     this.ctx = ctx;
+    this.support = new CarrierSupport(ctx);
     this.proj = ctx.proj;
     this.fx = ctx.fx;
     this.audio = ctx.audio;
@@ -254,6 +257,7 @@ export class Player {
     this.flareCd = 0;
     this.flareCdMax = 7;
     this.strikeCharge = 0;
+    this.support.reset();
     this.maxStrikeCharge = 100;
     this.fireT = 0;
     this.missileT = 0;
@@ -303,6 +307,7 @@ export class Player {
 
     /* aim: crosshair ray + intercept assist */
     this.updateTarget();
+    this.support.update(dt);
     this.computeAim();
 
     this.updateFiring(dt);
@@ -449,20 +454,22 @@ export class Player {
       this.ctx.game.onPlayerSkill?.('flare');
     }
 
-    /* coordinated strike (协同合击)：能量满即可发动。无僚机为弱化版，
-       强袭僚机在附近时为满功率（额外倾泻强化光束弹幕）。 */
-    if (input.pressed('KeyQ') && this.strikeCharge >= this.maxStrikeCharge) {
-      this.strikeCharge = 0;
-      this.fx.nova(this.pos);
-      this.proj.novaBlast(this.pos);
-      const c = this.ctx.companion;
-      const full = !!c && c.alive && c.mode === 'assault' && c.pos.distanceTo(this.pos) < 60;
-      if (full) c.assaultStrike(this.pos);
-      this.audio.nova();
-      hud.skillFlash('strike');
-      this.ctx.game.onPlayerSkill?.('strike');
-      if (!full && this.ctx.story?.enabled) hud.toast(t('flight.strikeAssist'), 0xffb020);
-    }
+    if (input.pressed('KeyQ') && this.strikeCharge >= this.maxStrikeCharge) this.strike();
+  }
+
+  private strike(): void {
+    // Story spends the gauge only after the displayed carrier order is accepted.
+    if (this.support.enabled && !this.support.fire()) return;
+    this.strikeCharge = 0;
+    this.fx.nova(this.pos);
+    this.proj.novaBlast(this.pos);
+    const { companion: c, hud, game, story } = this.ctx;
+    const full = c?.alive && c.mode === 'assault' && c.pos.distanceTo(this.pos) < 60;
+    if (full) c.assaultStrike(this.pos);
+    this.audio.nova();
+    hud.skillFlash('strike');
+    game.onPlayerSkill?.('strike');
+    if (!full && story?.enabled) hud.toast(t('flight.strikeAssist'), 0xffb020);
   }
 
   updateWeaponSwitching(): void {

@@ -184,7 +184,7 @@ export class FleetSim implements FleetState {
     return (0.6 + this.power.weapons * 0.016) * (1 + this.upgrades.weapons * 0.22);
   }
 
-  fire(x: number, y: number, z = 0) {
+  focus(x: number, y: number, z = 0) {
     if (this.status !== 'running' || !Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) return false;
     const aim = { x, y, z };
     let best = 22;
@@ -196,7 +196,14 @@ export class FleetSim implements FleetState {
         this.target = e.id;
       }
     }
+    return true;
+  }
+
+  fire(x: number, y: number, z = 0, select = true) {
+    if (this.status !== 'running' || !Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) return false;
+    if (select) this.focus(x, y, z);
     if (this.cooldown.main > 0) return false;
+    const aim = { x, y, z };
     this.cooldown.main = 2.5;
     this.effect('main', origin, aim);
     for (const e of this.enemies) {

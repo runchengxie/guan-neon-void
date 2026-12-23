@@ -1,17 +1,35 @@
-import { cpSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { cpSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { visualizer } from 'rollup-plugin-visualizer';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
+// Keep static GLSL data cacheable independently of the JS renderer.
+const libraryPattern = /^((?:var|const) [\w$]+ = )(".*\\n.*");$/gm;
+const source = readFileSync(new URL(import.meta.resolve('three')), 'utf8');
+const library = Array.from(source.matchAll(libraryPattern), ([, , literal]) =>
+  JSON.parse(literal)
+    .split('\n')
+    .map((line) => (line.includes('#') ? line : line.trim().replace(/ *([,;{}()*=]) */g, '$1')))
+    .join('\n'),
+);
+const glsl = JSON.stringify(library);
+const shaderFile =
+  'assets/shaders-' + createHash('sha256').update(glsl).digest('hex').slice(0, 16) + '.json';
+
 export default defineConfig(({ mode }) => ({
   base: './',
+  define: { __SHADER_ASSET__: JSON.stringify('./' + shaderFile) },
   server: { open: false, allowedHosts: ['.ngrok.app'] },
   preview: { allowedHosts: ['.ngrok.app'] },
   plugins: [
     {
       name: 'compact-shaders',
       apply: 'build',
+      buildStart() {
+        this.emitFile({ type: 'asset', fileName: shaderFile, source: glsl });
+      },
       transform(code, id) {
         if (id.endsWith('.ts') && id.includes('/src/')) {
           // Only touch complete, static GLSL templates. Keep directives on their own lines.
@@ -24,20 +42,13 @@ export default defineConfig(({ mode }) => ({
           );
         }
         if (!id.endsWith('/three/build/three.module.js')) return;
-        // Keep GLSL line boundaries and preprocessor directives intact.
-        return code.replace(/^(?:var|const) [\w$]+ = ".*\\n.*";$/gm, (line) =>
-          line
-            .split('\\n')
-            .map((part) =>
-              part.includes('#')
-                ? part
-                : part
-                    .replaceAll('\\t', ' ')
-                    .trim()
-                    .replace(/ *([,;{}()*=]) */g, '$1'),
-            )
-            .join('\\n'),
+        let index = 0;
+        const body = code.replace(
+          libraryPattern,
+          (_, declaration) => declaration + 'shaderData[' + index++ + '];',
         );
+        if (!index || index !== library.length) this.error('Unexpected Three shader library');
+        return "import { shaders as shaderData } from '/src/rendering/shader-library.ts';\n" + body;
       },
     },
     mode === 'github-pages' && {
@@ -122,6 +133,8 @@ export default defineConfig(({ mode }) => ({
         // three.js in its own chunk: game-code changes don't invalidate the
         // large, rarely-changing library in the browser cache
         manualChunks(id) {
+          // The loader must run before Three evaluates its module-level shader constants.
+          if (id.endsWith('/rendering/shader-library.ts')) return 'shader-loader';
           if (id.includes('node_modules/three')) return 'three';
         },
       },

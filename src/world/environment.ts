@@ -917,6 +917,10 @@ export class Environment {
     this.updateBlackHole(dt, time);
   }
 
+  get supportOrigin() {
+    return this.port.supportOrigin;
+  }
+
   supportsJets() {
     return this.ctx.settings.quality !== 'low' && supportsCinematicBlackHole(this.ctx);
   }
