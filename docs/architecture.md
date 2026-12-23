@@ -1,6 +1,12 @@
 
 # 架构说明
 
+## 航母模式
+
+`src/fleet/sim.ts` 独立计算波次和资源。`bridge.ts` 处理输入与暂停，按最长 1/60 秒分步推进。`view.ts` 复用主渲染器，离场时释放舰队场景。战机模式的进度和排行榜保持独立。
+
+构建时 `configs/vite.config.js` 压缩 Three.js 内嵌着色器的空白。升级 Three.js 后需复查生产包体积，在预览版检查材质和着色器编译。
+
 ## 立绘资源与 submodule
 
 活跃头像位于主仓库 `public/avatars/`，随源码构建，在两个站点都按游戏页面所在目录加载。调试旧版与未启用立绘归档在私有仓库 `guan-neon-void-assets`，通过 submodule 挂到 `public/story`，主仓库不追踪这些二进制。新增或替换活跃头像请直接改 `public/avatars/` 并提交主仓库。

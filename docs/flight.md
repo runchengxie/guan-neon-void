@@ -12,6 +12,18 @@ Save your ship, paint and upgrades as a preset. Adjusting the sliders after load
 
 In the [Crew Room](portraits.md), switch contacts to hear different answers to the same question. It won't change your wingmate. Use Tab and Space to chat or press Esc to return to the ship.
 
+## Carrier
+
+Select Carrier from the menu. The ship holds position and shoots automatically. Tap the battlefield to focus a target and fire the main gun. You can retarget during its 2.5-second cooldown. Use Volley against crowds and EMP to buy four seconds.
+
+Open Launch to spend alloy on aircraft. You start with two aircraft and six slots. Research costs tech earned by clearing waves. Upgrading the hangar adds two slots per level, up to 16. Power moves ten percentage points from the strongest other system to the one you select. Time runs at 35% on these panels. Return to Bridge for normal speed.
+
+A flagship attacks every fifth wave. Clear wave 30 to extract or keep fighting. Esc pauses the battle. Returning to the menu ends the run. Only the highest wave reached is saved locally.
+
+## Cockpit
+
+Press V during flight. Your view leads into turns and settles back as you straighten out. The cyan gauge shows speed and the amber gauge shows energy. Enable reduced motion in your system to disable the head movement.
+
 ## In flight
 
 | Action | Keyboard and mouse |

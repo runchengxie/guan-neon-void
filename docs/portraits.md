@@ -15,6 +15,8 @@ The menu illustration shows the navigator and Xingyu in Assault mode on a break.
 | Xingyu · Salvage | A short blue bob, amber eyes and a loose blue jacket over one shoulder and a light dress |
 | Xing · Navigator | An indigo bob, a blue star clip and a lavender overshirt |
 
+In the Crew Room, Xingyu’s neutral Assault portrait blinks and glances toward the pointer. A short mouth animation plays as the portrait appears. Other expressions use their own artwork. Reduced motion disables the animation. The SVG overlay in `index.html` is aligned to the 512×512 neutral portrait. Check the eye and mouth positions when replacing it.
+
 ## Asset workflow
 
 Illustrate one crew member at a sunlit window or one rival captain on the bridge. The six animal captains wear embroidered uniforms. Their portraits follow the story, independently of the ship designs. Use a square two-by-two sheet with equal, borderless cells. Keep the face, outfit and setting consistent. Show a listening expression and a smile across the top, then a serious look and an urgent call across the bottom. The three XINGYU presets wear a small gold star at the collar. Keep the navigator distinct.

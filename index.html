@@ -116,6 +116,7 @@
           <small data-i18n="ui.menu.soloHint">单人出击 · 每日连击目标</small>
         </button>
       </div>
+      <div class="extra-routes">
       <button id="btn-chapter-select" class="chapter-jump-btn" type="button">
         <span class="chapter-picker-copy">
           <strong data-i18n="ui.menu.chapters">选择章节</strong>
@@ -123,6 +124,8 @@
         </span>
         <span class="chapter-picker-count" data-i18n="ui.menu.chapterCount">6 个防区</span>
       </button>
+      <button id="btn-fleet" data-i18n="fleet.menu"></button>
+      </div>
       <div id="menu-links">
         <button id="btn-settings" data-i18n="ui.menu.settings">设置</button>
         <button id="btn-rewatch" data-i18n="ui.menu.tutorial">飞行教学</button>
@@ -233,7 +236,33 @@
   </div>
   <section id="crew-room" class="hidden" aria-label="值班室" data-i18n-aria-label="ui.crew.room">
     <figure class="crew-photo">
-      <img id="crew-portrait" alt="" width="512" height="512" />
+      <div class="crew-actor">
+        <img id="crew-portrait" alt="" width="512" height="512" />
+        <svg id="crew-motion" viewBox="0 0 512 512" aria-hidden="true">
+          <defs>
+            <radialGradient id="lid-tone">
+              <stop stop-color="#f5d3d1"/><stop offset=".78" stop-color="#efbbbc"/><stop offset="1" stop-color="#edb5ba" stop-opacity="0"/>
+            </radialGradient>
+            <g id="eyelid">
+              <ellipse rx="44" ry="23" fill="url(#lid-tone)"/>
+              <path d="M-36 4Q0 18 33 5Q0 24-36 4" fill="#693644"/>
+              <path d="M-30 8l-6 4m12-2-5 5" stroke="#844659"/>
+            </g>
+            <clipPath id="irises">
+              <path d="M187 211Q198 179 229 193Q214 216 187 211M294 161Q314 139 340 154Q330 173 299 173Z"/>
+            </clipPath>
+          </defs>
+          <g clip-path="url(#irises)"><image width="512" height="512"/></g>
+          <g class="blink"><use href="#eyelid" transform="translate(202 198) rotate(-24)"/><use href="#eyelid" transform="translate(316 157) scale(-1 1) rotate(16)"/></g>
+          <g transform="translate(294 248) rotate(-21)">
+            <g class="voice">
+              <path d="M-23-1Q0 2 23-1Q1 22-23-1" fill="#ae6069"/>
+              <path d="M-13 5Q0 1 13 5Q0 14-13 5" fill="#f39c9f"/>
+            </g>
+          </g>
+          <path class="lock" d="M136 103Q37 198 101 253T65 397M142 89Q50 206 112 253T81 402" stroke="#fff2ea" stroke-opacity=".65" fill="none"/>
+        </svg>
+      </div>
       <figcaption id="crew-channel"></figcaption>
     </figure>
     <div class="crew-chat">
@@ -281,6 +310,37 @@
   <button id="btn-hub-continue" class="neon-btn hub-continue" data-i18n-rich="ui.hub.continue">返回机库 · 继续<kbd>Enter</kbd></button>
 </div>
 
+<section id="fleet" hidden aria-labelledby="fleet-title">
+  <div id="fleet-aim"></div>
+  <header>
+    <div><strong id="fleet-wave"></strong><small id="fleet-clock"></small></div>
+    <div><span data-i18n="fleet.hull"></span><strong id="fleet-hull"></strong></div>
+    <div><span data-i18n="fleet.shield"></span><strong id="fleet-shield"></strong></div>
+    <div><span data-i18n="fleet.alloy"></span><strong id="fleet-alloy"></strong></div>
+    <div><span data-i18n="fleet.tech"></span><strong id="fleet-tech"></strong></div>
+    <div><span data-i18n="fleet.wings"></span><strong id="fleet-wings"></strong></div>
+    <button id="fleet-pause" data-i18n="fleet.pause"></button>
+  </header>
+  <aside><strong id="fleet-boss"></strong><span data-i18n="fleet.gun"></span> · <span id="fleet-gun"></span></aside>
+  <footer>
+    <small id="fleet-hint"></small>
+    <nav><button data-tab="command" data-i18n="fleet.command"></button><button data-tab="build" data-i18n="fleet.build"></button><button data-tab="power" data-i18n="fleet.power"></button><button data-tab="upgrade" data-i18n="fleet.upgrade"></button></nav>
+    <div id="fleet-actions"></div>
+  </footer>
+  <div id="fleet-modal">
+    <article>
+      <small id="fleet-title" data-i18n="fleet.title"></small>
+      <h2 id="fleet-heading"></h2>
+      <p id="fleet-info"></p>
+      <b id="fleet-best"></b>
+      <div>
+        <button id="fleet-continue"></button>
+        <button id="fleet-retire" data-i18n="fleet.retire"></button>
+        <button id="fleet-exit" data-i18n="ui.common.menu"></button>
+      </div>
+    </article>
+  </div>
+</section>
 <div id="pause" class="screen hidden">
   <h2 data-i18n="ui.pause.title">· 已暂停 ·</h2>
   <div id="quality-offer" class="hidden" role="group" aria-labelledby="quality-reason">

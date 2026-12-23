@@ -14,9 +14,11 @@ See the [flight guide](flight.md) for controls and retry rules. Further feature 
 
 Next playtest on a real GPU: check jet direction on each fighter and visibility during missile volleys. Fly across the black hole to check for ghosting.
 
+- [x] Add Carrier with six flagships and an endless option, a 3D cockpit with head movement and a blinking Crew Room portrait for Xingyu.
+
 ## Ideas to revisit after playtesting
 
-- [ ] Consider blinking and lip sync for portraits.
+- [ ] Playtest carrier balance and cockpit motion. Check Xingyu’s idle animation before expanding it to other portraits or adding speech sync.
 
 - [ ] Try one environmental hazard before designing six. Candidates include station cover, drifting debris, electric tendrils, a gravity current, reflective shields and solar flares.
 - [ ] Try a closer carrier pass with escorts. Check that the fleet stays outside the arena and leaves targets readable. Consider a station or distant fleet battle only if the scene still feels empty.

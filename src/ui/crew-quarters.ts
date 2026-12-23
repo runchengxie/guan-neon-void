@@ -66,6 +66,15 @@ export function setupCrewQuarters(
   const shipButton = get('btn-hangar-ship');
   const roomButton = get('btn-crew');
   const photo = get('crew-portrait') as HTMLImageElement;
+  const motion = get('crew-motion');
+  const eyes = motion.querySelector('image')!;
+  photo.onpointermove = e => {
+    if (!motion.clientWidth) return;
+    const x = e.offsetX / photo.clientWidth - 0.5;
+    const y = e.offsetY / photo.clientHeight - 0.5;
+    eyes.style.transform = 'translate(' + x * 5 + 'px,' + y * 4 + 'px)';
+  };
+  photo.onpointerleave = () => { eyes.style.transform = ''; };
   let contact: Contact = getMode();
   let mood: Mood = 'neutral';
 
@@ -77,6 +86,9 @@ export function setupCrewQuarters(
     get('crew-response').textContent = REPLIES[contact][mood];
     photo.alt = `${name} · ${TOPICS[mood]}`;
     photo.src = portraitPath(portraits[mood]!);
+    const idle = contact === 'assault' && mood === 'neutral';
+    motion.dataset.idle = idle ? 'yes' : 'no';
+    if (idle) eyes.setAttribute('href', photo.src);
     for (const button of room.querySelectorAll<HTMLButtonElement>('button')) {
       const selected = button.dataset.contact === contact || button.dataset.mood === mood;
       button.setAttribute('aria-pressed', String(selected));

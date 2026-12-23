@@ -18,6 +18,7 @@ import type {
 } from '../types/entities';
 import type { LoadoutPassive } from '../types/loadout.js';
 import type { RuntimeContext } from '../types/runtime';
+import { Cockpit } from './cockpit.js';
 import {
   clampPassive,
   DEFAULT_PASSIVE,
@@ -89,6 +90,7 @@ export class Player {
   readonly shieldMesh = createShield();
   private readonly flightFx = new FlightFx();
   private cockpit = false;
+  private bridge?: Cockpit;
   private indicatedSpeed = -1;
   // 修复僚机生效时的临时护盾加强：记录加成前的基准上限，切离/坠落时还原。
   shieldBoostBase: number | null = null;
@@ -297,7 +299,7 @@ export class Player {
     this.updateSkills(dt);
     this.updateWeaponSwitching();
     if (this.ctx.input.pressed('KeyV')) this.setCockpit(!this.cockpit);
-    if (this.cockpit) this.seatPilot();
+    if (this.cockpit) this.bridge!.aim(this, dt);
 
     /* aim: crosshair ray + intercept assist */
     this.updateTarget();
@@ -756,19 +758,21 @@ export class Player {
   // Hide the whole local assembly, including the shield, without changing
   // projection planes or affecting world-space weapon and collision anchors.
   private setCockpit(on: boolean) {
+    this.bridge ??= new Cockpit(this.ctx.scene);
+    this.bridge.show(on, this);
     this.cockpit = on;
     this.ship.visible = !on;
     this.indicatedSpeed = -1;
     if (!on) {
+      this.camQuat.copy(this.ship.quaternion);
       this.ctx.hud.el.hud.removeAttribute('data-cockpit');
       const cam = this.ctx.camera;
       cam.position.copy(followOffset(cam.aspect < 1)).applyQuaternion(this.ship.quaternion).add(this.pos);
     }
   }
 
-  private seatPilot() {
-    this.camQuat.copy(this.ship.quaternion);
-    this.ctx.camera.position.set(0, 0.62, -1).applyQuaternion(this.camQuat).add(this.pos);
+  private updateInstruments() {
+    this.bridge!.instruments(this);
     const speed = Math.round(this.speed);
     if (speed === this.indicatedSpeed) return;
     this.indicatedSpeed = speed;
@@ -784,7 +788,7 @@ export class Player {
     const portrait = cam.aspect < 1;
 
     if (this.cockpit) {
-      this.seatPilot();
+      this.updateInstruments();
     } else if (!this.dead) {
       followOffset(portrait).applyQuaternion(this.ship.quaternion);
       _v2.copy(this.pos).add(_v);
@@ -796,11 +800,14 @@ export class Player {
       cam.position.lerp(_v2, 1 - Math.exp(-1.2 * dt));
     }
 
-    _q.setFromEuler(fx.shakeEuler);
-    cam.quaternion.copy(this.camQuat).multiply(_q);
+    // In the cockpit, shake the struts instead of moving the firing ray.
+    cam.quaternion.copy(this.camQuat);
+    if (!this.cockpit) cam.quaternion.multiply(_q.setFromEuler(fx.shakeEuler));
 
-    const targetFov = (portrait ? 82 : 72) + (this.boosting ? 10 : 0) + this.dashKick * 12;
+    const boost = this.cockpit && this.bridge!.still ? 0 : (this.boosting ? 10 : 0) + this.dashKick * 12;
+    const targetFov = (portrait ? 82 : 72) + boost;
     cam.fov = damp(cam.fov, targetFov, 7, dt);
     cam.updateProjectionMatrix();
+    if (this.cockpit) cam.updateMatrixWorld();
   }
 }
