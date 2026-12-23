@@ -3,10 +3,10 @@ import { t } from '../i18n.js';
 import type { AudioSys } from '../services/audio.js';
 import { getCompanionVoicePack } from '../story/story-data.js';
 import { portraitPath } from '../ui/portrait-path.js';
-import { type Power, type Role, roles, type Skill } from './contract.js';
+import { type Point, type Power, type Role, roles, type Skill } from './contract.js';
 import { COST, FleetSim, upgradeCost } from './sim.js';
 import { FleetView } from './view.js';
-import './bridge.css';
+
 
 const el = (id: string) => document.getElementById('fleet-' + id)!;
 const text = (id: string, value: string | number) => {
@@ -30,21 +30,19 @@ export class FleetBridge {
   private next = 0;
   private notice = 0;
   private taps: (() => void)[] = [];
+  private lastAim: Point = { x: 0, y: -45, z: 0 };
+  private resetInput: () => void;
+  private drives = new Map<number, HTMLElement>();
   get active() { return !!this.view; }
+  get playing() { return this.active && !this.dialog; }
 
-  constructor(private renderer: WebGLRenderer, private audio: AudioSys, private storage: Storage) {
-    document.getElementById('btn-fleet')!.onclick = () => this.open();
+  constructor(private renderer: WebGLRenderer, private audio: AudioSys, private storage: Storage, private offer: (anchor: HTMLElement) => void) {
+
     el('continue').onclick = () => this.resume();
     el('pause').onclick = () => this.show('paused');
     el('exit').onclick = () => this.close();
     el('retire').onclick = () => { this.sim.decide(true); this.show('retired'); };
-    el('aim').onpointerdown = e => {
-      if (this.dialog || e.button !== 0) return;
-      const box = this.root.getBoundingClientRect();
-      const p = this.view!.aim(2 * e.clientX / box.width - 1, 1 - 2 * e.clientY / box.height, this.sim);
-      if (this.sim.fire(p.x, p.y, p.z)) this.audio.missile();
-      this.sync();
-    };
+    this.resetInput = this.bindLook();
     this.root.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach(b => {
       b.onclick = () => this.select(b.dataset.tab!);
     });
@@ -58,34 +56,124 @@ export class FleetBridge {
     window.addEventListener('blur', () => {
       if (this.active && !this.dialog) this.show('paused');
     });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && this.active && !this.dialog) this.show('paused');
+    });
+  }
+
+  private fire(p: Point) {
+    if (this.sim.fire(p.x, p.y, p.z, false)) this.audio.missile();
+    this.sync();
+  }
+
+  private order(e: PointerEvent) {
+    const box = this.root.getBoundingClientRect();
+    const p = this.view!.aim(2 * (e.clientX - box.left) / box.width - 1, 1 - 2 * (e.clientY - box.top) / box.height, this.sim);
+    if (e.button === 2) return this.fire(p);
+    this.lastAim = { x: p.x, y: p.y, z: p.z };
+    if ('id' in p) this.sim.focus(p.x, p.y, p.z);
+    else this.sim.target = null;
+    this.sync();
+  }
+
+  private bindLook() {
+    const field = el('aim'), orders = el('orders'), camera = el('camera'), arrow = el('bearing');
+    let pinned = false, shift = false, look = true;
+    let press: PointerEvent | null = null, dragged = false, x = 0, y = 0;
+    const mode = () => {
+      const top = !!this.view?.overhead;
+      look = !(top || pinned || shift);
+      field.toggleAttribute('data-look', look);
+      orders.setAttribute('aria-pressed', String(pinned || shift));
+      camera.setAttribute('aria-pressed', String(top));
+      arrow.style.transform = `rotate(${top ? 0 : this.view?.yaw ?? 0}rad)`;
+    };
+    camera.onclick = () => {
+      if (this.view) this.view.overhead = !this.view.overhead;
+      mode();
+    };
+    el('home').onclick = () => {
+      if (!this.view) return;
+      this.view.overhead = false;
+      this.view.yaw = 0;
+      this.view.pitch = 0.6;
+      mode();
+    };
+    orders.onclick = () => { pinned = !pinned; mode(); };
+    el('fire').onclick = () => this.fire(this.sim.enemies.find(e => e.id === this.sim.target) ?? this.lastAim);
+    const hold = (e: KeyboardEvent) => {
+      if (!this.active || this.dialog || e.key !== 'Shift') return;
+      shift = e.shiftKey;
+      mode();
+    };
+    window.addEventListener('keydown', hold);
+    window.addEventListener('keyup', hold);
+    field.oncontextmenu = e => e.preventDefault();
+    field.onpointerdown = e => {
+      if (this.dialog || press || (e.button !== 0 && e.button !== 2)) return;
+      press = e;
+      x = e.clientX;
+      y = e.clientY;
+      dragged = false;
+      field.setPointerCapture(e.pointerId);
+    };
+    field.onpointermove = e => {
+      if (this.dialog || !this.view) return;
+      if (press) {
+        if (press.pointerId !== e.pointerId) return;
+        dragged ||= Math.hypot(e.clientX - press.clientX, e.clientY - press.clientY) > 6;
+        if (!dragged || press.button !== 0) return;
+      } else if (e.pointerType !== 'mouse' || e.buttons) return;
+      const dx = press ? e.clientX - x : e.movementX;
+      const dy = press ? e.clientY - y : e.movementY;
+      x = e.clientX;
+      y = e.clientY;
+      if (!look) return;
+      this.view.orbit(dx / innerWidth, dy / innerHeight);
+      arrow.style.transform = `rotate(${this.view.yaw}rad)`;
+    };
+    field.onpointerup = e => {
+      if (press?.pointerId !== e.pointerId) return;
+      press = null;
+      if (!dragged && !this.dialog && document.elementFromPoint(e.clientX,e.clientY) === field) this.order(e);
+    };
+    field.onpointercancel = field.onlostpointercapture = e => { if (press?.pointerId === e.pointerId) press = null; };
+    return () => {
+      if (press && field.hasPointerCapture(press.pointerId)) field.releasePointerCapture(press.pointerId);
+      for (const [id, b] of this.drives) if (b.hasPointerCapture(id)) b.releasePointerCapture(id);
+      this.drives.clear();
+      press = null;
+      pinned = shift = false;
+      mode();
+    };
   }
 
   private bindHelm() {
     const camera = el('camera');
-    camera.onclick = () => {
-      if (!this.view) return;
-      this.view.overhead = !this.view.overhead;
-      camera.setAttribute('aria-pressed', String(this.view.overhead));
-    };
     window.addEventListener('keydown', e => {
       if (!this.active || this.dialog || e.repeat || e.ctrlKey || e.altKey || e.metaKey) return;
       if (e.code === 'KeyV') camera.click();
+      if (e.code === 'KeyR') el('home').click();
       if (/^Key[WASDQE]$/.test(e.code)) this.sim.keys.add(e.code);
     });
     window.addEventListener('keyup', e => { this.sim.keys.delete(e.code); });
     for (const b of this.root.querySelectorAll<HTMLButtonElement>('[data-drive]')) {
       b.onpointerdown = e => {
+        if (this.dialog || e.button !== 0) return;
         b.setPointerCapture(e.pointerId);
+        this.drives.set(e.pointerId, b);
         this.sim.keys.add(b.dataset.drive!);
       };
-      b.onlostpointercapture = () => { this.sim.keys.delete(b.dataset.drive!); };
+      b.onlostpointercapture = e => {
+        if (this.drives.delete(e.pointerId)) this.sim.keys.delete(b.dataset.drive!);
+      };
     }
   }
 
-  private open() {
+  open() {
     this.audio.ensure();
     this.view = new FleetView(this.renderer);
-    el('camera').setAttribute('aria-pressed', 'false');
+    this.lastAim = { x: 0, y: -45, z: 0 };
     this.sim = new FleetSim();
     try { this.best = Number(this.storage.getItem(recordKey)) || this.best; } catch { /* Keep session best. */ }
     document.getElementById('menu')!.classList.add('hidden');
@@ -95,6 +183,7 @@ export class FleetBridge {
   }
 
   private close() {
+    this.resetInput();
     this.view?.dispose();
     this.view = undefined;
     this.root.hidden = true;
@@ -104,6 +193,9 @@ export class FleetBridge {
 
   private show(key: string) {
     this.dialog = key;
+    if (key === 'paused') this.offer(el('best'));
+    else el('modal').querySelector('#quality-offer')?.classList.add('hidden');
+    this.resetInput();
     this.sim.keys.clear();
     el('helm').hidden = !!key;
     const s = this.sim;
@@ -124,6 +216,8 @@ export class FleetBridge {
     if (this.dialog === 'choice') this.sim.decide(false);
     else if (this.sim.status !== 'running') {
       this.sim = new FleetSim();
+      this.lastAim = { x: 0, y: -45, z: 0 };
+      el('home').click();
       this.select('command');
     }
     this.show('');

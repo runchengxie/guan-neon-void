@@ -1,4 +1,5 @@
-import { type Catalog, installCatalog, type Locale, rememberLocale, selectLocale, translatePage } from './i18n.js';
+import { type Catalog, installCatalog, type Locale, rememberLocale, selectLocale, t, translatePage } from './i18n.js';
+import { loadShaders } from './rendering/shader-library.js';
 
 const files = import.meta.glob<string>('./locales/*/*.json', {
   query: '?url&no-inline', import: 'default', eager: true,
@@ -22,6 +23,7 @@ async function boot() {
   const [english, translated] = await Promise.all([
     loadCatalog('en-US'),
     requested === 'zh-CN' ? loadCatalog('zh-CN').catch(() => undefined) : undefined,
+    loadShaders(),
   ]);
   const language = translated ? requested : 'en-US';
   if (language === requested) rememberLocale(language, storage);
@@ -37,6 +39,7 @@ async function boot() {
     }
     location.replace(url.href);
   });
+  document.getElementById('boot-stage')!.textContent = t('flight.prepare');
   await import('./main.js');
   document.documentElement.removeAttribute('data-loading');
   document.getElementById('boot')?.remove();

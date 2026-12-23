@@ -10,10 +10,16 @@
 #fleet-helm div {display:grid;grid-template-columns:repeat(3,1fr);gap:3px}
 #fleet-helm button:first-child {grid-column:2}
 #fleet-helm button:nth-child(2) {grid-column:1}
-#fleet-helm section {display:flex;gap:4px;flex-direction:column}
+#fleet-helm section {display:grid;grid-template-columns:repeat(2,1fr);gap:4px}
+#fleet-helm section button:nth-child(-n+2) {grid-column:auto}
+#fleet-bearing {display:inline-block;font:700 16px/1 monospace;color:var(--gold)}
+#fleet #fleet-helm #fleet-fire {color:var(--gold);border-color:#ffd49088}
+#fleet #fleet-helm #fleet-orders[aria-pressed=true] {background:var(--ice);color:#10263d}
+#fleet-aim[data-look] {cursor:grab}
+#fleet-aim[data-look]:active {cursor:grabbing}
 #fleet #fleet-helm button {pointer-events:auto;min-width:38px;background:#122a42b8;touch-action:none;user-select:none;color:var(--ice)}
 #fleet #fleet-helm button:active,#fleet #fleet-camera[aria-pressed=true] {background:#1f7392}
-@media(max-height:480px) {#fleet-helm {top:42%} #fleet-helm section {flex-direction:row}}
+@media(max-height:480px) {#fleet-helm {top:43%} #fleet-helm section {grid-template-columns:repeat(3,1fr)}}
 #fleet header,#fleet footer,#fleet aside {position:absolute;left:50%;transform:translateX(-50%);text-align:center}
 #fleet header,#fleet footer {width:min(96%,830px);padding:7px;border:1px solid #b4dfff40;background:linear-gradient(#142438f5,#07101df7);border-radius:12px;box-shadow:0 5px 18px #0006}
 #fleet header {top:max(8px,env(safe-area-inset-top));display:flex;justify-content:space-around;align-items:center}
@@ -23,6 +29,10 @@
 #fleet-hull,#fleet-wings,#fleet-gun {color:var(--ice)}
 #fleet-alloy,#fleet-tech,#fleet-best {color:var(--gold)}
 #fleet aside {top:calc(max(8px,env(safe-area-inset-top)) + 4.5em);pointer-events:none;text-shadow:0 1px 5px #000;white-space:nowrap}
+#fleet-lag:not([hidden]) {display:block;color:var(--gold)}
+#fleet article #quality-offer {margin-block:6px}
+#fleet article #quality-reason {flex-basis:100%;font-size:12px;color:var(--gold)}
+#fleet article:has(#quality-offer:not(.hidden)) #fleet-best {display:none}
 #fleet-boss {color:#ffb49f}
 #fleet footer {bottom:max(8px,env(safe-area-inset-bottom))}
 #fleet nav,#fleet-actions {display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:5px;margin-top:4px}

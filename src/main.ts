@@ -1,5 +1,7 @@
 import { registerSW } from 'virtual:pwa-register';
-import { FleetBridge } from './fleet/bridge.js';
+import type { FleetBridge } from './fleet/bridge.js';
+import { GpuTiming } from './rendering/gpu-timing.js';
+import './fleet/bridge.css';
 import { locale, t } from './i18n.js';
 import { createPilotStorage } from './services/pilot-storage.js';
 import '@fontsource/noto-sans-sc/chinese-simplified-400.css';
@@ -62,7 +64,8 @@ import { createUpgradePresenter } from './ui/upgrade-screen.js';
 import { createBeaconFlight } from './world/beacon-flight.js';
 import { Environment } from './world/environment.js';
 
-registerSW({ immediate: true });
+// Let the menu render before the service worker fills its offline cache.
+requestAnimationFrame(() => requestAnimationFrame(() => registerSW({ immediate: true })));
 
 if (import.meta.env.MODE === 'github-pages') {
   for (const id of ['btn-wishpool', 'btn-leaderboard', 'go-upload-box', 'vo-upload-box']) {
@@ -88,6 +91,7 @@ saveMeta(pilotStorage, metaState);
 
 /* ---------------- renderer ---------------- */
 const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+const gpu = new GpuTiming(renderer.getContext() as WebGL2RenderingContext);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.domElement.className = 'game';
 document.body.prepend(renderer.domElement);
@@ -205,7 +209,25 @@ game.finishGameOver = () => {
 /* ---------------- ui wiring ---------------- */
 /** @returns {HTMLElement|null} */
 const $ = (id: string): HTMLElement | null => document.getElementById(id);
-const fleet = new FleetBridge(renderer, ctx.audio, pilotStorage);
+let fleet: FleetBridge | undefined;
+const fleetButton = $('btn-fleet') as HTMLButtonElement;
+fleetButton.onclick = async () => {
+  if (fleet) return fleet.open();
+  fleetButton.disabled = true;
+  fleetButton.textContent = t('fleet.loading');
+  try {
+    ctx.audio.ensure();
+    const { FleetBridge } = await import('./fleet/bridge.js');
+    fleet = new FleetBridge(renderer, ctx.audio, pilotStorage, presentQualityOffer);
+    if (game.state === 'menu' && ctx.hud.current === 'menu') fleet.open();
+    fleetButton.textContent = t('fleet.menu');
+  } catch (error) {
+    console.error(error);
+    fleetButton.textContent = t('fleet.retryLoad');
+  } finally {
+    fleetButton.disabled = false;
+  }
+};
 
 function updateMenuHi() {
   const parts = [];
@@ -322,14 +344,22 @@ function pauseGame() {
   if (game.state !== 'playing') return;
   game.state = 'paused';
   ctx.audio.laserStop();
+  presentQualityOffer($('pause')!.querySelector('h2')!);
+  ctx.hud.showScreen('pause');
+}
+
+function presentQualityOffer(anchor: HTMLElement) {
+  anchor.after($('quality-offer')!);
   const offer = ctx.metrics.qualityOfferPending && settings.quality !== 'low';
   $('quality-offer')!.classList.toggle('hidden', !offer);
   if (offer) {
+    const ms = gpu.mean(performance.now());
+    const detail = ms === null ? '' : ' · GPU ' + ms.toFixed(1) + ' ms';
+    $('quality-reason')!.textContent = t('flight.lag') + ' · ' + ctx.metrics.offerFps + ' FPS' + detail;
     $('quality-lower')!.textContent = t('flight.lowerQuality', {
       quality: t(settings.quality === 'ultra' ? 'ui.settings.high' : 'ui.settings.low'),
     });
   }
-  ctx.hud.showScreen('pause');
 }
 
 function resumeGame() {
@@ -811,7 +841,7 @@ window.addEventListener('resize', () => {
 });
 
 window.addEventListener('keydown', (e: KeyboardEvent) => {
-  if (fleet.active) return;
+  if (fleet?.active) return;
   if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return; // typing a nickname or feedback
   if (e.code === 'KeyM') {
     ctx.audio.ensure();
@@ -881,7 +911,7 @@ if (runtime.e2e) {
   }
   window.__NEON_VOID_TEST__ = {
     simulateSlowFrames: () => {
-      for (let i = 0; i < 200; i++) ctx.metrics.frame(0.05, ctx);
+      for (let i = 0; i < 200; i++) ctx.metrics.updateQualityHint(0.05, ctx, fleet?.playing);
     },
     forceUpgrade: () => showUpgrades(),
     forceGameOver: () => game.gameOver(),
@@ -894,9 +924,11 @@ if (runtime.e2e) {
       if (game.state === 'playing') ctx.player.takeDamage(ctx.player.hp + ctx.player.shield + 1, 'missile');
     },
     driveAimAndFire,
+    chargeStrike: () => ctx.player.addStrikeCharge(ctx.player.maxStrikeCharge),
     snapshot: () => ({
       ...((existing.snapshot ? existing.snapshot() : {}) as Record<string, unknown>),
       state: game.state,
+      supportCalls: ctx.player.support.calls,
       controlMode,
       locked: document.pointerLockElement === renderer.domElement,
       weapon: ctx.player.weapon,
@@ -1059,8 +1091,16 @@ renderer.setAnimationLoop(() => {
   lastT = now;
   ctx.time += rdt;
 
-  if (fleet.active) {
+  if (fleet?.active) {
+    if (fleet.playing) {
+      ctx.metrics.updateQualityHint(rawDt, ctx, true);
+      gpu.begin(now);
+    }
+    const lag = $('fleet-lag')!;
+    const hidden = !ctx.metrics.qualityOfferPending || !fleet.playing;
+    if (lag.hidden !== hidden) lag.hidden = hidden;
     fleet.frame(rawDt);
+    gpu.end();
     ctx.input.endFrame();
     return;
   }
@@ -1092,7 +1132,9 @@ renderer.setAnimationLoop(() => {
     updatePlaying(dt, rdt);
     beacons.update(ctx);
     ctx.metrics.frame(rawDt, ctx);
+    gpu.begin(now);
     renderPipeline.render();
+    gpu.end();
   } else if (state === 'dying') {
     updateDying(rdt);
     ctx.metrics.frame(rawDt, ctx);

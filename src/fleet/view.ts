@@ -14,6 +14,13 @@ export class FleetView {
   private readonly camera = new THREE.PerspectiveCamera(61, 1, 1, 650);
   private readonly cursor = new THREE.Vector3();
   overhead = false;
+  yaw = 0;
+  pitch = 0.6;
+
+  orbit(dx: number, dy: number) {
+    this.yaw = (this.yaw + dx * 2 * Math.PI) % (2 * Math.PI);
+    this.pitch = THREE.MathUtils.clamp(this.pitch + dy * 2, 0.19, 1.42);
+  }
   private readonly sky = new FleetBackdrop(this.scene);
   private readonly alloy = fleetAlloy();
   private readonly carrier = new THREE.Mesh(carrierHull(), this.alloy);
@@ -82,14 +89,17 @@ export class FleetView {
     for (const e of state.enemies) {
       p.set(e.x, -e.y, e.z).project(cam);
       const d = Math.hypot((p.x - x) * cam.aspect, p.y - y);
-      if (p.z < 1 && d < nearest) {
+      if (e.hp > 0 && p.z > -1 && p.z < 1 && d < nearest) {
         nearest = d;
         target = e;
       }
     }
     if (target) return target;
     p.set(x, y, 0).unproject(cam).sub(cam.position);
+    // At shallow elevation, rays above the horizon miss the deck plane.
     p.multiplyScalar(-cam.position.z / Math.min(p.z, -0.01)).add(cam.position);
+    p.z = 0;
+    p.clampLength(0, 220);
     return { x: p.x, y: -p.y, z: 0 };
   }
 
@@ -97,10 +107,17 @@ export class FleetView {
     const v = state.velocity;
     const cam = this.camera;
     const zoom = 1 / Math.min(1, cam.aspect ** 0.55);
-    cam.position.set(-v.x * 0.36, this.overhead ? 0 : -84, this.overhead ? 180 : 57 - v.z * 0.45).multiplyScalar(zoom);
-    cam.lookAt(0, this.overhead ? 0 : 9, 0);
+    if (this.overhead) {
+      cam.up.set(0, 1, 0);
+      cam.position.set(0, 0, 180 * zoom);
+    } else {
+      const radius = 102 * zoom, plane = radius * Math.cos(this.pitch);
+      cam.up.set(0, 0, 1);
+      cam.position.set(plane * Math.sin(this.yaw), -plane * Math.cos(this.yaw), radius * Math.sin(this.pitch));
+    }
+    cam.lookAt(0, 0, 0);
     cam.updateMatrixWorld();
-    this.carrier.rotation.set(-v.x * 0.018, -v.z * 0.02, heading - v.x * 0.04);
+    this.carrier.rotation.set(-v.x * 0.018, -v.z * 0.02, heading);
     const pos = state.position;
     // Nearby specks make drift and altitude visible against the distant sky.
     const wrap = (x: number) => x - 320 * Math.round(x / 320);

@@ -4,6 +4,8 @@
 
 `src/fleet/sim.test.ts` 用脚本指挥舰队，模拟十分钟战斗，覆盖六艘旗舰和第 30 波的两个选择。`npm run test:e2e -- fleet.spec.js` 检查键盘驾驶、指针释放、暂停、视角切换、窄屏布局与星羽立绘。座舱回正和减少动态效果见 `src/player/flight-fx.test.ts`。转向手感需要真人试玩。
 
+航母环视、触屏下令和分离开炮见 `tests/e2e/fleet.spec.js`。剧情合击、护航和航母画质提示见 `tests/e2e/carrier-support.spec.js`。生产构建还需执行 `npm run build:pages` 和 `node scripts/check-pages.mjs`，断网后首次进入航母模式应成功。
+
 ## 测试层级
 
 项目使用三层自动检查：

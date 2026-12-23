@@ -186,6 +186,38 @@ canvas.game { display: block; position: fixed; inset: 0; }
 #combo.pop { transform: rotate(6deg) scale(1.35); }
 
 /* crosshair */
+#support-status { font-size: 11px; color: #83e8ff; white-space: nowrap; }
+#escort-mark {
+  position: absolute;
+  transform: translate(-50%, 24px);
+  background: #281607dc;
+  color: #ffb977;
+  font: 700 12px/1.4 var(--font-display);
+  white-space: nowrap;
+  border-top: 2px solid;
+  padding: 2px 5px;
+  pointer-events: none;
+}
+#support-mark {
+  position: absolute;
+  pointer-events: none;
+  transform: translate(-50%, -100%) translateY(-28px);
+  border-bottom: 2px solid #ffdc98;
+  color: #fff0bf;
+  background: #102134db;
+  padding: 3px 7px;
+  border-radius: 4px;
+  font: 650 12px/1.2 var(--font-display);
+  white-space: nowrap;
+}
+#support-mark::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: calc(50% - 5px);
+  border: 5px solid transparent;
+  border-top-color: #ffdc98;
+}
 #crosshair { position: absolute; top: 50%; left: 50%; width: 0; height: 0; }
 .ch-dot { position: absolute; width: 4px; height: 4px; margin: -2px; background: var(--cy); border-radius: 50%; box-shadow: 0 0 8px var(--cy); }
 .ch-l { position: absolute; background: var(--cy); box-shadow: 0 0 6px var(--cy); opacity: 0.85; }

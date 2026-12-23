@@ -61,6 +61,7 @@ export class EnemyManager {
   wave: number;
   waveBonus = 0;
   state: 'idle' | 'intermission' | 'active';
+  private carrierFinalBlow = false;
   stateT: number;
   queue: EnemyType[];
   spawnT: number;
@@ -201,9 +202,13 @@ export class EnemyManager {
       this.audio.tone({ type: 'triangle', f0: 440, f1: 660, dur: 0.25, vol: 0.1 });
     }
     this.state = 'active';
+    if (this.wave === 11 && this.ctx.player.support?.active) {
+      this.ctx.hud.banner(t('support.escort'), t('support.rule'), 4);
+    }
   }
 
   waveComplete() {
+    this.ctx.player.support?.finishEscort();
     const bonus = 250 + this.wave * 50;
     this.waveBonus = bonus;
     this.game.addScore(bonus);
@@ -290,6 +295,7 @@ export class EnemyManager {
     b.radius = b.group.userData.radius;
     b.active = true;
     b.dying = false;
+    this.carrierFinalBlow = false;
     b.level = level;
     b.group.visible = true;
     // hive is tankier, annihilator is fragile but aggressive;
@@ -329,7 +335,7 @@ export class EnemyManager {
   }
 
   /* ------------------------------ damage / death ------------------------------ */
-  damage(e: EnemyEntity, amt: number, _hitPos: THREE.Vector3, fromPlayer = false) {
+  damage(e: EnemyEntity, amt: number, _hitPos: THREE.Vector3, credit: boolean | 'carrier' = false) {
     if (!e.active || (e.isBoss && (e as BossEntity).dying)) return;
     e.hp -= amt;
     e.flashT = 1;
@@ -348,13 +354,15 @@ export class EnemyManager {
         this.spawnPowerup(e.pos, chooseBossSustainDrop(Math.random()));
       }
     }
-    if (e.hp <= 0) this.kill(e, fromPlayer);
+    if (e.hp <= 0) this.kill(e, credit);
   }
 
-  kill(e: EnemyEntity, fromPlayer = true) {
+  kill(e: EnemyEntity, credit: boolean | 'carrier' = true) {
     if (e.isBoss) {
       const b = e as BossEntity;
       if (!b.dying) {
+        // Boss rewards arrive after the death animation, not on the hit frame.
+        this.carrierFinalBlow = credit === 'carrier';
         b.dying = true;
         b.dieT = 1.6;
       }
@@ -366,11 +374,11 @@ export class EnemyManager {
     const power = e.type === 'heavy' ? 1.8 : e.type === 'gunship' ? 1.3 : 1;
     this.ctx.fx.explode(e.pos, color, power);
     this.audio.explosion(power > 1.4 ? 0.7 : 0.15);
-    if (fromPlayer) {
+    if (credit) {
       this.game.registerKill(e.score, e.pos);
       if (Math.random() < enemyDropChance(e.type)) this.spawnPowerup(e.pos);
       this.game.onCompanionEvent?.('kill');
-      this.ctx.player.addStrikeCharge(6);
+      if (credit !== 'carrier') this.ctx.player.addStrikeCharge(6);
     }
   }
 
@@ -387,7 +395,7 @@ export class EnemyManager {
     this.audio.setIntensity(1);
     this.game.pendingUpgrade = true;
     this.game.hubShown = false;
-    this.ctx.player.addStrikeCharge(40);
+    if (!this.carrierFinalBlow) this.ctx.player.addStrikeCharge(40);
     for (let i = 0; i < 4; i++) {
       _v.copy(b.pos).addScaledVector(_v2.randomDirection(), rand(6, 22));
       this.spawnPowerup(_v, ['H', 'S', 'M', 'W'][i]);

@@ -31,6 +31,18 @@ describe('carrier navigation', () => {
     expect(s.velocity.z).toBeLessThan(speed);
   });
 
+  it('keeps a focus order when firing elsewhere and clears it on empty space', () => {
+    const s = new FleetSim();
+    const e = s.enemies[0];
+    s.focus(e.x, e.y, e.z);
+    expect(s.target).toBe(e.id);
+    expect(s.cooldown.main).toBe(0);
+    expect(s.fire(0, 0, 0, false)).toBe(true);
+    expect(s.target).toBe(e.id);
+    s.focus(0, 0, 0);
+    expect(s.target).toBeNull();
+  });
+
   it('requires altitude alignment for the main gun', () => {
     const s = new FleetSim();
     const e = s.enemies[0];

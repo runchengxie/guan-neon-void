@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { clamp, makeGlowTexture, makeRingTexture, rand, TMP } from '../core/utils.js';
 import type { RuntimeContext } from '../types/runtime.js';
+import { SupportFire, type SupportKind } from './support-fire.js';
 
 const MAX_PARTICLES = 6000;
 
@@ -43,6 +44,7 @@ interface SpriteSlot {
 // game (single draw call), plus a small pool of additive sprites for flashes and
 // shockwave rings.
 export class Effects {
+  private battery?: SupportFire;
   ctx: RuntimeContext;
   n: number;
   pos: Float32Array;
@@ -236,11 +238,17 @@ export class Effects {
     this.shake(0.55);
   }
 
+  supportFire(kind: SupportKind, target: THREE.Vector3) {
+    this.battery ??= new SupportFire(this.ctx.scene);
+    this.battery.fire(kind, this.ctx.env.supportOrigin, target, this);
+  }
+
   shake(amount: number) {
     this.trauma = clamp(this.trauma + amount, 0, 1);
   }
 
   update(dt: number, time: number) {
+    this.battery?.update(dt);
     /* particles */
     let n = this.n;
     for (let i = 0; i < n; i++) {
@@ -318,6 +326,7 @@ export class Effects {
   }
 
   reset() {
+    this.battery?.reset();
     this.n = 0;
     this.points.geometry.setDrawRange(0, 0);
     for (const s of this.sprites) { s.active = false; s.sprite.visible = false; }
