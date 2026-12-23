@@ -28,10 +28,10 @@ function createStorage(initial = {}): any {
 }
 
 describe('detectDefaultQuality', () => {
-  it('defaults both touch and desktop devices to high quality', () => {
-    expect(detectDefaultQuality({ coarsePointer: true })).toBe('high');
-    expect(detectDefaultQuality({ coarsePointer: false })).toBe('high');
-    expect(detectDefaultQuality()).toBe('high');
+  it('defaults both touch and desktop devices to ultra quality', () => {
+    expect(detectDefaultQuality({ coarsePointer: true })).toBe('ultra');
+    expect(detectDefaultQuality({ coarsePointer: false })).toBe('ultra');
+    expect(detectDefaultQuality()).toBe('ultra');
   });
 });
 
@@ -49,7 +49,7 @@ describe('defaultSettings', () => {
       effects: {
         sunGlare: true,
         sunGlareIntensity: SUN_GLARE_INTENSITY_DEFAULT,
-        saturnLighting: false,
+        saturnLighting: true,
         blackHoleJet: true,
         blackHoleJetIntensity: BLACK_HOLE_JET_INTENSITY_DEFAULT,
         bloom: qualityProfile('low').bloomEnabled,
@@ -61,8 +61,8 @@ describe('defaultSettings', () => {
     expect(defaultSettings('ultra').quality).toBe('ultra');
   });
 
-  it('falls back to high for unknown quality values', () => {
-    expect(defaultSettings('extreme' as any).quality).toBe('high');
+  it('falls back to ultra for unknown quality values', () => {
+    expect(defaultSettings('extreme' as any).quality).toBe('ultra');
   });
 });
 
@@ -108,7 +108,7 @@ describe('normalizeSettings', () => {
         effects: {
           sunGlare: true,
           sunGlareIntensity: SUN_GLARE_INTENSITY_DEFAULT,
-          saturnLighting: false,
+          saturnLighting: true,
           blackHoleJet: true,
           blackHoleJetIntensity: BLACK_HOLE_JET_INTENSITY_DEFAULT,
           bloom: qualityProfile('low').bloomEnabled,
@@ -116,7 +116,7 @@ describe('normalizeSettings', () => {
       });
     expect(normalizeSettings(null)).toEqual(defaultSettings());
     expect(normalizeSettings({ quality: 'ultra' }).quality).toBe('ultra');
-    expect(normalizeSettings({ quality: 'extreme' }).quality).toBe('high');
+    expect(normalizeSettings({ quality: 'extreme' }).quality).toBe('ultra');
     expect(normalizeSettings({ companionMode: 'repair' }).companionMode).toBe('repair');
     expect(normalizeSettings({ companionMode: 'unknown' }).companionMode).toBe('assault');
     expect(normalizeSettings({
@@ -158,7 +158,7 @@ describe('loadSettings / saveSettings', () => {
       effects: {
         sunGlare: true,
         sunGlareIntensity: SUN_GLARE_INTENSITY_DEFAULT,
-        saturnLighting: false,
+        saturnLighting: true,
         blackHoleJet: true,
         blackHoleJetIntensity: BLACK_HOLE_JET_INTENSITY_DEFAULT,
         bloom: false,
@@ -176,13 +176,13 @@ describe('loadSettings / saveSettings', () => {
         touchHand: 'right',
         touchButtonScale: 1,
         touchButtonOpacity: 1,
-        quality: 'high',
+        quality: 'ultra',
         theme: 'dark',
         companionMode: 'assault',
         effects: {
           sunGlare: true,
           sunGlareIntensity: SUN_GLARE_INTENSITY_DEFAULT,
-          saturnLighting: false,
+          saturnLighting: true,
           blackHoleJet: true,
           blackHoleJetIntensity: BLACK_HOLE_JET_INTENSITY_DEFAULT,
           bloom: true,
@@ -203,14 +203,19 @@ describe('loadSettings / saveSettings', () => {
 });
 
 describe('visual effects (independent of quality)', () => {
-  it('defaults sun glare + black-hole jet on, saturn lighting off', () => {
+  it('defaults sun glare + black-hole jet on, saturn lighting on', () => {
     const fx = defaultSettings('high').effects;
     expect(fx.sunGlare).toBe(true);
-    expect(fx.saturnLighting).toBe(false);
+    expect(fx.saturnLighting).toBe(true);
     expect(fx.blackHoleJet).toBe(true);
     expect(fx.bloom).toBe(true); // saved preference for dark ultra
     expect(fx.sunGlareIntensity).toBe(SUN_GLARE_INTENSITY_DEFAULT);
     expect(fx.blackHoleJetIntensity).toBe(BLACK_HOLE_JET_INTENSITY_DEFAULT);
+  });
+
+  it('preserves an explicit display choice across loads', () => {
+    const saved = { quality: 'high', effects: { saturnLighting: false, bloom: false } };
+    expect(loadSettings(createStorage({ [SETTINGS_KEY]: JSON.stringify(saved) }))).toMatchObject(saved);
   });
 
   it('bloom follows the quality tier default', () => {
@@ -223,7 +228,7 @@ describe('visual effects (independent of quality)', () => {
     expect(merged.sunGlare).toBe(false);
     expect(merged.bloom).toBe(true);
     // untouched fields keep their defaults
-    expect(merged.saturnLighting).toBe(false);
+    expect(merged.saturnLighting).toBe(true);
     expect(merged.blackHoleJet).toBe(true);
     expect(merged.sunGlareIntensity).toBe(SUN_GLARE_INTENSITY_DEFAULT);
   });

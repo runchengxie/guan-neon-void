@@ -8,6 +8,8 @@ Pick Story for a short flight lesson and an AI wingmate. Try Solo to chase a dai
 
 Move the mouse to steer and hold left click to fire. Press V to switch views, D to roll right, F to switch wingmates in Story and Esc to pause. On a phone, steer with the stick. Pulse and laser fire on lock. Hold the missile button to launch.
 
+New players start on Ultra. If frame rates stay low, pause to choose a lower setting.
+
 [Flight guide](docs/flight.md) · [Meet the crew](docs/portraits.md)
 
 Switch between English and Simplified Chinese on the main menu. GitHub Pages saves progress in this browser when storage is available. It has no online leaderboard or feedback form.

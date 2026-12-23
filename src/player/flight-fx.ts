@@ -7,7 +7,7 @@ import type { Player } from './player.js';
 const pos = new THREE.Vector3();
 const vel = new THREE.Vector3();
 // Effects.emit copies into the existing particle buffer before returning.
-const jet = { pos, vel, count: 2, size: 1, spread: 2, color: [0.85, 2, 3], life: 0.095, lifeJitter: 0.1, drag: 0 };
+const jet = { pos, vel, count: 2, size: 1.65, sizeJitter: 0.18, spread: 1.5, color: [1.3, 3, 4], life: 0.095, lifeJitter: 0.1, drag: 0 };
 
 export function discharge(p: Player, mount: number, missile = false) {
   // Only the visual model recoils. Keep the projectile origin and aim stable.
@@ -41,12 +41,22 @@ export class FlightFx {
     this.nextJet -= dt;
     if (this.nextJet > 0) return;
     const reverse = !p.boosting && p.ctx.input.down('KeyS');
-    if (!reverse && Math.abs(p.rollVel) < 0.35 && Math.abs(p.smx) + Math.abs(p.smy) < 3) return;
+    // Both the stick and mouse feed pixel deltas. Compare rates across refresh rates.
+    const rate = 1 / Math.max(dt, 0.004);
+    const turn = Math.hypot(p.smx, p.smy) * rate;
+    if (!reverse && Math.abs(p.rollVel) < 0.35 && turn < 40) return;
     this.nextJet = 1 / 30;
     const [x, y, z] = maneuverPort(p.variantId);
+    // Opposing fore/aft jets form a yaw couple. Pitch reverses on the
+    // Striker, whose valves sit forward of the center of mass.
+    const gain = rate / Math.max(120, turn) * clamp(9 + turn * 0.02, 0, 21);
+    const yaw = p.smx * gain;
+    const pitch = -Math.sign(z) * p.smy * gain;
     for (let side = -1; side <= 1; side += 2) {
-      vel.set(clamp(p.smx, -12, 12), -side * p.rollVel * 6 - clamp(p.smy, -12, 12), reverse ? -19 : 0);
-      pos.set(x * side, y, z + (reverse ? -0.1 : 0.16)).addScaledVector(vel, 0.014);
+      const axial = reverse ? -19 - side * yaw * 0.5 : -side * yaw;
+      vel.set(side * Math.abs(yaw) * 0.65, pitch - side * p.rollVel * 6, axial);
+      const outlet = axial < -2 ? -0.1 : axial > 2 ? 0.81 : 0.16;
+      pos.set(x * side, y, z + outlet).addScaledVector(vel, 0.014);
       model.localToWorld(pos);
       vel.applyQuaternion(model.quaternion).applyQuaternion(p.ship.quaternion).add(p.vel);
       p.fx.emit(jet);

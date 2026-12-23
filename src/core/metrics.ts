@@ -33,6 +33,8 @@ export class RuntimeMetrics {
   qualitySlowFrames: number;
   qualityBadWindows: number;
   qualityHintShown: boolean;
+  qualityOfferPending = false;
+  private slowWindows = 0;
   private sampledQuality?: RuntimeContext['settings']['quality'];
   private sampledTheme?: RuntimeContext['settings']['theme'];
 
@@ -89,6 +91,7 @@ export class RuntimeMetrics {
   }
 
   private resetQualitySession(): void {
+    this.slowWindows = 0;
     this.qualityWarmup = 0;
     this.qualityBadWindows = 0;
     this.resetQualitySampling();
@@ -98,12 +101,13 @@ export class RuntimeMetrics {
     const quality = ctx.settings?.quality;
     const theme = ctx.settings?.theme;
     if (this.sampledQuality !== quality || this.sampledTheme !== theme) {
+      this.qualityOfferPending = false;
       this.sampledQuality = quality;
       this.sampledTheme = theme;
       this.qualityHintShown = false;
       this.resetQualitySession();
     }
-    if (this.qualityHintShown) return false;
+    if (this.qualityHintShown && quality !== 'ultra' && theme !== 'light') return false;
     const visible = typeof document === 'undefined' || document.visibilityState !== 'hidden';
     if (ctx.game?.state !== 'playing' || (quality === 'low' && theme !== 'light') || !visible) {
       this.resetQualitySession();
@@ -129,23 +133,22 @@ export class RuntimeMetrics {
     const slowRatio = this.qualitySlowFrames / Math.max(1, this.qualityWindowFrames);
     const struggling = fps < (post ? POST_MIN_FPS : QUALITY_HINT_MIN_FPS) || slowRatio >= QUALITY_HINT_SLOW_RATIO;
     this.qualityBadWindows = struggling ? this.qualityBadWindows + 1 : 0;
+    this.slowWindows = struggling ? this.slowWindows + 1 : 0;
     this.resetQualitySampling();
 
     if (this.qualityBadWindows < QUALITY_HINT_BAD_WINDOWS) return;
-    if (post) {
-      this.onAutoDownshift?.();
-      this.resetQualitySession();
-      return;
-    }
-    this.qualityHintShown = true;
-    // Auto-recover before asking the player: shed resolution, then keep the
-    // manual hint as a fallback for when the downshift isn't enough.
+    // Keep the temporary pixel budget separate from the saved quality tier.
     this.onAutoDownshift?.();
-    ctx.hud?.banner?.(
-      t('flight.lag'),
-      t('flight.lagHelp'),
-      4.2,
-    );
+    this.qualityWarmup = 0;
+    this.qualityBadWindows = 0;
+    if (!post || this.slowWindows >= 6) this.offerQualityChange(ctx);
+  }
+
+  private offerQualityChange(ctx: RuntimeContext): void {
+    if (this.qualityHintShown || ctx.settings.quality === 'low' || ctx.game.autoTest || ctx.story?.prologueActive) return;
+    this.qualityHintShown = true;
+    this.qualityOfferPending = true;
+    ctx.hud?.banner?.(t('flight.lag'), t('flight.lagHelp'), 4.2);
   }
 
   frame(dt: number, ctx: RuntimeContext): void {

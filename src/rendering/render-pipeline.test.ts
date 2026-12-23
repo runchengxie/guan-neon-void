@@ -19,7 +19,7 @@ function makePipeline(rendererName = 'hardware', hdr = true) {
   };
   const pipeline = createRenderPipeline({
     renderer: renderer as unknown as WebGLRenderer,
-    settings: defaultSettings(), scene: new Scene(), camera: new PerspectiveCamera(),
+    settings: defaultSettings('high'), scene: new Scene(), camera: new PerspectiveCamera(),
   });
   pipeline.init();
   return { pipeline, renderer };

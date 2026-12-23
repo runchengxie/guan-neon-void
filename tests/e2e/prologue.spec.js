@@ -47,9 +47,13 @@ test('interactive prologue runs every skill: fire, switch, dash, flare, nova, st
 
   // 第一段：开火把首架 scout 打下来。高频驱动精确瞄准+开火。
   await page.evaluate(() => {
-    globalThis.__NEON_VOID_TEST__.driveInterval = setInterval(() => {
-      globalThis.__NEON_VOID_TEST__.driveAimAndFire();
-    }, 33);
+    // Repeating a stale camera error between frames oversteers on slow renderers.
+    const pilot = globalThis.__NEON_VOID_TEST__;
+    function aim() {
+      pilot.driveAimAndFire();
+      pilot.driveFrame = requestAnimationFrame(aim);
+    }
+    aim();
   });
 
   // 击杀敌 A → 切武器提示出现。
@@ -78,6 +82,6 @@ test('interactive prologue runs every skill: fire, switch, dash, flare, nova, st
   expect(finished.state).toBe('menu');
 
   // 敌机已清场，回到菜单后不能再有教学残留。
-  await page.evaluate(() => clearInterval(globalThis.__NEON_VOID_TEST__.driveInterval));
+  await page.evaluate(() => cancelAnimationFrame(globalThis.__NEON_VOID_TEST__.driveFrame));
   expect(errors).toEqual([]);
 });

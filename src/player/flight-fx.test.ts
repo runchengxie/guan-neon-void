@@ -1,10 +1,13 @@
 import * as THREE from 'three';
 import { expect, it, vi } from 'vitest';
+import { steerDelta } from '../input/control-mode.js';
 import type { RuntimeContext } from '../types/runtime.js';
 import { Player } from './player.js';
 
 function pilot() {
   const jets: THREE.Vector3[] = [];
+  const origins: THREE.Vector3[] = [];
+  let particles = 0;
   const ctx = {
     scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera(),
     input: {
@@ -16,14 +19,47 @@ function pilot() {
     proj: { spawnBullet: vi.fn(() => true), spawnMissile: vi.fn(() => true), laserFrame: vi.fn() },
     audio: { shoot: vi.fn(), missile: vi.fn(), alarmTick: vi.fn(), explosion: vi.fn(), gameOver: vi.fn() },
     fx: {
-      emit: ({ vel }: { vel: THREE.Vector3 }) => jets.push(vel.clone()),
+      emit: ({ pos, vel, count }: { pos: THREE.Vector3; vel: THREE.Vector3; count: number }) => {
+        jets.push(vel.clone());
+        origins.push(pos.clone());
+        particles += count;
+      },
       sparks: vi.fn(), flash: vi.fn(),
       explode: vi.fn(), shake: vi.fn(), ring: vi.fn(), shakeEuler: new THREE.Euler(),
     },
     game: { gameOver: vi.fn() },
   };
-  return { p: new Player(ctx as unknown as RuntimeContext), ctx, jets };
+  return { p: new Player(ctx as unknown as RuntimeContext), ctx, jets, origins, particles: () => particles };
 }
+
+it.each(['interceptor', 'striker', 'phantom'])('matches mouse steering torque on %s', variant => {
+  for (const [dx, dy] of [[5, 0], [-5, 0], [0, 5], [0, -5]]) {
+    const { p, ctx, jets, origins } = pilot();
+    p.configure(variant, 0xffffff);
+    p.vel.set(0, 0, -34);
+    ctx.input.consumeMouse = () => ({ dx, dy });
+    p.updateRotation(1 / 60);
+    p.updateEngineFx(0, 1 / 60);
+    expect(jets).toHaveLength(2);
+    const torque = new THREE.Vector3();
+    jets.forEach((v, i) => {
+      torque.add(origins[i].sub(p.pos).cross(v.sub(p.vel).negate()));
+    });
+    expect(torque.x * dy + torque.y * dx).toBeLessThan(0);
+  }
+});
+
+it('shows half-stick turns at 120 Hz without exceeding four particles per 30 Hz burst', () => {
+  const { p, ctx, jets, particles } = pilot();
+  const dt = 1 / 120;
+  ctx.input.consumeMouse = () => ({ dx: steerDelta(0.5, dt), dy: 0 });
+  for (let i = 0; i < 120; i++) {
+    p.updateRotation(dt);
+    p.updateEngineFx(i * dt, dt);
+  }
+  expect(jets.length).toBeGreaterThan(40);
+  expect(particles()).toBeLessThanOrEqual(120);
+});
 
 it('pushes opposite jets on roll and both jets forward on reverse without changing velocity', () => {
   const { p, ctx, jets } = pilot();

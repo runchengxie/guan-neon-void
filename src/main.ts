@@ -320,6 +320,13 @@ function pauseGame() {
   if (game.state !== 'playing') return;
   game.state = 'paused';
   ctx.audio.laserStop();
+  const offer = ctx.metrics.qualityOfferPending && settings.quality !== 'low';
+  $('quality-offer')!.classList.toggle('hidden', !offer);
+  if (offer) {
+    $('quality-lower')!.textContent = t('flight.lowerQuality', {
+      quality: t(settings.quality === 'ultra' ? 'ui.settings.high' : 'ui.settings.low'),
+    });
+  }
   ctx.hud.showScreen('pause');
 }
 
@@ -612,17 +619,26 @@ $('set-fire')!.addEventListener('click', () => {
   syncSettingsUi();
 });
 
+function dismissQualityOffer() {
+  ctx.metrics.qualityOfferPending = false;
+  $('quality-offer')!.classList.add('hidden');
+}
+
+function selectQuality(quality: QualityLevel) {
+  dismissQualityOffer();
+  if (settings.quality === quality) return;
+  ctx.audio.tone({ type: 'square', f0: 620, f1: 880, dur: 0.06, vol: 0.06 });
+  renderPipeline.setQuality(quality);
+  ctx.env.syncBlackHoleQuality();
+  ctx.env.syncBackdrop();
+  saveSettings(pilotStorage, settings);
+  syncSettingsUi();
+}
+
+$('quality-keep')!.addEventListener('click', dismissQualityOffer);
+$('quality-lower')!.addEventListener('click', () => selectQuality(settings.quality === 'ultra' ? 'high' : 'low'));
 for (const button of document.querySelectorAll<HTMLButtonElement>('.seg-btn')) {
-  button.addEventListener('click', () => {
-    if (settings.quality === button.dataset.quality) return;
-    settings.quality = button.dataset.quality as QualityLevel;
-    ctx.audio.tone({ type: 'square', f0: 620, f1: 880, dur: 0.06, vol: 0.06 });
-    renderPipeline.setQuality(settings.quality);
-    ctx.env.syncBlackHoleQuality();
-    ctx.env.syncBackdrop();
-    saveSettings(pilotStorage, settings);
-    syncSettingsUi();
-  });
+  button.addEventListener('click', () => selectQuality(button.dataset.quality as QualityLevel));
 }
 
 function applyCompanionMode(mode: CompanionMode, announce = true): void {
@@ -859,6 +875,9 @@ if (runtime.e2e) {
     };
   }
   window.__NEON_VOID_TEST__ = {
+    simulateSlowFrames: () => {
+      for (let i = 0; i < 200; i++) ctx.metrics.frame(0.05, ctx);
+    },
     forceUpgrade: () => showUpgrades(),
     forceGameOver: () => game.gameOver(),
     finishPracticeBoss: () => {

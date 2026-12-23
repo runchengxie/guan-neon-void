@@ -611,6 +611,15 @@ body.touch-mode .story-actions .neon-btn kbd { display: none; }
 .skin-btn.active { border-color: #fff; box-shadow: 0 0 16px var(--sw), 0 0 4px #fff; transform: scale(1.15); }
 
 .screen h2 { font-size: clamp(38px, 6vw, 64px); letter-spacing: 0.3em; color: #fff; font-family: var(--font-display); text-shadow: 0 0 18px var(--rd), 0 0 50px var(--rd); }
+#quality-offer { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
+#quality-reason { flex-basis: 100%; color: var(--cy); }
+#quality-offer button { font-size: 15px; letter-spacing: normal; min-height: 40px; padding: 6px 12px; }
+@media (max-height: 540px) {
+  #pause:has(#quality-offer:not(.hidden)) { gap: 7px; padding-block: 6px; }
+  #pause:has(#quality-offer:not(.hidden)) h2 { font-size: 24px; }
+  #pause:has(#quality-offer:not(.hidden)) > button { min-height: 38px; padding-block: 5px; }
+  #quality-reason { flex-basis: auto; }
+}
 #pause h2 { text-shadow: 0 0 18px var(--cy), 0 0 50px var(--cy); }
 .screen .alt-title { text-shadow: 0 0 18px var(--cy), 0 0 50px var(--cy); }
 

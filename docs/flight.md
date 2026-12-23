@@ -32,6 +32,8 @@ Tap the wingmate portrait to cycle roles or hold it to choose. Swap hands or res
 
 In Story, try repair when your shields are low. Switch to salvage to draw supplies to your ship. In Solo, the target cycles from three to six kills by UTC date. It stays fixed for the run and adds no score bonus.
 
+If V opens caret mode or F shows link hints, exclude the game URL in keyboard extensions such as Vimium and reload. F changes presets only when a wingmate is present.
+
 ## Combat pickups and retries
 
 In Story combat, fly close to the center of a spinning ring of crystals. It can help once per wave. In chapter order, it restores shields, charges Strike, shortens the nova cooldown, resets Dash, grants protection or repairs the hull. If the resource is full or the skill is ready, you get two seconds of protection instead. The wingmate can comment on a four-kill streak, a kill at low hull or the wave where you last lost a Story flight.
@@ -48,9 +50,9 @@ If you miss a ring or the route stays blocked by asteroids or the arena boundary
 
 ## Graphics
 
-Start with the Dark theme on High. On hardware WebGL, Ultra bends the background around black holes. It also supports bloom on compatible GPUs. The White theme turns the scene into dark lines on paper and disables bloom.
+New players start on Dark and Ultra with all effect switches on, including Saturn lighting. Saved choices take priority. On hardware WebGL, Ultra bends the background around black holes. It also supports bloom on compatible GPUs. The White theme turns the scene into dark lines on paper and disables bloom.
 
-On Ultra or the White theme, the game can lower the 3D resolution during sustained slowdowns. It keeps your saved settings and the HUD stays sharp. If play still feels uneven, try Dark on High, then Low.
+On Ultra or the White theme, the game can lower the 3D resolution during sustained slowdowns. It keeps your saved settings and the HUD stays sharp. If slowdowns persist, the game prompts you to pause. Choose to keep your current quality or save a setting one tier lower. Low has no further prompt.
 
 ## Return visits
 

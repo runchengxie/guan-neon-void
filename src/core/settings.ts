@@ -54,23 +54,23 @@ export const COMPANION_MODE_DEFAULT: CompanionMode = 'assault';
 export function detectDefaultQuality(
   _device: { coarsePointer?: boolean } = {},
 ): QualityLevel {
-  return 'high';
+  return 'ultra';
 }
 
-export function defaultSettings(quality: QualityLevel = 'high', theme: ThemeLevel = THEME_DEFAULT): Settings {
+export function defaultSettings(quality: QualityLevel = detectDefaultQuality(), theme: ThemeLevel = THEME_DEFAULT): Settings {
   return {
     sensitivity: SENSITIVITY_DEFAULT,
     alwaysFire: false,
     touchHand: TOUCH_HAND_DEFAULT,
     touchButtonScale: TOUCH_BUTTON_SCALE_DEFAULT,
     touchButtonOpacity: TOUCH_BUTTON_OPACITY_DEFAULT,
-    quality: QUALITY_LEVELS.includes(quality) ? quality : 'high',
+    quality: QUALITY_LEVELS.includes(quality) ? quality : detectDefaultQuality(),
     theme: THEME_LEVELS.includes(theme) ? theme : THEME_DEFAULT,
     companionMode: COMPANION_MODE_DEFAULT,
     effects: {
       sunGlare: true,
       sunGlareIntensity: SUN_GLARE_INTENSITY_DEFAULT,
-      saturnLighting: false,
+      saturnLighting: true,
       blackHoleJet: true,
       blackHoleJetIntensity: BLACK_HOLE_JET_INTENSITY_DEFAULT,
       bloom: qualityProfile(quality).bloomEnabled,

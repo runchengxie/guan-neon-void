@@ -35,6 +35,20 @@ describe('RuntimeMetrics', () => {
     },
   );
 
+  it('offers a lower tier only if the temporary resolution steps do not help', () => {
+    const metrics = new RuntimeMetrics();
+    const ctx = createContext({ settings: { quality: 'ultra', theme: 'dark' } });
+    for (let i = 0; i < 100; i++) metrics.frame(0.05, ctx);
+    expect(metrics.qualityOfferPending).toBe(false);
+    for (let i = 0; i < 100; i++) metrics.frame(0.05, ctx);
+    expect(metrics.qualityOfferPending).toBe(true);
+    metrics.qualityOfferPending = false;
+    for (let i = 0; i < 300; i++) metrics.frame(0.05, ctx);
+    expect(ctx.hud.banner).toHaveBeenCalledTimes(1);
+    expect(metrics.qualityOfferPending).toBe(false);
+    expect(ctx.settings.quality).toBe('ultra');
+  });
+
   it('ignores isolated stalls, hidden tabs, pause and samples from a previous display mode', () => {
     const onAutoDownshift = vi.fn();
     const metrics = new RuntimeMetrics({ onAutoDownshift });
@@ -89,7 +103,7 @@ describe('RuntimeMetrics', () => {
     expect(ctx.hud.banner).toHaveBeenCalledTimes(1);
     expect(ctx.hud.banner).toHaveBeenCalledWith(
       '检测到持续卡顿',
-      '暂停 → 设置 → 画质 → 低，可提升流畅度',
+      '要降低画质吗？暂停后可选择。',
       4.2,
     );
     for (let i = 0; i < 340; i++) metrics.frame(0.05, ctx);
