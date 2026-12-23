@@ -41,13 +41,14 @@ export class FleetBridge {
     el('aim').onpointerdown = e => {
       if (this.dialog || e.button !== 0) return;
       const box = this.root.getBoundingClientRect();
-      const scale = 200 / Math.min(box.width, box.height);
-      if (this.sim.fire((e.clientX - box.width / 2) * scale, (e.clientY - box.height / 2) * scale)) this.audio.missile();
+      const p = this.view!.aim(2 * e.clientX / box.width - 1, 1 - 2 * e.clientY / box.height, this.sim);
+      if (this.sim.fire(p.x, p.y, p.z)) this.audio.missile();
       this.sync();
     };
     this.root.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach(b => {
       b.onclick = () => this.select(b.dataset.tab!);
     });
+    this.bindHelm();
     window.addEventListener('keydown', e => {
       if (!this.active || e.code !== 'Escape' || e.repeat) return;
       if (!this.dialog) this.show('paused');
@@ -59,9 +60,32 @@ export class FleetBridge {
     });
   }
 
+  private bindHelm() {
+    const camera = el('camera');
+    camera.onclick = () => {
+      if (!this.view) return;
+      this.view.overhead = !this.view.overhead;
+      camera.setAttribute('aria-pressed', String(this.view.overhead));
+    };
+    window.addEventListener('keydown', e => {
+      if (!this.active || this.dialog || e.repeat || e.ctrlKey || e.altKey || e.metaKey) return;
+      if (e.code === 'KeyV') camera.click();
+      if (/^Key[WASDQE]$/.test(e.code)) this.sim.keys.add(e.code);
+    });
+    window.addEventListener('keyup', e => { this.sim.keys.delete(e.code); });
+    for (const b of this.root.querySelectorAll<HTMLButtonElement>('[data-drive]')) {
+      b.onpointerdown = e => {
+        b.setPointerCapture(e.pointerId);
+        this.sim.keys.add(b.dataset.drive!);
+      };
+      b.onlostpointercapture = () => { this.sim.keys.delete(b.dataset.drive!); };
+    }
+  }
+
   private open() {
     this.audio.ensure();
     this.view = new FleetView(this.renderer);
+    el('camera').setAttribute('aria-pressed', 'false');
     this.sim = new FleetSim();
     try { this.best = Number(this.storage.getItem(recordKey)) || this.best; } catch { /* Keep session best. */ }
     document.getElementById('menu')!.classList.add('hidden');
@@ -80,6 +104,8 @@ export class FleetBridge {
 
   private show(key: string) {
     this.dialog = key;
+    this.sim.keys.clear();
+    el('helm').hidden = !!key;
     const s = this.sim;
     el('modal').hidden = !key;
     for (const bar of this.root.querySelectorAll<HTMLElement>('header,footer')) bar.inert = !!key;
@@ -175,6 +201,8 @@ export class FleetBridge {
     text('tech', s.tech);
     text('wings', s.allies.length + '/' + s.capacity);
     text('gun', this.cooldown('main'));
+    const v = s.velocity;
+    text('speed', Math.round(Math.hypot(v.x,v.y,v.z)) + ' m/s · ↕ ' + Math.round(s.position.z) + ' m');
     const boss = s.enemies.find(e => e.boss);
     text('boss', boss ? label('boss' + boss.boss) + ' ' + Math.ceil(100 * boss.hp / boss.maxHp) + '%' : '');
     if (this.notice <= 0) text('hint', (this.panel === 'command' ? '' : '×0.35 · ') + label(this.panel+'Hint'));

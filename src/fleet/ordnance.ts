@@ -76,12 +76,14 @@ export class Ordnance {
     this.batch.count = 0;
   }
 
-  draw(x: number, y: number, w: number, h: number, angle: number, hex: number, mode: number, opacity: number) {
+  level = 0;
+
+  draw(x: number, y: number, w: number, h: number, angle: number, hex: number, mode: number, opacity: number, rise = 0) {
     if (this.batch.count >= max || opacity <= 0 || w <= 0 || h <= 0) return;
     const i = this.batch.count++;
     const c = Math.cos(angle),
       s = Math.sin(angle);
-    this.matrix.set(w * c, h * s, 0, x, -w * s, h * c, 0, -y, 0, 0, 1, 12, 0, 0, 0, 1);
+    this.matrix.set(w * c, h * s, 0, x, -w * s, h * c, 0, -y, rise, 0, 1, this.level, 0, 0, 0, 1);
     this.batch.setMatrixAt(i, this.matrix);
     this.batch.setColorAt(i, this.color.setHex(hex, THREE.LinearSRGBColorSpace));
     this.params.setXY(i, mode, opacity);
@@ -97,6 +99,8 @@ export class Ordnance {
 
   shot(shot: Shot) {
     const { kind, x, y, tx, ty, enemy } = shot;
+    const rise = shot.tz - shot.z;
+    this.level = shot.tz;
     const fade = Math.min(1, shot.life / durations[kind]);
     const t = 1 - fade;
     if (kind === 'emp') {
@@ -114,6 +118,7 @@ export class Ordnance {
       const px = x + dx * u,
         py = y + dy * u;
       const tint = enemy ? 0xff3931 : missile ? 0xffb538 : 0x59dbff;
+      this.level = shot.z + rise * u / 2;
       this.draw(
         x + dx * u * 0.5,
         y + dy * u * 0.5,
@@ -122,12 +127,14 @@ export class Ordnance {
         Math.atan2(dy, dx),
         tint,
         1,
-        fade * 0.54,
+        fade * 0.54, rise * u,
       );
+      this.level = shot.z + rise * u;
       this.glow(px, py, missile ? 6 : 4, tint, Math.min(1, fade * 6) * 1.5);
     } else {
       const main = kind === 'main';
       const tint = main ? 0x7afcff : enemy ? 0xff3459 : 0x25dbff;
+      this.level = shot.z + rise / 2;
       this.draw(
         (x + tx) / 2,
         (y + ty) / 2,
@@ -136,11 +143,14 @@ export class Ordnance {
         Math.atan2(ty - y, tx - x),
         tint,
         1,
-        fade * 1.65,
+        fade * 1.65, rise,
       );
+      this.level = shot.tz;
       this.glow(tx, ty, main ? 27 : 7, tint, fade * 1.7);
-      this.glow(x, y, main ? 17 : 6, tint, fade);
+
       if (main) this.pulse(tx, ty, 29 * Math.sqrt(t), tint, fade);
+      this.level = shot.z;
+      this.glow(x, y, main ? 17 : 6, tint, fade);
     }
   }
 
