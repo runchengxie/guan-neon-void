@@ -11,7 +11,7 @@
 
 ## 质量工具
 
-- Biome：静态检查与风格统一，配置文件为 `biome.json`。当前只做检查，格式化未启用。覆盖 `src/**/*.ts` 与工具 `.js`/`.mjs`
+- Biome：静态检查与风格统一，配置文件为 `biome.json`。对 `configs/` 启用格式检查，源码按需格式化。覆盖 `src/**/*.ts` 与工具 `.js`/`.mjs`
 - oxlint：函数级复杂度检查（`npm run lint:complexity`），补足 Biome 不提供圈复杂度指标的缺口
 - tsc：`tsc --noEmit` 做类型检查
 - Vitest：单元测试，覆盖纯规则、状态变更与输入生命周期

@@ -10,11 +10,11 @@
 <meta name="description" content="驾驶战机在三维太空中迎战敌机，单人挑战每日连击目标，或与 XINGYU 一起追踪土星背面的信号。" data-i18n-content="ui.meta.description" />
 <meta name="author" content="runchengxie" />
 <meta name="copyright" content="Copyright © 2026 runchengxie. All rights reserved." />
-<link rel="stylesheet" href="/src/style.css" />
-<link rel="stylesheet" href="/src/chapter-picker.css" />
-<link rel="stylesheet" href="/src/crew-quarters.css" />
-<link rel="stylesheet" href="/src/flight-deck.css" />
-<link rel="stylesheet" href="/src/run-recap.css" />
+<link rel="stylesheet" href="/src/ui/style.css" />
+<link rel="stylesheet" href="/src/ui/chapter-picker.css" />
+<link rel="stylesheet" href="/src/ui/crew-quarters.css" />
+<link rel="stylesheet" href="/src/ui/flight-deck.css" />
+<link rel="stylesheet" href="/src/ui/run-recap.css" />
 </head>
 <body>
 <div id="boot" role="status">
@@ -283,6 +283,11 @@
 
 <div id="pause" class="screen hidden">
   <h2 data-i18n="ui.pause.title">· 已暂停 ·</h2>
+  <div id="quality-offer" class="hidden" role="group" aria-labelledby="quality-reason">
+    <span id="quality-reason" data-i18n="flight.lag"></span>
+    <button id="quality-lower" class="neon-btn"></button>
+    <button id="quality-keep" class="neon-btn ghost" data-i18n="flight.keepQuality"></button>
+  </div>
   <button id="btn-resume" class="neon-btn" data-i18n="ui.pause.resume">继续作战</button>
   <button id="btn-settings-pause" class="neon-btn ghost" data-i18n="ui.pause.settings">设 置</button>
   <button id="btn-quit" class="neon-btn ghost" data-i18n="ui.common.menu">返回主菜单</button>

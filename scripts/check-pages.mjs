@@ -6,6 +6,7 @@ import { isolateTestPointer } from './pointer-isolation.mjs';
 
 const base = '/guan-neon-void/';
 const server = await preview({
+  configFile: 'configs/vite.config.js',
   base,
   mode: 'github-pages',
   preview: { host: '127.0.0.1', port: 4195, strictPort: true },

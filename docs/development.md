@@ -2,11 +2,19 @@
 
 [简体中文](development.zh-CN.md) · [Quick start](../README.md) · [Swarm experiment](swarm-experiment.md)
 
-The game runs in the browser. Vite compiles TypeScript and Three.js renders the battlefield. The three player hulls come from `src/airframes.ts`. `src/ships.ts` attaches weapons and engine effects. You can edit or run the game without Blender.
+The game runs in the browser. Vite compiles TypeScript and Three.js renders the battlefield. The three player hulls come from `src/models/airframes.ts`. `src/models/ships.ts` attaches weapons and engine effects. You can edit or run the game without Blender.
 
-The tail view helps you tell the fighters apart. The Interceptor has two canted fins, the Striker has four engines below broad armored shoulders, and the Phantom has split tips that fold inward. Each model still uses one hull mesh and one outline batch. The silhouette test in `src/airframes.test.ts` compares their projected shapes from behind.
+The tail view helps you tell the fighters apart. The Interceptor has two canted fins, the Striker has four engines below broad armored shoulders, and the Phantom has split tips that fold inward. Each model still uses one hull mesh and one outline batch. The silhouette test in `src/models/airframes.test.ts` compares their projected shapes from behind.
 
 Portraits are WebP files in `public/avatars/`. The optional private `public/story` submodule contains archived artwork. Leave it uninitialized for normal builds.
+
+## Source and tools
+
+Start with `src/start.ts` and `src/main.ts`. Combat rules live in `src/combat/`, scenery in `src/world/` and interface code and styles in `src/ui/`. Unit tests sit beside their modules. Browser tests live in `tests/e2e/` and Cloudflare endpoints in `functions/`.
+
+Run npm scripts from the project root. They select the Vite, Vitest and Playwright files under `configs/`. Specify the path when invoking a tool directly, for example `npx playwright test --config configs/playwright.config.js`.
+
+`npm run format` formats the tool configs with Biome. Add a source path to format it too, for example `npm run format -- src/core/settings.ts`. `npm run lint` checks code and import order, with formatting enforced only for the tool configs. Editors can still use `.editorconfig` for document indentation and line endings.
 
 ## Export to Blender
 

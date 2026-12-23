@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { Color } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { expect, it } from 'vitest';
-import { buildAirframe } from '../src/airframes.ts';
+import { buildAirframe } from '../src/models/airframes.ts';
 
 function outputDir(onTestFinished) {
   const dir = mkdtempSync(join(tmpdir(), 'neon-glb-'));

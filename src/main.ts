@@ -1,45 +1,19 @@
 import { registerSW } from 'virtual:pwa-register';
 import { locale, t } from './i18n.js';
-import { createPilotStorage } from './pilot-storage.js';
+import { createPilotStorage } from './services/pilot-storage.js';
 import '@fontsource/noto-sans-sc/chinese-simplified-400.css';
 import '@fontsource/noto-sans-sc/chinese-simplified-700.css';
 import * as THREE from 'three';
-import { AudioSys } from './audio.js';
-import { AutotestController } from './autotest.js';
-import { createBeaconFlight } from './beacon-flight.js';
-import { createChapterNotes, showChapterMap } from './chapter-map.js';
-import { CHAPTERS } from './chapters.js';
-import { Companion } from './companion.js';
+import { Projectiles } from './combat/projectiles';
+import { Companion } from './companions/companion.js';
 import {
   companionConceptLabel,
   getCompanionModePresentation,
-} from './companion-identity.js';
-import { type ControlMode, detectDefaultMode, loadControlMode, saveControlMode } from './control-mode.js';
-import { DesktopCompanionSelector } from './desktop-companion-selector.js';
-import { Effects } from './effects.js';
-import { EnemyManager } from './enemies';
-import { Environment } from './environment.js';
-import { sanitizeFeedback, submitFeedback } from './feedback.js';
-import { GameSession } from './game-session.js';
-import { createHangar } from './hangar.js';
-import { HUD } from './hud';
-import { Input } from './input.js';
-import {
-  fetchLeaderboard,
-  loadPlayerName,
-  sanitizeScore,
-  savePlayerName,
-  submitScore,
-} from './leaderboard';
-import { RuntimeMetrics } from './metrics.js';
-import { setupNeonCursor } from './neon-cursor.js';
-import { Player } from './player';
-import { addRunScore, loadMeta, newlyUnlocked, saveMeta, UNLOCK_ALL } from './progression';
-import { Projectiles } from './projectiles';
-import { createRenderPipeline } from './render-pipeline.js';
-import { createRunHistory, trackBossEncounters } from './run-history.js';
-import { addFlightOptions, showRecap } from './run-recap.js';
-import { parseRuntimeOptions } from './runtime-options.js';
+} from './companions/companion-identity.js';
+import { AutotestController } from './core/autotest.js';
+import { GameSession } from './core/game-session.js';
+import { RuntimeMetrics } from './core/metrics.js';
+import { parseRuntimeOptions } from './core/runtime-options.js';
 import {
   clampEffectIntensity,
   clampSensitivity,
@@ -51,15 +25,41 @@ import {
   saveSettings,
   THEME_DEFAULT,
   THEME_LEVELS,
-} from './settings';
-import { PLAYER_VARIANTS, SKINS, setShipPreview } from './ships.js';
-import { setupStory } from './story.js';
-import { TouchControls } from './touch-controls.js';
+} from './core/settings';
+import { clamp } from './core/utils.js';
+import { EnemyManager } from './enemies/enemies';
+import { type ControlMode, detectDefaultMode, loadControlMode, saveControlMode } from './input/control-mode.js';
+import { DesktopCompanionSelector } from './input/desktop-companion-selector.js';
+import { Input } from './input/input.js';
+import { TouchControls } from './input/touch-controls.js';
+import { PLAYER_VARIANTS, SKINS, setShipPreview } from './models/ships.js';
+import { Player } from './player/player';
+import { addRunScore, loadMeta, newlyUnlocked, saveMeta, UNLOCK_ALL } from './player/progression';
+import { Effects } from './rendering/effects.js';
+import { createRenderPipeline } from './rendering/render-pipeline.js';
+import { AudioSys } from './services/audio.js';
+import { sanitizeFeedback, submitFeedback } from './services/feedback.js';
+import {
+  fetchLeaderboard,
+  loadPlayerName,
+  sanitizeScore,
+  savePlayerName,
+  submitScore,
+} from './services/leaderboard';
+import { CHAPTERS } from './story/chapters.js';
+import { createRunHistory, trackBossEncounters } from './story/run-history.js';
+import { setupStory } from './story/story.js';
 import type { PlayerWeapon } from './types/entities';
 import type { RuntimeContext } from './types/runtime';
 import type { CompanionMode, QualityLevel, ThemeLevel, TouchHand } from './types/settings';
-import { createUpgradePresenter } from './upgrade-screen.js';
-import { clamp } from './utils.js';
+import { createChapterNotes, showChapterMap } from './ui/chapter-map.js';
+import { createHangar } from './ui/hangar.js';
+import { HUD } from './ui/hud';
+import { setupNeonCursor } from './ui/neon-cursor.js';
+import { addFlightOptions, showRecap } from './ui/run-recap.js';
+import { createUpgradePresenter } from './ui/upgrade-screen.js';
+import { createBeaconFlight } from './world/beacon-flight.js';
+import { Environment } from './world/environment.js';
 
 registerSW({ immediate: true });
 
@@ -99,7 +99,7 @@ const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerH
 
 /* Render pipeline: post-processing (bloom + tone-map) on ultra quality, direct
  * canvas render on low/high dark themes, plus WebGL context-loss recovery. See
- * src/render-pipeline.js — extracted from this file to keep wiring readable. */
+ * src/rendering/render-pipeline.ts — extracted from this file to keep wiring readable. */
 const renderPipeline = createRenderPipeline({ renderer, scene, camera, settings });
 renderPipeline.init();
 renderPipeline.attachContextHandlers();
@@ -320,6 +320,13 @@ function pauseGame() {
   if (game.state !== 'playing') return;
   game.state = 'paused';
   ctx.audio.laserStop();
+  const offer = ctx.metrics.qualityOfferPending && settings.quality !== 'low';
+  $('quality-offer')!.classList.toggle('hidden', !offer);
+  if (offer) {
+    $('quality-lower')!.textContent = t('flight.lowerQuality', {
+      quality: t(settings.quality === 'ultra' ? 'ui.settings.high' : 'ui.settings.low'),
+    });
+  }
   ctx.hud.showScreen('pause');
 }
 
@@ -612,17 +619,26 @@ $('set-fire')!.addEventListener('click', () => {
   syncSettingsUi();
 });
 
+function dismissQualityOffer() {
+  ctx.metrics.qualityOfferPending = false;
+  $('quality-offer')!.classList.add('hidden');
+}
+
+function selectQuality(quality: QualityLevel) {
+  dismissQualityOffer();
+  if (settings.quality === quality) return;
+  ctx.audio.tone({ type: 'square', f0: 620, f1: 880, dur: 0.06, vol: 0.06 });
+  renderPipeline.setQuality(quality);
+  ctx.env.syncBlackHoleQuality();
+  ctx.env.syncBackdrop();
+  saveSettings(pilotStorage, settings);
+  syncSettingsUi();
+}
+
+$('quality-keep')!.addEventListener('click', dismissQualityOffer);
+$('quality-lower')!.addEventListener('click', () => selectQuality(settings.quality === 'ultra' ? 'high' : 'low'));
 for (const button of document.querySelectorAll<HTMLButtonElement>('.seg-btn')) {
-  button.addEventListener('click', () => {
-    if (settings.quality === button.dataset.quality) return;
-    settings.quality = button.dataset.quality as QualityLevel;
-    ctx.audio.tone({ type: 'square', f0: 620, f1: 880, dur: 0.06, vol: 0.06 });
-    renderPipeline.setQuality(settings.quality);
-    ctx.env.syncBlackHoleQuality();
-    ctx.env.syncBackdrop();
-    saveSettings(pilotStorage, settings);
-    syncSettingsUi();
-  });
+  button.addEventListener('click', () => selectQuality(button.dataset.quality as QualityLevel));
 }
 
 function applyCompanionMode(mode: CompanionMode, announce = true): void {
@@ -859,6 +875,9 @@ if (runtime.e2e) {
     };
   }
   window.__NEON_VOID_TEST__ = {
+    simulateSlowFrames: () => {
+      for (let i = 0; i < 200; i++) ctx.metrics.frame(0.05, ctx);
+    },
     forceUpgrade: () => showUpgrades(),
     forceGameOver: () => game.gameOver(),
     finishPracticeBoss: () => {

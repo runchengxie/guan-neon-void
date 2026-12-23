@@ -57,3 +57,35 @@ test('quality tiers map to distinct render pixel ratios on a dpr=1 screen', asyn
 
   expect(errors).toEqual([]);
 });
+
+for (const action of ['keep', 'lower']) {
+  test(`sustained low FPS lets the pilot ${action} quality while paused`, async ({ page }) => {
+    test.setTimeout(90_000);
+    await page.goto('/?e2e&lang=en-US');
+    await page.locator('#btn-settings').click();
+    await page.locator('.settings-tab[data-tab="display"]').click();
+    await expect(page.locator('[data-quality="ultra"]')).toHaveClass(/active/);
+    await expect(page.locator('#set-saturn')).toHaveClass(/on/);
+    await page.locator('#btn-settings-back').click();
+    await page.locator('#btn-start').click();
+    await page.waitForFunction(() => !!document.pointerLockElement);
+    await page.evaluate(() => {
+      globalThis.__NEON_VOID_TEST__.simulateSlowFrames();
+      document.exitPointerLock();
+    });
+    await expect(page.locator('#quality-offer')).toBeVisible();
+    for (const [width, height] of [[375, 667], [390, 844], [844, 390], [740, 320], [667, 300]]) {
+      await page.setViewportSize({ width, height });
+      for (const id of ['quality-lower', 'quality-keep', 'btn-resume', 'btn-quit']) {
+        await expect(page.locator('#' + id)).toBeInViewport({ ratio: 1 });
+      }
+    }
+    await page.locator('#quality-' + action).click();
+    await expect(page.locator('#quality-offer')).toBeHidden();
+    await page.reload();
+    await page.locator('#btn-settings').click();
+    await page.locator('.settings-tab[data-tab="display"]').click();
+    const expected = action === 'keep' ? 'ultra' : 'high';
+    await expect(page.locator(`[data-quality="${expected}"]`)).toHaveClass(/active/);
+  });
+}

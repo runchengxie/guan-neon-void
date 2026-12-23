@@ -117,9 +117,9 @@ async function loadGameData(language: Locale) {
   vi.resetModules();
   const i18n = await import('./i18n.js');
   i18n.installCatalog(language, english, chinese);
-  const { CHAPTERS } = await import('./chapters.js');
-  const { COMPANION_MODE_ORDER, COMPANION_MODE_SPECS } = await import('./companion-modes.js');
-  const { createWavePlan } = await import('./waves.js');
+  const { CHAPTERS } = await import('./story/chapters.js');
+  const { COMPANION_MODE_ORDER, COMPANION_MODE_SPECS } = await import('./companions/companion-modes.js');
+  const { createWavePlan } = await import('./enemies/waves.js');
   return {
     titles: CHAPTERS.map(ch => ch.title),
     rules: {

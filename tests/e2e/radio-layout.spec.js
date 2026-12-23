@@ -21,11 +21,15 @@ test('radio shows a signal until the navigator portrait loads', async ({ page })
   await expect(page.locator('#comm')).toHaveCSS('opacity', '1');
   // Compare the inner square, excluding the border and rounded corners.
   async function pixels() {
-    return sharp(await avatar.screenshot()).resize(40, 40)
+    const clip = await avatar.boundingBox();
+    expect(clip).not.toBeNull();
+    return sharp(await page.screenshot({ clip })).resize(40, 40)
       .extract({ left: 5, top: 5, width: 30, height: 30 }).removeAlpha().raw().toBuffer();
   }
   const before = await pixels();
+  const loaded = page.waitForResponse(response => response.url().endsWith('/navigator-serious.webp') && response.ok());
   release();
+  await loaded;
   expect(Math.max(...before) - Math.min(...before)).toBeGreaterThan(150);
   await expect.poll(async () => {
     const after = await pixels();

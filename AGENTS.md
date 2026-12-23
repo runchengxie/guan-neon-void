@@ -29,15 +29,15 @@ npm run check:all
 
 - `src/start.ts` 选择语言并载入词典，再导入游戏。`src/i18n.ts` 管理回退和插值
 - `src/main.ts` 负责渲染初始化、系统装配、顶层事件和主循环
-- `src/game-session.ts`、`src/hangar.ts`、`src/upgrade-screen.ts` 和 `src/autotest.ts` 负责入口文件提取出的浏览器流程
-- `src/waves.ts`、`src/boss-rules.ts`、`src/drops.ts`、`src/scoring.ts`、`src/collision.ts` 和 `src/homing.ts` 保存可独立测试的规则
-- `src/player.ts` 负责玩家状态、移动、武器和技能
-- `src/enemies.ts` 负责敌机对象池、运行时行为和协调
-- `src/projectiles.ts` 负责子弹、导弹、热诱弹、激光和运行时碰撞
-- `src/airframes.ts` 构建可导出的战机几何，`src/ships.ts` 组装游戏模型，`src/hull-finish.ts` 管理机体着色
-- `src/environment.ts`、`src/effects.ts`、`src/audio.ts` 和 `src/hud.ts` 分别负责场景、特效、声音和界面
-- `src/story.ts` 与 `src/story-data.ts` 负责剧情覆盖层与台词数据，`src/hud.ts` 提供 `comm()` 非阻塞通讯。这些模块面向界面，不进入纯规则层
-- `src/input.ts`、`src/upgrades.ts` 和 `src/utils.ts` 应尽量保持小型、明确并便于单元测试
+- `src/core/game-session.ts`、`src/ui/hangar.ts`、`src/ui/upgrade-screen.ts` 和 `src/core/autotest.ts` 负责入口文件提取出的浏览器流程
+- `src/enemies/waves.ts`、`src/enemies/boss-rules.ts`、`src/combat/drops.ts`、`src/combat/scoring.ts`、`src/combat/collision.ts` 和 `src/combat/homing.ts` 保存可独立测试的规则
+- `src/player/player.ts` 负责玩家状态、移动、武器和技能
+- `src/enemies/enemies.ts` 负责敌机对象池、运行时行为和协调
+- `src/combat/projectiles.ts` 负责子弹、导弹、热诱弹、激光和运行时碰撞
+- `src/models/airframes.ts` 构建可导出的战机几何，`src/models/ships.ts` 组装游戏模型，`src/models/hull-finish.ts` 管理机体着色
+- `src/world/environment.ts`、`src/rendering/effects.ts`、`src/services/audio.ts` 和 `src/ui/hud.ts` 分别负责场景、特效、声音和界面
+- `src/story/story.ts` 与 `src/story/story-data.ts` 负责剧情覆盖层与台词数据，`src/ui/hud.ts` 提供 `comm()` 非阻塞通讯。这些模块面向界面，不进入纯规则层
+- `src/input/input.ts`、`src/combat/upgrades.ts` 和 `src/core/utils.ts` 应尽量保持小型、明确并便于单元测试
 
 新增功能应放入职责最接近的模块。不要继续把独立功能堆入 `main.ts` 或 `EnemyManager`。当一个模块同时承担状态管理、资源创建、规则计算和界面副作用时，应先提取纯逻辑，再拆分运行时对象。
 
@@ -53,7 +53,7 @@ npm run check:all
 - 共享临时对象不能跨函数调用长期保存，也不能作为持久状态引用
 - 不要为了套用设计模式增加通用容器、服务定位器或多层转发
 
-PEP 8 和 basedpyright 面向 Python，本项目不适用。TypeScript 侧的质量工具以 Biome 为主（静态检查、风格统一）、类型检查以 `tsc --noEmit` 为主，配合 Vitest 单元测试与 Playwright 浏览器端测试。Biome 的配置文件是 `biome.json`，格式化当前未启用，只做静态检查。
+PEP 8 和 basedpyright 面向 Python，本项目不适用。TypeScript 侧的质量工具以 Biome 为主（静态检查、风格统一）、类型检查以 `tsc --noEmit` 为主，配合 Vitest 单元测试与 Playwright 浏览器端测试。Biome 的配置文件是 `biome.json`，运行 `npm run format` 格式化 `configs/`，`npm run lint` 同时检查该目录的格式。按需指定源码路径，避免全仓重排。
 
 ## 文档风格
 

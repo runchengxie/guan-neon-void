@@ -8,7 +8,7 @@
 
 declare global {
   interface Window {
-    /** Test hook exposed behind ?e2e (see src/main.js). */
+    /** Test hook exposed behind ?e2e (see src/main.ts). */
     __NEON_VOID_TEST__?: any;
     /** Older-WebKit prefixed AudioContext constructor. */
     webkitAudioContext?: typeof AudioContext;
