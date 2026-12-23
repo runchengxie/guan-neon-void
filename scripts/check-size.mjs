@@ -4,7 +4,7 @@
 //
 // These numbers are a *starting baseline* derived from the current build
 // (three.js ~140KB gz, game ~43KB gz, css ~6KB gz). Tighten them as the code
-// shrinks. This is intentionally NOT wired into the pre-push gate or CI — it's
+// shrinks. This is intentionally NOT wired into CI — it's
 // an on-demand guard you run when you suspect a bundle regression.
 
 import { readdirSync, readFileSync } from 'node:fs';

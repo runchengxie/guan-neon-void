@@ -119,7 +119,7 @@ Windows 上的测试通过 `tests/e2e/fixtures.js` 和 `scripts/pointer-isolatio
 
 持续集成即 `.github/workflows/ci.yml`。推送到 `main` 或针对 `main` 开 PR 时执行：
 
-- `npm run check`（Biome 检查、Vitest、生产构建）
+- `npm run check`（Biome、Vitest、TypeScript 类型检查和生产构建）
 - `npm run lint:complexity`（oxlint 函数级复杂度检查，错误级阻断）
 - `npm run test:e2e:smoke`（仅 `@smoke` 标记的快而稳浏览器用例。以 `CI=1` 运行，即单 worker 串行执行并允许一次重试，避免多浏览器并行抢占内存导致超时误报）
 
@@ -129,7 +129,7 @@ GitHub Pages 静态版由 [pages.yml](../.github/workflows/pages.yml) 在主分�
 
 Cloudflare 部署由 `.github/workflows/deploy.yml` 承担，只在 `ci.yml` 成功后触发：它重新构建并将产物部署到 Cloudflare Pages，不重复跑测试门禁。手动 `workflow_dispatch` 部署跳过 CI 依赖。
 
-本地 `pre-push` 钩子（`.husky/pre-push`）承担推送前门禁，运行 `check` 与 `lint:complexity`。Playwright 冒烟测试已从本地钩子移出，改由 CI 运行（避免每次推送因本地浏览器版本差异误报）。
+`main` 的分支规则要求 GitHub Actions 的 `test` 检查通过。主线更新后，先同步分支，再等检查通过。项目不安装本地 Git 钩子。
 
 涉及画面、输入、音频、自动测试或玩法节奏的改动，提交前也要跑 `npm run test:e2e` 完成手工回归清单。
 

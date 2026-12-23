@@ -57,7 +57,8 @@ Medium priority
 - [ ] Document a reproducible remote Linux test run with an isolated snapshot and cleanup. Retain hardware checks for GPU effects. Extend the 30-second soak across repeated bosses, sample memory and collect comparable frame-time and pool baselines before setting CI thresholds.
 - [ ] Split regular enemy behavior from boss attacks when changing them. Keep pools and queries in `EnemyManager`. Profile allocations before splitting `Projectiles`. Consider a spatial index only if separation becomes a measured bottleneck.
 - [ ] Extract player aim, damage and energy rules with boundary tests. Pass smaller snapshots to the HUD and reduce access to shared `ctx`. Evaluate incremental `checkJs` for scripts.
-- [ ] Review preview deployments, rollback instructions and branch protection. Keep the two sites' different service capabilities documented.
+- [x] Require the GitHub Actions `test` check on up-to-date branches before merging into `main`.
+- [ ] Review preview deployments and rollback instructions. Keep the two sites' different service capabilities documented.
 - [ ] Revisit dialogue templates when adding chapters or bosses. Keep compressed portraits in the game and source art in private storage. Reconsider LFS or object storage only if archive growth warrants it.
 
 ## Already on main

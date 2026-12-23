@@ -50,6 +50,8 @@ When the browser blocks storage access, the language switch uses the URL and gam
 
 ## Test a change
 
+GitHub requires the `test` job in [CI](../.github/workflows/ci.yml) to pass against the latest `main` before merging. Run checks locally for early feedback. The project installs no Git hooks.
+
 Run `npm run check` for Biome, Vitest, TypeScript and the production build. Run `npm run lint:complexity` separately. After building, `npm run check:size` checks compressed JS and CSS, excluding fonts and artwork.
 
 Install Chromium with `npx playwright install chromium`. Run `npm run test:e2e` for browser tests or `npm run test:e2e:smoke` for the CI subset. The separate `npm run test:e2e:soak` runs a 30-second combat sample. Playwright uses SwiftShader by default. Set `NEON_VOID_TEST_GPU=1` for a local run with GPU acceleration requested. Chromium may still fall back to software.
