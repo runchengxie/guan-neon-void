@@ -13,6 +13,16 @@ export default defineConfig(({ mode }) => ({
       name: 'compact-shaders',
       apply: 'build',
       transform(code, id) {
+        if (id.endsWith('.ts') && id.includes('/src/')) {
+          // Only touch complete, static GLSL templates. Keep directives on their own lines.
+          return code.replace(/\x60[^\x60$]*void main\s*\([^\x60$]*\x60/g, (shader) =>
+            shader
+              .replace(/\/\/[^\n]*/g, '')
+              .replace(/[ \t]+/g, ' ')
+              .replace(/ *([,;{}()*=]) */g, '$1')
+              .replace(/\n +/g, '\n'),
+          );
+        }
         if (!id.endsWith('/three/build/three.module.js')) return;
         // Keep GLSL line boundaries and preprocessor directives intact.
         return code.replace(/^(?:var|const) [\w$]+ = ".*\\n.*";$/gm, (line) =>

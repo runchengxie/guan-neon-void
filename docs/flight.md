@@ -14,7 +14,9 @@ In the [Crew Room](portraits.md), switch contacts to hear different answers to t
 
 ## Carrier
 
-Select Carrier from the menu. The ship holds position and shoots automatically. Tap the battlefield to focus a target and fire the main gun. You can retarget during its 2.5-second cooldown. Use Volley against crowds and EMP to buy four seconds.
+Select Carrier from the menu. Hold W/S to move forward or back, A/D to strafe and E/Q to climb or descend. Release to brake gradually. Engine power and drive research increase speed. V switches between a trailing perspective and a tactical view. On touchscreens, hold the side controls to move and tap View to change cameras.
+
+Turrets fire automatically. Tap the battlefield to focus a target and fire the main gun. You can retarget during its 2.5-second cooldown. Use Volley against crowds and EMP to buy four seconds.
 
 Open Launch to spend alloy on aircraft. You start with two aircraft and six slots. Research costs tech earned by clearing waves. Upgrading the hangar adds two slots per level, up to 16. Power moves ten percentage points from the strongest other system to the one you select. Time runs at 35% on these panels. Return to Bridge for normal speed.
 

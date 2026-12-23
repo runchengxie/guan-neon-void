@@ -27,6 +27,26 @@ test('carrier orders, combat and pause stay separate from Solo', async ({ page }
   await expect(page.locator('#btn-start')).toBeVisible();
 });
 
+test('helm accepts keyboard and pointer input and stops on pause', async ({ page }) => {
+  await page.locator('#btn-fleet').click();
+  await page.locator('#fleet-continue').click();
+  const readout = page.locator('#fleet-speed');
+  await page.keyboard.down('e');
+  await expect(readout).toHaveText(/↕ [1-9]/);
+  await page.keyboard.press('Escape');
+  await page.keyboard.up('e');
+  await page.keyboard.press('Escape');
+  await expect(readout).toHaveText(/^0 m/);
+  await page.keyboard.press('v');
+  await expect(page.locator('#fleet-camera')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('[data-drive=KeyW]').hover();
+  await page.mouse.down();
+  await expect(readout).toHaveText(/^[1-9]/);
+  await page.mouse.move(10, 10);
+  await page.mouse.up();
+  await expect(readout).toHaveText(/^0 m/);
+});
+
 test('launch orders remain reachable on narrow decks', async ({ page }) => {
   await page.setViewportSize({width:375,height:667});
   await page.locator('#btn-fleet').click();

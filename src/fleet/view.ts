@@ -7,11 +7,13 @@ import { Ordnance } from './ordnance.js';
 const cyan = 0x35daff;
 const warm = 0xffb24b;
 const red = 0xff3949;
-const heading = 1.08;
+const heading = Math.PI / 2;
 
 export class FleetView {
   private readonly scene = new THREE.Scene();
-  private readonly camera = new THREE.OrthographicCamera(-100, 100, 100, -100, 0.1, 300);
+  private readonly camera = new THREE.PerspectiveCamera(61, 1, 1, 650);
+  private readonly cursor = new THREE.Vector3();
+  overhead = false;
   private readonly sky = new FleetBackdrop(this.scene);
   private readonly alloy = fleetAlloy();
   private readonly carrier = new THREE.Mesh(carrierHull(), this.alloy);
@@ -33,7 +35,7 @@ export class FleetView {
 
   constructor(renderer: THREE.WebGLRenderer) {
     this.renderer = renderer;
-    this.camera.position.z = 160;
+
     this.carrier.rotation.order = 'ZXY';
     this.carrier.rotation.z = heading;
     this.carrier.rotation.x = -0.28;
@@ -63,31 +65,67 @@ export class FleetView {
   private resize() {
     const { width, height } = this.renderer.domElement;
     if (!width || !height || (width === this.width && height === this.height)) return;
-    const scale = 100 / Math.min(width, height);
     const cam = this.camera;
-    cam.left = -width * scale;
-    cam.right = -cam.left;
-    cam.top = height * scale;
-    cam.bottom = -cam.top;
+    cam.aspect = width / height;
     cam.updateProjectionMatrix();
     this.sky.refresh(this.renderer, width, height);
     this.width = width;
     this.height = height;
   }
 
+  // Snap in screen space, then intersect empty clicks with the carrier's flight plane.
+  aim(x: number, y: number, state: FleetState) {
+    const cam = this.camera;
+    const p = this.cursor;
+    let nearest = 0.085;
+    let target: Unit | undefined;
+    for (const e of state.enemies) {
+      p.set(e.x, -e.y, e.z).project(cam);
+      const d = Math.hypot((p.x - x) * cam.aspect, p.y - y);
+      if (p.z < 1 && d < nearest) {
+        nearest = d;
+        target = e;
+      }
+    }
+    if (target) return target;
+    p.set(x, y, 0).unproject(cam).sub(cam.position);
+    p.multiplyScalar(-cam.position.z / Math.min(p.z, -0.01)).add(cam.position);
+    return { x: p.x, y: -p.y, z: 0 };
+  }
+
+  private follow(state: FleetState) {
+    const v = state.velocity;
+    const cam = this.camera;
+    const zoom = 1 / Math.min(1, cam.aspect ** 0.55);
+    cam.position.set(-v.x * 0.36, this.overhead ? 0 : -84, this.overhead ? 180 : 57 - v.z * 0.45).multiplyScalar(zoom);
+    cam.lookAt(0, this.overhead ? 0 : 9, 0);
+    cam.updateMatrixWorld();
+    this.carrier.rotation.set(-v.x * 0.018, -v.z * 0.02, heading - v.x * 0.04);
+    const pos = state.position;
+    // Nearby specks make drift and altitude visible against the distant sky.
+    const wrap = (x: number) => x - 320 * Math.round(x / 320);
+    for (let i = 1; i < 85; i++) {
+      this.fx.level = 30 * Math.sin(i * 13) - pos.z;
+      this.fx.level -= 80 * Math.round(this.fx.level / 80);
+      this.fx.glow(wrap(200 * Math.sin(i) - pos.x), wrap(160 * Math.cos(i * 5) - pos.y), 1.3, cyan, 0.65);
+    }
+    this.fx.level = 0;
+  }
+
   private fleetUnit(unit: Unit, hostile: boolean, state: FleetState) {
     const { x, y, angle, boss } = unit;
+    this.fx.level = unit.z;
     const kind = hostile && unit.kind === 'bomber' ? 'bomberHostile' : unit.kind;
     const bank = Math.sin(state.time * 2.2 + unit.id) * 0.28;
     if (boss) {
       const ship = this.bosses[boss - 1];
       ship.visible = true;
-      ship.position.set(x, -y, 4);
+      ship.position.set(x, -y, unit.z);
       ship.rotation.set(bank, 0, -angle);
     } else {
       const group = this.planes.get(kind);
       if (!group || group.count >= group.instanceMatrix.count) return;
-      this.pose.position.set(x, -y, hostile ? 5 : 7);
+      this.pose.position.set(x, -y, unit.z);
       this.pose.rotation.set(bank, 0, -angle);
       this.pose.updateMatrix();
       group.setMatrixAt(group.count++, this.pose.matrix);
@@ -126,11 +164,12 @@ export class FleetView {
     fx.draw(0, 0, 117, 117, 0, cyan, 3, 0.11);
     fx.pulse(0, 0, 37, cyan, 0.48 * shield);
     fx.pulse(0, 0, 37 + 9 * (1 - this.flash), shield > 0 ? cyan : red, this.flash);
+    const heading = this.carrier.rotation.z;
     const c = Math.cos(heading),
       s = Math.sin(heading);
     for (let i = -1; i <= 1; i++) {
       const d = 4.7 * i;
-      fx.draw(-16 * c - d * s, 16 * s - d * c, 13 + Math.sin(time * 14 + i), 4, -heading, cyan, 0, 0.93);
+      fx.draw(-16 * c - d * s, 16 * s - d * c, 13 - state.velocity.y * 0.45 + Math.sin(time * 14 + i), 4, -heading, cyan, 0, 0.93);
       fx.glow(-13.5 * c - d * s, 13.5 * s - d * c, 4.2, cyan, 0.64);
     }
     const pulse = 0.55 + 0.39 * Math.sin(time * 5);
@@ -142,6 +181,7 @@ export class FleetView {
   render(state: FleetState, dt: number) {
     this.resize();
     this.fx.begin();
+    this.follow(state);
     this.deck(state, dt);
     for (const group of this.planes.values()) group.count = 0;
     for (const boss of this.bosses) boss.visible = false;

@@ -4,6 +4,47 @@ import { COST, FleetSim, upgradeCost } from './sim.js';
 
 const systems: Power[] = ['hangar', 'weapons', 'shield', 'engines'];
 
+describe('carrier navigation', () => {
+  it('moves through three axes with inertia and keeps a stunned contact in world space', () => {
+    const s = new FleetSim();
+    const enemy = s.enemies[0];
+    // Keep the scout in the simulation through three automatic turret hits.
+    enemy.hp = enemy.maxHp = 100;
+    const initial = { ...enemy };
+    s.use('emp');
+    s.keys.add('KeyW');
+    s.keys.add('KeyD');
+    s.keys.add('KeyE');
+    for (let i = 0; i < 60; i++) s.step(1 / 60);
+    expect(s.enemies).toContain(enemy);
+    expect(s.position.z).toBeGreaterThan(1);
+    expect(s.position.y).toBeLessThan(0);
+    expect(s.position.x).toBeGreaterThan(0);
+    expect(Math.hypot(s.velocity.x, s.velocity.y, s.velocity.z)).toBeLessThanOrEqual(9);
+    for (const axis of ['x','y','z'] as const) {
+      expect(enemy[axis] + s.position[axis]).toBeCloseTo(initial[axis]);
+    }
+    s.keys.clear();
+    const speed = s.velocity.z;
+    s.step(0.02);
+    expect(s.velocity.z).toBeGreaterThan(0);
+    expect(s.velocity.z).toBeLessThan(speed);
+  });
+
+  it('requires altitude alignment for the main gun', () => {
+    const s = new FleetSim();
+    const e = s.enemies[0];
+    e.z = 40;
+    const hp = e.hp;
+    s.fire(e.x, e.y);
+    expect(e.hp).toBe(hp);
+    s.cooldown.main = 0;
+    s.fire(e.x, e.y, e.z);
+    expect(e.hp).toBeLessThan(hp);
+  });
+
+});
+
 describe('carrier operations', () => {
   it('launches only affordable aircraft and never exceeds upgraded deck space', () => {
     const s = new FleetSim();

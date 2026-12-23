@@ -11,8 +11,8 @@ export function upgradeCost(level: number) {
 const systems: Power[] = ['weapons', 'shield', 'hangar', 'engines'];
 const skills = ['barrage', 'repair', 'recall', 'emp', 'main'] as const;
 const life = { laser: 0.16, bullet: 0.19, missile: 0.48, rail: 0.3, main: 0.42, emp: 0.8, blast: 0.35 };
-const origin = { x: 0, y: 0 };
-const distance = (a: Point, b = origin) => Math.hypot(a.x - b.x, a.y - b.y);
+const origin = { x: 0, y: 0, z: 0 };
+const distance = (a: Point, b = origin) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
 const enemyTypes = ['scout', 'gunship', 'ram', 'bomber'] as const;
 type Hostile = typeof enemyTypes[number] | 'boss';
 interface Vessel extends Unit {
@@ -23,16 +23,49 @@ interface Vessel extends Unit {
 interface Plane extends Vessel { kind: Role }
 interface Raider extends Vessel { kind: Hostile }
 
-function steer(ship: Vessel, x: number, y: number, step: number) {
+function steer(ship: Vessel, x: number, y: number, step: number, z = 0) {
   const dx = x - ship.x, dy = y - ship.y;
-  const fraction = Math.min(1, step / Math.max(0.001, Math.hypot(dx, dy)));
+  const fraction = Math.min(1, step / Math.max(0.001, Math.hypot(dx, dy, z - ship.z)));
   ship.angle = Math.atan2(dy, dx);
   ship.x += dx * fraction;
   ship.y += dy * fraction;
+  ship.z += (z - ship.z) * fraction;
 }
 
 export class FleetSim implements FleetState {
   time = 0;
+  position = { ...origin };
+  velocity = { ...origin };
+  keys = new Set<string>();
+
+  // Keep combat coordinates relative to the deck, including trails already in flight.
+  private cruise(dt: number) {
+    const axis = (a: string, b: string) => Number(this.keys.has(a)) - Number(this.keys.has(b));
+    const x = axis('KeyD','KeyA'), y = axis('KeyS','KeyW'), z = axis('KeyE','KeyQ');
+    const speed = (7 + this.power.engines * 0.08 + this.upgrades.engines * 0.5) / Math.max(1, Math.hypot(x,y,z));
+    const v = this.velocity;
+    const k = 1 - Math.exp(-3 * dt);
+    v.x += (speed * x - v.x) * k;
+    v.y += (speed * y - v.y) * k;
+    v.z += (speed * z - v.z) * k;
+    const dx = v.x * dt, dy = v.y * dt, dz = v.z * dt;
+    this.position.x += dx;
+    this.position.y += dy;
+    this.position.z += dz;
+    for (const group of [this.allies, this.enemies, this.shots]) {
+      for (const u of group) {
+        u.x -= dx;
+        u.y -= dy;
+        u.z -= dz;
+      }
+    }
+    for (const shot of this.shots) {
+      shot.tx -= dx;
+      shot.ty -= dy;
+      shot.tz -= dz;
+    }
+  }
+
   wave = 1;
   status: FleetState['status'] = 'running';
   hull = 600;
@@ -68,7 +101,7 @@ export class FleetSim implements FleetState {
 
   private launch(kind: Role) {
     const hp = kind === 'bomber' ? 100 : 70;
-    this.allies.push({ id: this.nextId++, kind, x: 0, y: 0, angle: 0, hp, maxHp: hp,
+    this.allies.push({ id: this.nextId++, kind, x: 0, y: 0, z: 0, angle: 0, hp, maxHp: hp,
       timer: 0, age: 0, cycle: 0, returning: false });
   }
 
@@ -104,7 +137,7 @@ export class FleetSim implements FleetState {
 
   private effect(kind: Shot['kind'], a: Point, b: Point, enemy = false) {
     if (this.shots.length >= 80) this.shots.shift();
-    this.shots.push({ kind, x: a.x, y: a.y, tx: b.x, ty: b.y, enemy, life: life[kind] });
+    this.shots.push({ kind, x: a.x, y: a.y, z: a.z, tx: b.x, ty: b.y, tz: b.z, enemy, life: life[kind] });
   }
 
   private damage(e: Raider, amount: number) {
@@ -139,7 +172,7 @@ export class FleetSim implements FleetState {
       for (const a of this.allies) {
         if (a.hp < a.maxHp) {
           a.returning = true;
-          a.x = a.y = 0;
+          a.x = a.y = a.z = 0;
           a.hp = Math.min(a.maxHp, a.hp + 35);
         }
       }
@@ -151,9 +184,9 @@ export class FleetSim implements FleetState {
     return (0.6 + this.power.weapons * 0.016) * (1 + this.upgrades.weapons * 0.22);
   }
 
-  fire(x: number, y: number) {
-    if (this.status !== 'running' || !Number.isFinite(x) || !Number.isFinite(y)) return false;
-    const aim = { x, y };
+  fire(x: number, y: number, z = 0) {
+    if (this.status !== 'running' || !Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) return false;
+    const aim = { x, y, z };
     let best = 22;
     this.target = null;
     for (const e of this.enemies) {
@@ -187,7 +220,7 @@ export class FleetSim implements FleetState {
     const scale = 1 + Math.max(0, this.wave - 30) * 0.02;
     const hp = scale * (boss ? 430 + this.wave * 82 :
       (32 + this.wave * 3.5) * { scout: 1, gunship: 1.55, bomber: 1.8, ram: 0.85, boss: 1 }[kind]);
-    this.enemies.push({ id, kind, boss, x: 94 * Math.cos(dir), y: 94 * Math.sin(dir),
+    this.enemies.push({ id, kind, boss, x: 94 * Math.cos(dir), y: 94 * Math.sin(dir), z: Math.sin(dir * 2) * 10,
       angle: dir + Math.PI, hp, maxHp: hp, timer: 0.7, age: 0, cycle: 0 });
   }
 
@@ -255,13 +288,13 @@ export class FleetSim implements FleetState {
     const target = support ? undefined : this.aim(a, a.kind);
     if (!target) {
       const angle = this.time * 0.72 + a.id * 2.4;
-      steer(a, Math.cos(angle) * 18, Math.sin(angle) * 18, speed * 34);
+      steer(a, Math.cos(angle) * 18, Math.sin(angle) * 18, speed * 34, 4);
       this.support(a, dt);
       return;
     }
     const heavy = a.kind === 'bomber', fast = a.kind === 'interceptor';
     const offset = this.time + a.id * 2.4;
-    steer(a, target.x + 8 * Math.cos(offset), target.y + 8 * Math.sin(offset), speed * (heavy ? 24 : fast ? 56 : 40));
+    steer(a, target.x + 8 * Math.cos(offset), target.y + 8 * Math.sin(offset), speed * (heavy ? 24 : fast ? 56 : 40), target.z);
     if (a.timer > 0 || distance(a, target) > (heavy ? 40 : 28)) return;
     a.timer = heavy ? 2.2 : fast ? 0.5 : 0.8;
     this.effect(heavy ? 'missile' : fast ? 'laser' : 'bullet', a, target);
@@ -307,7 +340,7 @@ export class FleetSim implements FleetState {
     const ram = e.kind === 'ram';
     const range = ram ? 0 : e.boss === 4 && e.age % 7 > 3 ? 16 : e.kind === 'scout' ? 32 : 54;
     const angle = e.id * 2.4 + e.age * (e.kind === 'scout' ? 0.33 : 0.13);
-    steer(e, range * Math.cos(angle), range * Math.sin(angle), dt * (ram ? 23 : e.boss === 4 ? 34 : 15));
+    steer(e, range * Math.cos(angle), range * Math.sin(angle), dt * (ram ? 23 : e.boss === 4 ? 34 : 15), range * 0.18 * Math.sin(angle));
     if (ram && distance(e) <= 10) {
       this.impact(32 + this.wave * 1.7);
       this.effect('blast', e, e, true);
@@ -324,6 +357,7 @@ export class FleetSim implements FleetState {
   step(dt: number) {
     if (this.status !== 'running' || !Number.isFinite(dt) || dt <= 0) return;
     this.time += dt;
+    if (this.keys.size || distance(this.velocity) > 0.001) this.cruise(dt);
     this.stun -= dt;
     this.shield = Math.min(this.maxShield, this.shield + dt * (3 + this.power.shield * 0.22 + this.upgrades.shield * 2));
     for (const key of skills) this.cooldown[key] = Math.max(0, this.cooldown[key] - dt);

@@ -312,6 +312,10 @@
 
 <section id="fleet" hidden aria-labelledby="fleet-title">
   <div id="fleet-aim"></div>
+  <div id="fleet-helm">
+    <div><button data-drive="KeyW">↑</button><button data-drive="KeyA">←</button><button data-drive="KeyS">↓</button><button data-drive="KeyD">→</button></div>
+    <section><button data-drive="KeyE" data-i18n="fleet.up"></button><button data-drive="KeyQ" data-i18n="fleet.down"></button><button id="fleet-camera" data-i18n="fleet.camera"></button></section>
+  </div>
   <header>
     <div><strong id="fleet-wave"></strong><small id="fleet-clock"></small></div>
     <div><span data-i18n="fleet.hull"></span><strong id="fleet-hull"></strong></div>
@@ -321,7 +325,7 @@
     <div><span data-i18n="fleet.wings"></span><strong id="fleet-wings"></strong></div>
     <button id="fleet-pause" data-i18n="fleet.pause"></button>
   </header>
-  <aside><strong id="fleet-boss"></strong><span data-i18n="fleet.gun"></span> · <span id="fleet-gun"></span></aside>
+  <aside><strong id="fleet-boss"></strong><span data-i18n="fleet.gun"></span> · <span id="fleet-gun"></span> · <span id="fleet-speed"></span></aside>
   <footer>
     <small id="fleet-hint"></small>
     <nav><button data-tab="command" data-i18n="fleet.command"></button><button data-tab="build" data-i18n="fleet.build"></button><button data-tab="power" data-i18n="fleet.power"></button><button data-tab="upgrade" data-i18n="fleet.upgrade"></button></nav>

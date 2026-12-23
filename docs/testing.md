@@ -2,7 +2,7 @@
 
 ## 航母和座舱
 
-`src/fleet/sim.test.ts` 用脚本指挥舰队，模拟十分钟战斗，覆盖六艘旗舰和第 30 波的两个选择。`npm run test:e2e -- fleet.spec.js` 检查舰桥操作、窄屏布局与星羽立绘。座舱回正和减少动态效果见 `src/player/flight-fx.test.ts`。转向手感需要真人试玩。
+`src/fleet/sim.test.ts` 用脚本指挥舰队，模拟十分钟战斗，覆盖六艘旗舰和第 30 波的两个选择。`npm run test:e2e -- fleet.spec.js` 检查键盘驾驶、指针释放、暂停、视角切换、窄屏布局与星羽立绘。座舱回正和减少动态效果见 `src/player/flight-fx.test.ts`。转向手感需要真人试玩。
 
 ## 测试层级
 
