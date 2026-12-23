@@ -174,5 +174,15 @@
   "crew.room.preset": "XINGYU · {mode}",
   "crew.room.assault.tab": "星羽",
   "crew.room.repair.tab": "星语",
-  "crew.room.salvage.tab": "星雨"
+  "crew.room.salvage.tab": "星雨",
+  "crew.current.hint": "飞进光环 · {effect}",
+  "crew.current.effects": [
+    "潮汐补盾",
+    "雁羽为合击充能",
+    "星丝缩短新星冷却 8 秒",
+    "霜晶重置闪避",
+    "镜盾免伤 4 秒",
+    "熔炉修复机体",
+    "无需补给，免伤 2 秒"
+  ]
 }

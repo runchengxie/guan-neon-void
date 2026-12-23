@@ -1,4 +1,13 @@
 {
+  "radio.recall.retry.assault": "We went down here last time. I'll cover your turn.",
+  "radio.recall.retry.repair": "Same wave as last time. Let the shields come back first, Captain.",
+  "radio.recall.retry.salvage": "Last time we lost the ship here. Keeping a pickup in sight.",
+  "radio.recall.clutch.assault": "You got one with barely a wing left! Now get clear!",
+  "radio.recall.clutch.repair": "Nice shot. I'd like a little more hull to work with next time.",
+  "radio.recall.clutch.salvage": "One down. We're next if we stay here.",
+  "radio.recall.streak.assault": "Four in a row! Leave me one, Captain!",
+  "radio.recall.streak.repair": "Four down already? I just put my tools away.",
+  "radio.recall.streak.salvage": "Four in a row. That's a lot of scrap.",
   "radio.tutorial.fire.touch": "Aim with the stick. Your guns fire automatically on lock.",
   "radio.tutorial.fire.desktop": "Ready, Captain. Hold the left mouse button to shoot down that fighter.",
   "radio.tutorial.switch.touch": "Hit! Tap Missile or Laser to switch. Hold Missile to fire.",

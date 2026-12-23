@@ -1,0 +1,19 @@
+{
+  "run.resumeLabel": "Resume {title}",
+  "run.resume": "Resume",
+  "run.practiceButton": "Boss practice · Unranked",
+  "run.practiceLabel": "Boss practice · {title} · Unranked",
+  "run.practice": "Boss practice",
+  "run.unranked": "Practice only · No records or rewards",
+  "run.cleared": "Practice cleared",
+  "run.missile": "Missile hit. Press C when the warning appears to drop flares.",
+  "run.missileTouch": "Missile hit. Tap Flare when the warning appears.",
+  "run.bullet": "Enemy fire. Try A or D with Space to dash sideways.",
+  "run.bulletTouch": "Enemy fire. Turn away and tap Dash to evade.",
+  "run.collision": "Collision. Turn early to clear the obstacle.",
+  "run.kamikaze": "Ram attack. Shoot down the incoming fighter first.",
+  "run.unknown": "Flight ended. No impact data recorded.",
+  "run.streak": "Best streak · {count}",
+  "run.progress": "Wave {wave} · Kills {kills}",
+  "run.restart": "Restart sector · {code}"
+}

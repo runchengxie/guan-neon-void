@@ -18,6 +18,7 @@ In the [Crew Room](portraits.md), switch contacts to hear different answers to t
 | --- | --- |
 | Aim and fire | Move the mouse and hold left click. Right click launches a missile. |
 | Speed and roll | W/S change speed. Hold A to roll left or D to roll right. Shift boosts while energy lasts. |
+| View | V switches between the chase camera and cockpit. Each flight starts in chase view. |
 | Dodge | Press Space. Hold A, D or S to change direction. |
 | Defend | C releases flares against missiles. R triggers a nova that clears nearby enemy bullets. |
 | Switch weapons | E, the wheel or 1–3 select pulse fire, missiles or laser. |
@@ -30,6 +31,14 @@ On touch screens, steer with the stick. Pulse and laser weapons fire automatical
 Tap the wingmate portrait to cycle roles or hold it to choose. Swap hands or resize buttons in settings.
 
 In Story, try repair when your shields are low. Switch to salvage to draw supplies to your ship. In Solo, the target cycles from three to six kills by UTC date. It stays fixed for the run and adds no score bonus.
+
+## Combat pickups and retries
+
+In Story combat, fly close to the center of a spinning ring of crystals. It can help once per wave. In chapter order, it restores shields, charges Strike, shortens the nova cooldown, resets Dash, grants protection or repairs the hull. If the resource is full or the skill is ready, you get two seconds of protection instead. The wingmate can comment on a four-kill streak, a kill at low hull or the wave where you last lost a Story flight.
+
+After a defeat, read the tip on the results screen. Retry starts at wave one. From chapter two onward, a separate button restarts the current Story chapter. Resume in Chapters also starts at the beginning of the saved chapter, with fresh upgrades and score. Clearing Story removes this checkpoint.
+
+Encounter a boss to unlock Boss practice in Chapters. Fly solo against that boss and retry the same fight. The result stays out of records, unlocks and leaderboards. Progress is local to this browser and site.
 
 ## Beacon routes
 

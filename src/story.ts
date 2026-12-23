@@ -1,5 +1,6 @@
 import { CHAPTER_INTRO_BRIEF } from './chapters.js';
 import type { ControlMode } from './control-mode.js';
+import { FlightMemory } from './flight-memory.js';
 import type { GameSession } from './game-session.js';
 import { t } from './i18n.js';
 import { portraitPath } from './portrait-path.js';
@@ -620,6 +621,8 @@ interface StoryOptions {
 
 // setupStory 对外暴露的接口。
 export interface StoryApi {
+  beginFlight: () => void;
+  finishFlight: () => void;
   enabled: boolean;
   prologueActive: boolean;
   playPrologue: (fromStart?: boolean, done?: () => void, opts?: { toMenu?: boolean; force?: boolean }) => void;
@@ -634,72 +637,63 @@ export interface StoryApi {
   tick: (dt: number) => void;
 }
 
-export function setupStory(
-  ctx: RuntimeContext,
-  game: GameSession,
-  { enabled: initial = false, getControlMode }: StoryOptions = {},
-): StoryApi {
-  const el: StoryEl = {
-    root: document.getElementById('story'),
-    portrait: document.getElementById('story-portrait'),
-    name: document.getElementById('story-name'),
-    text: document.getElementById('story-text'),
-    cont: document.getElementById('story-continue'),
-    skip: document.getElementById('story-skip'),
-  };
-
-  let enabled = initial;
-  let returning = hasVisitedLilyBay(game.storage);
-  let finalChapter = false; // 剧情模式开局时为 true，击败终章 Boss 触发 ending
-  const prologue = getPrologue(); // 领航员名/立绘，互动序章的 comm 署名用
-
+function createFlightRadio(ctx: RuntimeContext, game: GameSession, returning: () => boolean) {
   // in-game comms timers (only advance while actually playing)
   let companionTimer = 16 + Math.random() * 10; // first companion line ~16-26s in
   let bossTimer = 12;
   let eventCdT = 0; // 事件钩子（击杀/受击）冷却，避免连杀时刷屏
   let bossKind = -1;
   let lastChapterWave = 0;
+  const memory = new FlightMemory();
 
-  // 互动序章教学状态机
-  const hints = () => tutorialHints(getControlMode?.() === 'touch');
-  const tutorial = createPrologueTutorial(
-    ctx, game, prologue.name, prologue.portrait, hints,
-    (type) => dispatchCompanionEvent(type),
-  );
+  function beginFlight(): void {
+    lastChapterWave = 0;
+    bossKind = -1;
+    eventCdT = 0;
+    bossTimer = 12;
+    companionTimer = 16;
+    if (!game.autoTest && !game.practice) memory.begin(game.storage);
+  }
 
-  const dialogue = createStoryDialogue(ctx, game, el);
-
-  // 剧情片段：序章教学、跳章摘要、通关结局、Boss 登场、终章收尾。
-  const scenes = createStoryScenes(
-    ctx, game, dialogue, tutorial,
-    () => enabled, () => returning,
-    (kind) => { bossKind = kind; },
-    () => { companionTimer = 14; },
-  );
+  function recall(dt: number, bossActive: boolean): boolean {
+    const cue = memory.take(dt, eventCdT > 0 || (bossActive && bossTimer < 4));
+    if (!cue) return false;
+    const mode = ctx.settings.companionMode;
+    const pack = getCompanionVoicePack(mode);
+    emitComms(ctx, pack.name, t(`radio.recall.${cue}.${mode}`), {
+      colorHex: pack.color, portrait: pack.portrait, mood: cue === 'streak' ? 'smile' : 'serious',
+    });
+    eventCdT = 6;
+    companionTimer = 16;
+    return true;
+  }
 
   // 游戏事件钩子：击杀 / 受击等关键时刻即时触发僚机台词 + 换脸。
   // 作为内部闭包，可直接访问本作用域的 eventCdT 冷却计时。
   function dispatchCompanionEvent(type: string): void {
-    if (!enabled || game.state !== 'playing') return;
+    if (type === 'kill' && !game.autoTest && !game.practice) {
+      memory.kill(game.combo, ctx.player.hp / ctx.player.maxHp);
+    }
     if (eventCdT > 0 || !isCombatEvent(type)) return;
+    if (!game.autoTest && !game.practice && recall(0, false)) return;
     companionLine(ctx, type);
     eventCdT = 6; // 事件台词 6 秒内不再因击杀/受击触发
   }
 
   // 每帧推进：仅在剧情开启且正在战斗时，按节奏喷出僚机/BOSS 通讯。
   function tick(dt: number): void {
-    if (!enabled || game.state !== 'playing') return;
-    if (tutorial.prologueActive) { tutorial.tick(dt); return; }
     if (eventCdT > 0) eventCdT -= dt;
     const wave = ctx.enemies.wave;
     if (wave !== lastChapterWave) {
       lastChapterWave = wave;
+      memory.enter(wave);
       if (!ctx.enemies.list.some((e) => e.active && e.isBoss)) {
-        chapterComm(ctx, wave, returning);
+        chapterComm(ctx, wave, returning());
         companionTimer = 12;
       }
     }
     const boss = ctx.enemies.list.find((e) => e.active && e.isBoss);
+    if (!game.autoTest && !game.practice && recall(dt, !!boss)) return;
     if (boss) {
       bossTimer -= dt;
       if (bossTimer <= 0) {
@@ -730,6 +724,61 @@ export function setupStory(
     }
   }
 
+  return {
+    tick, beginFlight, dispatchCompanionEvent,
+    finishFlight: () => memory.finish(game.storage, game.deathWave || ctx.enemies.wave),
+    setBoss: (kind: number) => { bossKind = kind; },
+    delay: () => { companionTimer = 14; },
+  };
+}
+
+export function setupStory(
+  ctx: RuntimeContext,
+  game: GameSession,
+  { enabled: initial = false, getControlMode }: StoryOptions = {},
+): StoryApi {
+  const el: StoryEl = {
+    root: document.getElementById('story'),
+    portrait: document.getElementById('story-portrait'),
+    name: document.getElementById('story-name'),
+    text: document.getElementById('story-text'),
+    cont: document.getElementById('story-continue'),
+    skip: document.getElementById('story-skip'),
+  };
+
+  let enabled = initial;
+  let returning = hasVisitedLilyBay(game.storage);
+  let finalChapter = false; // 剧情模式开局时为 true，击败终章 Boss 触发 ending
+  const prologue = getPrologue(); // 领航员名/立绘，互动序章的 comm 署名用
+
+  const radio = createFlightRadio(ctx, game, () => returning);
+
+  // 互动序章教学状态机
+  const hints = () => tutorialHints(getControlMode?.() === 'touch');
+  const tutorial = createPrologueTutorial(
+    ctx, game, prologue.name, prologue.portrait, hints,
+    (type) => dispatchCompanionEvent(type),
+  );
+
+  const dialogue = createStoryDialogue(ctx, game, el);
+
+  // 剧情片段：序章教学、跳章摘要、通关结局、Boss 登场、终章收尾。
+  const scenes = createStoryScenes(
+    ctx, game, dialogue, tutorial,
+    () => enabled, () => returning,
+    radio.setBoss, radio.delay,
+  );
+
+  function dispatchCompanionEvent(type: string): void {
+    if (enabled && game.state === 'playing' && !game.practice) radio.dispatchCompanionEvent(type);
+  }
+
+  function tick(dt: number): void {
+    if (!enabled || game.state !== 'playing' || game.practice) return;
+    if (tutorial.prologueActive) tutorial.tick(dt);
+    else radio.tick(dt);
+  }
+
   // 钩子：EnemyManager 在 spawnBoss 末尾调用。
   game.onBossSpawn = (kind) => scenes.playBossIntro(kind);
 
@@ -752,6 +801,12 @@ export function setupStory(
   game.onCompanionEvent = (type) => dispatchCompanionEvent(type);
 
   return {
+    beginFlight() {
+      if (enabled && !game.practice) radio.beginFlight();
+    },
+    finishFlight() {
+      if (enabled && !game.autoTest && !game.practice && !tutorial.prologueActive) radio.finishFlight();
+    },
     get enabled() {
       return enabled;
     },

@@ -536,6 +536,13 @@ body.touch-mode .neon-btn.hub-continue kbd { display: none; }
   background-position: inherit;
   background-repeat: no-repeat;
 }
+@media (prefers-reduced-motion: no-preference) {
+  #comm.show .comm-avatar.has-img::after { animation: radio-closeup 4.2s ease-out both; }
+  @keyframes radio-closeup {
+    from { transform: scale(1.045); }
+    to { transform: scale(1); }
+  }
+}
 .comm-avatar.ai-avatar {
   background-size: 113%;
   background-position: center 28%;
@@ -1703,10 +1710,12 @@ body.touch-mode #touch-pause {
     bottom: auto;
     width: min(94vw, 440px);
   }
-  body.touch-mode #toasts { bottom: 310px; }
+  body.touch-mode #toasts { bottom: min(310px, 37dvh); }
 }
 
 @media (orientation: landscape) and (max-height: 520px) {
+  body.touch-mode #toasts, body:not(.touch-mode) #toasts { bottom: 64dvh; max-width: 36vw; }
+  #toasts .toast { font-size: 12px; padding: 3px 6px; }
   body.touch-mode #panel-tl {
     min-width: 132px;
     font-size: 10px;

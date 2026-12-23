@@ -174,5 +174,15 @@
   "crew.room.preset": "{mode} preset",
   "crew.room.assault.tab": "Assault",
   "crew.room.repair.tab": "Repair",
-  "crew.room.salvage.tab": "Salvage"
+  "crew.room.salvage.tab": "Salvage",
+  "crew.current.hint": "Enter halo · {effect}",
+  "crew.current.effects": [
+    "Tide · Restore shields",
+    "Feather · Charge Strike",
+    "Silk · Nova cooldown −8s",
+    "Frost · Dash ready",
+    "Mirror · 4s invulnerable",
+    "Forge · Repair hull",
+    "Bonus · 2s invulnerable"
+  ]
 }

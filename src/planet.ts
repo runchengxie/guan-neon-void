@@ -58,7 +58,12 @@ const bodyShader = `${common}
     float dist = -n.y / (abs(light.y) > 0.001 ? light.y : 0.001);
     float shadow = opacityAt(length(n.xz + light.xz * dist)) * step(0., dist);
     vec3 color = albedo * (0.012 + day * (0.14 + 0.82 * max(0., sun)) * (1. - shadow));
-    color += rim * pow(grazing, 4.) * (0.08 + 0.72 * smoothstep(-0.25, 0.42, sun));
+    // Blue limb scattering fades into a warm sliver along the terminator.
+    float scatter = smoothstep(-0.32, 0.25, sun);
+    float dusk = 1. - smoothstep(0., 0.19, abs(sun + 0.025));
+    float air = grazing * grazing;
+    color += rim * air * air * (0.06 + scatter * (0.52 + 0.96 * air * air));
+    color += vec3(1., .36, .09) * dusk * (.02 + .23 * air) * (.45 + band) * (1. - shadow);
     gl_FragColor = vec4(color, 1.);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>

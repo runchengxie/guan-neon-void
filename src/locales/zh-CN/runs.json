@@ -1,0 +1,19 @@
+{
+  "run.resumeLabel": "继续本章 · {title}",
+  "run.resume": "继续本章",
+  "run.practiceButton": "首领练习 · 不排名",
+  "run.practiceLabel": "首领练习 · {title} · 不排名",
+  "run.practice": "首领练习",
+  "run.unranked": "练习局 · 不计入纪录或进度",
+  "run.cleared": "练习成功",
+  "run.missile": "导弹命中。看到预警时按 C 释放热诱弹。",
+  "run.missileTouch": "导弹命中。看到预警时点热诱。",
+  "run.bullet": "敌方炮火击穿机体。按住 A 或 D 再按空格，向侧面闪避。",
+  "run.bulletTouch": "敌方炮火击穿机体。转向后点闪避，避开火线。",
+  "run.collision": "发生碰撞。提前转向，留出避让距离。",
+  "run.kamikaze": "遭遇自爆袭击。优先击落直冲过来的敌机。",
+  "run.unknown": "飞行中断，未记录到致命伤害来源。",
+  "run.streak": "最高连击 · {count}",
+  "run.progress": "第 {wave} 波 · 击坠 {kills}",
+  "run.restart": "从本章重试 · {code}"
+}

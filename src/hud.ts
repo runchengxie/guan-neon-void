@@ -370,9 +370,9 @@ export class HUD {
     }
   }
 
-  updateStats(game: GameStats, player: Player): void {
+  updateStats(game: GameStats & { practice: boolean }, player: Player): void {
     this.setText('score', this.el.score, String(Math.floor(game.score)));
-    this.setText('hi', this.el.hi, String(Math.max(game.hi, Math.floor(game.score))));
+    this.setText('hi', this.el.hi, String(game.practice ? game.hi : Math.max(game.hi, Math.floor(game.score))));
     this.setText('kills', this.el.kills, String(game.kills));
     // 导弹无限但受冷却限制：过载时显示 ⚡，冷却中显示剩余秒数，就绪显示 ×N（每轮齐射数）
     const missileReady = player.missileT <= 0;

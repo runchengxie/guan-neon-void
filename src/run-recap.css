@@ -1,0 +1,66 @@
+.checkpoint { border-color: var(--map-message); }
+.checkpoint .chapter-go { color: var(--map-message); }
+.practice-go {
+  background: transparent;
+  border: 1px solid var(--map-line);
+  font: 600 13px var(--font-display);
+  color: var(--map-accent);
+  min-height: 36px;
+  cursor: pointer;
+  border-radius: 6px;
+}
+.practice-go:is(:hover, :focus-visible) { background: var(--map-accent); color: var(--map-panel); }
+
+.run-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.run-actions .upload-row { max-width: 100%; }
+.run-actions :is(#go-upload-name, #vo-upload-name) { min-width: 0; flex: 1; }
+.run-actions > div { max-width: 100%; }
+:root:not([data-theme="light"]) :is(#gameover, #victory) {
+  background: radial-gradient(ellipse at center, #071524ee, #030914f7);
+}
+#gameover, #victory {
+  gap: clamp(8px, 1.4dvh, 18px);
+  padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+}
+#gameover > *, #victory > * { flex-shrink: 0; max-width: 100%; }
+#gameover h2, #victory h2 { letter-spacing: .09em; font-size: clamp(25px, 5vw, 48px); }
+#gameover .stats, #victory .stats { font-size: clamp(15px, 2.3dvh, 19px); line-height: 1.6; }
+.run-recap {
+  display: grid;
+  gap: 5px;
+  border-block: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+  padding: 10px 18px;
+  line-height: 1.45;
+  font-size: 15px;
+}
+.run-recap strong { color: var(--cy); }
+:root[data-theme="light"] .run-recap strong { color: #143e50; }
+.practice-run :is(#go-upload-box, #vo-upload-box, #go-unlocks, #vo-unlocks, [data-i18n-rich="ui.results.total"]) { display: none; }
+@media (max-height: 500px), (max-width: 540px) {
+  #gameover .neon-btn, #victory .neon-btn { min-height: 36px; font-size: 14px; padding: 7px 14px; letter-spacing: .06em; }
+  #gameover .go-flavor, #victory .go-flavor { font-size: 13px; line-height: 1.4; }
+  .run-recap { padding: 6px; font-size: 13px; }
+}
+@media (min-width: 600px) and (max-height: 540px) {
+  #gameover, #victory {
+    display: grid;
+    grid-template-columns: minmax(0, 450px) minmax(0, 38%);
+    justify-items: center;
+    align-content: safe center;
+    gap: 6px 20px;
+  }
+  :is(#gameover, #victory) > :not(.run-actions) { grid-column: 1; }
+  .run-actions { grid-column: 2; grid-row: 1 / span 4; width: 100%; }
+  #gameover .go-flavor, #victory .go-flavor { margin: 0; max-width: 100%; }
+  #gameover .stats, #victory .stats { letter-spacing: .04em; line-height: 1.35; }
+  .run-actions > .neon-btn { width: 100%; }
+  .run-actions .upload-row { gap: 4px; }
+  .run-actions :is(#go-upload-box, #vo-upload-box) { gap: 2px; }
+  .run-actions :is(#go-upload-status, #vo-upload-status):empty { display: none; }
+}

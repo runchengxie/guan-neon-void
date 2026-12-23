@@ -2,6 +2,7 @@ import { Scene, Texture } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CHAPTERS } from './chapters.js';
 import { Companion } from './companion.js';
+import { t } from './i18n.js';
 import { BOSS_KINDS } from './ships.js';
 import { setupStory } from './story.js';
 import { BOSS_TAUNTS, CHAPTER_COMMS, COMPANION_VOICE_PACKS, ENDING } from './story-data.js';
@@ -35,6 +36,27 @@ function createStoryFixture() {
   };
   return { ctx, game, comm };
 }
+
+it.each(['assault', 'repair', 'salvage'])('uses the %s voice for retries and low-hull kills', mode => {
+  const { ctx, game, comm } = createStoryFixture();
+  game.storage = { getItem: () => '6', setItem: vi.fn() };
+  ctx.enemies.wave = 6;
+  ctx.settings.companionMode = mode;
+  const story = setupStory(ctx, game, { enabled: true });
+  story.beginFlight();
+  story.tick(0.1);
+  story.tick(5.1);
+  expect(comm.mock.calls.at(-1)[1]).toBe(t(`radio.recall.retry.${mode}`));
+  ctx.player.hp = 15;
+  ctx.player.maxHp = 100;
+  game.combo = 4;
+  game.onCompanionEvent('kill');
+  story.tick(12.1);
+  expect(comm.mock.calls.at(-1)[1]).toBe(t(`radio.recall.clutch.${mode}`));
+  game.practice = true;
+  story.finishFlight();
+  expect(game.storage.setItem).not.toHaveBeenCalled();
+});
 
 // The real wingmate only needs a canvas to generate its glow texture.
 vi.mock('./utils.js', async importOriginal => ({

@@ -7,6 +7,7 @@ import { createChapterScenery, createScenerySurface } from './chapter-scenery.js
 import { buildPort, orbitalDetail } from './departure.js';
 import { createPlanetSurface } from './planet.js';
 import { isSoftwareRenderer } from './renderer-info.js';
+import { createSectorField } from './sector-field.js';
 import { clampEffectIntensity } from './settings.js';
 import type { RuntimeContext } from './types/runtime.js';
 import { makeGlowTexture, neon, rand, randInt, TMP } from './utils.js';
@@ -403,6 +404,7 @@ export class Environment {
   private plates: THREE.Texture;
   visualChapter = -1;
   private port: ReturnType<typeof buildPort>;
+  private readonly field: ReturnType<typeof createSectorField>;
   private readonly software: boolean;
 
   constructor(ctx: RuntimeContext) {
@@ -424,6 +426,7 @@ export class Environment {
     this.plates.wrapS = this.plates.wrapT = THREE.RepeatWrapping;
     this.plates.anisotropy = 2;
     this.port = buildPort(scene, this.plates);
+    this.field = createSectorField(scene);
     this.applyVisualChapter(0);
   }
 
@@ -905,6 +908,7 @@ export class Environment {
     this.updateDust(pp);
     this.updateAsteroids(player, pp, dt);
     this.updateBoundary(player, pp, dt, time);
+    this.field.update(this.ctx, dt);
 
     this.stars.rotation.y += dt * 0.0035;
     this.planetSurface.body.rotation.y += dt * 0.011;
@@ -978,6 +982,7 @@ export class Environment {
     // a later chapter must never see the previous sector during that wait.
     this.applyVisualChapter(startWave);
     this.port.reset();
+    this.field.reset();
     for (const a of this.asteroids) this.spawnAsteroid(a, true);
   }
 }
