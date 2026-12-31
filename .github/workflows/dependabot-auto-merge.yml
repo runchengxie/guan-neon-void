@@ -1,0 +1,50 @@
+name: Dependabot auto-merge
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  auto-merge:
+    if: >-
+      github.repository == 'runchengxie/guan-neon-void' &&
+      github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Fetch Dependabot metadata
+        id: metadata
+        uses: dependabot/fetch-metadata@v3
+        with:
+          github-token: "${{ secrets.GITHUB_TOKEN }}"
+
+      - name: Check the update is low risk
+        id: risk
+        env:
+          UPDATED: ${{ steps.metadata.outputs.updated-dependencies-json }}
+        run: |
+          safe=false
+          if echo "$UPDATED" | jq -e '
+            length > 0 and
+            all(.[];
+              (.updateType | test("semver-(patch|minor)$")) and
+              (.packageEcosystem != "github-actions") and
+              (if (.updateType | test("semver-minor$"))
+               then ((.newVersion | type == "string") and (.newVersion | startswith("0.") | not))
+               else true end)
+            )
+          ' >/dev/null; then
+            safe=true
+          fi
+          echo "safe=$safe" >> "$GITHUB_OUTPUT"
+
+      - name: Enable auto-merge
+        if: steps.risk.outputs.safe == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: gh pr merge --auto --squash "$PR_URL"
